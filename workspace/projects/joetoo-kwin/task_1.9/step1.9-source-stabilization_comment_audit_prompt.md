@@ -8,7 +8,7 @@ If that exact path does not exist, locate the installed skill named `joetoo-sour
 
 **Target files:**
 
-`libexec/joetoo-kwin-launch-functions`
+`libexec/joetoo-kwin-exposure.py`
 
 ## Task
 
@@ -75,11 +75,11 @@ Do not change executable behavior during this audit.
 
 **Bash and shell:** Apply Joetoo's `# @usage`, `# @args`, `# @ret`, `# @deps`, `# @vars`, `# @req`, `# @rule`, `# @note`, and related metadata conventions. Where appropriate, adapt function declaration formatting to make the top-level description recognizable to `summarize_header()`, with the opening brace on the following line. Preserve function behavior.
 
-**Python:** Use idiomatic module, class, and function docstrings. Explain contracts, exceptions, subprocess and resource ownership, state, and significant failure handling.
+**Python:** Use idiomatic module, class, and function docstrings. At a tutorial level,  At a tutorial level, explain contracts, exceptions, subprocess and resource ownership, state, and significant failure handling.
 
-**JavaScript:** Use suitable JSDoc and inline comments. Explain callbacks, asynchronous behavior, KWin APIs, identity and ownership, event handling, and cleanup.
+**JavaScript:** Use suitable JSDoc and inline comments.  At a tutorial level, explain callbacks, asynchronous behavior, KWin APIs, identity and ownership, event handling, and cleanup.
 
-**C++:** Use consistent Doxygen-compatible function and class documentation. Explain ownership, resource lifetime, Qt/KWin interactions, C++ language semantics, native protocol assumptions, error handling, and ABI-sensitive constraints. Include relevant headers and build-system commentary.
+**C++:** Use consistent Doxygen-compatible function and class documentation.  At a tutorial level, explain ownership, resource lifetime, Qt/KWin interactions, C++ language semantics, native protocol assumptions, error handling, and ABI-sensitive constraints. Include relevant headers and build-system commentary.
 
 Do not force Bash metadata syntax onto Python, JavaScript, or C++.
 
@@ -98,6 +98,16 @@ This is a **maintainability/documentation audit**, not a functional redesign.
 - Do not modify `joetoo-upstream`, `joetoo`, installed files, or host configuration.
 - Do not commit, push, merge, publish, or deploy without explicit maintainer authorization.
 - Do not change the calling terminal's umask.
+
+## Conventions
+- treat comments as a list of explanatory phrases, not purist english grammar
+- do not capitalize the first word nor put a period at the end of a sentence
+- instead separate with semicolons; multiple short phrases may occur on one line
+- prefer to allocate long phrases their own line
+- prefer 80 width limits, but allocate space consistent with text already in the surrounding area
+- do not make up new terminology to describe a variable or function without identifying it
+  - e.g. (good) libexec/joetoo-kwin-plan-functions' open_plan() is the launch orchestrator; it needs ...
+  - e.g. (bad) the orchestrator needs ...
 
 ## Workflow
 

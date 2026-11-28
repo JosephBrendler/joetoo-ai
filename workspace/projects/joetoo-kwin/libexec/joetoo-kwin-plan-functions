@@ -559,6 +559,8 @@ calculate_plan() # Assign logical slots, frame rectangles and initial stack/focu
     # The pipeline normally reports Python's status; caller shell options apply.
     _cp_warning=$(
         for ((_cp_i=0; _cp_i<${#planned_desktop[@]}; _cp_i++)); do
+            # pass desktop layer slot x y w h to joetoo-kwin-exposure.py on its stdin,
+            # and pass min_window_exposure_px to joetoo-kwin-exposure.py as its argv[1]
             printf '%s %s %s %s %s %s %s\n' "${planned_desktop[$_cp_i]}" "${planned_layer[$_cp_i]}" "${planned_slot[$_cp_i]}" \
                 "${planned_x[$_cp_i]}" "${planned_y[$_cp_i]}" "${planned_width[$_cp_i]}" "${planned_height[$_cp_i]}"
         done | python3 "$_cp_dir/joetoo-kwin-exposure.py" "$min_window_exposure_px"
