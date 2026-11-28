@@ -1,13 +1,14 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-11-27): ACTIVE — Step 1.9 stabilization and source audit in
+**Status (2026-11-28): ACTIVE — Step 1.9 stabilization and source audit in
 progress.** Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted four production source readability audits, most recently in
-`98ce0d4`; the `eselect` `configs/` change passed focused checks and was
-committed and pushed in `0dd2ba3`. Its **comment audit** remains pending.
+accepted **seven of 26** production source readability audits, most recently
+`libexec/joetoo-kwin-exposure.py` in `a8bb924`. The `eselect` `configs/`
+update was committed in `0dd2ba3`; selector and user-service comment
+audits were accepted in `fe35801` and `875d8ca`, respectively.
 No accepted source tarball, production ebuild, installed-image QA or
 packaged-path native
 acceptance is claimed. [HANDOFF.md](HANDOFF.md) remains the active dispatcher;
@@ -58,18 +59,19 @@ source-tree validation.
   verification. The native Wayland KWin effect and XWayland XCB helper remain
   core, separate from the optional legacy native-X11 effect.
 
-## Source readability audit progress — 2026-11-27
+## Source readability audit progress — 2026-11-28
 
 The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **26 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Four production files are ACCEPTED:**
-`joetoo-kwin` and `libexec/joetoo-kwin-plan-functions` on 2026-11-25
-(`f4e9ba92`); `libexec/joetoo-kwin-launch-functions` and
-`libexec/joetoo-kwin-session.bashrc` on 2026-11-27 (`98ce0d4`). The
+build commentary with the C++ files. **Seven production files are ACCEPTED:**
+the original four (`f4e9ba92`, `98ce0d4`), then
+`eselect/joetoo-kwin.eselect` (`fe35801`),
+`user-init.d/joetoo-kwind` (`875d8ca`), and
+`libexec/joetoo-kwin-exposure.py` (`a8bb924`). **19 remain.** The
 accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
-curated production file. Do not recommend another audit of an accepted file.
+curated production file. Do not repeat any accepted audit.
 
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
@@ -78,10 +80,19 @@ The user-only `eselect joetoo-kwin` selection convention is now
 working tree, passed ShellCheck and **18/18** focused selector tests,
 and was committed/pushed in `0dd2ba3`; details are in
 [selector evidence](step1.9-eselect-configs-evidence-2026-11-27.md).
-Its separate source-comment audit has not been accepted.
+Its separate source-comment audit was accepted in `fe35801`.
 `tools/joetoo-kwind-install-poc` does not manage those per-run files.
-The packaging contract draft still contains old `profiles/` references and
-must be reconciled before source transfer.
+The revised packaging contract was synchronized to `configs/` in
+`4d7220f`; older evidence may still describe the original migration.
+
+Exposure-helper readability was accepted in `a8bb924`, together with a
+separate functional change that now checks panel-window exposure.
+The maintainer's `gmki91` `-o -f` test predicted insufficient exposure
+for two panels fully covered by an `over` RDP window; after a managed
+clean sweep, the plan completed **3/3**. The warnings were produced
+before confirmation and did not block launch. See
+[exposure evidence](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md).
+This is development/native evidence, not packaged-path acceptance.
 
 ## Remaining Step 1.9 stabilization work — resumed
 
@@ -89,18 +100,19 @@ must be reconciled before source transfer.
    `-s`, `-i` and `-L under` behavior and include `joetoo_kwin_readonly.py`
    in both the curated transfer and the installed libexec inventory.
    `-L panel` remains unsupported; do not reopen the Step 1.7 snapshot/
-   recovery or serial `-o` contracts. Run focused regression only when
-   implementation changes warrant it.
+   recovery or serial `-o` contracts. Run focused regression when
+   implementation changes warrant it, including the separate panel
+   exposure-check behavior if changed further.
 2. **Repair packaged paths only where needed.** Use a consistent safe resolver
    for source-checkout and installed `/usr/bin`/`/usr/libexec/joetoo-kwin/`
    layouts. Synchronize both global OpenRC and user-service broker executable
    defaults; retain no automatic user-home initialization or service start.
 3. **Human source maintainability/comment audit of every curated production
    code file, excluding test fixtures.** Follow the ledger for remaining
-   OpenRC, eselect, Python, JS and C++ files, including native header contracts
+   Python, JS and C++ files, including native header contracts
    and related CMake commentary. Explain nontrivial implementation blocks,
    interfaces and failure paths; validate comment-only edits without changing
-   functional behavior. The four accepted Bash source files need no repeat
+   functional behavior. The seven accepted production files need no repeat
    audit. Track functional/default changes separately.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
@@ -137,10 +149,11 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`. The next comment-audit
-file is `eselect/joetoo-kwin.eselect` (semantic comment review still
-pending despite the committed functional update), followed by the OpenRC user
-service, Python modules, KWin resident JavaScript, and C++ implementation/
-header files, as ordered in the ledger. Complete source/installed-path
-reconciliation, packaging-draft terminology updates, source provenance,
-source staging, tarup, ebuild and packaged-path smoke QA as **separate** gates.
+file is #8 `libexec/joetoo-kwind`, followed by #9
+`libexec/joetoo_kwin_launch_resources.py`, then other Python modules,
+KWin resident JavaScript, and C++ files, in the ledger's order.
+A separate maintainer prompt will authorize each next audit.
+Complete source/installed-path reconciliation, packaging-contract review,
+source provenance, source staging, tarup, ebuild and packaged-path smoke QA
+as **separate** gates.
 The maintainer retains control of native operations, commits and publication.

@@ -1,13 +1,13 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-11-27): ACTIVE — Step 1.9 source stabilization and readability
+**Status (2026-11-28): ACTIVE — Step 1.9 source stabilization and readability
 audit in progress; Gentoo release packaging remains open.** This is the
 **sole active joetoo-kwin task dispatcher**. Step 1.8 CLI completion (`-s`,
 `-i MANAGED_ID`, one-shot `-L under`) was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at
 `main` `67c054c`; the archive/Step 1.9 transition was subsequently merged
 through PR #37 (`b61655a`). Do not repeat native Step 1.8 acceptance solely
-for administrative closure. Four production files are now maintainer-accepted
+for administrative closure. Seven production files are now maintainer-accepted
 for readability; see [the ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Source, scope, evidence and authority
@@ -17,10 +17,12 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint evidenced here: `0dd2ba3` (2026-11-27). This contains
-  the accepted launch-library/session audit (`98ce0d4`) and the subsequently
-  committed/pushed eselect `configs/` update. Refresh real HEAD/worktree
-  before new work; this documentation patch is only a candidate.
+  source checkpoint evidenced here: `a8bb924` (2026-11-28). Following
+  the `configs/` selector update (`0dd2ba3`), the maintainer accepted
+  selector comments (`fe35801`), user OpenRC comments (`875d8ca`),
+  and the exposure-helper audit plus panel-warning behavior (`a8bb924`).
+  Refresh actual HEAD/worktree before new work; this documentation
+  update is a candidate for maintainer review.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
   [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
@@ -41,14 +43,17 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   HANDOFF nor the archive permits an agent to modify protected repos or
   administer hosts.
 
-## Source readability audit and selector evidence (2026-11-27)
+## Source readability audit and exposure evidence (2026-11-28)
 
-- **ACCEPTED production files (4):** `joetoo-kwin` and
-  `libexec/joetoo-kwin-plan-functions` (2026-11-25, `f4e9ba92`);
+- **ACCEPTED production files (7/26):** `joetoo-kwin` and
+  `libexec/joetoo-kwin-plan-functions` (`f4e9ba92`, 2026-11-25);
   `libexec/joetoo-kwin-launch-functions` and
-  `libexec/joetoo-kwin-session.bashrc` (2026-11-27, `98ce0d4`).
-  `tools/joetoo-kwin-stage-upstream` was also in the first acceptance commit,
-  but is a development/reference tool outside the curated release inventory.
+  `libexec/joetoo-kwin-session.bashrc` (`98ce0d4`, 2026-11-27);
+  `eselect/joetoo-kwin.eselect` (`fe35801`, 2026-11-28);
+  `user-init.d/joetoo-kwind` (`875d8ca`, 2026-11-28); and
+  `libexec/joetoo-kwin-exposure.py` (`a8bb924`, 2026-11-28).
+  **19 production files remain.** `tools/joetoo-kwin-stage-upstream`
+  is an accepted development/reference tool outside the release inventory.
 - **Authoritative ordered review checklist:**
   [step1.9-comment-readability-audit-ledger.md](step1.9-comment-readability-audit-ledger.md).
   It enumerates **26 production source files**, including the Python broker,
@@ -58,30 +63,42 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   [step1.9-eselect-configs-evidence-2026-11-27.md](step1.9-eselect-configs-evidence-2026-11-27.md).
   The user-owned `configs/` update is committed/pushed (`0dd2ba3`). Before
   commit, ShellCheck exited 0 and **18/18** focused selector tests passed.
-  This does **not** complete selector comment-audit acceptance or prove
-  packaged-path QA. No `/etc` selector management or installer HOME-plan
-  initialization is intended.
-- **Deferred functional choice:** `plan_defaults()` currently uses local RDP
-  initial client `800x600` and remote `1024x768`; possible local initial
-  `1024x768` is a separate setting change, not reopening the accepted audit.
+  Selector readability acceptance followed in `fe35801`; OpenRC
+  user-service readability acceptance followed in `875d8ca`. These
+  do **not** prove packaged-path QA. No `/etc` selector management
+  or installer HOME-plan initialization is intended.
+- **Exposure-helper acceptance and native panel-warning evidence:**
+  [step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md).
+  In `a8bb924` the maintainer accepted the novice-oriented Python
+  comment audit and deliberately removed the panel-check exclusion.
+  On `gmki91`, a three-window plan (`panel`, `panel`, `over`) generated
+  two panel-exposure warnings before launch confirmation; after a
+  successful managed `-x` clean sweep, `-o -f` completed **3/3**.
+  This is development/native evidence, not installed-package acceptance.
+- **Separate configuration-documentation follow-up:** `plan_defaults()`
+  now uses local RDP initial client `1024x768` and remote `1024x768`;
+  `joetoo-kwin-template.conf` and `docs/configuration-reference.md`
+  still describe local initial `800x600` at `a8bb924`. Reconcile
+  those references separately without reopening accepted comments.
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer on the active Step 1.9 branch.** Review the selector
-module's **comments** for possible audit acceptance (the functional `configs/`
-update is already committed), complete the remaining per-file audits using
-the ledger, then finish separate source/package gates. Keep Version 1 scope.
+**Next actor: maintainer on the active Step 1.9 branch.** The next
+ordered readability audit is #8 `libexec/joetoo-kwind`, followed by
+#9 `libexec/joetoo_kwin_launch_resources.py`. Neither audit begins
+until the maintainer issues a separate prompt. Preserve all seven
+accepted audits, then finish source/package gates separately.
 
 1. **Reconcile source and installed runtime inventory:** include the
    accepted Step 1.8 `libexec/joetoo_kwin_readonly.py`, verify sibling imports
    and all SFTP/RDP/VNC/close/recovery helpers, and repair CLI source-versus-
    installed lookup and both OpenRC `JOETOO_KWIND_EXEC` defaults.
 2. **Human maintainability and provenance review:** follow the ordered
-   audit ledger for pending OpenRC/eselect/Python/JS/**C++** production files,
-   with related CMake commentary; track licensing and third-party provenance
+   audit ledger for pending Python/JS/**C++** production files, with
+   related CMake commentary; track licensing and third-party provenance
    separately. Record focused validation and explicit maintainer acceptance.
-   Do not repeat the four accepted Bash audits or mix functional changes into
-   comment-only passes.
+   Do not repeat the seven accepted audits; record any functional changes
+   separately from comment/readability acceptance.
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,
    review the source archive and run `tarup` only when ready.
