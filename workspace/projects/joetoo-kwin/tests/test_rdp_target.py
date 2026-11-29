@@ -183,7 +183,7 @@ class RdpPlannerTests(PlannerHarness, unittest.TestCase):
         output = self.plan('-v')
         self.assertIn('sdl-freerdp', output)
         for field in ('rdp_remote_width=1024', 'rdp_remote_height=768', 'RDP_SMART_SIZING=True',
-                      'rdp_initial_client_width=800', 'rdp_initial_client_height=600', 'rdp_windowing_backend=auto'):
+                      'rdp_initial_client_width=1024', 'rdp_initial_client_height=768', 'rdp_windowing_backend=auto'):
             self.assertIn(field, output)
         self.assertEqual(self.rows(output)[0][:2], ['1', '1'])
 

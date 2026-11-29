@@ -234,6 +234,7 @@ eselect joetoo-kwin set joetoo-kwin.conf
 eselect joetoo-kwin show
 joetoo-kwin -c
 # End of commands
+
 ```
 
 `list` shows valid files under `configs/`, marking the selected config with

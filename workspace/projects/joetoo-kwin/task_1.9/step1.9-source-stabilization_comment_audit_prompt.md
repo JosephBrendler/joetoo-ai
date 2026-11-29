@@ -8,7 +8,7 @@ If that exact path does not exist, locate the installed skill named `joetoo-sour
 
 **Target files:**
 
-`libexec/joetoo-kwin-exposure.py`
+`libexec/joetoo-kwind`
 
 ## Task
 
@@ -71,11 +71,28 @@ potential defects, conflicts with Joetoo conventions or best practices, and
 cases where the conventions themselves appear at odds with best practices.
 Do not change executable behavior during this audit.
 
+### Novice-maintainer comprehension standard
+
+Assume the future maintainer understands general programming but may be
+unfamiliar with the language constructs or project-specific conventions.
+
+Explain non-obvious syntax and data structures where understanding them is
+necessary to maintain the implementation; examples include sequence
+unpacking, comprehensions, generators, variable scope, subprocess input,
+and the distinction between command-line arguments and function arguments.
+
+Do not recommend removing accurate explanations merely because an
+experienced programmer would already know the construct.
+
+Preserve the practical purpose of each algorithm; explain implementation
+mechanics in service of that purpose rather than treating an internal
+mathematical or technical representation as the product requirement.
+
 ## Language-specific requirements
 
 **Bash and shell:** Apply Joetoo's `# @usage`, `# @args`, `# @ret`, `# @deps`, `# @vars`, `# @req`, `# @rule`, `# @note`, and related metadata conventions. Where appropriate, adapt function declaration formatting to make the top-level description recognizable to `summarize_header()`, with the opening brace on the following line. Preserve function behavior.
 
-**Python:** Use idiomatic module, class, and function docstrings. At a tutorial level,  At a tutorial level, explain contracts, exceptions, subprocess and resource ownership, state, and significant failure handling.
+**Python:** Use idiomatic module, class, and function docstrings. At a tutorial level, explain contracts, exceptions, subprocess and resource ownership, state, and significant failure handling.
 
 **JavaScript:** Use suitable JSDoc and inline comments.  At a tutorial level, explain callbacks, asynchronous behavior, KWin APIs, identity and ownership, event handling, and cleanup.
 
@@ -140,6 +157,17 @@ Static checks and metadata extraction do not substitute for this review.
 State explicitly which checks passed, failed, or could not be performed;
 distinguish reproduced baseline failures from introduced regressions.
 
+For a comment-only audit, verify that executable behavior has not changed;
+use an appropriate structural comparison where practical, in addition to
+syntax, lint and focused regression checks.
+
+If the maintainer separately authorizes a functional correction discovered
+during the audit, document its scope, validation and acceptance independently
+from the readability audit, even when both changes are committed together.
+
+Never claim a test was executed, a patch applied, or a source file updated
+unless that action was actually performed and its result verified.
+
 **Fourth: report.**
 
 Provide:
@@ -153,6 +181,25 @@ Provide:
 6. Separate functional issues, potential refactors, convention/best-practice
    tensions and unresolved ambiguities; no silent functional changes.
 7. Recommended audit-ledger disposition; leave acceptance to the maintainer.
+
+### Review findings and acceptance blockers
+
+Identify proposed changes by exact, searchable source text or a stable
+function/block anchor, not by line number alone.
+
+Classify findings as:
+- BLOCKING: technically incorrect comments, materially missing contracts,
+  misleading guarantees, or documentation that contradicts implementation
+- OPTIONAL: wording, formatting, concision, or other improvements that
+  do not materially affect maintainability
+
+Present substantive findings together whenever possible, with exact
+replacement text and a brief explanation of why the change matters.
+
+Do not prolong the review with successive rounds of optional refinements.
+When the maintainer requests an acceptance-blocker-only review, report
+only substantive remaining blockers; if none remain, explicitly recommend
+acceptance.
 
 ## Step 1.9 integration
 

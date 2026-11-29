@@ -18,13 +18,15 @@ BUILD=$(date +%Y%m%d)
 
 user="joe"
 project_dir="/home/${user}/joetoo-ai/workspace/projects/joetoo-kwin"
-bus=org.joetoo.KWinBridge
-path=/org/joetoo/KWinBridge
-kbus=org.kde.KWin
-kpath=/org/kde/KWin
-cbus=org.joetoo.KWinCloseNative
-cpath=/org/joetoo/KWinCloseNative
-tempdir=/var/tmp
+fdbus="org.freedesktop.DBus"
+fdpath="/org/freedesktop/DBus"
+jbus="org.joetoo.KWinBridge"
+jpath="/org/joetoo/KWinBridge"
+kbus="org.kde.KWin"
+kpath="/org/kde/KWin"
+cbus="org.joetoo.KWinCloseNative"
+cpath="/org/joetoo/KWinCloseNative"
+tempdir="/var/tmp"
 
 # ShellCheck thinks varlist is unused, but it is in script_header_joetoo
 # shellcheck disable=SC2034
@@ -167,14 +169,14 @@ j_msg "-${notice}" -p -n "Waiting for joetoo KWinBridge D-Bus readiness"
 dbus_result=1
 # wait up to five seconds
 for (( attempt=1; attempt<=100; attempt++ )); do
-    if qdbus6 "$bus" "$path" >/dev/null 2>&1; then dbus_result=0; break; fi
+    if qdbus6 "$jbus" "$jpath" >/dev/null 2>&1; then dbus_result=0; break; fi
     milli_sleep 50
 done
 right_status "$dbus_result" "$notice" || \
     j_msg "-${warn}" -p "Broker D-Bus object unavailable after readiness timeout"
 
-j_msg "-${notice}" -p "Running \"dbus introspection\" with: ${BBon}qdbus6 ${BMon}\$bus \$path${Boff}"
-qdbus6 "$bus" "$path" | sed 's|^|    |'
+j_msg "-${notice}" -p "Running \"dbus introspection\" with: ${BBon}qdbus6 ${BMon}\$jbus \$jpath${Boff}"
+qdbus6 "$jbus" "$jpath" | sed 's|^|    |'
 result=$?
 j_msg "-${notice}" -p -n "dbus introspection done; result:"
 handle_result "$result" "" "" "$notice"
@@ -201,18 +203,24 @@ right_status 0
 
 j_msg "-${notice}" -mp ""
 j_msg "-${notice}" -p "Make these abbreviation assignments to facilitate use of these methods"
-j_msg "-${notice}" -mp "bus=\"$bus\";  path=\"$path\""
+j_msg "-${notice}" -mp "jbus=\"$jbus\";  jpath=\"$jpath\""
 j_msg "-${notice}" -mp "kbus=\"$kbus\";  kpath=\"$kpath\""
 j_msg "-${notice}" -mp "cbus=\"$cbus\";  cpath=\"$cpath\""
+j_msg "-${notice}" -mp "fdbus=\"$fdbus\";  fdpath=\"$fdpath\""
 j_msg "-${notice}" -mp ""
 j_msg "-${notice}" -p "Use these to list all interface/methods for each service"
-j_msg "-${notice}" -mp "qdbus6 \$bus \$path"
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath"
 j_msg "-${notice}" -mp "qdbus6 \$kbus \$kpath"
 j_msg "-${notice}" -mp "qdbus6 \$cbus \$cpath"
 j_msg "-${notice}" -mp ""
 j_msg "-${notice}" -p "Use these for more focused queries in the joetoo KWinBridge service"
-j_msg "-${notice}" -mp "qdbus6 \$bus \$path \$bus.ListManaged"
-j_msg "-${notice}" -mp "qdbus6 \$bus \$path \$bus.RegistryStatus"
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.ListManaged"
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.RegistryStatus"
 j_msg "-${notice}" -mp ""
-j_msg "-${notice}" -mp "qdbus6 \$bus \$path \$bus.ListManaged | jq ."
-j_msg "-${notice}" -mp "qdbus6 \$bus \$path \$bus.RegistryStatus | jq ."
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.ListManaged | jq ."
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.RegistryStatus | jq ."
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -mp "busctl --user introspect \$jbus \$jpath"
+j_msg "-${notice}" -mp "busctl --user introspect \$kbus \$kpath"
+j_msg "-${notice}" -mp "busctl --user introspect \$cbus \$cpath"
+j_msg "-${notice}" -mp "busctl --user introspect \$fdbus \$fdpath"
