@@ -7,7 +7,7 @@ audit in progress; Gentoo release packaging remains open.** This is the
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at
 `main` `67c054c`; the archive/Step 1.9 transition was subsequently merged
 through PR #37 (`b61655a`). Do not repeat native Step 1.8 acceptance solely
-for administrative closure. Nine production files are now maintainer-accepted
+for administrative closure. Ten production files are now maintainer-accepted
 for readability; see [the ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Source, scope, evidence and authority
@@ -17,11 +17,11 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `fbce73f` (2026-11-29), accepting
-  `libexec/joetoo_kwin_launch_resources.py` and installing the
-  `joetoo-patch-delivery` skill. The preceding broker audit was accepted
-  in `6847113`. The present registry comment patch is a **review
-  candidate** against `fbce73f`, not committed or pushed.
+  source checkpoint: `872c59d` (2026-11-29), accepting
+  `libexec/joetoo_kwin_registry.py` after partial acceptance in `461c33a`
+  and targeted pylint remediation. The earlier resource-helper acceptance
+  and patch-delivery skill were committed in `fbce73f`; the broker audit
+  was accepted in `6847113`.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
   [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
@@ -44,16 +44,17 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Source readability audit and broker/resource evidence (2026-11-29)
 
-- **ACCEPTED production files (9/26):** `joetoo-kwin` and
+- **ACCEPTED production files (10/26):** `joetoo-kwin` and
   `libexec/joetoo-kwin-plan-functions` (`f4e9ba92`, 2026-11-25);
   `libexec/joetoo-kwin-launch-functions` and
   `libexec/joetoo-kwin-session.bashrc` (`98ce0d4`, 2026-11-27);
   `eselect/joetoo-kwin.eselect` (`fe35801`, 2026-11-28);
-  `user-init.d/joetoo-kwind` (`875d8ca`, 2026-11-28); and
+  `user-init.d/joetoo-kwind` (`875d8ca`, 2026-11-28);
   `libexec/joetoo-kwin-exposure.py` (`a8bb924`, 2026-11-28);
-  `libexec/joetoo-kwind` (`6847113`, 2026-11-28); and
-  `libexec/joetoo_kwin_launch_resources.py` (`fbce73f`, 2026-11-29).
-  **17 production files remain without acceptance.** `tools/joetoo-kwin-stage-upstream`
+  `libexec/joetoo-kwind` (`6847113`, 2026-11-28);
+  `libexec/joetoo_kwin_launch_resources.py` (`fbce73f`, 2026-11-29);
+  and `libexec/joetoo_kwin_registry.py` (`872c59d`, 2026-11-29).
+  **16 production files remain without acceptance.** `tools/joetoo-kwin-stage-upstream`
   is an accepted development/reference tool outside the release inventory.
 - **Authoritative ordered review checklist:**
   [step1.9-comment-readability-audit-ledger.md](step1.9-comment-readability-audit-ledger.md).
@@ -87,11 +88,12 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   in `fbce73f` (2026-11-29), together with the patch-delivery skill.
   The prior evidence reports five isolated focused resource tests passing;
   this acceptance does not establish packaged-path QA.
-- **Registry audit candidate (#10):**
+- **Registry acceptance (#10):**
   [step1.9-registry-readability-evidence-2026-11-29.md](step1.9-registry-readability-evidence-2026-11-29.md).
-  A separate documentation-only draft against `fbce73f` covers registry
-  provenance, request lifecycle, ownership boundaries, indexes and callbacks.
-  Pending maintainer review and acceptance; not committed or pushed.
+  The maintainer committed partial acceptance in `461c33a`, applied
+  targeted pylint fixes and suppressions, and accepted/pushed `872c59d`.
+  On `gmki91`, `validate_scripts-1.0.22 -l` reported pylint 10.00/10
+  and `Ok`; that does not establish packaged-path QA.
 - **Separate configuration-documentation follow-up:** `plan_defaults()`
   now uses local RDP initial client `1024x768` and remote `1024x768`;
   `joetoo-kwin-template.conf` and `docs/configuration-reference.md`
@@ -100,12 +102,14 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer on the active Step 1.9 branch.** Review the
-registry comment-only candidate for #10 `libexec/joetoo_kwin_registry.py`;
-retain `VALIDATED` until explicit semantic/readability acceptance. After
-accepting #10, the next ordered audit is #11
-`libexec/joetoo_kwin_readonly.py`. Preserve the nine accepted audits and
-keep installed-path/package release gates separate.
+**Next actor: maintainer on the active Step 1.9 branch.** First run
+`validate_scripts -l` on the previously accepted Python sources:
+`libexec/joetoo-kwin-exposure.py`, `libexec/joetoo-kwind`, and
+`libexec/joetoo_kwin_launch_resources.py`. Review any pylint advice
+separately; preserve their readability acceptance and avoid broad refactors.
+Then proceed to audit #11 `libexec/joetoo_kwin_readonly.py` using the
+maintainer's source-maintainability prompt. Preserve ten accepted audits
+and keep installed-path/package release gates separate.
 
 1. **Reconcile source and installed runtime inventory:** include the
    accepted Step 1.8 `libexec/joetoo_kwin_readonly.py`, verify sibling imports
@@ -115,7 +119,7 @@ keep installed-path/package release gates separate.
    audit ledger for pending Python/JS/**C++** production files, with
    related CMake commentary; track licensing and third-party provenance
    separately. Record focused validation and explicit maintainer acceptance.
-   Do not repeat the nine accepted audits; record any functional changes
+   Do not repeat the ten accepted audits; record any functional changes
    separately from comment/readability acceptance.
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,

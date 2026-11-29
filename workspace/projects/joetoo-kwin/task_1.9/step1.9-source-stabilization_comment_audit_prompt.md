@@ -8,7 +8,7 @@ If that exact path does not exist, locate the installed skill named `joetoo-sour
 
 **Target files:**
 
-`libexec/joetoo_kwin_registry.py`
+`libexec/joetoo_kwin_readonly.py`
 
 ## Task
 

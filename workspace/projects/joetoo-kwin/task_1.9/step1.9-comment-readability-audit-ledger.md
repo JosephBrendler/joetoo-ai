@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-11-29 against `fbce73f`.** Source scope
+**Recorded 2026-11-27; updated 2026-11-29 through `872c59d`.** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -26,7 +26,7 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 7 | `libexec/joetoo-kwin-exposure.py` | Python | **ACCEPTED** | Maintainer accepted/pushed `a8bb924`, 2026-11-28; comment audit plus separately noted panel-warning behavior; [evidence](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md) |
 | 8 | `libexec/joetoo-kwind` | Python D-Bus broker | **ACCEPTED** | Maintainer accepted, committed and pushed `6847113` (2026-11-28); Python 1,117/1,117 and JavaScript 180/180 passed in maintainer native regression evidence |
 | 9 | `libexec/joetoo_kwin_launch_resources.py` | Python | **ACCEPTED** | Maintainer accepted, committed and pushed `fbce73f`, 2026-11-29; [evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md) |
-| 10 | `libexec/joetoo_kwin_registry.py` | Python | **VALIDATED** (candidate) | Comment/docstring audit against `fbce73f`; [evidence](step1.9-registry-readability-evidence-2026-11-29.md); **maintainer acceptance pending** |
+| 10 | `libexec/joetoo_kwin_registry.py` | Python | **ACCEPTED** | Partial acceptance `461c33a`; final maintainer acceptance/push `872c59d`, 2026-11-29; `validate_scripts-1.0.22 -l` pylint 10.00/10 (`Ok`); [evidence](step1.9-registry-readability-evidence-2026-11-29.md) |
 | 11 | `libexec/joetoo_kwin_readonly.py` | Python | PENDING | Audit read-only queries; required in package inventory |
 | 12 | `libexec/joetoo_kwin_managed_close.py` | Python | PENDING | Audit close and cleanup contracts |
 | 13 | `libexec/joetoo_kwin_recovery.py` | Python | PENDING | Audit recovery state and validation |
@@ -44,9 +44,8 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Audit X11/XWayland helper and protocol behavior |
 | 26 | `native/managed-close/channel.h` | C++ header | PENDING | Audit shared native declarations and contracts |
 
-**Scope accounting:** 9 accepted of 26 production code files; 17 remain
-without recorded maintainer acceptance (including #10, which is a validated
-review candidate but not yet accepted). `native/managed-close/CMakeLists.txt`
+**Scope accounting:** 10 accepted of 26 production code files; 16 remain
+without recorded maintainer acceptance (#11 is next). `native/managed-close/CMakeLists.txt`
 needs related build/installation commentary review alongside the C++ files;
 `native/managed-close/metadata.json` gets separate accuracy/provenance review.
 Test fixtures, archived POCs and unshipped tools are not counted as production
@@ -80,8 +79,11 @@ regression of 1,117 Python and 180 JavaScript tests and working D-Bus
 introspection; this is not installed-package QA. File #9 was subsequently
 accepted and pushed in `fbce73f`, supported by the
 [resource-helper evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md).
-File #10's separate [registry evidence](step1.9-registry-readability-evidence-2026-11-29.md)
-remains a documentation-only candidate until maintainer acceptance.
+File #10 was subsequently partially accepted in `461c33a` and accepted/pushed
+in `872c59d` after pylint remediation; the maintainer's
+`validate_scripts-1.0.22 -l` run reported pylint 10.00/10 and `Ok`. See
+[registry evidence](step1.9-registry-readability-evidence-2026-11-29.md).
+This source lint result does not establish full regression or packaged-path QA.
 
 ## Separate functional issue / policy notes
 
@@ -99,12 +101,16 @@ remains a documentation-only candidate until maintainer acceptance.
 
 ## Next operator sequence
 
-1. **Current decision:** maintainer reviews the validated comment-only
-   candidate for #10 `libexec/joetoo_kwin_registry.py`; keep
-   `VALIDATED` until explicit acceptance. Do not repeat the nine accepted audits.
-2. After #10 acceptance, continue with #11 `libexec/joetoo_kwin_readonly.py`
-   and the remaining Python modules in ledger order, then
-   `joetoo-kwin-resident.js`, three C++ files and related CMake commentary;
-   record focused validation and explicit maintainer acceptance per file.
-3. Separately reconcile runtime installed paths, provenance, the packaging
+1. **Current maintainer checks:** run `validate_scripts -l` for the already
+   accepted Python files `libexec/joetoo-kwin-exposure.py`,
+   `libexec/joetoo-kwind`, and `libexec/joetoo_kwin_launch_resources.py`.
+   Review any pylint findings for behavior-preserving adoption versus
+   explained, narrow suppression; results have not yet been reported.
+   Do not repeat the ten accepted readability audits.
+2. **Next new readability audit:** #11 `libexec/joetoo_kwin_readonly.py`,
+   using the maintainer's source-maintainability instructions; then the
+   remaining Python modules, `joetoo-kwin-resident.js`, three C++ files
+   and related CMake commentary. Record focused validation and explicit
+   acceptance per file.
+3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.

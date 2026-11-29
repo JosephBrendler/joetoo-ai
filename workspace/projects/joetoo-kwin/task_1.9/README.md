@@ -5,9 +5,10 @@ progress.** Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted **nine of 26** production source readability audits, most recently
-`libexec/joetoo_kwin_launch_resources.py` in `fbce73f` (2026-11-29). The `eselect` `configs/`
-update was committed in `0dd2ba3`; selector and user-service comment
+accepted **ten of 26** production source readability audits, most recently
+`libexec/joetoo_kwin_registry.py` in `872c59d` (2026-11-29). The earlier
+resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
+was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
 No accepted source tarball, production ebuild, installed-image QA or
 packaged-path native
@@ -65,14 +66,15 @@ The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **26 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Nine production files are ACCEPTED:**
+build commentary with the C++ files. **Ten production files are ACCEPTED:**
 the original four (`f4e9ba92`, `98ce0d4`), then
 `eselect/joetoo-kwin.eselect` (`fe35801`),
-`user-init.d/joetoo-kwind` (`875d8ca`), and
+`user-init.d/joetoo-kwind` (`875d8ca`),
 `libexec/joetoo-kwin-exposure.py` (`a8bb924`),
-`libexec/joetoo-kwind` (`6847113`), and
-`libexec/joetoo_kwin_launch_resources.py` (`fbce73f`).
-**17 remain without acceptance.** The
+`libexec/joetoo-kwind` (`6847113`),
+`libexec/joetoo_kwin_launch_resources.py` (`fbce73f`), and
+`libexec/joetoo_kwin_registry.py` (`872c59d`).
+**16 remain without acceptance.** The
 accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
 curated production file. Do not repeat any accepted audit.
 
@@ -82,10 +84,13 @@ with successful broker and native-close D-Bus introspection. This does not
 constitute package-installed QA. The maintainer accepted the
 `libexec/joetoo_kwin_launch_resources.py` comment audit in `fbce73f`,
 including the [resource audit evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md).
-File #10 `libexec/joetoo_kwin_registry.py` is now the authorized
-comment-only review candidate; see
+File #10 `libexec/joetoo_kwin_registry.py` was partially accepted in
+`461c33a`, then accepted and pushed in `872c59d` after focused pylint
+refactoring and documented local suppressions; see
 [registry audit evidence](step1.9-registry-readability-evidence-2026-11-29.md).
-The registry candidate is not accepted until the maintainer reviews it.
+The maintainer's `validate_scripts-1.0.22 -l` run on `gmki91` completed
+with pylint **10.00/10** and `Ok`. This is source lint evidence, not
+installed-package or full regression-test evidence.
 
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
@@ -126,7 +131,7 @@ This is development/native evidence, not packaged-path acceptance.
    Python, JS and C++ files, including native header contracts
    and related CMake commentary. Explain nontrivial implementation blocks,
    interfaces and failure paths; validate comment-only edits without changing
-   functional behavior. The nine accepted production files need no repeat
+   functional behavior. The ten accepted production files need no repeat
    audit. Track functional/default changes separately.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
@@ -162,12 +167,15 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
-`task/joetoo-kwin-step1.9-packaging-integration`. The next comment-audit
-file is #10 `libexec/joetoo_kwin_registry.py` (authorized comment-only
-candidate, awaiting maintainer acceptance), followed by #11
-`libexec/joetoo_kwin_readonly.py`, then other Python modules,
-KWin resident JavaScript, and C++ files, in the ledger's order.
-A separate maintainer prompt will authorize each next audit.
+`task/joetoo-kwin-step1.9-packaging-integration`. Before the next
+readability audit, the maintainer will run `validate_scripts -l` on
+`libexec/joetoo-kwin-exposure.py`, `libexec/joetoo-kwind`, and
+`libexec/joetoo_kwin_launch_resources.py`. Resolve pylint findings
+with behavior-preserving improvements or specifically justified suppressions;
+these checks do not reopen previously accepted comment audits.
+The next ordered source audit is #11 `libexec/joetoo_kwin_readonly.py`,
+using the supplied source-maintainability prompt; later Python modules,
+KWin JavaScript, and C++ files follow in the ledger's order.
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
