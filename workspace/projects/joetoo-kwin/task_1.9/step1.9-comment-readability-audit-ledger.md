@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-11-28 through `6847113`.** Source scope
+**Recorded 2026-11-27; updated 2026-11-29 against `fbce73f`.** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -25,8 +25,8 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 6 | `user-init.d/joetoo-kwind` | OpenRC user-service script | **ACCEPTED** | Maintainer accepted/pushed `875d8ca`, 2026-11-28; readability acceptance is not new OpenRC lifecycle QA |
 | 7 | `libexec/joetoo-kwin-exposure.py` | Python | **ACCEPTED** | Maintainer accepted/pushed `a8bb924`, 2026-11-28; comment audit plus separately noted panel-warning behavior; [evidence](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md) |
 | 8 | `libexec/joetoo-kwind` | Python D-Bus broker | **ACCEPTED** | Maintainer accepted, committed and pushed `6847113` (2026-11-28); Python 1,117/1,117 and JavaScript 180/180 passed in maintainer native regression evidence |
-| 9 | `libexec/joetoo_kwin_launch_resources.py` | Python | **VALIDATED** (candidate) | Comment-only diff, identical executable AST and 5/5 focused isolated resource tests; [evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md); **maintainer acceptance pending** |
-| 10 | `libexec/joetoo_kwin_registry.py` | Python | PENDING | Audit registry state and ownership |
+| 9 | `libexec/joetoo_kwin_launch_resources.py` | Python | **ACCEPTED** | Maintainer accepted, committed and pushed `fbce73f`, 2026-11-29; [evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md) |
+| 10 | `libexec/joetoo_kwin_registry.py` | Python | **VALIDATED** (candidate) | Comment/docstring audit against `fbce73f`; [evidence](step1.9-registry-readability-evidence-2026-11-29.md); **maintainer acceptance pending** |
 | 11 | `libexec/joetoo_kwin_readonly.py` | Python | PENDING | Audit read-only queries; required in package inventory |
 | 12 | `libexec/joetoo_kwin_managed_close.py` | Python | PENDING | Audit close and cleanup contracts |
 | 13 | `libexec/joetoo_kwin_recovery.py` | Python | PENDING | Audit recovery state and validation |
@@ -44,9 +44,9 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Audit X11/XWayland helper and protocol behavior |
 | 26 | `native/managed-close/channel.h` | C++ header | PENDING | Audit shared native declarations and contracts |
 
-**Scope accounting:** 8 accepted of 26 production code files; 18 remain
-without recorded maintainer acceptance (including #9, which is validated but
-not yet accepted). `native/managed-close/CMakeLists.txt`
+**Scope accounting:** 9 accepted of 26 production code files; 17 remain
+without recorded maintainer acceptance (including #10, which is a validated
+review candidate but not yet accepted). `native/managed-close/CMakeLists.txt`
 needs related build/installation commentary review alongside the C++ files;
 `native/managed-close/metadata.json` gets separate accuracy/provenance review.
 Test fixtures, archived POCs and unshipped tools are not counted as production
@@ -77,8 +77,11 @@ No packaged-path QA or full regression run is claimed for the exposure-only audi
 The broker readability review was accepted by the maintainer and committed/pushed
 in `6847113`. The maintainer subsequently reported a successful source-tree
 regression of 1,117 Python and 180 JavaScript tests and working D-Bus
-introspection; this is not installed-package QA. File #9 is a separate
-comment-only candidate supported by the [resource-helper evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md).
+introspection; this is not installed-package QA. File #9 was subsequently
+accepted and pushed in `fbce73f`, supported by the
+[resource-helper evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md).
+File #10's separate [registry evidence](step1.9-registry-readability-evidence-2026-11-29.md)
+remains a documentation-only candidate until maintainer acceptance.
 
 ## Separate functional issue / policy notes
 
@@ -97,9 +100,9 @@ comment-only candidate supported by the [resource-helper evidence](step1.9-launc
 ## Next operator sequence
 
 1. **Current decision:** maintainer reviews the validated comment-only
-   candidate for #9 `libexec/joetoo_kwin_launch_resources.py`; keep
-   `VALIDATED` until explicit acceptance. Do not repeat the eight accepted audits.
-2. After #9 acceptance, continue with #10 `libexec/joetoo_kwin_registry.py`
+   candidate for #10 `libexec/joetoo_kwin_registry.py`; keep
+   `VALIDATED` until explicit acceptance. Do not repeat the nine accepted audits.
+2. After #10 acceptance, continue with #11 `libexec/joetoo_kwin_readonly.py`
    and the remaining Python modules in ledger order, then
    `joetoo-kwin-resident.js`, three C++ files and related CMake commentary;
    record focused validation and explicit maintainer acceptance per file.

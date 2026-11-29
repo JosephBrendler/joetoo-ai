@@ -8,7 +8,7 @@ If that exact path does not exist, locate the installed skill named `joetoo-sour
 
 **Target files:**
 
-`libexec/joetoo_kwin_launch_resources.py`
+`libexec/joetoo_kwin_registry.py`
 
 ## Task
 
@@ -120,14 +120,14 @@ This is a **maintainability/documentation audit**, not a functional redesign.
 - treat comments as a list of explanatory phrases, not purist english grammar
 - do not capitalize the first word nor put a period at the end of a sentence
 - instead separate with semicolons; multiple short phrases may occur on one line
-- prefer to allocate long phrases their own line, even if longer than 80 characters
-- prefer 80 width limits, but allocate space consistent with text already in the surrounding area
-- avoid creating comments that start on one line and spill only one or two words onto a second line
+- prefer to allocate long phrases their own line, but limit lines to 80 characters
+- apply PEP 8 line length instead, for Python
+- try to avoid creating comments that start on one line and spill only one or two words onto a second line
 - do not capitalize the first word nor put a period at the end of a sentence
 - instead separate with semicolons; multiple short phrases may occur on one line
 - reformat old/existing in-line comments if they do not align with this standard
 - do not make up new terminology to describe a variable or function without identifying it
-  - e.g. (good) libexec/joetoo-kwin-plan-functions' open_plan() is the launch orchestrator; it needs ...
+  - e.g. (good) joetoo-kwin-plan-functions open_plan() is the launch orchestrator; it needs ...
   - e.g. (bad) the orchestrator needs ...
 
 ## Workflow
