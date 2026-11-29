@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 # Copyright 2025-2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
+#
+# intentionally waive pylint's default 1000-line limit;
+# this module is extensively documented with comments designed to
+# make it readable/maintainable, even by a novice
+# keep the cohesive registry model and its validation checks in one module
+# pylint: disable=too-many-lines
 """in-memory data model for managed KWin windows and launch requests
 
 the broker (libexec/joetoo-kwind) communicates with KWin and evaluates
@@ -87,6 +93,9 @@ def canonical_uuid(value):
         raise RegistryError("invalid KWin UUID") from exc
 
 
+# historical observations have several independent validation requirements;
+# keep the related checks together for readability and maintainability
+# pylint: disable-next=too-many-branches
 def historical_observation(value):
     """validate and normalize a *historical* window observation
 
@@ -110,7 +119,10 @@ def historical_observation(value):
 
     # normalize the UUID; require an actual int rather than bool (bool is
     # an int subclass in Python), and do not accept a zero/negative PID
-    result = dict(uuid=canonical_uuid(value.get('uuid')))
+    result = {"uuid": canonical_uuid(value.get('uuid'))}
+    # pylint prefers isinstance(), but that would accept bool as an int;
+    # retain the exact-type check to reject boolean PID values
+    # pylint: disable-next=unidiomatic-typecheck
     if type(value.get('pid')) is not int or value['pid'] <= 0:
         raise RegistryError('invalid historical PID')
     app = value.get('resource_class')
@@ -130,13 +142,17 @@ def historical_observation(value):
     # oversized membership lists rather than silently changing their meaning
     if 'desktops' in value:
         desktops = value['desktops']
+        # pylint prefers isinstance(), but that would accept bool as an int;
+        # retain exact integer checks to reject boolean desktop numbers
+        # pylint: disable=unidiomatic-typecheck
         if (not isinstance(desktops, list) or len(desktops) > 256
                 or any(type(v) is not int or not 1 <= v <= 256 for v in desktops)
                 or len(set(desktops)) != len(desktops)):
             raise RegistryError('invalid historical desktops')
+        # pylint: enable=unidiomatic-typecheck
         result['desktops'] = list(desktops)
     if 'on_all_desktops' in value:
-        if type(value['on_all_desktops']) is not bool:
+        if not isinstance(value['on_all_desktops'], bool):
             raise RegistryError('invalid historical desktop membership')
         result['on_all_desktops'] = value['on_all_desktops']
 
@@ -182,8 +198,10 @@ def historical_observation(value):
 # @dataclass automatically generates common class methods, including
 # __init__(), __repr__() and __eq__(), from the declared fields;
 # type annotations describe expected values but do not enforce their types
+# the eight attributes describe one launch request; splitting this record
+# would obscure the lifecycle and its data contract
 @dataclass
-class LaunchRequest:
+class LaunchRequest:  # pylint: disable=too-many-instance-attributes
     """record one broker-armed launch request, not an owned KWin window
 
     each field declaration specifies an attribute name and expected type;
@@ -212,8 +230,10 @@ class LaunchRequest:
 
 
 
+# these eleven attributes describe one managed-window registration;
+# preserve the record shape used for checkpoints and broker interaction
 @dataclass
-class ManagedWindow:
+class ManagedWindow:  # pylint: disable=too-many-instance-attributes
     """store one registered KWin window and its associated information
 
     managed_id is the broker-assigned win-NNN alias;
@@ -247,7 +267,9 @@ class ManagedWindow:
     restore_intent: dict | None = None
 
 
-class WindowRegistry:
+# the nine registry attributes maintain distinct indexes, history, state
+# and callbacks; grouping them solely for a count would obscure ownership
+class WindowRegistry:  # pylint: disable=too-many-instance-attributes
     """Maintain broker-private requests, registered windows and two indexes.
 
     The broker must authenticate origin and correlation before invoking these
@@ -354,6 +376,9 @@ class WindowRegistry:
         self._changed = lambda: None
 
 
+    # the broker supplies six distinct launch inputs; keyword-only arguments
+    # make the interface explicit without an artificial wrapper object
+    # pylint: disable-next=too-many-arguments
     def begin_launch(self, request_id, *, source, synchronized, baseline,
                      recipe, run_id=None):
         """record one pending launch request after checking preflight inputs
@@ -533,6 +558,9 @@ class WindowRegistry:
         # require the broker's MATCHED result for this exact request;
         # accept only PID evidence with a reported complete candidate history;
         # these checks do not independently establish correlation uniqueness
+        # all six broker-evidence conditions belong to one registration guard;
+        # keep each visible rather than hiding checks in helper expressions
+        # pylint: disable=too-many-boolean-expressions
         if (
             correlation.get("state") != "MATCHED"
             or correlation.get("request_id") != request_id
@@ -542,6 +570,7 @@ class WindowRegistry:
             or correlation.get("pid") != request.launch_pid
         ):
             raise RegistryError("correlation is not a unique complete PID match")
+        # pylint: enable=too-many-boolean-expressions
 
         # normalize the matched UUID and reject prelaunch windows;
         # an existing window cannot become managed through a new launch request
@@ -753,6 +782,9 @@ class WindowRegistry:
         # require all three identifiers to refer to the same registration;
         # verify that the reverse alias index agrees with the primary index;
         # require missing presence and no unfinished placement operation
+        # all seven conditions identify one safe retirement decision;
+        # preserve the explicit checks on both indexes and lifecycle state
+        # pylint: disable=too-many-boolean-expressions
         if (
             record is None
             or record.managed_id != managed_id
@@ -765,6 +797,7 @@ class WindowRegistry:
             raise RegistryError(
                 "retirement requires the same inactive missing registration"
             )
+        # pylint: enable=too-many-boolean-expressions
 
         # remove the UUID-to-record and alias-to-UUID dictionary entries;
         # these are sequential in-memory deletions, not a disk transaction;
