@@ -5,8 +5,8 @@ progress.** Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted **seven of 26** production source readability audits, most recently
-`libexec/joetoo-kwin-exposure.py` in `a8bb924`. The `eselect` `configs/`
+accepted **eight of 26** production source readability audits, most recently
+`libexec/joetoo-kwind` in `6847113` (2026-11-28). The `eselect` `configs/`
 update was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
 No accepted source tarball, production ebuild, installed-image QA or
@@ -65,13 +65,23 @@ The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **26 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Seven production files are ACCEPTED:**
+build commentary with the C++ files. **Eight production files are ACCEPTED:**
 the original four (`f4e9ba92`, `98ce0d4`), then
 `eselect/joetoo-kwin.eselect` (`fe35801`),
 `user-init.d/joetoo-kwind` (`875d8ca`), and
-`libexec/joetoo-kwin-exposure.py` (`a8bb924`). **19 remain.** The
+`libexec/joetoo-kwin-exposure.py` (`a8bb924`), and
+`libexec/joetoo-kwind` (`6847113`). **18 remain without acceptance.** The
 accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
 curated production file. Do not repeat any accepted audit.
+
+The maintainer accepted/pushed `libexec/joetoo-kwind` in `6847113` and
+reported passing source-tree regressions (1,117 Python; 180 JavaScript)
+with successful broker and native-close D-Bus introspection. This does not
+constitute package-installed QA. The next file,
+`libexec/joetoo_kwin_launch_resources.py`, has a separate **VALIDATED**
+comment-only candidate with focused isolated checks; see
+[resource audit evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md).
+It is not accepted until the maintainer reviews it.
 
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
@@ -149,8 +159,9 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`. The next comment-audit
-file is #8 `libexec/joetoo-kwind`, followed by #9
-`libexec/joetoo_kwin_launch_resources.py`, then other Python modules,
+file is #9 `libexec/joetoo_kwin_launch_resources.py` (validated draft,
+awaiting maintainer acceptance), followed by #10
+`libexec/joetoo_kwin_registry.py`, then other Python modules,
 KWin resident JavaScript, and C++ files, in the ledger's order.
 A separate maintainer prompt will authorize each next audit.
 Complete source/installed-path reconciliation, packaging-contract review,
