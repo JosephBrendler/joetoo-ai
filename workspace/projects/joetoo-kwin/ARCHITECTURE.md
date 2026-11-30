@@ -811,6 +811,24 @@ version 1 work, **not** deferred to Version 2.
    The maintainer accepts this limitation for Version 1 (2026-11-23).
    Consider stronger activity-aware coordination in Version 2 if needed.
 
+9. **Managed-close implementation boundaries (Step 1.9 audit #12):**
+   Version 1 intentionally keeps `CloseRuntime`'s authenticated preparation,
+   exact identity matching, native dispatch and uncertain-cleanup rules in one
+   auditable broker-owned state machine. Extensive documentation and multiline
+   guards make this module exceed 1,000 lines; line count alone is not a
+   Version 1 correctness defect. Consider, in Version 2, extracting smaller
+   phase-specific callback and deadline helpers, and narrowing exception
+   handlers where verified D-Bus/GLib/process error contracts permit it.
+   Evaluate a minimal, explicit broker-to-close internal interface for
+   conflict admission, authenticated session-bus access, transferred ProcessFD
+   disposal and bounded history policy, rather than publicly renaming current
+   underscore-prefixed implementation members. Prove that any decomposition
+   preserves pinned unique KWin ownership, complete per-target identity
+   revalidation, non-overlap with launch/placement, no-force close semantics,
+   and `cleanup_uncertain` reservation retention; establish focused negative
+   regression and native X11/Wayland evidence before adoption. This is a
+   maintainer decision for Version 2, not an approved Version 1 refactor.
+
 ### Open Version 2 decisions (maintainer)
 
 - Which live reflow operations, monitor/work-area/scaling policies, and
