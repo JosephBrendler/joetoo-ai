@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # Copyright 2025-2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
+#
+# joetoo-kwind is an established hyphenated executable name
+# pylint: disable=invalid-name
 # the broker deliberately keeps one cohesive, extensively explained
 # D-Bus service; novice-maintainer documentation exceeds 1000 lines
 # pylint: disable=too-many-lines
@@ -49,7 +52,9 @@ if _libexec_dir not in sys.path:
 # moving them to the import block would break headless test loading
 # pylint: disable=wrong-import-position
 from joetoo_kwin_registry import RegistryError, WindowRegistry, historical_observation
-from joetoo_kwin_managed_close import CloseRuntime
+# the broker already loads this required module for CloseRuntime;
+# bind DEFAULTS here instead of importing it again in ControlFocus
+from joetoo_kwin_managed_close import CloseRuntime, DEFAULTS
 # pylint: enable=wrong-import-position
 
 # VNC helpers are imported only when needed, keeping ordinary broker startup
@@ -143,6 +148,8 @@ def validate_session_environment():
 # and separately guarded close, SDL and initial-layout transactions;
 # it does not parent or terminate Konsole, SSH, RDP or VNC application processes
 # (note: below, self regers to the broker object being initialized)
+# the single D-Bus broker owns session state and publishes the fixed method surface
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Broker(dbus.service.Object):
     """session-bus object coordinating placement and managed operations
 
@@ -262,10 +269,11 @@ class Broker(dbus.service.Object):
 
     @dbus.service.method(IFACE, in_signature="ss", out_signature="s",
                          sender_keyword="sender", async_callbacks=("reply", "error"))
+    # async D-Bus callbacks use return for control flow; their values are not a service result
+    # pylint: disable-next=inconsistent-return-statements,unused-argument
     def ControlFocus(self, action, handle, sender=None, reply=None, error=None):
         """Capture current active UUID or consume its one-time restore handle."""
         try:
-            from joetoo_kwin_managed_close import DEFAULTS
             timeout = DEFAULTS['managed_close_dbus_timeout_ms'] / 1000
             daemon = self._control_daemon()
             if int(daemon.GetConnectionUnixUser(sender, timeout=timeout)) != os.geteuid():
@@ -311,6 +319,8 @@ class Broker(dbus.service.Object):
             accel = dbus.Interface(self.connection.get_object('org.kde.kglobalaccel',
                                    '/component/kwin', introspect=False),
                                        'org.kde.kglobalaccel.Component')
+            # D-Bus/GLib callback signatures receive positional fields not all used here
+            # pylint: disable-next=unused-argument
             def dispatched(*unused):
                 if self._control_pending is job and not job['claimed']:
                     job['stage'] = 'shortcut_returned'
@@ -318,6 +328,8 @@ class Broker(dbus.service.Object):
                 reply_handler=dispatched,
                 error_handler=lambda *unused: self._control_finish(job,
                     {'state': 'skipped', 'reason': 'resident_unavailable'}), timeout=timeout)
+        # a failed focus dispatch must reply unavailable, not crash the D-Bus handler
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             if self._control_pending is not None and self._control_pending.get('reply') is reply:
                 self._control_finish(self._control_pending, {
@@ -333,6 +345,8 @@ class Broker(dbus.service.Object):
         try:
             owner = self._control_authenticate(sender)
             job = self._control_pending
+            # this ordered guard checks all required identity and transaction conditions
+            # pylint: disable-next=too-many-boolean-expressions
             if (not job or job['claimed'] or time.monotonic() >= job['deadline']
                     or owner != job['owner'] or source != job['source']
                     or source != self.observation_source or not self.observation_synced):
@@ -346,6 +360,8 @@ class Broker(dbus.service.Object):
                 'remaining_ms': max(0, int((job['deadline'] - time.monotonic()) * 1000)),
                 'window_uuid': job['context']['uuid'] if job['context'] else None,
             })
+        # an unauthenticated or malformed focus claim must fail closed
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             return ''
 
@@ -355,6 +371,8 @@ class Broker(dbus.service.Object):
         try:
             owner = self._control_authenticate(sender)
             job = self._control_pending
+            # this ordered guard checks all required identity and transaction conditions
+            # pylint: disable-next=too-many-boolean-expressions
             if (not job or job['id'] != request_id or not job['claimed']
                     or owner != job['owner'] or time.monotonic() >= job['deadline']
                     or self.observation_source != job['source'] or not self.observation_synced
@@ -375,6 +393,8 @@ class Broker(dbus.service.Object):
             if job['action'] == 'capture':
                 if state == 'captured' and identifier:
                     handle = secrets.token_hex(32)
+                    # the broker uses the registry-owned bounded history limit for focus handles
+                    # pylint: disable-next=protected-access
                     while len(self._control_contexts) >= self.registry._completed_limit:
                         self._control_contexts.pop(next(iter(self._control_contexts)))
                     self._control_contexts[handle] = {
@@ -395,6 +415,8 @@ class Broker(dbus.service.Object):
                 result = {'state': state}
             self._control_finish(job, result)
             return True
+        # a failed focus completion must reject the callback
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             return False
 
@@ -415,6 +437,8 @@ class Broker(dbus.service.Object):
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="s",
                          sender_keyword="sender", async_callbacks=("reply", "error"))
+    # async D-Bus callbacks use return for control flow; their values are not a service result
+    # pylint: disable-next=inconsistent-return-statements
     def PrepareManagedClose(self, payload, sender=None, reply=None, error=None):
         """Authenticate the operator and preview a fixed native-verified set."""
         try:
@@ -465,6 +489,8 @@ class Broker(dbus.service.Object):
         if received is not None:
             try:
                 os.close(received.take())
+            # release a received FD best-effort even if its wrapper raises
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 pass
 
@@ -502,6 +528,8 @@ class Broker(dbus.service.Object):
         """check that both pinned caller identity and its bus connection remain live"""
         try:
             return c["owner_identity"].alive() and c["owner_bus"].get_is_connected()
+        # an unexpected caller/bus guard failure must be treated as not alive
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             return False
 
@@ -525,8 +553,12 @@ class Broker(dbus.service.Object):
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="s",
                          sender_keyword="sender", async_callbacks=("reply", "error"))
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
     def BeginSdlRegistration(self, payload, sender=None, reply=None, error=None):
         """Authenticate one persistent launcher asynchronously, then arm intent."""
+        # defer optional RDP launch identity code until registration is requested
+        # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_rdp_launch import (
             settings,
             expected_backend,
@@ -560,6 +592,8 @@ class Broker(dbus.service.Object):
             # protocol schema; type(...) is int excludes bool, despite bool subclassing int
             # JSON numeric fields require built-in int; bool is an int subclass
             # pylint: disable=unidiomatic-typecheck
+            # this ordered guard checks all required identity and transaction conditions
+            # pylint: disable-next=too-many-boolean-expressions
             if (not isinstance(data, dict) or set(data) - {"intent"} not in ({"protocol",
                 "desktop", "slot", "bounds"},
                                                        {"protocol", "desktop", "slot",
@@ -572,6 +606,8 @@ class Broker(dbus.service.Object):
             # pylint: enable=unidiomatic-typecheck
             metadata = None
             if "intent" in data:
+                # load snapshot restore intent validation only for a supplied intent
+                # pylint: disable-next=import-outside-toplevel
                 from joetoo_kwin_persistence import intent
                 metadata = intent(data["intent"])
                 if (metadata["desktop"], metadata["slot"],
@@ -587,6 +623,8 @@ class Broker(dbus.service.Object):
             bus = self._sdl_bus_connection()
         except dbus.DBusException as exc:
             return error(exc)
+        # malformed or unavailable SDL preflight dependencies reject the request
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             return reject(IFACE + ".BadArguments")
         # an asynchronous credentials lookup already holds a pending slot;
@@ -611,6 +649,8 @@ class Broker(dbus.service.Object):
                 if resource is not None:
                     try:
                         action(resource)
+                    # cleanup is best-effort; record failure without abandoning other resources
+                    # pylint: disable-next=broad-exception-caught
                     except Exception:
                         okay = False
             return okay
@@ -618,6 +658,8 @@ class Broker(dbus.service.Object):
             if self._sdl_pending_auth is job:
                 release()
                 reject(name)
+        # D-Bus/GLib callback signatures receive positional fields not all used here
+        # pylint: disable-next=unused-argument
         def lost(name, old, new):
             if str(name) == sender and not new:
                 failed("org.freedesktop.DBus.Error.AccessDenied")
@@ -633,6 +675,8 @@ class Broker(dbus.service.Object):
             return True
         # the D-Bus daemon asynchronously returns the sender's credentials;
         # a stale reply closes any transferred FD rather than reviving a job
+        # async D-Bus callbacks use return for control flow; their values are not a service result
+        # pylint: disable-next=inconsistent-return-statements
         def authenticated(credentials):
             if self._sdl_pending_auth is not job:
                 self._sdl_discard_credentials(credentials)
@@ -658,6 +702,8 @@ class Broker(dbus.service.Object):
                          boot_floor=job["floor"], executable=executable, deadline=job["deadline"])
                 job["match"] = None
                 # No bus lookup on every poll: pinned sender + live ProcessFD.
+                # D-Bus/GLib callback signatures receive positional fields not all used here
+                # pylint: disable-next=unused-argument
                 def owner_lost(name, old, new):
                     if str(name) == sender and not new and self._rdp_registration is c:
                         self._rdp_finish(c, "failed", "RDP caller lost")
@@ -673,6 +719,8 @@ class Broker(dbus.service.Object):
                 result = self._sdl_response(spec["request_id"])
                 result.update(title_marker=spec["title_marker"], bounds=spec["bounds"])
                 reply(json.dumps(result, sort_keys=True))
+            # unexpected asynchronous authorization failures must reject and clean up
+            # pylint: disable-next=broad-exception-caught
             except Exception as exc:
                 if owner is not None:
                     owner.close()
@@ -703,6 +751,8 @@ class Broker(dbus.service.Object):
                 reply_handler=authenticated,
                 error_handler=lambda exc: failed("org.freedesktop.DBus.Error.AccessDenied"),
                 timeout=remaining)
+        # failure to start the credentials lookup must fail the transaction
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             failed("org.freedesktop.DBus.Error.NotSupported")
 
@@ -719,6 +769,8 @@ class Broker(dbus.service.Object):
         all unclaimed descriptors are closed even on rejection
 
         """
+        # load optional RDP child/evidence code only when binding a launch
+        # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_rdp_launch import ChildIdentity, BackendEvidence
         descriptor = None
         child = reader = None
@@ -766,6 +818,8 @@ class Broker(dbus.service.Object):
                 # Even unauthorized/repeated calls must release received FDs.
                 try:
                     descriptor = log_fd.take()
+                # a rejected or repeated FD transfer must still try to release its handle
+                # pylint: disable-next=broad-exception-caught
                 except Exception:
                     pass
             if descriptor is not None:
@@ -794,6 +848,8 @@ class Broker(dbus.service.Object):
         separate checks; remote session authentication is unverified.
         """
         self._close_guard()
+        # defer native SDL backend policy until RDP registration is armed
+        # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_rdp_launch import settings, expected_backend, APPLICATION
         limits = settings(bounds, profile)
         if (self._sdl_placement and (not self._sdl_placement.get("terminal")
@@ -878,11 +934,15 @@ class Broker(dbus.service.Object):
         try:
             if timer is not None:
                 GLib.source_remove(timer)
+        # failure to remove the timer makes cleanup unsuccessful
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             okay = False
         try:
             if reader is not None:
                 reader.close()
+        # failure to close the evidence reader makes cleanup unsuccessful
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             okay = False
         for resource in (c.get("process"), c.get("owner_identity"), c.get("owner_match")):
@@ -891,6 +951,8 @@ class Broker(dbus.service.Object):
                     resource.close()
                 elif callable(getattr(resource, "remove", None)):
                     resource.remove()
+            # failure of any identity or bus resource close makes cleanup uncertain
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 okay = False
         c["process"] = None
@@ -1076,6 +1138,8 @@ class Broker(dbus.service.Object):
         if c and c["state"] == "PENDING" and c.get("expected_backend") == "x11":
             self._poll_rdp_registration(c["id"])
 
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches
     def _poll_rdp_x11(self, c):
         """evaluate X11 SDL viewer identity using retained births and a settle period
 
@@ -1118,6 +1182,8 @@ class Broker(dbus.service.Object):
             identifier, entry = live_candidates[0]
             try:
                 alive = c["process"].poll() is None
+            # unknown child liveness never proves RDP identity
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 alive = False
             if not alive or not self._rdp_guard(c):
@@ -1133,6 +1199,8 @@ class Broker(dbus.service.Object):
                 # on the public path. Recheck it after evidence reads and dwell.
                 try:
                     alive = c["process"].poll() is None
+                # failure to recheck the child prevents successful registration
+                # pylint: disable-next=broad-exception-caught
                 except Exception:
                     alive = False
                 if alive and self._rdp_guard(c):
@@ -1142,6 +1210,8 @@ class Broker(dbus.service.Object):
                     self._rdp_finish(c, "failed", "RDP client exited before registration")
         return self._rdp_report(c["id"])
 
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-return-statements,too-many-branches
     def _poll_rdp_registration(self, request_id):
         """advance SDL correlation only with live child and native-backend evidence
 
@@ -1156,6 +1226,8 @@ class Broker(dbus.service.Object):
             return self._rdp_report(request_id)
         try:
             alive = c["process"].poll() is None
+        # an unknown child poll outcome is treated as terminated
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             alive = False
         if not alive:
@@ -1163,6 +1235,8 @@ class Broker(dbus.service.Object):
             return self._rdp_report(request_id)
         try:
             c["backend"] = c["reader"].read_backend()
+        # unreadable backend evidence must not authenticate the viewer
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             self._rdp_finish(c, "failed", "RDP backend evidence unavailable")
             return self._rdp_report(request_id)
@@ -1185,6 +1259,8 @@ class Broker(dbus.service.Object):
             added_retained = any(e["event"] == "added" and e["window_uuid"] == identifier
                                  and e["event_id"] > c["event_floor"]
                                      for e in self.observation_events)
+            # this ordered guard checks all required identity and transaction conditions
+            # pylint: disable-next=too-many-boolean-expressions
             if (not entry["added"] or not added_retained or entry["removed"] or
                     entry["identity_changed"] or live is None or
                     any(w["pid"] != c["pid"] or w["resource_class"].casefold()
@@ -1197,6 +1273,8 @@ class Broker(dbus.service.Object):
                 # that read cannot authorize ownership of a leftover surface.
                 try:
                     alive = c["process"].poll() is None
+                # a failed final child poll must not authorize ownership
+                # pylint: disable-next=broad-exception-caught
                 except Exception:
                     alive = False
                 if alive:
@@ -1233,6 +1311,8 @@ class Broker(dbus.service.Object):
             row.update(fields)
             print("joetoo-kwind: SDL placement diagnostic " + json.dumps(row, sort_keys=True),
                   file=sys.stderr, flush=True)
+        # a diagnostic print failure must not alter placement or cleanup
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             pass  # Diagnostic sink failure must not change placement or cleanup.
 
@@ -1260,6 +1340,8 @@ class Broker(dbus.service.Object):
                 'size_match': all(frame[k] == trace["target"][k] for k in ("width", "height")),
                 'desktop_match': desktops == [trace["desktop"]] and not window["on_all_desktops"],
             }
+        # unreliable diagnostic geometry is reported as unavailable
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             return {"frame_available": False}
 
@@ -1334,6 +1416,8 @@ class Broker(dbus.service.Object):
         record = self.registry.get_window(meta["managed_id"])
         launch = self.registry.requests.get(meta["registration_id"])
         w = self.observed_windows.get(meta["uuid"])
+        # this ordered guard checks all required identity and transaction conditions
+        # pylint: disable-next=too-many-boolean-expressions
         if (meta["invalid"] or not self.observation_synced or self.observation_source
             != meta["source"]
                 or not record or record.presence != "present" or record.window_uuid != meta["uuid"]
@@ -1364,9 +1448,15 @@ class Broker(dbus.service.Object):
             # option C: timeouts now belong to the shared request;
             # retained process handles protect continuity without reconstructing them
             for stage, check in (
+                    # delay each live SDL guard read until its named stage is evaluated
+                    # pylint: disable-next=unnecessary-lambda
                     ("guard_operator", lambda: c["operator"].alive()),
+                    # delay each live SDL guard read until its named stage is evaluated
+                    # pylint: disable-next=unnecessary-lambda
                     ("guard_kwin", lambda: c["kwin_identity"].alive()),
                     ("guard_child", lambda: c["child"].poll() is None),
+                    # delay each live SDL guard read until its named stage is evaluated
+                    # pylint: disable-next=unnecessary-lambda
                     ("guard_bus", lambda: c["bus"].get_is_connected())):
                 c["diagnostic_stage"] = stage
                 if not check():
@@ -1377,9 +1467,13 @@ class Broker(dbus.service.Object):
                     return False
             c["guard_failed"] = False
             return True
+        # unexpected placement guard errors fail closed
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             return False
 
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches
     def _sdl_placement_finish(self, c, state, reason):
         """finish one SDL placement with bounded resource cleanup and one reply
 
@@ -1419,6 +1513,8 @@ class Broker(dbus.service.Object):
                     obj.remove()
                 else:
                     obj.close()
+            # resource cleanup failure must be recorded, not skip remaining cleanup
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 okay = False
                 c.setdefault("unreleased", []).append((key, obj))
@@ -1472,8 +1568,12 @@ class Broker(dbus.service.Object):
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="s", sender_keyword="sender",
                          async_callbacks=("reply", "error"))
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
     def SubmitSdlPlacement(self, payload, sender=None, reply=None, error=None):
         """Authenticate a separate same-user operator; never accept a raw UUID."""
+        # defer optional RDP identities until SDL placement is requested
+        # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_rdp_launch import CallerIdentity, ChildIdentity, _inode
         if self._managed_close.busy():
             return error(self._sdl_error(IFACE + ".Busy"))
@@ -1493,7 +1593,8 @@ class Broker(dbus.service.Object):
             keys = {"protocol", "confirmed", "managed_id", "action_id", "source", "revision",
                     "desktop", "slot", "x", "y", "width", "height", "timeout_ms"}
             # the JSON protocol version must be an exact integer, not bool
-            # pylint: disable-next=unidiomatic-typecheck
+            # this ordered guard checks all required identity and transaction conditions
+            # pylint: disable-next=too-many-boolean-expressions,unidiomatic-typecheck
             if (set(data) != keys or type(data["protocol"]) is not int or data["protocol"] != 1
                     or data["confirmed"] is not True or not isinstance(sender, str) or
                         not sender.startswith(":")):
@@ -1523,10 +1624,16 @@ class Broker(dbus.service.Object):
                     or (data["desktop"], data["slot"]) != (record.recipe.get("desktop"),
                         record.recipe.get("slot"))
                     or data["action_id"] in meta["actions"]
+                        # the broker enforces the registry completion-capacity bound
+                        # pylint: disable-next=protected-access
                         or len(meta["actions"]) >= self.registry._completed_limit):
                 raise ValueError("stale action or destination")
+            # this ordered guard checks all required identity and transaction conditions
+            # pylint: disable-next=too-many-boolean-expressions
             if (self._sdl_placement and (not self._sdl_placement.get("terminal")
                 or self._sdl_placement.get("cleanup_uncertain")) or self._sdl_pending_auth
+                    # the broker coordinates with the registry active-transaction reservation
+                    # pylint: disable-next=protected-access
                     or self.registry._active_request_id or self._initial_layout_active()
                     or self.request and self.request["state"] in ("PENDING", "RUNNING",
                         "VERIFYING")):
@@ -1536,6 +1643,8 @@ class Broker(dbus.service.Object):
                     other.recipe.get("slot")) == (data["desktop"], data["slot"])):
                     raise ValueError("slot conflict")
             bus = self._sdl_bus_connection()
+        # placement preflight failures are redacted and rejected
+        # pylint: disable-next=broad-exception-caught
         except Exception as exc:
             return error(self._sdl_error(IFACE + (".Busy" if isinstance(exc, RegistryError)
                 else ".InvalidRequest")))
@@ -1574,8 +1683,12 @@ class Broker(dbus.service.Object):
         self._sdl_traces = [t for t in self._sdl_traces if not t.get("ended")
             or time.monotonic() < t["retain_until"]]
         self._sdl_traces.append(trace)
+        # placement traces share the registry completed-result capacity bound
+        # pylint: disable-next=protected-access
         self._sdl_traces = self._sdl_traces[-self.registry._completed_limit:]
         meta["actions"].add(data["action_id"])
+        # D-Bus/GLib callback signatures receive positional fields not all used here
+        # pylint: disable-next=unused-argument
         def fail(*args, stage=None, reason="Placement authentication/source unavailable"):
             if self._sdl_placement is c and not c.get("terminal"):
                 # one fixed stage label per failed attempt, using the daemon's existing stderr
@@ -1587,6 +1700,8 @@ class Broker(dbus.service.Object):
                 try:
                     print("joetoo-kwind: SDL placement preflight failed stage=" +
                           c["diagnostic_stage"], file=sys.stderr, flush=True)
+                # diagnostic stderr failure must not bypass failure finalization
+                # pylint: disable-next=broad-exception-caught
                 except Exception:
                     pass  # an unavailable diagnostic sink cannot bypass cleanup
                 self._sdl_placement_finish(c, "failed", reason)
@@ -1604,6 +1719,8 @@ class Broker(dbus.service.Object):
                 c[key] = CallerIdentity(credentials)
                 c["diagnostic_stage"] = key + "_continuation"
                 continuation()
+            # credentials/identity continuation failure must fail the transaction
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 fail()
         def credentials(name, key, continuation):
@@ -1613,8 +1730,12 @@ class Broker(dbus.service.Object):
                     reply_handler=lambda value: received(value, key, continuation),
                     error_handler=lambda *unused: fail(stage=key + "_credentials_reply"),
                         timeout=remaining())
+            # failed asynchronous credential lookup must fail the transaction
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 fail()
+        # retain the audited transaction state machine and ordered failure/cleanup paths
+        # pylint: disable-next=too-many-statements
         def arm():
             fd = None
             try:
@@ -1688,12 +1809,16 @@ class Broker(dbus.service.Object):
                     'placement': "pending",
                     'remote_session': "unverified",
                 }))
+            # arming failure must fail and release pending placement resources
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 fail()
             finally:
                 c.pop("arming", None)
                 if fd is not None:
                     os.close(fd)
+        # async D-Bus callbacks use return for control flow; their values are not a service result
+        # pylint: disable-next=inconsistent-return-statements
         def kwin_owner(name):
             if c.get("terminal"):
                 return
@@ -1707,6 +1832,8 @@ class Broker(dbus.service.Object):
                 daemon.GetNameOwner("org.kde.KWin", reply_handler=kwin_owner,
                     error_handler=lambda *unused: fail(stage="kwin_owner_reply"),
                         timeout=remaining())
+            # failure to fetch the KWin owner must fail authentication
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 fail()
         def lost(name, old, new):
@@ -1736,6 +1863,8 @@ class Broker(dbus.service.Object):
                 raise ValueError("timer")
             credentials(sender, "operator", lambda: credentials(meta["owner_name"],
                 "launch_owner", original))
+        # failed placement startup must trigger the shared fail-closed path
+        # pylint: disable-next=broad-exception-caught
         except Exception:
             fail()
 
@@ -1811,6 +1940,8 @@ class Broker(dbus.service.Object):
         self._sdl_placement_finish(c, "failed", "Operator cancelled placement")
         return json.dumps(c["terminal"], sort_keys=True)
 
+    # preserve the established D-Bus/geometry positional calling contract
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def _submit(self, kind, desktop, x, y, width, height, app_class=""):
         """arm one broker-local geometry transaction after busy and range checks
 
@@ -1898,6 +2029,8 @@ class Broker(dbus.service.Object):
         return self._submit("move", desktop, x, y, width, height)
 
     @dbus.service.method(IFACE, in_signature="iiiiibbb", out_signature="s")
+    # preserve the established D-Bus/geometry positional calling contract
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def SubmitMove(self, desktop, x, y, width, height,
                    preserve_desktop, preserve_position, preserve_size):
         """Additive move intent; Submit/launch validation stays unchanged."""
@@ -1909,6 +2042,8 @@ class Broker(dbus.service.Object):
         if any(value not in (False, True) for value in flags):
             raise dbus.DBusException("Invalid preservation flags", name=IFACE + ".BadArguments")
         pd, pp, ps = map(bool, flags)
+        # this ordered guard checks all required identity and transaction conditions
+        # pylint: disable-next=too-many-boolean-expressions
         if ((pd and desktop != 0) or (pp and (x != 0 or y != 0))
                 or (ps and (width != 0 or height != 0))):
             raise dbus.DBusException("Preserved fields require zero placeholders",
@@ -1959,6 +2094,8 @@ class Broker(dbus.service.Object):
         sticky = value["on_all_desktops"]
         # resolved desktop membership requires exact int IDs, excluding bool
         # pylint: disable=unidiomatic-typecheck
+        # this ordered guard checks all required identity and transaction conditions
+        # pylint: disable-next=too-many-boolean-expressions
         if (not isinstance(sticky, bool) or not isinstance(desktops, list)
                 or len(desktops) > 256 or (not sticky and not desktops)
                 or any(type(d) is not int or not 1 <= d <= 256 for d in desktops)
@@ -2002,6 +2139,8 @@ class Broker(dbus.service.Object):
         return self._take("move")
 
     @dbus.service.method(IFACE, in_signature="siiiii", out_signature="s")
+    # preserve the established D-Bus/geometry positional calling contract
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def SubmitLaunch(self, app_class, desktop, x, y, width, height):
         """arm a class-qualified placement intent before application launch"""
         # CLI arms a class-qualified launch *before* starting the application
@@ -2058,6 +2197,8 @@ class Broker(dbus.service.Object):
         elif r["state"] == "ERROR":
             self.registry.set_placement(managed.window_uuid, "failed")
 
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches,too-many-statements
     def _advance_placement(self, removed_uuid=None):
         """Resolve VERIFYING from exact-UUID KWin observations or deadline.
 
@@ -2207,6 +2348,8 @@ class Broker(dbus.service.Object):
             self._sdl_trace(trace, "complete_rejected", result=kind)
         return answer
 
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches,too-many-statements
     def _complete_placement(self, request_id, result, detail, sender=None):
         """KWin reports accepted assignment; broker confirms observed state.
 
@@ -2308,6 +2451,8 @@ class Broker(dbus.service.Object):
     # the broker registers only positively verified identities;
     # clients cannot provide a window UUID or managed ID
     @dbus.service.method(IFACE, in_signature="siiiiii", out_signature="s")
+    # preserve the established D-Bus/geometry positional calling contract
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def SubmitManagedLaunch(self, app_class, desktop, slot, x, y, width, height):
         """Atomically arm placement and broker-owned managed correlation."""
         if not isinstance(slot, int) or isinstance(slot, bool) or not 1 <= slot <= 256:
@@ -2341,6 +2486,8 @@ class Broker(dbus.service.Object):
     @dbus.service.method(IFACE, in_signature="s", out_signature="s")
     def SubmitManagedLaunchIntent(self, payload):
         """Original managed launch plus validated non-authoritative restore intent."""
+        # load snapshot intent code only for the restore-intent entry point
+        # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_persistence import intent
         try:
             if len(payload) > 16384:
@@ -2415,11 +2562,15 @@ class Broker(dbus.service.Object):
         return True
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="s")
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
     def SubmitInitialLayout(self, payload):
         """Freeze broker-owned registrations, never accept launcher-selected UUIDs."""
         self._close_guard()
         self._advance_placement()
         self._expire_managed_correlation()
+        # this ordered guard checks all required identity and transaction conditions
+        # pylint: disable-next=too-many-boolean-expressions
         if ((self._sdl_placement and (not self._sdl_placement.get("terminal")
             or self._sdl_placement.get("cleanup_uncertain")))
                 or self._initial_layout_active() or
@@ -2566,6 +2717,8 @@ class Broker(dbus.service.Object):
                            if r.get("single_lower") else {}))
 
     @dbus.service.method(IFACE, in_signature="ss", out_signature="")
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
     def CompleteInitialLayout(self, request_id, payload):
         """validate final layout/focus evidence against broker-held snapshots
 
@@ -2789,6 +2942,8 @@ class Broker(dbus.service.Object):
     # generic launch/correlation stays unchanged; no class-qualified placement is armed during
     # authentication
     @dbus.service.method(IFACE, in_signature="s", out_signature="s")
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-locals
     def SubmitManagedViewerLaunch(self, payload):
         """arm a VNC identity observer and private registration before startup
 
@@ -2807,6 +2962,8 @@ class Broker(dbus.service.Object):
             if len(payload) > 8192:
                 raise ValueError("Viewer request too large")
             data = json.loads(payload)
+            # keep optional VNC restore-intent parsing inside viewer launch
+            # pylint: disable-next=import-outside-toplevel
             from joetoo_kwin_persistence import intent
             metadata = intent(data.pop("intent")) if "intent" in data else None
             if (metadata and (metadata["program"], metadata["desktop"], metadata["slot"])
@@ -2951,6 +3108,8 @@ class Broker(dbus.service.Object):
                            "pid": c["pid"], "xids": sorted(c["role_xids"])})
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="s")
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-return-statements,too-many-branches
     def CompleteManagedViewer(self, payload):
         """verify a unique stable VNC identity before registering management
 
@@ -3211,6 +3370,8 @@ class Broker(dbus.service.Object):
     def SetCorrelationPid(self, request_id, pid):
         """Record the shell-spawned child PID after the process starts."""
         c = self.correlation
+        # this ordered guard checks all required identity and transaction conditions
+        # pylint: disable-next=too-many-boolean-expressions
         if (c is None or c["id"] != request_id or c["pid"] is not None
                 or c["state"] != "PENDING" or time.monotonic() >= c["deadline"]
                 or not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0):
@@ -3390,6 +3551,8 @@ class Broker(dbus.service.Object):
         """Validate/copy a KWin snapshot before changing any broker state."""
         identifier = str(uuid.UUID(details["uuid"]))
         geometry = details["geometry"]
+        # this ordered guard checks all required identity and transaction conditions
+        # pylint: disable-next=too-many-boolean-expressions
         if (not isinstance(details["pid"], int) or isinstance(details["pid"], bool)
                 or not isinstance(details["desktops"], list)
                 or not isinstance(details["on_all_desktops"], bool)
@@ -3417,6 +3580,8 @@ class Broker(dbus.service.Object):
         return source, revision
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="", sender_keyword="sender")
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-return-statements,too-many-branches,too-many-statements
     def ObserveWindow(self, payload, sender=None):
         """validate and consume one bounded resident window observation
 
@@ -3431,6 +3596,8 @@ class Broker(dbus.service.Object):
         if self._recovery is not None:
             try:
                 self._recovery.authenticate(sender)
+            # failed recovery authentication must reject untrusted observations
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 return  # untrusted observations never alter recovered authority;
 
@@ -3527,6 +3694,8 @@ class Broker(dbus.service.Object):
     # per-window "existing" updates are not an atomic inventory boundary:
     # this snapshot also removes any stale UUIDs left by a missed removal
     @dbus.service.method(IFACE, in_signature="s", out_signature="", sender_keyword="sender")
+    # retain the audited transaction state machine and ordered failure/cleanup paths
+    # pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
     def SyncInventory(self, payload, sender=None):
         """validate and atomically replace a resident's bounded window inventory
 
@@ -3541,6 +3710,8 @@ class Broker(dbus.service.Object):
         if self._recovery is not None:
             try:
                 self._recovery.authenticate(sender)
+            # failed recovery authentication must reject untrusted inventories
+            # pylint: disable-next=broad-exception-caught
             except Exception:
                 return
         if len(payload) > 262144:
@@ -3932,7 +4103,11 @@ def main():
         # keep this object reachable throughout loop.run(): otherwise a
         # garbage-collected object could no longer serve the six methods
         broker = Broker(name)  # noqa: F841 - hold D-Bus object for lifetime
+        # construct Recovery after the broker and session bus are initialized
+        # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_recovery import Recovery
+        # production main attaches the broker-owned Recovery after bus setup
+        # pylint: disable-next=protected-access
         broker._recovery = Recovery(broker, bus, dbus.Interface, glib=GLib)
         resident = ResidentCoordinator(bus, broker)
         loop = GLib.MainLoop()
@@ -3941,6 +4116,8 @@ def main():
         def graceful_shutdown():
             # stop this broker's event loop only; do not terminate KWin,
             # the resident script, or Konsole/SSH processes owned by the user
+            # shutdown flushes the broker-owned Recovery before stopping its loop
+            # pylint: disable-next=protected-access
             broker._recovery.flush()
             loop.quit()
             return GLib.SOURCE_REMOVE
