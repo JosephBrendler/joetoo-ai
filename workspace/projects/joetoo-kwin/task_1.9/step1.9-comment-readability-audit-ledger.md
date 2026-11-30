@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-11-29 through `e44ec95`.** Source scope
+**Recorded 2026-11-27; updated 2026-11-29 through `a8a5529`.** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -27,7 +27,7 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 8 | `libexec/joetoo-kwind` | Python D-Bus broker | **ACCEPTED** | Readability accepted `6847113`; final pylint cleanup accepted/pushed `e44ec95` (2026-11-29); `validate_scripts -l` 10.00/10 (`Ok`); 1,117 Python and 180 JS tests passed; 189 suppressed messages documented below |
 | 9 | `libexec/joetoo_kwin_launch_resources.py` | Python | **ACCEPTED** | Maintainer accepted, committed and pushed `fbce73f`, 2026-11-29; [evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md) |
 | 10 | `libexec/joetoo_kwin_registry.py` | Python | **ACCEPTED** | Partial acceptance `461c33a`; final maintainer acceptance/push `872c59d`, 2026-11-29; `validate_scripts-1.0.22 -l` pylint 10.00/10 (`Ok`); [evidence](step1.9-registry-readability-evidence-2026-11-29.md) |
-| 11 | `libexec/joetoo_kwin_readonly.py` | Python | PENDING | Audit read-only queries; required in package inventory |
+| 11 | `libexec/joetoo_kwin_readonly.py` | Python | **ACCEPTED** | Maintainer accepted, signed off, signed and pushed `3cef660` (2026-11-29); pylint 9.55→10.00/10 (`Ok`); focused readonly CLI tests 9/9; [evidence](step1.9-readonly-readability-evidence-2026-11-29.md) |
 | 12 | `libexec/joetoo_kwin_managed_close.py` | Python | PENDING | Audit close and cleanup contracts |
 | 13 | `libexec/joetoo_kwin_recovery.py` | Python | PENDING | Audit recovery state and validation |
 | 14 | `libexec/joetoo_kwin_persistence.py` | Python | PENDING | Audit snapshots and filesystem safety |
@@ -44,8 +44,8 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Audit X11/XWayland helper and protocol behavior |
 | 26 | `native/managed-close/channel.h` | C++ header | PENDING | Audit shared native declarations and contracts |
 
-**Scope accounting:** 10 accepted of 26 production code files; 16 remain
-without recorded maintainer acceptance (#11 is next). `native/managed-close/CMakeLists.txt`
+**Scope accounting:** 11 accepted of 26 production code files; 15 remain
+without recorded maintainer acceptance (#12 is next). `native/managed-close/CMakeLists.txt`
 needs related build/installation commentary review alongside the C++ files;
 `native/managed-close/metadata.json` gets separate accuracy/provenance review.
 Test fixtures, archived POCs and unshipped tools are not counted as production
@@ -94,8 +94,26 @@ in `872c59d` after pylint remediation; the maintainer's
 [registry evidence](step1.9-registry-readability-evidence-2026-11-29.md).
 This source lint result does not establish full regression or packaged-path QA.
 
+File #11 `libexec/joetoo_kwin_readonly.py` was fully reviewed,
+then underwent bounded lint cleanup; the maintainer explicitly
+accepted and pushed `3cef660`. On `gmki91`,
+`validate_scripts-1.0.22 -l` improved from 9.55/10 (seven findings)
+to 10.00/10 (`Ok`). After the cleanup, all **9/9** cases in
+`test_step1_8_readonly_cli.py` passed. The earlier 1,117 Python
+and 180 JavaScript development test runs preceded the final
+readonly cleanup; no packaged-path QA is claimed. See
+[readonly acceptance evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
+
 ## Separate functional issue / policy notes
 
+- `tools/joetoo-kwind-install-poc` currently installs a CLI but
+  not `joetoo_kwin_readonly.py`; the CLI resolves that helper
+  from a source-tree sibling or `/usr/libexec/joetoo-kwin/`,
+  not the POC Python-module directory. Other CLI helper lookups
+  also need a complete source/installed inventory audit. The
+  15-file POC `--check` is not installed CLI command-closure QA.
+  See [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md);
+  this is Step 1.9 integration work, not an audit #11 blocker.
 - `plan_defaults()` now sets both the remote RDP size and the initial local
   RDP client size to `1024x768` (verified at `a8bb924`);
   `joetoo-kwin-template.conf` and `docs/configuration-reference.md` still
@@ -110,15 +128,15 @@ This source lint result does not establish full regression or packaged-path QA.
 
 ## Next operator sequence
 
-1. **Next new readability audit:** #11 `libexec/joetoo_kwin_readonly.py`,
-   using the maintainer's source-maintainability instructions; then
-   remaining Python modules, `joetoo-kwin-resident.js`, three C++
-   source files and related CMake commentary. Record focused
-   validation and explicit maintainer acceptance for each file.
-   Do not repeat the ten accepted readability audits.
+1. **Next new readability audit:** #12 `libexec/joetoo_kwin_managed_close.py`,
+   using [the updated maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+   and source-maintainability skill; then remaining Python modules,
+   `joetoo-kwin-resident.js`, three C++ files and related CMake
+   commentary. Record focused validation and explicit acceptance
+   per file. Do not repeat the eleven accepted readability audits.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.
-   Such checks do not gate #11 or reopen readability acceptance.
+   Such checks do not gate #12 or reopen readability acceptance.
 3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.
