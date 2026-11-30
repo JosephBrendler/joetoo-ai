@@ -55,6 +55,8 @@ from joetoo_kwin_managed_close import CloseRuntime
 # VNC helpers are imported only when needed, keeping ordinary broker startup
 # independent of viewer-specific deployment files;
 # VNC preflight reveals unavailable dependencies rather than pretending that readiness is possible
+# retain the wrapped VNC observer's established class-style factory name
+# pylint: disable-next=invalid-name
 def DesktopObserver(bounds):
     """lazy-load the VNC X11 identity observer only for viewer workflows
 
@@ -62,12 +64,16 @@ def DesktopObserver(bounds):
     and leaves its eventual close() to the caller
 
     """
+    # viewer identity is optional; load this dependency only when requested
+    # pylint: disable-next=import-outside-toplevel
     from joetoo_kwin_vnc_identity import DesktopObserver as observer_type
     return observer_type(bounds)
 
 
 def viewer_settings(data):
     """lazy-load the viewer policy parser and validate supplied settings"""
+    # viewer policy parsing is optional; defer this dependency until needed
+    # pylint: disable-next=import-outside-toplevel
     from joetoo_kwin_vnc_target import settings
     return settings(data)
 
@@ -159,6 +165,9 @@ class Broker(dbus.service.Object):
     completion requirements. A successful claim does not by itself prove
     that window placement succeeded or that a window is managed.
     """
+    # dbus-python exports decorated Python names as D-Bus interface members;
+    # PascalCase is conventional for D-Bus and required by existing clients
+    # pylint: disable=invalid-name
     def __init__(self, bus_name):
         """initialize broker-local requests, registries, observers and transaction state
 
@@ -300,7 +309,8 @@ class Broker(dbus.service.Object):
                 return False
             job['timer'] = GLib.timeout_add(DEFAULTS['managed_close_dbus_timeout_ms'], expired)
             accel = dbus.Interface(self.connection.get_object('org.kde.kglobalaccel',
-                                   '/component/kwin', introspect=False), 'org.kde.kglobalaccel.Component')
+                                   '/component/kwin', introspect=False),
+                                       'org.kde.kglobalaccel.Component')
             def dispatched(*unused):
                 if self._control_pending is job and not job['claimed']:
                     job['stage'] = 'shortcut_returned'
@@ -379,7 +389,8 @@ class Broker(dbus.service.Object):
                     return False
             else:
                 if identifier != job['context']['uuid'] or state not in (
-                        'requested', 'already_active', 'missing', 'off_desktop', 'minimized', 'unavailable'):
+                        'requested', 'already_active', 'missing', 'off_desktop', 'minimized',
+                            'unavailable'):
                     return False
                 result = {'state': state}
             self._control_finish(job, result)
@@ -465,7 +476,8 @@ class Broker(dbus.service.Object):
 
         """
         result = self._rdp_report(request_id)
-        answer = {k: result[k] for k in ("state", "request_id", "managed_id", "window_uuid") if k in result}
+        answer = {k: result[k] for k in ("state", "request_id", "managed_id", "window_uuid")
+            if k in result}
         answer.update(protocol=1, placement="not_requested", remote_session="unverified")
         c = self._rdp_registration
         if c and c.get("profile") is not None:
@@ -481,7 +493,8 @@ class Broker(dbus.service.Object):
                        ("marked viewer", "marker_lost"), ("absent", "viewer_lost"),
                        ("client exited", "child_identity_rejected"),
                        ("registry", "duplicate_ownership"), ("backend", "backend_unverified"))
-            answer["reason"] = next((code for text, code in reasons if text in detail), "evidence_rejected")
+            answer["reason"] = next((code for text, code in reasons if text in detail),
+                "evidence_rejected")
         return answer
 
     @staticmethod
@@ -514,7 +527,13 @@ class Broker(dbus.service.Object):
                          sender_keyword="sender", async_callbacks=("reply", "error"))
     def BeginSdlRegistration(self, payload, sender=None, reply=None, error=None):
         """Authenticate one persistent launcher asynchronously, then arm intent."""
-        from joetoo_kwin_rdp_launch import settings, expected_backend, CallerIdentity, boot_ticks, executable_identity
+        from joetoo_kwin_rdp_launch import (
+            settings,
+            expected_backend,
+            CallerIdentity,
+            boot_ticks,
+            executable_identity
+        )
         if self._managed_close.busy():
             return error(self._sdl_error(IFACE + ".Busy"))
         started = time.monotonic()
@@ -539,17 +558,24 @@ class Broker(dbus.service.Object):
             data = json.loads(payload, object_pairs_hook=unique, parse_constant=invalid_constant)
             # remove optional intent from the key set, then require one exact
             # protocol schema; type(...) is int excludes bool, despite bool subclassing int
-            if (not isinstance(data, dict) or set(data) - {"intent"} not in ({"protocol", "desktop", "slot", "bounds"},
-                                                       {"protocol", "desktop", "slot", "bounds", "profile"})
+            # JSON numeric fields require built-in int; bool is an int subclass
+            # pylint: disable=unidiomatic-typecheck
+            if (not isinstance(data, dict) or set(data) - {"intent"} not in ({"protocol",
+                "desktop", "slot", "bounds"},
+                                                       {"protocol", "desktop", "slot",
+                                                           "bounds", "profile"})
                     or type(data["protocol"]) is not int or data["protocol"] != 1
-                    or any(type(data[k]) is not int or not 1 <= data[k] <= 256 for k in ("desktop", "slot"))
+                    or any(type(data[k]) is not int or not 1 <= data[k] <= 256
+                        for k in ("desktop", "slot"))
                     or not isinstance(data["bounds"], dict)):
                 raise ValueError("schema")
+            # pylint: enable=unidiomatic-typecheck
             metadata = None
             if "intent" in data:
                 from joetoo_kwin_persistence import intent
                 metadata = intent(data["intent"])
-                if (metadata["desktop"], metadata["slot"], metadata["program"]) != (data["desktop"], data["slot"], "sdl-freerdp"):
+                if (metadata["desktop"], metadata["slot"],
+                    metadata["program"]) != (data["desktop"], data["slot"], "sdl-freerdp"):
                     raise ValueError("intent mismatch")
             profile = data.get("profile")
             if "profile" in data and profile is None:
@@ -620,13 +646,15 @@ class Broker(dbus.service.Object):
                 if not bus.get_is_connected():
                     raise PermissionError("Caller bus disconnected")
                 executable = executable_identity()
-                spec = self._begin_rdp_registration(data["desktop"], data["slot"], limits, profile=profile)
+                spec = self._begin_rdp_registration(data["desktop"], data["slot"], limits,
+                    profile=profile)
                 c = self._rdp_registration
                 if metadata is not None:
                     self.registry.requests[c["id"]].recipe["restore_intent"] = metadata
                 # pin unique bus sender and live process credentials across every later
                 # registration poll; title and observed PID never authenticate the caller
-                c.update(owner_name=sender, owner_identity=owner, owner_bus=bus, owner_match=job["match"],
+                c.update(owner_name=sender, owner_identity=owner, owner_bus=bus,
+                    owner_match=job["match"],
                          boot_floor=job["floor"], executable=executable, deadline=job["deadline"])
                 job["match"] = None
                 # No bus lookup on every poll: pinned sender + live ProcessFD.
@@ -636,7 +664,8 @@ class Broker(dbus.service.Object):
                 # Replace the authentication-phase handler with the transaction
                 # handler in the same non-reentrant event-loop callback.
                 c["owner_match"].remove()
-                c["owner_match"] = bus.add_signal_receiver(owner_lost, signal_name="NameOwnerChanged",
+                c["owner_match"] = bus.add_signal_receiver(owner_lost,
+                    signal_name="NameOwnerChanged",
                     dbus_interface="org.freedesktop.DBus", bus_name="org.freedesktop.DBus",
                     path="/org/freedesktop/DBus", arg0=sender)
                 if not release():
@@ -650,9 +679,12 @@ class Broker(dbus.service.Object):
                 c = self._rdp_registration
                 if c and c.get("owner_identity") is owner and c["state"] == "PENDING":
                     self._rdp_finish(c, "failed", "RDP caller evidence rejected")
-                failed("org.freedesktop.DBus.Error.NotSupported" if isinstance(exc, NotImplementedError)
-                       else "org.freedesktop.DBus.Error.AccessDenied" if isinstance(exc, PermissionError)
-                       else IFACE + ".Busy" if isinstance(exc, RegistryError) else IFACE + ".InvalidRequest")
+                failed("org.freedesktop.DBus.Error.NotSupported" if isinstance(exc,
+                    NotImplementedError)
+                       else "org.freedesktop.DBus.Error.AccessDenied" if isinstance(exc,
+                           PermissionError)
+                       else IFACE + ".Busy" if isinstance(exc, RegistryError) else IFACE
+                           + ".InvalidRequest")
         try:
             # GLib watchdog and bus-owner listener cover unpolled clients;
             # authentication must complete before the captured monotonic deadline
@@ -662,7 +694,8 @@ class Broker(dbus.service.Object):
             job["match"] = bus.add_signal_receiver(lost, signal_name="NameOwnerChanged",
                 dbus_interface="org.freedesktop.DBus", bus_name="org.freedesktop.DBus",
                 path="/org/freedesktop/DBus", arg0=sender)
-            proxy = bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus", introspect=False)
+            proxy = bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                introspect=False)
             remaining = job["deadline"] - time.monotonic()
             if remaining <= 0:
                 return failed("org.freedesktop.DBus.Error.Timeout")
@@ -705,17 +738,22 @@ class Broker(dbus.service.Object):
             # no observed session label substitutes for process/backend evidence
             options = {'profile': c["profile"], 'bounds': c["bounds"]} if c.get("profile") else {}
             child = ChildIdentity(c["owner_identity"], int(pid), descriptor, c["boot_floor"],
-                                  c["executable"], c["bounds"]["rdp_backend_log_byte_limit"], **options)
+                                  c["executable"], c["bounds"]["rdp_backend_log_byte_limit"],
+                                      **options)
             # dup() gives the backend parser a separate temporary FD; the original
             # transfer is closed below regardless of whether parser creation succeeds
             with os.fdopen(os.dup(descriptor), "rb") as stream:
-                reader = BackendEvidence(child, stream, c["bounds"], **({'profile': c["profile"]} if c.get("profile") else {}))
+                reader = BackendEvidence(child, stream, c["bounds"],
+                    **({'profile': c["profile"]} if c.get("profile") else {}))
             self._bind_rdp_process(request_id, child, reader)
             child = reader = None  # The core now owns their descriptor cleanup.
             return json.dumps(self._sdl_response(request_id), sort_keys=True)
         except dbus.DBusException:
             raise
         except Exception:
+            # authorization returns the registration dict or raises;
+            # the None guard excludes absent registrations before indexing
+            # pylint: disable-next=unsubscriptable-object
             if c is not None and c["state"] == "PENDING":
                 self._rdp_finish(c, "failed", "RDP child identity rejected")
                 return json.dumps(self._sdl_response(request_id), sort_keys=True)
@@ -758,12 +796,15 @@ class Broker(dbus.service.Object):
         self._close_guard()
         from joetoo_kwin_rdp_launch import settings, expected_backend, APPLICATION
         limits = settings(bounds, profile)
-        if self._sdl_placement and (not self._sdl_placement.get("terminal") or self._sdl_placement.get("cleanup_uncertain")):
+        if (self._sdl_placement and (not self._sdl_placement.get("terminal")
+            or self._sdl_placement.get("cleanup_uncertain"))):
             raise RegistryError("SDL placement is active")
         backend = expected_backend(profile)
         # OpenRC can inherit a login-TTY label even for the running Plasma X11
         # session. Select only by the explicit profile; independently require
         # the bound child's actual SDL backend, never this environment hint.
+        # launcher desktop and slot IDs must reject bool and numeric subclasses
+        # pylint: disable-next=unidiomatic-typecheck
         if any(type(v) is not int or not 1 <= v <= 256 for v in (desktop, slot)):
             raise RegistryError("Invalid RDP desktop/slot")
         if not callable(getattr(GLib, "timeout_add", None)):
@@ -776,7 +817,8 @@ class Broker(dbus.service.Object):
                 (self._managed_correlation["state"] == "PENDING" or
                  self._managed_correlation.get("observer_cleanup_uncertain"))):
             raise RegistryError("Managed launch is still active")
-        if self.correlation and self.correlation["state"] == "PENDING" and time.monotonic() < self.correlation["deadline"]:
+        if (self.correlation and self.correlation["state"] == "PENDING" and time.monotonic()
+            < self.correlation["deadline"]):
             raise RegistryError("Diagnostic correlation is still active")
         for record in self.registry.managed_windows.values():
             if record.recipe.get("desktop") == desktop and record.recipe.get("slot") == slot:
@@ -784,7 +826,8 @@ class Broker(dbus.service.Object):
         identifier = uuid.uuid4().hex
         marker = "joetoo-rdp-" + secrets.token_hex(32)
         c = self._new_correlation(identifier, APPLICATION, marker)
-        c.update(bounds=limits, profile=profile, expected_backend=backend, revision=self.observation_revision, windows={},
+        c.update(bounds=limits, profile=profile, expected_backend=backend,
+            revision=self.observation_revision, windows={},
                  events=0, process=None, reader=None, backend=None, timer=None)
         c["deadline"] = time.monotonic() + limits["rdp_registration_timeout_ms"] / 1000
         # only the broker creates a launch reservation; the marker is a temporary
@@ -863,7 +906,8 @@ class Broker(dbus.service.Object):
         """
         if c["state"] != "PENDING":
             return
-        if state == "registered" and c.get("owner_identity") is not None and not self._sdl_owner_alive(c):
+        if (state == "registered" and c.get("owner_identity") is not None and
+            not self._sdl_owner_alive(c)):
             state, detail = "failed", "RDP caller lost"
         provenance = None
         if state == "registered" and c.get("owner_identity") is not None:
@@ -970,7 +1014,8 @@ class Broker(dbus.service.Object):
             self._rdp_finish(c, "failed", "RDP duplicate window lifecycle")
             return
         if (details["pid"] != entry["birth"]["pid"] or
-                details["resource_class"].casefold() != entry["birth"]["resource_class"].casefold()):
+                details["resource_class"].casefold()
+                    != entry["birth"]["resource_class"].casefold()):
             entry["identity_changed"] = True
         entry["latest"] = deepcopy(details)
         marker = c["title_token"]
@@ -1051,7 +1096,8 @@ class Broker(dbus.service.Object):
             retained = any(e["event"] == "added" and e["window_uuid"] == identifier
                            and e["event_id"] > c["event_floor"] for e in self.observation_events)
             if (not entry["added"] or not retained or entry["identity_changed"] or
-                    any(w["pid"] != c["pid"] or w["resource_class"].casefold() != c["expected_class"]
+                    any(w["pid"] != c["pid"] or w["resource_class"].casefold()
+                        != c["expected_class"]
                         for w in (entry["birth"], entry["latest"]))):
                 self._rdp_finish(c, "failed", "RDP viewer ownership history mismatch")
                 return self._rdp_report(c["id"])
@@ -1059,7 +1105,8 @@ class Broker(dbus.service.Object):
                 continue
             live = self.observed_windows.get(identifier)
             if (live is None or live["pid"] != c["pid"] or
-                    live["resource_class"].casefold() != c["expected_class"] or live["caption"] != c["title_token"]):
+                    live["resource_class"].casefold() != c["expected_class"]
+                        or live["caption"] != c["title_token"]):
                 self._rdp_finish(c, "failed", "RDP live viewer ownership mismatch")
                 return self._rdp_report(c["id"])
             live_candidates.append((identifier, entry))
@@ -1080,7 +1127,8 @@ class Broker(dbus.service.Object):
             now = time.monotonic()
             if entry["first_qualified_at"] is None:
                 entry["first_qualified_at"] = now
-            if now >= entry["first_qualified_at"] + c["bounds"]["rdp_x11_identity_settle_ms"] / 1000:
+            if (now >= entry["first_qualified_at"]
+                    + c["bounds"]["rdp_x11_identity_settle_ms"] / 1000):
                 # Poll is pidfd/start/parent/executable/FD/environment validation
                 # on the public path. Recheck it after evidence reads and dwell.
                 try:
@@ -1088,7 +1136,8 @@ class Broker(dbus.service.Object):
                 except Exception:
                     alive = False
                 if alive and self._rdp_guard(c):
-                    self._rdp_finish(c, "registered", "RDP viewer registered; remote state unverified", identifier)
+                    self._rdp_finish(c, "registered",
+                        "RDP viewer registered; remote state unverified", identifier)
                 elif c["state"] == "PENDING":
                     self._rdp_finish(c, "failed", "RDP client exited before registration")
         return self._rdp_report(c["id"])
@@ -1120,22 +1169,26 @@ class Broker(dbus.service.Object):
         # actual SDL backend comes from the child's bounded log evidence;
         # the requested profile cannot substitute for this runtime fact
         if c["backend"] not in (None, c["expected_backend"]):
-            self._rdp_finish(c, "failed", "RDP native-Wayland backend required" if c["expected_backend"] == "wayland"
+            self._rdp_finish(c, "failed", "RDP native-Wayland backend required"
+                if c["expected_backend"] == "wayland"
                              else "RDP native-X11 backend required")
             return self._rdp_report(request_id)
         if c["expected_backend"] == "x11":
             return self._poll_rdp_x11(c)
-        marked = [(identifier, entry) for identifier, entry in c["windows"].items() if entry["marked"]]
+        marked = [(identifier, entry) for identifier, entry in c["windows"].items()
+            if entry["marked"]]
         if len(marked) > 1:
             self._rdp_finish(c, "ambiguous", "Competing RDP viewer UUIDs")
         elif marked:
             identifier, entry = marked[0]
             live = self.observed_windows.get(identifier)
             added_retained = any(e["event"] == "added" and e["window_uuid"] == identifier
-                                 and e["event_id"] > c["event_floor"] for e in self.observation_events)
+                                 and e["event_id"] > c["event_floor"]
+                                     for e in self.observation_events)
             if (not entry["added"] or not added_retained or entry["removed"] or
                     entry["identity_changed"] or live is None or
-                    any(w["pid"] != c["pid"] or w["resource_class"].casefold() != c["expected_class"]
+                    any(w["pid"] != c["pid"] or w["resource_class"].casefold()
+                        != c["expected_class"]
                         for w in (entry["birth"], entry["latest"], live)) or
                     live["caption"] != c["title_token"]):
                 self._rdp_finish(c, "failed", "RDP viewer ownership evidence mismatch")
@@ -1147,7 +1200,8 @@ class Broker(dbus.service.Object):
                 except Exception:
                     alive = False
                 if alive:
-                    self._rdp_finish(c, "registered", "RDP viewer registered; remote state unverified", identifier)
+                    self._rdp_finish(c, "registered",
+                        "RDP viewer registered; remote state unverified", identifier)
                 else:
                     self._rdp_finish(c, "failed", "RDP client exited before registration")
         return self._rdp_report(request_id)
@@ -1187,10 +1241,14 @@ class Broker(dbus.service.Object):
         try:
             geometry = window["geometry"]
             frame = {k: geometry[k] for k in ("x", "y", "width", "height")}
-            if any(type(v) not in (int, float) or not math.isfinite(v) or abs(v) > 32768 for v in frame.values()):
+            if (any(type(v) not in (int, float) or not math.isfinite(v) or abs(v) > 32768
+                for v in frame.values())):
                 return {"frame_available": False}
             desktops = window["desktops"]
-            if len(desktops) > 256 or any(type(d) is not int or not 1 <= d <= 256 for d in desktops):
+            # diagnostic desktop IDs must remain exact integers
+            # pylint: disable-next=unidiomatic-typecheck
+            if (len(desktops) > 256 or any(type(d) is not int or not 1 <= d <= 256
+                for d in desktops)):
                 return {"frame_available": False}
             return {
                 'frame_available': True,
@@ -1221,7 +1279,8 @@ class Broker(dbus.service.Object):
         # movement, transaction revival or ownership transfer is introduced.
         now = time.monotonic()
         for trace in self._sdl_traces:
-            if not trace.get("ended") or now >= trace["post_until"] or trace["post_count"] >= trace["post_limit"]:
+            if (not trace.get("ended") or now >= trace["post_until"]
+                or trace["post_count"] >= trace["post_limit"]):
                 continue
             if not self.observation_synced or self.observation_source != trace["source"]:
                 self._sdl_trace(trace, "post_source_changed")
@@ -1239,7 +1298,8 @@ class Broker(dbus.service.Object):
                 continue
             trace["last_frame"] = signature
             trace["post_count"] += 1
-            self._sdl_trace(trace, "post_observation", present=present, after_terminal=True, causality="unproven", **frame)
+            self._sdl_trace(trace, "post_observation", present=present, after_terminal=True,
+                causality="unproven", **frame)
             if trace["post_count"] == trace["post_limit"]:
                 self._sdl_trace(trace, "post_observation_limit")
 
@@ -1258,7 +1318,8 @@ class Broker(dbus.service.Object):
             for w in windows:
                 if w["uuid"] == meta["uuid"]:
                     if (event in ("added", "removed") or w["pid"] != meta["pid"] or
-                            w["resource_class"].casefold() != "com.freerdp.client.sdl3" or w["caption"] != meta["marker"]):
+                            w["resource_class"].casefold() != "com.freerdp.client.sdl3"
+                                or w["caption"] != meta["marker"]):
                         meta["invalid"] = True
                 elif w["pid"] == meta["pid"] and w["caption"] == meta["marker"]:
                     meta["invalid"] = True
@@ -1273,11 +1334,14 @@ class Broker(dbus.service.Object):
         record = self.registry.get_window(meta["managed_id"])
         launch = self.registry.requests.get(meta["registration_id"])
         w = self.observed_windows.get(meta["uuid"])
-        if (meta["invalid"] or not self.observation_synced or self.observation_source != meta["source"]
+        if (meta["invalid"] or not self.observation_synced or self.observation_source
+            != meta["source"]
                 or not record or record.presence != "present" or record.window_uuid != meta["uuid"]
-                or record.request_id != meta["registration_id"] or not launch or launch.state != "succeeded"
+                or record.request_id != meta["registration_id"] or not launch or launch.state
+                    != "succeeded"
                 or launch.result != record.managed_id or not w or w["pid"] != meta["pid"]
-                or w["resource_class"].casefold() != "com.freerdp.client.sdl3" or w["caption"] != meta["marker"]):
+                or w["resource_class"].casefold() != "com.freerdp.client.sdl3"
+                    or w["caption"] != meta["marker"]):
             raise ValueError("SDL placement ownership unavailable")
         return record
 
@@ -1332,7 +1396,8 @@ class Broker(dbus.service.Object):
         phase = self._sdl_trace_phase(c)
         if trace:
             # preserve the preceding phase and guard before generic ERROR wins
-            self._sdl_trace(trace, "terminal_begin", phase=phase, guard=c.get("diagnostic_stage", "unknown"),
+            self._sdl_trace(trace, "terminal_begin", phase=phase,
+                guard=c.get("diagnostic_stage", "unknown"),
                 deadline_expired=time.monotonic() >= c["deadline"], requested_outcome=state,
                 guard_failed=bool(c.get("guard_failed")),
                 source_match=self.observation_synced and self.observation_source == trace["source"],
@@ -1364,9 +1429,11 @@ class Broker(dbus.service.Object):
                 r.update(state="ERROR", detail=reason)
         record = self.registry.get_window(c["meta"]["managed_id"])
         if record and record.placement == "pending":
-            if state == "succeeded" and (not r or r["state"] != "OK" or record.presence != "present"):
+            if (state == "succeeded" and (not r or r["state"] != "OK" or record.presence
+                != "present")):
                 state, reason = "failed", "Placement was not verified"
-            self.registry.set_placement(record.window_uuid, "succeeded" if state == "succeeded" else "failed")
+            self.registry.set_placement(record.window_uuid, "succeeded" if state
+                == "succeeded" else "failed")
         c["terminal"] = {
             'protocol': 1,
             'request_id': c["id"],
@@ -1382,7 +1449,8 @@ class Broker(dbus.service.Object):
             trace["post_until"] = time.monotonic() + trace["post_ms"] / 1000
             trace["retain_until"] = trace["post_until"]
             self._sdl_trace(trace, "terminal", phase=phase, outcome=state,
-                guard=c.get("diagnostic_stage", "unknown"), deadline_expired=time.monotonic() >= c["deadline"],
+                guard=c.get("diagnostic_stage", "unknown"),
+                    deadline_expired=time.monotonic() >= c["deadline"],
                 guard_failed=bool(c.get("guard_failed")),
                 cleanup_uncertain=bool(c.get("cleanup_uncertain")),
                 **self._sdl_trace_frame(trace, self.observed_windows.get(trace["uuid"])))
@@ -1397,7 +1465,8 @@ class Broker(dbus.service.Object):
             return False
         r = self.request
         if r and r.get("id") == c["id"] and r["state"] in ("OK", "ERROR"):
-            self._sdl_placement_finish(c, "succeeded" if r["state"] == "OK" else "failed", "verified" if r["state"] == "OK" else r.get("placement_error", r["detail"]))
+            self._sdl_placement_finish(c, "succeeded" if r["state"] == "OK" else "failed",
+                "verified" if r["state"] == "OK" else r.get("placement_error", r["detail"]))
             return False
         return True
 
@@ -1423,38 +1492,53 @@ class Broker(dbus.service.Object):
             data = json.loads(payload, object_pairs_hook=unique)
             keys = {"protocol", "confirmed", "managed_id", "action_id", "source", "revision",
                     "desktop", "slot", "x", "y", "width", "height", "timeout_ms"}
+            # the JSON protocol version must be an exact integer, not bool
+            # pylint: disable-next=unidiomatic-typecheck
             if (set(data) != keys or type(data["protocol"]) is not int or data["protocol"] != 1
-                    or data["confirmed"] is not True or not isinstance(sender, str) or not sender.startswith(":")):
+                    or data["confirmed"] is not True or not isinstance(sender, str) or
+                        not sender.startswith(":")):
                 raise ValueError("schema")
-            if not isinstance(data["managed_id"], str) or not re.fullmatch(r"win-[0-9]+", data["managed_id"]):
+            if (not isinstance(data["managed_id"], str) or not re.fullmatch(r"win-[0-9]+",
+                data["managed_id"])):
                 raise ValueError("managed ID required")
-            if not isinstance(data["action_id"], str) or not re.fullmatch(r"[0-9a-f]{32}", data["action_id"]):
+            if (not isinstance(data["action_id"], str) or not re.fullmatch(r"[0-9a-f]{32}",
+                data["action_id"])):
                 raise ValueError("action ID required")
             for k in ("revision", "desktop", "slot", "x", "y", "width", "height", "timeout_ms"):
+                # placement geometry and timeout fields require exact JSON ints
+                # pylint: disable-next=unidiomatic-typecheck
                 if type(data[k]) is not int:
                     raise ValueError("integer required")
             if not (1 <= data["desktop"] <= 256 and 1 <= data["slot"] <= 256 and
                     -32768 <= data["x"] <= 32768 and -32768 <= data["y"] <= 32768 and
-                    1 <= data["width"] <= 32768 and 1 <= data["height"] <= 32768): raise ValueError("geometry")
+                    1 <= data["width"] <= 32768
+                        and 1 <= data["height"] <= 32768): raise ValueError("geometry")
             limits = viewer_settings({"vnc_placement_timeout_ms": data["timeout_ms"]})
             # look up provenance committed at SDL registration; operator-supplied
             # managed_id is only a selector, not ownership proof by itself
             meta = self._sdl_registered[data["managed_id"]]
             record = self._sdl_placement_record(meta)
-            if (data["source"] != self.observation_source or data["revision"] != self.observation_revision
-                    or (data["desktop"], data["slot"]) != (record.recipe.get("desktop"), record.recipe.get("slot"))
-                    or data["action_id"] in meta["actions"] or len(meta["actions"]) >= self.registry._completed_limit):
+            if (data["source"] != self.observation_source or data["revision"]
+                != self.observation_revision
+                    or (data["desktop"], data["slot"]) != (record.recipe.get("desktop"),
+                        record.recipe.get("slot"))
+                    or data["action_id"] in meta["actions"]
+                        or len(meta["actions"]) >= self.registry._completed_limit):
                 raise ValueError("stale action or destination")
-            if (self._sdl_placement and (not self._sdl_placement.get("terminal") or self._sdl_placement.get("cleanup_uncertain")) or self._sdl_pending_auth
+            if (self._sdl_placement and (not self._sdl_placement.get("terminal")
+                or self._sdl_placement.get("cleanup_uncertain")) or self._sdl_pending_auth
                     or self.registry._active_request_id or self._initial_layout_active()
-                    or self.request and self.request["state"] in ("PENDING", "RUNNING", "VERIFYING")):
+                    or self.request and self.request["state"] in ("PENDING", "RUNNING",
+                        "VERIFYING")):
                 raise RegistryError("Placement busy")
             for other in self.registry.managed_windows.values():
-                if other.managed_id != record.managed_id and (other.recipe.get("desktop"), other.recipe.get("slot")) == (data["desktop"], data["slot"]):
+                if (other.managed_id != record.managed_id and (other.recipe.get("desktop"),
+                    other.recipe.get("slot")) == (data["desktop"], data["slot"])):
                     raise ValueError("slot conflict")
             bus = self._sdl_bus_connection()
         except Exception as exc:
-            return error(self._sdl_error(IFACE + (".Busy" if isinstance(exc, RegistryError) else ".InvalidRequest")))
+            return error(self._sdl_error(IFACE + (".Busy" if isinstance(exc, RegistryError)
+                else ".InvalidRequest")))
         c = {
             'id': uuid.uuid4().hex,
             'meta': meta,
@@ -1487,7 +1571,8 @@ class Broker(dbus.service.Object):
             'retain_until': 0,
         }
         c["trace"] = trace
-        self._sdl_traces = [t for t in self._sdl_traces if not t.get("ended") or time.monotonic() < t["retain_until"]]
+        self._sdl_traces = [t for t in self._sdl_traces if not t.get("ended")
+            or time.monotonic() < t["retain_until"]]
         self._sdl_traces.append(trace)
         self._sdl_traces = self._sdl_traces[-self.registry._completed_limit:]
         meta["actions"].add(data["action_id"])
@@ -1524,8 +1609,10 @@ class Broker(dbus.service.Object):
         def credentials(name, key, continuation):
             try:
                 c["diagnostic_stage"] = key + "_credentials_request"
-                daemon.GetConnectionCredentials(name, reply_handler=lambda value: received(value, key, continuation),
-                    error_handler=lambda *unused: fail(stage=key + "_credentials_reply"), timeout=remaining())
+                daemon.GetConnectionCredentials(name,
+                    reply_handler=lambda value: received(value, key, continuation),
+                    error_handler=lambda *unused: fail(stage=key + "_credentials_reply"),
+                        timeout=remaining())
             except Exception:
                 fail()
         def arm():
@@ -1573,15 +1660,18 @@ class Broker(dbus.service.Object):
                     raise ValueError("placement authority lost")
                 trace["kwin_name"] = c["kwin_name"]
                 self._sdl_trace(trace, "operator_authenticated", phase="UNARMED")
-                self._sdl_trace(trace, "initial_frame", **self._sdl_trace_frame(trace, self.observed_windows.get(meta["uuid"])))
+                self._sdl_trace(trace, "initial_frame", **self._sdl_trace_frame(trace,
+                    self.observed_windows.get(meta["uuid"])))
                 c["arming"] = True
                 c["diagnostic_stage"] = "submit"
                 # only after all identity gates pass may the ordinary shared
                 # placement transaction be armed; no second geometry engine is used
                 self._submit("sdl", *(data[k] for k in ("desktop", "x", "y", "width", "height")))
                 c["diagnostic_stage"] = "request_bind"
-                self.request.update(id=c["id"], placement_uuid=meta["uuid"], move_source=meta["source"],
-                    registration_request_id=meta["registration_id"], placement_deadline=c["deadline"], preserve_desktop=False,
+                self.request.update(id=c["id"], placement_uuid=meta["uuid"],
+                    move_source=meta["source"],
+                    registration_request_id=meta["registration_id"],
+                        placement_deadline=c["deadline"], preserve_desktop=False,
                     preserve_position=False, preserve_size=False)
                 c["diagnostic_stage"] = "registry_pending"
                 self.registry.set_placement(meta["uuid"], "pending")
@@ -1615,7 +1705,8 @@ class Broker(dbus.service.Object):
             try:
                 c["diagnostic_stage"] = "kwin_owner_request"
                 daemon.GetNameOwner("org.kde.KWin", reply_handler=kwin_owner,
-                    error_handler=lambda *unused: fail(stage="kwin_owner_reply"), timeout=remaining())
+                    error_handler=lambda *unused: fail(stage="kwin_owner_reply"),
+                        timeout=remaining())
             except Exception:
                 fail()
         def lost(name, old, new):
@@ -1623,16 +1714,19 @@ class Broker(dbus.service.Object):
                 fail(stage="owner_changed", reason="Placement bus owner changed")
         try:
             c["diagnostic_stage"] = "bus_proxy"
-            daemon = dbus.Interface(bus.get_object("org.freedesktop.DBus", "/org/freedesktop/DBus", introspect=False), "org.freedesktop.DBus")
+            daemon = dbus.Interface(bus.get_object("org.freedesktop.DBus",
+                "/org/freedesktop/DBus", introspect=False), "org.freedesktop.DBus")
             c["diagnostic_stage"] = "owner_watch"
             c["match"] = bus.add_signal_receiver(lost, signal_name="NameOwnerChanged",
-                dbus_interface="org.freedesktop.DBus", bus_name="org.freedesktop.DBus", path="/org/freedesktop/DBus")
+                dbus_interface="org.freedesktop.DBus", bus_name="org.freedesktop.DBus",
+                    path="/org/freedesktop/DBus")
             def tick():
                 if c.get("terminal"):
                     return GLib.SOURCE_REMOVE
                 if not c.get("child"):
                     if time.monotonic() >= c["deadline"]:
-                        fail(stage="auth_deadline", reason="Placement authentication deadline expired")
+                        fail(stage="auth_deadline",
+                            reason="Placement authentication deadline expired")
                     return not bool(c.get("terminal"))
                 self._advance_placement()
                 return not bool(c.get("terminal"))
@@ -1640,7 +1734,8 @@ class Broker(dbus.service.Object):
             c["timer"] = GLib.timeout_add(meta["bounds"]["rdp_registration_poll_ms"], tick)
             if not c["timer"]:
                 raise ValueError("timer")
-            credentials(sender, "operator", lambda: credentials(meta["owner_name"], "launch_owner", original))
+            credentials(sender, "operator", lambda: credentials(meta["owner_name"],
+                "launch_owner", original))
         except Exception:
             fail()
 
@@ -1664,7 +1759,8 @@ class Broker(dbus.service.Object):
         except Exception:
             self._sdl_trace(trace, "take_rejected")
             raise
-        self._sdl_trace(trace, "take_accepted" if answer else "take_rejected", phase=self._sdl_trace_phase(c) if c else "UNARMED")
+        self._sdl_trace(trace, "take_accepted" if answer else "take_rejected",
+            phase=self._sdl_trace_phase(c) if c else "UNARMED")
         return answer
 
     def _take_sdl_placement(self, source, sender=None):
@@ -1688,7 +1784,8 @@ class Broker(dbus.service.Object):
             "preserve_desktop", "preserve_position", "preserve_size")}
         out.update(source=source, window_uuid=c["meta"]["uuid"], pid=c["meta"]["pid"],
                    resource_class="com.freerdp.client.sdl3", title_marker=c["meta"]["marker"],
-                   remaining_ms=max(0, int((c["deadline"] - time.monotonic()) * 1000)), sdl_diagnostic=1)
+                   remaining_ms=max(0, int((c["deadline"] - time.monotonic()) * 1000)),
+                       sdl_diagnostic=1)
         return json.dumps(out)
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="s", sender_keyword="sender")
@@ -1723,11 +1820,13 @@ class Broker(dbus.service.Object):
         """
         self._close_guard()
         pending = self._sdl_placement
-        if pending and (not pending.get("terminal") or pending.get("cleanup_uncertain")) and not pending.get("arming"):
+        if (pending and (not pending.get("terminal") or pending.get("cleanup_uncertain")) and
+            not pending.get("arming")):
             raise dbus.DBusException("SDL placement is active", name=IFACE + ".Busy")
         self._expire_managed_correlation()
         if (self._managed_correlation and self._managed_correlation.get("viewer")
-                and (self._managed_correlation["state"] == "PENDING" or self._managed_correlation.get("observer_cleanup_uncertain"))):
+                and (self._managed_correlation["state"] == "PENDING"
+                    or self._managed_correlation.get("observer_cleanup_uncertain"))):
             raise dbus.DBusException("Viewer readiness or cleanup is pending", name=IFACE + ".Busy")
         if self._initial_layout_active():
             raise dbus.DBusException("Initial layout is still active", name=IFACE + ".Busy")
@@ -1753,7 +1852,7 @@ class Broker(dbus.service.Object):
             raise dbus.DBusException("Desktop, position, or size out of range",
                                      name=IFACE + ".BadArguments")
 
-        if kind == "launch" and not (0 < len(app_class) <= 128):
+        if kind == "launch" and not 0 < len(app_class) <= 128:
             raise dbus.DBusException("Expected application class is required",
                                      name=IFACE + ".BadArguments")
 
@@ -1858,11 +1957,14 @@ class Broker(dbus.service.Object):
                 raise ValueError("invalid resolved geometry")
         desktops = value["desktops"]
         sticky = value["on_all_desktops"]
+        # resolved desktop membership requires exact int IDs, excluding bool
+        # pylint: disable=unidiomatic-typecheck
         if (not isinstance(sticky, bool) or not isinstance(desktops, list)
                 or len(desktops) > 256 or (not sticky and not desktops)
                 or any(type(d) is not int or not 1 <= d <= 256 for d in desktops)
                 or len(set(desktops)) != len(desktops)):
             raise ValueError("invalid resolved desktop membership")
+        # pylint: enable=unidiomatic-typecheck
         return {"geometry": {key: geometry[key] for key in ("x", "y", "width", "height")},
                 "desktops": sorted(desktops), "on_all_desktops": sticky}
 
@@ -1987,10 +2089,12 @@ class Broker(dbus.service.Object):
                               "guard_launcher": "Placement launcher lost",
                               "guard_kwin": "Placement KWin owner lost",
                               "guard_child": "Placement child identity lost",
-                              "guard_bus": "Placement bus disconnected"}.get(stage, "Placement identity lost")
+                              "guard_bus": "Placement bus disconnected"}.get(stage,
+                                  "Placement identity lost")
                 self._sdl_placement_finish(c, "failed", reason)
                 return
-            elif r["state"] in ("PENDING", "RUNNING", "VERIFYING") and time.monotonic() >= r["placement_deadline"]:
+            if (r["state"] in ("PENDING", "RUNNING", "VERIFYING")
+                and time.monotonic() >= r["placement_deadline"]):
                 phase = r["state"]
                 c["diagnostic_stage"] = "placement_deadline"
                 reason = {"PENDING": "Placement claim deadline expired",
@@ -2069,7 +2173,9 @@ class Broker(dbus.service.Object):
         kind = result if result in ("VERIFY", "ERROR", "OK") else "INVALID"
         c = self._sdl_placement
         trusted = bool(trace and trace.get("kwin_name") and sender == trace["kwin_name"])
-        self._sdl_trace(trace, "complete_received", result=kind, phase=self._sdl_trace_phase(c) if c and c["id"] == request_id else "RETAINED", sender_matches=trusted, after_terminal=bool(trace and trace["ended"]))
+        self._sdl_trace(trace, "complete_received", result=kind,
+            phase=self._sdl_trace_phase(c) if c and c["id"] == request_id else "RETAINED",
+            sender_matches=trusted, after_terminal=bool(trace and trace["ended"]))
         # only bounded, fixed resident stage names are logged;
         # keep the actual original VERIFY/ERROR detail byte-for-byte for the existing handler
         if trace and trusted and isinstance(detail, str) and len(detail) <= 8192:
@@ -2079,10 +2185,16 @@ class Broker(dbus.service.Object):
                         and isinstance(wrapped["detail"], str)):
                     detail = wrapped["detail"]
                     stages = wrapped["sdl_diagnostic"]
-                    allowed = {"uuid_selected", "uuid_rejected", "callback_rejected", "assignment_attempt", "assignment_returned"}
-                    if trusted and isinstance(stages, list) and len(stages) <= len(allowed) and all(type(v) is str and v in allowed for v in stages):
+                    allowed = {"uuid_selected", "uuid_rejected", "callback_rejected",
+                        "assignment_attempt", "assignment_returned"}
+                    # accepted resident stage names must be exact strings
+                    # pylint: disable=unidiomatic-typecheck
+                    if (trusted and isinstance(stages, list) and len(stages) <= len(allowed)
+                        and all(type(v) is str and v in allowed for v in stages)):
                         for stage in stages:
-                            self._sdl_trace(trace, "resident_" + stage, after_terminal=bool(trace and trace["ended"]))
+                            self._sdl_trace(trace, "resident_" + stage,
+                                after_terminal=bool(trace and trace["ended"]))
+            # pylint: enable=unidiomatic-typecheck
             except (ValueError, TypeError):
                 pass
         before = trace.get("accepted", 0) if trace else 0
@@ -2120,9 +2232,11 @@ class Broker(dbus.service.Object):
             self._sync_managed_placement()
             return
         if r["kind"] == "viewer" and result == "OK":
-            raise dbus.DBusException("Viewer placement requires exact UUID verification", name=IFACE + ".BadArguments")
+            raise dbus.DBusException("Viewer placement requires exact UUID verification",
+                name=IFACE + ".BadArguments")
         if r["kind"] == "move_optional" and result == "OK":
-            raise dbus.DBusException("Optional moves require UUID verification", name=IFACE + ".BadArguments")
+            raise dbus.DBusException("Optional moves require UUID verification", name=IFACE
+                + ".BadArguments")
         if result not in ("OK", "ERROR", "VERIFY"):
             raise dbus.DBusException("Invalid completion result",
                                      name=IFACE + ".BadArguments")
@@ -2142,7 +2256,8 @@ class Broker(dbus.service.Object):
                         or not isinstance(payload["fullscreen"], bool)):
                     raise ValueError("invalid placement detail")
                 if r["kind"] in ("move_optional", "sdl"):
-                    resolved_geometry, resolved_desktops, resolved_sticky = self._resolve_move(r, payload, identifier)
+                    resolved_geometry, resolved_desktops, resolved_sticky = self._resolve_move(
+                        r, payload, identifier)
             except (KeyError, TypeError, ValueError, AttributeError) as exc:
                 raise dbus.DBusException("Invalid placement verification",
                                          name=IFACE + ".BadArguments") from exc
@@ -2235,14 +2350,20 @@ class Broker(dbus.service.Object):
                 raise ValueError("schema")
             metadata = intent(data["intent"])
             frame = data["frame"]
-            if not isinstance(frame, list) or len(frame) != 4 or any(type(v) is not int for v in frame):
+            # restored frame coordinates must be exact JSON integers
+            # pylint: disable-next=unidiomatic-typecheck
+            if (not isinstance(frame, list) or len(frame) != 4 or any(type(v) is not int
+                for v in frame)):
                 raise ValueError("frame")
-            result = self.SubmitManagedLaunch(metadata["program"], metadata["desktop"], metadata["slot"], *frame)
+            result = self.SubmitManagedLaunch(metadata["program"], metadata["desktop"],
+                metadata["slot"], *frame)
             registration = json.loads(result)["registration_request_id"]
             self.registry.requests[registration].recipe["restore_intent"] = metadata
             return result
         except (ValueError, KeyError, TypeError):
-            raise dbus.DBusException("Invalid restore launch intent (redacted)", name=IFACE + ".BadArguments")
+            # preserve the redacted D-Bus error and hide its exception context
+            raise dbus.DBusException("Invalid restore launch intent (redacted)", name=IFACE
+                + ".BadArguments") from None
 
     @dbus.service.method(IFACE, in_signature="", out_signature="s", sender_keyword="sender")
     def ExportManagedSnapshot(self, sender=None):
@@ -2252,7 +2373,10 @@ class Broker(dbus.service.Object):
                 raise ValueError("recovery unavailable")
             return self._recovery.export(sender)
         except Exception:
-            raise dbus.DBusException("Snapshot refused: incomplete, unrestorable or unauthenticated arrangement", name=IFACE + ".SnapshotRejected")
+            # snapshot internals must not appear in the outward exception chain
+            raise dbus.DBusException(
+                "Snapshot refused: incomplete, unrestorable or unauthenticated arrangement",
+                name=IFACE + ".SnapshotRejected") from None
 
     @dbus.service.method(IFACE, in_signature="si", out_signature="")
     def SetManagedLaunchPid(self, request_id, pid):
@@ -2296,7 +2420,8 @@ class Broker(dbus.service.Object):
         self._close_guard()
         self._advance_placement()
         self._expire_managed_correlation()
-        if ((self._sdl_placement and (not self._sdl_placement.get("terminal") or self._sdl_placement.get("cleanup_uncertain")))
+        if ((self._sdl_placement and (not self._sdl_placement.get("terminal")
+            or self._sdl_placement.get("cleanup_uncertain")))
                 or self._initial_layout_active() or
                 (self.request and self.request["state"] in ("PENDING", "RUNNING", "VERIFYING")) or
                 any(r.state in ("pending", "running") for r in self.registry.requests.values()) or
@@ -2304,22 +2429,28 @@ class Broker(dbus.service.Object):
                  and time.monotonic() < self.correlation["deadline"])):
             raise dbus.DBusException("Another transaction is active", name=IFACE + ".Busy")
         if not self.observation_synced or self.initial_layout_protocol != 1:
-            raise dbus.DBusException("Resident lacks initial-layout protocol 1", name=IFACE + ".Unsupported")
+            raise dbus.DBusException("Resident lacks initial-layout protocol 1", name=IFACE
+                + ".Unsupported")
         try:
             if len(payload) > 65536:
                 raise ValueError("layout payload too large")
             message = json.loads(payload)
             if (not isinstance(message, dict)
-                    or not {"entries"} <= set(message) <= {"entries", "focus_timeout_ms", "focus_poll_interval_ms", "single_raise", "single_lower", "lower_settle_ms"}
-                    or not isinstance(message["entries"], list) or not 1 <= len(message["entries"]) <= 256):
+                    or not {"entries"} <= set(message) <= {"entries", "focus_timeout_ms",
+                        "focus_poll_interval_ms", "single_raise", "single_lower", "lower_settle_ms"}
+                    or not isinstance(message["entries"], list) or
+                        not 1 <= len(message["entries"]) <= 256):
                 raise ValueError("invalid cohort")
             single_raise = message.get("single_raise", False)
-            if "single_raise" in message and (single_raise is not True or self.single_raise_protocol != 1):
+            if ("single_raise" in message and (single_raise is not True
+                or self.single_raise_protocol != 1)):
                 raise ValueError("single-window raise capability unavailable or invalid")
-            if single_raise and (len(message["entries"]) != 1 or message["entries"][0].get("layer") != "over"):
+            if (single_raise and (len(message["entries"]) != 1
+                or message["entries"][0].get("layer") != "over")):
                 raise ValueError("single-window raise requires exactly one over registration")
             single_lower = message.get("single_lower", False)
-            if "single_lower" in message and (single_lower is not True or self.single_lower_protocol != 1):
+            if ("single_lower" in message and (single_lower is not True
+                or self.single_lower_protocol != 1)):
                 raise ValueError("single-window lower capability unavailable or invalid")
             if single_lower and (single_raise or len(message["entries"]) != 1
                                  or not isinstance(message["entries"][0], dict)
@@ -2328,6 +2459,8 @@ class Broker(dbus.service.Object):
             if "lower_settle_ms" in message and not single_lower:
                 raise ValueError("lower settling only applies to single-window under")
             lower_settle = message.get("lower_settle_ms", 300)
+            # lower-settling policy rejects bool as an integer duration
+            # pylint: disable-next=unidiomatic-typecheck
             if single_lower and (type(lower_settle) is not int or not 100 <= lower_settle <= 1000):
                 raise ValueError("invalid lower settlement time")
             # defaults retain old callers; new launchers convey effective user configuration
@@ -2335,6 +2468,8 @@ class Broker(dbus.service.Object):
             # never assume daemon environment values
             focus_timeout = message.get("focus_timeout_ms", 500)
             focus_interval = message.get("focus_poll_interval_ms", 25)
+            # focus timing parameters must be exact integer milliseconds
+            # pylint: disable-next=unidiomatic-typecheck
             if (type(focus_timeout) is not int or type(focus_interval) is not int
                     or not 1 <= focus_timeout <= 2000
                     or not 1 <= focus_interval <= min(250, focus_timeout)):
@@ -2343,22 +2478,28 @@ class Broker(dbus.service.Object):
             # never accept a launcher-provided window UUID for layout authority
             entries = []
             for item in message["entries"]:
-                if set(item) != {"registration_request_id", "layer"} or item["layer"] not in ("under", "panel", "over"):
+                if (set(item) != {"registration_request_id", "layer"} or item["layer"]
+                    not in ("under", "panel", "over")):
                     raise ValueError("invalid layer entry")
                 launch = self.registry.requests[item["registration_request_id"]]
-                record = self.registry.get_window(launch.result) if launch.state == "succeeded" else None
-                if (record is None or record.presence != "present" or record.placement != "succeeded"
+                record = (self.registry.get_window(launch.result)
+                          if launch.state == "succeeded" else None)
+                if (record is None or record.presence != "present" or record.placement
+                    != "succeeded"
                         or launch.source != self.observation_source):
                     raise ValueError("registration not positively placed/present")
                 observed = self.observed_windows[record.window_uuid]
-                if observed["desktops"] != [record.recipe["desktop"]] or observed["on_all_desktops"]:
-                    raise ValueError("cohort moved away from intended desktop before initialization")
+                if (observed["desktops"] != [record.recipe["desktop"]]
+                    or observed["on_all_desktops"]):
+                    raise ValueError(
+                        "cohort moved away from intended desktop before initialization")
                 entries.append({"uuid": record.window_uuid, "layer": item["layer"],
                                 "desktop": record.recipe["desktop"],
                                 "geometry": dict(observed["geometry"]),
                                 "desktops": list(observed["desktops"]),
                                 "on_all_desktops": observed["on_all_desktops"]})
-            if len({e["uuid"] for e in entries}) != len(entries) or len({e["desktop"] for e in entries}) != 1:
+            if (len({e["uuid"] for e in entries}) != len(entries) or len({e["desktop"]
+                for e in entries}) != 1):
                 raise ValueError("duplicate UUID or mixed desktop groups")
         except (ValueError, KeyError, TypeError, AttributeError, RegistryError) as exc:
             raise dbus.DBusException(str(exc), name=IFACE + ".BadArguments") from exc
@@ -2366,7 +2507,8 @@ class Broker(dbus.service.Object):
         # under-only cohorts do not automatically claim focus
         preferred = next((e["uuid"] for layer in ("over", "panel")
                           for e in reversed(entries) if e["layer"] == layer), None)
-        ordered = [e["uuid"] for layer in ("under", "panel", "over") for e in entries if e["layer"] == layer]
+        ordered = [e["uuid"] for layer in ("under", "panel", "over") for e in entries
+            if e["layer"] == layer]
         self.initial_layout = {
             'id': uuid.uuid4().hex,
             'state': "PENDING",
@@ -2387,14 +2529,16 @@ class Broker(dbus.service.Object):
             self.initial_layout["lower_settle_ms"] = lower_settle
             desktop = entries[0]["desktop"]
             self.initial_layout["lower_peers"] = {
-                key: deepcopy({name: value[name] for name in ("geometry", "desktops", "on_all_desktops")})
+                key: deepcopy({name: value[name] for name in ("geometry", "desktops",
+                    "on_all_desktops")})
                 for key, value in self.observed_windows.items() if key != entries[0]["uuid"]
                 and (value["on_all_desktops"] or desktop in value["desktops"])}
         if single_raise:
             self.initial_layout["single_raise"] = True
             desktop = entries[0]["desktop"]
             self.initial_layout["raise_peers"] = {
-                key: deepcopy({name: value[name] for name in ("geometry", "desktops", "on_all_desktops")})
+                key: deepcopy({name: value[name] for name in ("geometry", "desktops",
+                    "on_all_desktops")})
                 for key, value in self.observed_windows.items() if key != entries[0]["uuid"]
                 and (value["on_all_desktops"] or desktop in value["desktops"])}
         return self.initial_layout["id"]
@@ -2413,7 +2557,8 @@ class Broker(dbus.service.Object):
         if r["state"] != "PENDING" or source != r["source"]:
             return ""
         r["state"] = "RUNNING"
-        return json.dumps({key: r[key] for key in ("id", "entries", "order", "preferred_uuid", "source",
+        return json.dumps({key: r[key] for key in ("id", "entries", "order",
+            "preferred_uuid", "source",
                                                  "focus_timeout_ms", "focus_poll_interval_ms")} |
                           {"remaining_ms": max(0, int((r["deadline"] - time.monotonic()) * 1000))} |
                           ({"single_raise": True} if r.get("single_raise") else {}) |
@@ -2432,17 +2577,24 @@ class Broker(dbus.service.Object):
         resident claims alone do not establish geometry or ownership
 
         """
-        if not self._initial_layout_active() or self.initial_layout["id"] != request_id or self.initial_layout["state"] != "RUNNING":
+        if (not self._initial_layout_active() or self.initial_layout["id"] != request_id
+            or self.initial_layout["state"] != "RUNNING"):
             raise dbus.DBusException("Inactive initial layout", name=IFACE + ".InvalidRequest")
         r = self.initial_layout
         try:
             if len(payload) > 65536:
                 raise ValueError("completion too large")
             result = json.loads(payload)
-            if type(result.get("current_desktop")) is not int or type(result.get("focus_attempted")) is not bool:
+            # resident evidence requires exact int desktop and bool focus fields
+            # pylint: disable=unidiomatic-typecheck
+            if (type(result.get("current_desktop")) is not int
+                or type(result.get("focus_attempted")) is not bool):
                 raise ValueError("invalid focus observation")
+            # pylint: enable=unidiomatic-typecheck
             if result["source"] != r["source"]:
                 raise ValueError("wrong resident source")
+            # elapsed focus observations require exact integer milliseconds
+            # pylint: disable-next=unidiomatic-typecheck
             if (type(result.get("focus_elapsed_ms", 0)) is not int
                     or not 0 <= result.get("focus_elapsed_ms", 0) <= 10000):
                 raise ValueError("invalid focus elapsed observation")
@@ -2460,7 +2612,8 @@ class Broker(dbus.service.Object):
                             for e, observed in observations)
             # use the broker's frozen geometry and UUID order, not only a resident
             # success flag; single-window raise/lower add peer-stack proof below
-            stack_ok = result.get("order") == r["order"] and result.get("geometry_unchanged") is True and unchanged
+            stack_ok = (result.get("order") == r["order"]
+                        and result.get("geometry_unchanged") is True and unchanged)
             if r.get("single_lower"):
                 target = r["order"][0]
                 desktop = r["entries"][0]["desktop"]
@@ -2472,12 +2625,15 @@ class Broker(dbus.service.Object):
                 excluded = result.get("lower_exclusions")
                 allowed_reasons = {"minimized", "hidden", "below_layer", "above_layer",
                                    "other_layer", "transparent"}
+                # resident stack evidence requires exact lists, dicts and strings
+                # pylint: disable=unidiomatic-typecheck
                 valid_lists = (type(before) is list and type(after) is list and
                     type(pb) is list and type(pa) is list and type(excluded) is list and
                     all(type(x) is str for x in before + after + pb + pa) and
                     all(type(x) is dict and set(x) == {"uuid", "reason"} and
                         type(x["uuid"]) is str and type(x["reason"]) is str and
                         x["reason"] in allowed_reasons for x in excluded))
+                # pylint: enable=unidiomatic-typecheck
                 # for one-shot lower, first establish a complete, duplicate-free normal-window
                 # stack;
                 # peers may be excluded only for named KWin reasons
@@ -2507,7 +2663,8 @@ class Broker(dbus.service.Object):
                             for item in excluded)
                     )
                 peers_unchanged = all(self.observed_windows.get(key) is not None and
-                    all(self.observed_windows[key][name] == value for name, value in snapshot.items())
+                    all(self.observed_windows[key][name] == value for name,
+                        value in snapshot.items())
                     for key, snapshot in r["lower_peers"].items())
                 lower_ok = (valid_orders and [x for x in before if x != target] ==
                             [x for x in after if x != target] and
@@ -2538,7 +2695,8 @@ class Broker(dbus.service.Object):
 
             # attempt preferred focus only when that desktop is currently active;
             # otherwise retain the existing active window
-            visible = (r["preferred_uuid"] is not None and result.get("current_desktop") == r["entries"][0]["desktop"])
+            visible = (r["preferred_uuid"] is not None and result.get("current_desktop")
+                == r["entries"][0]["desktop"])
             if r.get("single_lower"):
                 target = r["order"][0]
                 current = result.get("current_desktop")
@@ -2555,30 +2713,41 @@ class Broker(dbus.service.Object):
                                 result.get("lower_invoked") is False)
                     focus = "inactive desktop; no activation" if focus_ok else "failed"
             elif r["preferred_uuid"] is None:
-                focus_ok = result.get("focus_attempted") is False and result.get("active_uuid") == result.get("before_active_uuid")
+                focus_ok = (
+                    result.get("focus_attempted") is False
+                    and result.get("active_uuid") == result.get("before_active_uuid"))
                 focus = "no automatic target" if focus_ok else "failed"
             elif not visible:
-                focus_ok = result.get("focus_attempted") is False and result.get("active_uuid") == result.get("before_active_uuid")
+                focus_ok = (
+                    result.get("focus_attempted") is False
+                    and result.get("active_uuid") == result.get("before_active_uuid"))
                 focus = "preferred target retained; inactive desktop" if focus_ok else "failed"
             else:
-                focus_ok = result.get("focus_attempted") is True and result.get("active_uuid") == r["preferred_uuid"]
+                focus_ok = (
+                    result.get("focus_attempted") is True
+                    and result.get("active_uuid") == r["preferred_uuid"])
                 focus = "verified" if focus_ok else "failed"
             ok = stack_ok and focus_ok and not result.get("error")
             detail = str(result.get("error", ""))
             if not detail and not focus_ok:
                 detail = ("Preferred focus did not verify: target=" + str(r["preferred_uuid"])
                           + " observed=" + str(result.get("active_uuid")))
-            r.update(state="SUCCEEDED" if ok else "FAILED", geometry="unchanged" if unchanged and result.get("geometry_unchanged") is True else "changed or unverified",
+            r.update(state="SUCCEEDED" if ok else "FAILED", geometry="unchanged" if unchanged
+                and result.get("geometry_unchanged") is True else "changed or unverified",
                      stacking="verified" if stack_ok else "failed", focus=focus,
-                     detail=("Cohort UUID [" + missing + "]: observation disappeared during completion"
+                     detail=("Cohort UUID [" + missing
+                             + "]: observation disappeared during completion"
                              if missing else detail)[:
                                  512], observed_active_uuid=result.get("active_uuid"),
                      focus_observation=str(result.get("focus_observation", "immediate"))[:64],
                      focus_elapsed_ms=result.get("focus_elapsed_ms"),
                      initial_active_uuid=result.get("initial_active_uuid"),
-                     focus_attempted=result.get("focus_attempted"), observed_order=result.get("order", []),
-                     before_active_uuid=result.get("before_active_uuid"), current_desktop=result.get("current_desktop"),
-                     lower_method=result.get("lower_method"), lower_invoked=result.get("lower_invoked"),
+                     focus_attempted=result.get("focus_attempted"),
+                         observed_order=result.get("order", []),
+                     before_active_uuid=result.get("before_active_uuid"),
+                         current_desktop=result.get("current_desktop"),
+                     lower_method=result.get("lower_method"),
+                         lower_invoked=result.get("lower_invoked"),
                      lower_before=result.get("lower_before"), lower_order=result.get("lower_order"),
                      lower_participants_before=result.get("lower_participants_before"),
                      lower_participants_order=result.get("lower_participants_order"),
@@ -2586,7 +2755,8 @@ class Broker(dbus.service.Object):
                      lower_peers_intact=result.get("lower_peers_intact"),
                      lower_settled=result.get("lower_settled"))
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            raise dbus.DBusException("Invalid initial-layout completion", name=IFACE + ".BadArguments") from exc
+            raise dbus.DBusException("Invalid initial-layout completion", name=IFACE
+                + ".BadArguments") from exc
 
     @dbus.service.method(IFACE, in_signature="s", out_signature="s")
     def InitialLayoutStatus(self, request_id):
@@ -2595,15 +2765,25 @@ class Broker(dbus.service.Object):
         r = self.initial_layout
         if r is None or r["id"] != request_id:
             return json.dumps({"state": "UNKNOWN"})
-        return json.dumps({key: r.get(key) for key in ("id", "state", "geometry", "stacking", "focus", "detail",
-                                                       "preferred_uuid", "observed_active_uuid", "focus_attempted", "order",
-                                                       "observed_order", "before_active_uuid", "current_desktop",
-                                                       "focus_observation", "focus_elapsed_ms", "initial_active_uuid",
+        return json.dumps({key: r.get(key) for key in ("id", "state", "geometry", "stacking",
+            "focus", "detail",
+                                                       "preferred_uuid",
+                                                           "observed_active_uuid",
+                                                           "focus_attempted", "order",
+                                                       "observed_order",
+                                                           "before_active_uuid", "current_desktop",
+                                                       "focus_observation",
+                                                           "focus_elapsed_ms",
+                                                           "initial_active_uuid",
                                                        "focus_timeout_ms", "focus_poll_interval_ms",
-                                                       "lower_method", "lower_invoked", "lower_before", "lower_order",
-                                                       "lower_participants_before", "lower_participants_order",
-                                                       "lower_exclusions", "lower_peers_intact", "lower_settled")} |
-                          {"entries": [{k: e[k] for k in ("uuid", "layer", "desktop")} for e in r["entries"]]})
+                                                       "lower_method", "lower_invoked",
+                                                           "lower_before", "lower_order",
+                                                       "lower_participants_before",
+                                                           "lower_participants_order",
+                                                       "lower_exclusions",
+                                                           "lower_peers_intact", "lower_settled")} |
+                          {"entries": [{k: e[k] for k in ("uuid", "layer", "desktop")}
+                              for e in r["entries"]]})
 
     # vncviewer only: a deferred, role-qualified launch;
     # generic launch/correlation stays unchanged; no class-qualified placement is armed during
@@ -2629,13 +2809,16 @@ class Broker(dbus.service.Object):
             data = json.loads(payload)
             from joetoo_kwin_persistence import intent
             metadata = intent(data.pop("intent")) if "intent" in data else None
-            if metadata and (metadata["program"], metadata["desktop"], metadata["slot"]) != ("vncviewer", data["desktop"], data["slot"]):
+            if (metadata and (metadata["program"], metadata["desktop"], metadata["slot"])
+                != ("vncviewer", data["desktop"], data["slot"])):
                 raise ValueError("intent mismatch")
             bounds = viewer_settings(data)
             if not self.viewer_protocol or not self.observation_synced:
                 raise ValueError("Resident cannot resolve X11/XWayland viewer identity")
             desktop, slot = data["desktop"], data["slot"]
             geometry = [data[k] for k in ("x", "y", "width", "height")]
+            # viewer destinations and geometry require exact integer values
+            # pylint: disable-next=unidiomatic-typecheck
             if any(type(v) is not int for v in [desktop, slot] + geometry) or not 1 <= slot <= 256:
                 raise ValueError("Invalid viewer layout")
             for record in self.registry.managed_windows.values():
@@ -2645,15 +2828,20 @@ class Broker(dbus.service.Object):
             # connect and select the root BEFORE the viewer is allowed to start
             observer = DesktopObserver(bounds)
             registration = self._begin_managed_launch(expected_class="vncviewer",
-                recipe={"desktop": desktop, "slot": slot, "program": "vncviewer", "mode": "ssh", "target": "", **({"restore_intent": metadata} if metadata else {})})
+                recipe={"desktop": desktop, "slot": slot, "program": "vncviewer",
+                    "mode": "ssh", "target": "", **({"restore_intent": metadata} if metadata
+                    else {})})
             c = self._managed_correlation
             # the viewer readiness observer remains separate from placement and
             # managed registration until exact PID/XID/UUID evidence is verified
             c.update(viewer=True, observer=observer, bounds=bounds, role_xids=set(),
                      destroyed_xids=set(), claim=None, selected=None,
-                     deadline=time.monotonic() + (bounds["vnc_ssh_start_timeout_ms"] + 2 * bounds["vnc_dbus_timeout_ms"]) / 1000)
+                     deadline=time.monotonic() + (
+                         bounds["vnc_ssh_start_timeout_ms"]
+                         + 2 * bounds["vnc_dbus_timeout_ms"]) / 1000)
             self._viewer_schedule_expiry(c)
-            self.request.update(kind="viewer", state="WAIT_VIEWER", registration_request_id=registration)
+            self.request.update(kind="viewer", state="WAIT_VIEWER",
+                registration_request_id=registration)
             return json.dumps({
                 'registration_request_id': registration,
                 'placement_request_id': placement,
@@ -2681,7 +2869,8 @@ class Broker(dbus.service.Object):
             c["expiry_timer"] = None
             self._viewer_observe(c)
             return GLib.SOURCE_REMOVE
-        c["expiry_timer"] = GLib.timeout_add(max(1, math.ceil((c["deadline"] - time.monotonic()) * 1000)), expire)
+        c["expiry_timer"] = GLib.timeout_add(max(1, math.ceil((c["deadline"]
+            - time.monotonic()) * 1000)), expire)
 
     def _viewer_close(self, c):
         """close the viewer identity observer and cancel its scheduled expiry
@@ -2722,7 +2911,9 @@ class Broker(dbus.service.Object):
             self._viewer_fail(c, "Viewer observation source replaced")
             return
         if time.monotonic() >= c["deadline"]:
-            self._viewer_fail(c, "Viewer readiness timed out; authentication outcome unknown", "timeout")
+            self._viewer_fail(
+                c, "Viewer readiness timed out; authentication outcome unknown",
+                "timeout")
             return
         if self.observation_evicted_through > c["event_floor"]:
             self._viewer_fail(c, "Viewer lifecycle history incomplete")
@@ -2735,7 +2926,8 @@ class Broker(dbus.service.Object):
                 elif xid not in c["destroyed_xids"] and xid not in c["role_xids"]:
                     c["observer"].select(xid, 1 << 17)
                     c["role_xids"].add(xid)
-                if len(c["role_xids"] | c["destroyed_xids"]) > c["bounds"]["vnc_identity_event_limit"]:
+                if (len(c["role_xids"] | c["destroyed_xids"])
+                    > c["bounds"]["vnc_identity_event_limit"]):
                     raise RuntimeError("Viewer identity history limit exceeded")
         except (OSError, RuntimeError, ValueError):
             self._viewer_fail(c, "Viewer identity observer unavailable or incomplete")
@@ -2751,7 +2943,8 @@ class Broker(dbus.service.Object):
         if not c or not c.get("viewer"):
             return ""
         self._viewer_observe(c)
-        if c["state"] != "PENDING" or source != c["source"] or c["pid"] is None or not c["role_xids"]:
+        if (c["state"] != "PENDING" or source != c["source"] or c["pid"] is None or
+            not c["role_xids"]):
             return ""
         c["claim"] = uuid.uuid4().hex
         return json.dumps({"id": c["id"], "claim": c["claim"], "source": c["source"],
@@ -2777,7 +2970,8 @@ class Broker(dbus.service.Object):
             if len(payload) > 65536:
                 raise ValueError("Oversized viewer resolution")
             data = json.loads(payload)
-            if (c["state"] != "PENDING" or data["id"] != c["id"] or (not c["claim"] or data["claim"] != c["claim"])
+            if (c["state"] != "PENDING" or data["id"] != c["id"] or (not c["claim"]
+                or data["claim"] != c["claim"])
                     or data["source"] != c["source"]): return ""
             c["claim"] = None
             matches = data["matches"]
@@ -2791,11 +2985,14 @@ class Broker(dbus.service.Object):
                 return ""
             match = matches[0]
             xid, identifier = match["xid"], str(uuid.UUID(match["uuid"]))
+            # XID is native identity evidence; reject bool and int subclasses
+            # pylint: disable-next=unidiomatic-typecheck
             if type(xid) is not int or xid not in c["role_xids"] or xid in c["destroyed_xids"]:
                 raise ValueError("Stale viewer XID")
             live = self.observed_windows.get(identifier)
             if (not live or live["pid"] != c["pid"] or identifier in c["baseline"]
-                    or not matches_class("vncviewer", live["resource_class"], live["desktop_file"])):
+                    or not matches_class("vncviewer", live["resource_class"],
+                        live["desktop_file"])):
                 raise ValueError("Viewer identity is not a new live PID/class match")
             if not any(e["event"] == "added" and e["event_id"] > c["event_floor"]
                        and e["window_uuid"] == identifier for e in self.observation_events):
@@ -2820,7 +3017,8 @@ class Broker(dbus.service.Object):
                 'pid': c["pid"],
                 'window_uuid': identifier,
             },
-                current_windows=self.observed_windows, source=self.observation_source, synchronized=self.observation_synced)
+                current_windows=self.observed_windows, source=self.observation_source,
+                    synchronized=self.observation_synced)
             # only the surviving unique XID/PID/UUID can be registered;
             # readiness must not be conflated with remote authentication success
             c["state"] = "MATCHED"
@@ -2831,10 +3029,12 @@ class Broker(dbus.service.Object):
                 'window_uuid': identifier,
             }
             r = self.request
-            r.update(state="RUNNING", created=now, viewer_uuid=identifier, viewer_source=c["source"],
+            r.update(state="RUNNING", created=now, viewer_uuid=identifier,
+                viewer_source=c["source"],
                      viewer_placement_deadline=now + c["bounds"]["vnc_placement_timeout_ms"] / 1000)
             self._sync_managed_placement()
-            return json.dumps({key: r[key] for key in ("id", "desktop", "x", "y", "width", "height")} |
+            return json.dumps({key: r[key] for key in ("id", "desktop", "x", "y", "width",
+                "height")} |
                               {
                                   'window_uuid': identifier,
                                   'source': c["source"],
@@ -2849,7 +3049,8 @@ class Broker(dbus.service.Object):
         """fail an in-progress VNC readiness attempt without closing the viewer"""
         c = self._managed_correlation
         if c and c.get("viewer") and c["id"] == request_id:
-            self._viewer_fail(c, "Viewer launch cancelled or exited before readiness; cause unverified")
+            self._viewer_fail(
+                c, "Viewer launch cancelled or exited before readiness; cause unverified")
             if c.get("observer_cleanup_uncertain") and not self._viewer_close(c):
                 raise dbus.DBusException("Viewer observer cleanup uncertain", name=IFACE + ".Busy")
 
@@ -3089,6 +3290,9 @@ class Broker(dbus.service.Object):
         def finish(state, **fields):
             # terminal results are stable for this broker-local request ID
             c["state"] = state
+            # dict(...) rejects duplicate state or request_id keywords;
+            # a literal with **fields would silently replace trusted keys
+            # pylint: disable-next=use-dict-literal
             c["result"] = dict(state=state, request_id=c["id"], **fields)
             return json.dumps(c["result"], sort_keys=True)
 
@@ -3196,7 +3400,8 @@ class Broker(dbus.service.Object):
                            ("x", "y", "width", "height"))):
             raise ValueError("invalid observation fields")
         # never mutate the dictionary supplied by a caller in-place
-        return dict(details, uuid=identifier)
+        # the normalized UUID takes precedence over the input spelling
+        return {**details, "uuid": identifier}
 
     @staticmethod
     def _source_revision(message):
@@ -3349,6 +3554,8 @@ class Broker(dbus.service.Object):
             # protocol capabilities are advertised by the synchronized resident inventory;
             # missing/unsupported versions cannot be assumed available
             move_protocol = message.get("move_protocol", 0)
+            # resident protocol versions must not accept bool in place of int
+            # pylint: disable-next=unidiomatic-typecheck
             if type(move_protocol) is not int or move_protocol not in (0, 1):
                 raise ValueError("invalid move protocol")
             windows = message["windows"]
@@ -3391,10 +3598,17 @@ class Broker(dbus.service.Object):
         self.observation_source = source
         self.observation_revision = revision
         self.observation_synced = True
-        self.initial_layout_protocol = (1 if type(message.get("initial_layout_protocol")) is int and message.get("initial_layout_protocol") == 1 else 0)
-        self.single_raise_protocol = (1 if type(message.get("single_raise_protocol")) is int and message.get("single_raise_protocol") == 1 else 0)
-        self.single_lower_protocol = (1 if type(message.get("single_lower_protocol")) is int and message.get("single_lower_protocol") == 1 else 0)
-        self.viewer_protocol = (1 if type(message.get("viewer_protocol")) is int and message.get("viewer_protocol") == 1 else 0)
+        # advertise a capability only for its exact integer protocol version
+        # pylint: disable=unidiomatic-typecheck
+        self.initial_layout_protocol = (1 if type(message.get("initial_layout_protocol"))
+            is int and message.get("initial_layout_protocol") == 1 else 0)
+        self.single_raise_protocol = (1 if type(message.get("single_raise_protocol")) is int
+            and message.get("single_raise_protocol") == 1 else 0)
+        self.single_lower_protocol = (1 if type(message.get("single_lower_protocol")) is int
+            and message.get("single_lower_protocol") == 1 else 0)
+        self.viewer_protocol = (1 if type(message.get("viewer_protocol")) is int
+            and message.get("viewer_protocol") == 1 else 0)
+        # pylint: enable=unidiomatic-typecheck
         self.move_protocol = move_protocol
         # do not invent "removed" events for entries absent in the snapshot:
         # such entries could predate a broker restart or a missed notification
@@ -3465,7 +3679,8 @@ class Broker(dbus.service.Object):
     def ListManaged(self):
         """List only positively registered windows in managed-ID order."""
         if self._recovery is not None and self._recovery.error == "checkpoint_invalid":
-            raise dbus.DBusException("Managed checkpoint invalid; inventory unresolved", name=IFACE + ".Busy")
+            raise dbus.DBusException("Managed checkpoint invalid; inventory unresolved",
+                name=IFACE + ".Busy")
         records = sorted(self.registry.managed_windows.values(),
                          key=lambda item: int(item.managed_id[4:]))
         return json.dumps({"count": len(records),
@@ -3475,7 +3690,7 @@ class Broker(dbus.service.Object):
     @dbus.service.method(IFACE, in_signature="s", out_signature="s")
     def GetManaged(self, identifier):
         """Look up a managed ID or KWin UUID; unknown is not ownership."""
-        if not isinstance(identifier, str) or not (1 <= len(identifier) <= 128):
+        if not isinstance(identifier, str) or not 1 <= len(identifier) <= 128:
             raise dbus.DBusException("Invalid managed-window identifier",
                                      name=IFACE + ".BadArguments")
         try:
@@ -3489,7 +3704,8 @@ class Broker(dbus.service.Object):
         # a KWin observation may contain extra fields; do not forward them
         observed = historical_observation(record.observation)
         detail["observation"] = {key: observed[key] for key in
-            ("pid", "resource_class", "desktop_file", "caption", "desktops", "on_all_desktops", "geometry")
+            ("pid", "resource_class", "desktop_file", "caption", "desktops",
+                "on_all_desktops", "geometry")
             if key in observed}  # older identity-only checkpoints do not invent optional facts
         return json.dumps({"state": "FOUND", "window": detail}, sort_keys=True)
 
@@ -3515,7 +3731,8 @@ class Broker(dbus.service.Object):
             "recovery_snapshot_protocol": 1,
             "recovery": self._recovery.state if self._recovery is not None else "inactive",
             "viewer_protocol": self.viewer_protocol,
-            "viewer_cleanup_uncertain": bool(self._managed_correlation and self._managed_correlation.get("observer_cleanup_uncertain")),
+            "viewer_cleanup_uncertain": bool(self._managed_correlation
+                and self._managed_correlation.get("observer_cleanup_uncertain")),
             "initial_layout_protocol": self.initial_layout_protocol,
             "single_raise_protocol": self.single_raise_protocol,
             "single_lower_protocol": self.single_lower_protocol,
@@ -3584,6 +3801,9 @@ class ResidentCoordinator:
         # the argument is milliseconds, not seconds
         self._schedule(1)
 
+    # NameOwnerChanged delivers all three positional arguments to callbacks;
+    # only the bus name matters for the current restart/retry policy
+    # pylint: disable-next=unused-argument
     def _owner_changed(self, name, old_owner, new_owner):
         """invalidate observation sync and retry after a KWin owner change"""
         # D-Bus supplies the old/new connection owners;
