@@ -1,28 +1,31 @@
 ---
 name: joetoo-patch-delivery
-description: Produce, verify, package, and explain reviewable Git patches for Joetoo projects, especially a project nested inside a larger Git repository. Use whenever delivering a .patch, ZIP containing a patch, or patch-application instructions.
+description: Produce, preflight, verify, bundle, and explain reviewable Git patches for Joetoo projects, especially nested Git projects. Prefer a tested, checksum-verified ZIP when delivering a patch with a preflight or other companion files; use a standalone .patch for simple one-file deliveries.
 ---
 
 # Joetoo: reliable Git patch delivery
 
 ## Purpose and non-negotiable result
 
-Deliver a patch the maintainer can **download, locate, apply from their actual working directory, inspect, and validate**. A successful `git apply` exit status alone is **not** proof of application: Git may skip patches whose paths are outside the current directory and still return success.
+Deliver patches the maintainer can **download, locate, safely preflight, apply from the actual working directory, inspect, and validate**. A successful `git apply` exit status alone is **not** proof of application: Git may skip patches whose paths are outside the current directory and still return success.
 
-**Success requires evidence that every intended file changed, appeared, or was removed as designed.** A patch with correct content but incorrect Git paths, missing new files, a misleading ZIP layout, or unusable instructions is **not ready for delivery**.
+**Success requires evidence that every intended file changed, appeared, or was removed as designed, and that the resulting complete files pass the appropriate checks.** A patch with correct content but incorrect Git paths, missing new files, a misleading ZIP layout, a syntactically invalid result, or unusable instructions is **not ready for delivery**.
 
-This skill supplements, but never overrides, repository `AGENTS.md`, active `HANDOFF.md`, the user's authorization, and other relevant skill instructions. Produce review artifacts only; do not commit, push, deploy, edit protected repositories, or alter the maintainer's checkout without explicit authorization.
+This skill supplements, but never overrides, repository `AGENTS.md`, the active task `HANDOFF.md`, the user's authorization, and other applicable skills. Produce review artifacts only; do not commit, push, deploy, edit protected repositories, or alter the maintainer's checkout without explicit authorization.
 
-## 1. Establish the actual repository and recipient context
+**Safety distinction:** an isolated *preflight* modifies only a disposable copy; a subshell confines `exit` to that shell but **does not provide rollback or atomicity**. If patch 1 applies to the real checkout and patch 2 fails, patch 1 remains applied. Use the complete preflight **before** applying any patch to the real checkout.
+
+## 1. Establish the repository and recipient context
 
 Before making a patch, record and report:
 
-- Repository **top-level root**, project-relative subdirectory, branch, and exact baseline commit; distinguish the pushed snapshot from uncommitted local work you cannot see.
-- Recipient's **intended directory for running `git apply`** (often *not* the repository root).
-- Exact intended file list, including new, renamed, or deleted files; note unrelated dirty files that must be preserved.
-- Requested output: a standalone `.patch` by default, or a ZIP **only when requested or genuinely useful** for multiple deliverables.
+- Repository **top-level root**, project-relative subdirectory, branch, and exact baseline commit. Do not mistake an older handoff checkpoint for the latest pushed commit.
+- Recipient's **intended directory for running `git apply`** (which may not be the Git root).
+- Exact intended files, including new, renamed, and deleted files; note unrelated dirty files that must be preserved.
+- Any **known uncommitted working-tree changes** on which this patch depends. A commit SHA alone is insufficient if the patch targets a file the maintainer has already modified.
+- Requested format: a single `.patch` for a simple one-file delivery; **one checksum-verified ZIP** when the patch has a preflight, multiple patches, or other companion files, unless the maintainer prefers another format. This avoids distributing multiple files through independently failing download links.
 
-When the checkout is available, inspect it using:
+When the checkout is available, inspect it:
 
 ```bash
 pwd
@@ -33,24 +36,23 @@ git rev-parse HEAD
 git status --short
 
 # End of commands
-
 ```
 
-For `joetoo-ai`, `workspace/projects/joetoo-kwin/` is a **project folder inside the Git root**. A patch for `libexec/foo.py` must usually name `a/workspace/projects/joetoo-kwin/libexec/foo.py` and `b/workspace/projects/joetoo-kwin/libexec/foo.py`, even when the maintainer runs `git apply` while standing in the project folder.
+For `joetoo-ai`, `workspace/projects/joetoo-kwin/` is a **project directory within a larger Git repository**. A patch for `libexec/foo.py` must normally use `a/workspace/projects/joetoo-kwin/libexec/foo.py` and `b/workspace/projects/joetoo-kwin/libexec/foo.py`, including when the maintainer runs `git apply` from the project directory.
 
-**Never** generate a project-root-relative patch and assume Git will locate it correctly from a nested working directory. Do not rely on `-pN` strip-count guesses to repair this at delivery time. Generate correct paths at the source.
+**Never** generate a project-relative patch and assume Git will find the file from a nested working directory. Do not rely on guessed `-pN` strip counts. Generate correct Git-root-relative paths at the source.
 
-If only GitHub sources are accessible, fetch files at the **exact identified commit**, not a moving branch when a pinned baseline is available. Treat any local uncommitted differences as unknown and disclose that limit.
+If only GitHub files are accessible, fetch the exact known commit, not a moving branch. Explicitly distinguish the remotely retrieved committed file from the local file after already-applied but uncommitted patches. Where the patch depends on the latter, specify the exact prerequisite patch(es), sequence, and preferably the SHA-256 of the full expected source file.
 
-## 2. Build the complete patch against the exact baseline
+## 2. Construct the complete patch against the correct source state
 
-- Prepare baseline and proposed versions in an isolated staging area preserving the *full Git-root-relative directory structure*.
-- Prefer a disposable Git repository mirroring the real repository's root layout, with baseline files staged as one snapshot and proposed files staged separately; generate a real Git unified diff (`git diff --cached --binary`).
-- Preserve file content, modes, line endings, copyright notices, comments, and user-owned changes unless the task explicitly authorizes changes.
-- Include **new files**: plain `git diff` ignores untracked files. Stage new files **in the disposable repository** before generating the patch.
-- Avoid constructing diff headers by hand or renaming the patch's path prefixes after generation unless the rewritten patch is retested in the true layout.
-- Keep unrelated files out. If documentation is added, ensure the new file is included in the patch and counted in the expected outputs.
-- For a comment-only audit, compare behavior-bearing code separately from comments. For Python, adding docstrings changes the raw AST: compare ASTs **after deliberately removing docstrings** or use another justified semantic check; never claim unchanged raw AST if docstrings changed. Syntax/AST checks do not prove runtime equivalence.
+- Prepare **complete baseline and candidate files** in an isolated staging area preserving full Git-root-relative directory structure.
+- Prefer a disposable Git repository mirroring the real repository layout. Commit/stage the *exact pre-patch source state*, apply the proposed modifications, and generate a genuine `git diff --binary` or `git diff --cached --binary`.
+- Preserve file content, modes, line endings, copyright, comments, and user-owned changes outside authorized scope.
+- Include **new files** explicitly. Untracked files do not appear in ordinary `git diff`; stage them inside the disposable repository.
+- Avoid hand-constructing diff headers or rewriting prefixes unless the final output is retested in the true nested layout.
+- Keep unrelated files out. If documentation is added, ensure it is included in both the patch and the expected output manifest.
+- For multiple patches, **pin their order and source states**. Patch B must be generated and tested against the *result of patch A*, not independently against the starting baseline. Distinct filenames (including `v2` for a correction) prevent accidental use of stale versions.
 
 **Mandatory patch inspection:**
 
@@ -61,144 +63,252 @@ git apply --numstat "$patch_file"
 git apply --check --whitespace=error "$patch_file"
 
 # End of commands
-
 ```
 
-Verify the `diff --git a/... b/...` headers and filenames against the Git-root-relative **expected file list**, not just the file count. The diff must list each promised file **exactly once** (apart from legitimate renames). Treat unexpected paths as a release blocker.
+Compare all `diff --git a/... b/...` paths against the exact expected file list. Treat missing, extra, or incorrectly rooted paths as release blockers. For sequential patches, perform this inspection **at each applicable state**.
 
-## 3. Prove the patch actually applies and changes files
+## 3. Prove each patch applies to the actual nested layout
 
-**Never stop at `git apply --check` or a zero `git apply` exit code.** To validate delivery, create an **isolated throwaway checkout/repository** with:
+**Never stop at `git apply --check` or zero exit status.** Use an isolated throwaway Git repository containing:
 
-1. The pinned baseline files under the same root-relative directories as the recipient.
-2. The same *nested current working directory* from which the recipient will apply the patch.
-3. The same untracked-new-file situation where applicable.
+1. The **full** relevant pre-patch file contents, not just changed hunks; preserve the same Git-root-relative paths.
+2. The same nested current working directory from which the recipient will apply the patch.
+3. The relevant already-applied but uncommitted changes, if the recipient's expected state includes them.
+4. The same untracked-new-file situation where relevant.
 
-From that nested directory, execute `git apply --check`, then an **actual** `git apply --verbose` in the isolated copy. Require explicit `Applied patch ... cleanly` entries for all expected files; **any `Skipped patch` is a failure even when exit status is zero**.
+From the nested directory, run `git apply --check`, then **actually apply** with `git apply --verbose`. Require affirmative `Applied patch ... cleanly` messages for every intended path. **Any `Skipped patch` is failure, even when the command exits with status 0.** Do not count merely printing that message or receiving an exit code as proof.
 
-After applying, independently verify all of these:
+After each application, independently verify:
 
-- `git status --short` lists the expected modified/deleted/added paths; new files may be marked `??` and omitted by unstaged `git diff --stat`.
-- Each expected output file has the intended contents (prefer byte-for-byte comparison or SHA-256 with the prepared candidate).
-- No unexpected file changed; existing unrelated dirty files are unaffected.
-- `git diff --check` passes on tracked changes, and any new text files receive their own whitespace check if needed.
-- The resulting implementation passes applicable syntax, lint, and focused tests in the available environment. Report unrun tests separately; don't attribute previous human results to this patch.
+- `git status --short` shows the expected modified/deleted/added paths; new files may appear as `??` and be omitted by unstaged `git diff --stat`.
+- Each expected output file has the intended bytes, preferably by SHA-256; preserve unrelated dirty files.
+- No unexpected paths changed or appeared.
+- `git diff --check` passes on tracked edits; check new text files separately as needed.
+- All applicable syntax, parsing, focused regression, and lint checks succeed, or each unrun check is explicitly reported.
 
-If a realistic nested-layout apply test is unavailable, **say it is unverified**. Do not label it “verified” merely because it applied in a simplified project-as-Git-root fixture.
+For multi-patch work, check these postconditions **after each stage**, not only after the final patch. A final valid file does not excuse an invalid intermediate stage if the maintainer is expected to review or apply stages independently.
 
-## 4. Package files with one consistent contract
+If only a simplified fixture or partial-file context is available, say so. **Do not call a partial fixture a full-file verification.** A successful nested application of changed hunks cannot detect a broken parenthesis elsewhere in the complete resulting module.
 
-**Preferred deliverable:** a single, directly downloadable `.patch`. A `.patch` is plain text; **do not unzip it**.
+## 4. Prefer full-source preflight for sequential or behavior-preserving edits
 
-If delivering a ZIP, do not confuse it with the patch itself:
+A **preflight validator** is strongly recommended for multi-patch deliveries, large mechanical edits, security-sensitive code, or cases where the user must apply changes atop uncommitted local modifications. It is not mandatory boilerplate for a small standalone documentation patch.
 
-- Give the archive a distinctive filename and use **one documented archive layout** (prefer files directly at ZIP root): `actual-name.patch`, `APPLY_INSTRUCTIONS.md`, optional `SHA256SUMS`.
-- Inspect `unzip -l archive.zip` and perform a real extraction into an empty temporary directory. Confirm exact extracted filenames and byte parity with the source files.
-- Include patch-file SHA-256 in `APPLY_INSTRUCTIONS.md`. If supplying `SHA256SUMS`, use it only for files **inside** the ZIP (not a self-referential ZIP checksum).
-- Do not give a raw-patch `~/Downloads/*.patch` path to users who downloaded only a ZIP; first instruct them to unzip and set the path to the **extracted** patch.
-- If offering both raw and ZIP formats, present **two complete, separate, tested paths** from download through apply. Don't require users to infer which commands to skip or what filename to substitute.
-- Verify each offered download link corresponds to a file that actually exists. Never invent a sandbox path or silently reuse a previous session's artifact.
+The validator should be included as a companion script in the delivery bundle when appropriate. It must run **before any real-checkout application** and perform all modifications inside a temporary directory that it creates and cleans up. Its contract should include:
 
-### Example: standalone patch delivery
+1. **Input identity:** locate the repository/project and source files; verify expected branch/commit and exact *working-file* SHA-256 if known. Refuse an unexpected source state instead of forcing, replacing, or resetting it.
+2. **Realistic fixture:** create a complete temporary Git repository with correct root-relative paths, preserving original bytes, executable modes where relevant, and nested application cwd.
+3. **Stage-by-stage application:** for each ordered patch, show its basename, stat, `--check` result, actual `--verbose` result, and required applied-path messages. Fail on any skipped hunk/path, mismatched file list, nonzero exit, or unexpected file.
+4. **Immediate validation:** after *each* stage, parse/compile changed Python modules (or invoke language-appropriate syntax checks), before proceeding to the next stage. For Python, in-memory `compile(source, filename, 'exec')` avoids creating `__pycache__` in the fixture.
+5. **Behavior-preserving claim:** for Python formatting-only edits, compare **complete-module ASTs** with source positions omitted (`ast.dump(..., include_attributes=False)`). Parentheses and whitespace generally vanish in the AST. If the user approved an intentionally different but equivalent structure (such as `elif` to `if` after an unconditional `return`), enumerate that exact exception and check it **narrowly**; never normalize away arbitrary `If` nodes, entire methods, or other unexpected differences.
+6. **Documentation/comment audits:** added comments normally leave Python AST intact; added docstrings change AST, so compare with docstrings deliberately removed or apply another justified code-behavior check. Do not claim identical raw AST when docstrings changed.
+7. **Result and custody:** verify expected source and candidate SHA-256 values, only intended fixture paths changed, and the real working-tree file hashes/status remain unchanged; print a prominent `PASS` or `FAILED` and say explicitly that the preflight did not modify the checkout.
 
-State explicitly: “Download `example.patch` to `~/Downloads` **as a file**. No unzip step.” Then:
+For nontrivial validation, test that the preflight itself rejects a known-bad syntax edit or incorrect source hash. A missing-closing-parenthesis failure caught before checkout modification is **evidence that the guard worked**, not evidence that the patch is ready. Repair the patch, issue a distinct versioned filename, and rerun all verification.
+
+**Interpretation limits:** AST identity is stronger than syntax validity for formatting work but is **not a proof of full runtime equivalence** (for example, execution environment or reflection may matter). If comparing ASTs while allowing intentional differences, disclose those differences; supplement with focused tests when justified. Preflight may not import or run the broker if that would modify the host or require an unsafe live environment.
+
+**Preflight output must distinguish temporary application from actual application.** For example, label output `TEMPORARY PREFLIGHT FIXTURE` and state `Real checkout unchanged`. `Applied patch ... cleanly` printed by the preflight is not an indication that the user's real file has been modified.
+
+## 5. Bundle related deliverables in one verified ZIP
+
+**Default for a patch + preflight, several ordered patches, or other companion files: ONE versioned ZIP download.** A single verified archive gives the maintainer one file to download, one extraction directory, one checksum check, and one consistent set of relative paths. This workflow succeeded when separately linked Python preflight downloads were unreliable. It is an **observed workflow improvement**, not a guarantee that ZIP downloads are always more reliable.
+
+**Default for a simple standalone patch with no companion script: directly downloadable `.patch`.** A `.patch` is plain text and is **not** unzipped. Honor an explicit format preference. Avoid offering multiple redundant download formats when one is sufficient.
+
+### Required bundle contents and archive layout
+
+For a preflight-enabled source patch, prefer files directly at ZIP root:
+
+- `actual-name.patch` (or explicitly numbered/versioned patches)
+- `actual-preflight.py` (complete working-tree preflight, when supplied)
+- `README.txt` or `APPLY_INSTRUCTIONS.md` (exact filenames, prerequisites, sequence, checks, stop conditions)
+- `SHA256SUMS` (checksum lines for **every other bundle file**, including README; do not include the ZIP or checksum file itself)
+
+The README must identify which script is **preflight-only**, the exact checkout/apply cwd, patch order, expected source state, expected changed paths, and the two separate decisions: **(1) extract, verify checksums, preflight; (2) only after PASS, apply to the real checkout**. Preflight output must explicitly identify any `git apply` as occurring in a disposable fixture.
+
+**Version replacements unambiguously.** If a bad patch, validator, or ZIP is corrected, publish a distinct basename (`_v2`, `-revised`, etc.) for the replacement bundle. State which older bundle is obsolete. Avoid `*.zip` or `*.patch` wildcards that might accidentally choose stale content. Do not overwrite an existing extraction directory: choose a new versioned directory or stop and reconcile.
+
+### Producer-side verification is mandatory
+
+Before delivering the ZIP:
+
+1. Assemble files from the **final tested** versions and generate `SHA256SUMS` from those exact bytes. Paths in the manifest must be relative to ZIP root, with no external or absolute targets.
+2. Inspect the archive file list and run `unzip -t`. Reject missing, unexpected, duplicate, absolute-path, `..` traversal, or symlink entries when they are not explicitly required. Ordinary patch bundles should contain only plain regular files.
+3. Extract into a **fresh empty directory** and run `sha256sum -c SHA256SUMS` there. Confirm all expected entries report `OK`.
+4. Compare extracted files byte-for-byte with the files used to create the ZIP; do not rely solely on ZIP creation succeeding.
+5. Verify the README's exact commands, filenames, ZIP name, extraction directory, prerequisite source hashes, and patch ordering against the delivered archive. Test the embedded preflight in the supported environment when possible.
+6. Verify that the **ZIP file itself exists** and the final download link names that exact file. Never infer an artifact path from a prior turn or session.
+
+A `SHA256SUMS` check detects corrupted or mismatched bundle contents; it does not authenticate the author of an untrusted download. Archive checks do not replace actual Git application and complete-file syntax/semantic validation.
+
+If offering a standalone patch as an alternative, use a separately complete, tested path from that download to application. **Never** tell a ZIP-only recipient to run `git apply` on a hypothetical standalone download path, and do not refer to a bundled Python script as if it were already in `~/Downloads` outside the extraction directory.
+
+## 6. Recipient workflow: preflight first, then apply within a subshell
+
+For a preflight-enabled delivery, give the actual, filled-in preflight command first. **Only after a `PASS` should the recipient apply any patch to the real checkout.** The example below is a template; substitute the real delivered names and paths before publication:
 
 ```bash
-project_dir="$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
-patch_file="$HOME/Downloads/example.patch"
-if [[ -f $patch_file ]] && cd "$project_dir"; then
-    git apply --stat "$patch_file" &&
-    git apply --check --whitespace=error "$patch_file" &&
-    git apply --verbose --whitespace=error "$patch_file" &&
-    git status --short
-else
-    printf 'Missing patch or project directory: %s ; %s\n' "$patch_file" "$project_dir" >&2
-fi
+(
+    set -euo pipefail
+    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
+    python3 "$HOME/Downloads/actual-preflight.py"
+)
 
 # End of commands
-
 ```
 
-This is a **template**: replace `example.patch` with the exact delivered basename before publishing. Commands must never reference a hypothetical filename in final instructions.
-
-### Example: ZIP delivery
-
-State explicitly: “Download `example.zip` to `~/Downloads`. It is an archive; unzip it **before** running `git apply`.” Then:
+For actual application, use a subshell so a failure does not terminate the maintainer's interactive Bash session. Check both Git's exit status **and** its `--verbose` messages, including skipped-patch detection; verify each expected target after each step. A template for **one** patch:
 
 ```bash
-archive="$HOME/Downloads/example.zip"
-extract_dir="$HOME/Downloads/example-extracted"
-if [[ -f $archive ]] && unzip -t "$archive" >/dev/null; then
-    mkdir -p "$extract_dir"
-    unzip -l "$archive"
-    if unzip "$archive" -d "$extract_dir" &&
-       (cd "$extract_dir" && sha256sum -c SHA256SUMS); then
-        patch_file="$extract_dir/example.patch"
-        if [[ -f $patch_file ]]; then
-            project_dir="$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
-            if cd "$project_dir"; then
-                git apply --stat "$patch_file" &&
-                git apply --check --whitespace=error "$patch_file" &&
-                git apply --verbose --whitespace=error "$patch_file" &&
-                git status --short
-            else
-                printf 'Project directory missing: %s\n' "$project_dir" >&2
-            fi
-        else
-            printf 'Extracted patch missing: %s\n' "$patch_file" >&2
-        fi
+(
+    set -euo pipefail
+    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
+    patch="$HOME/Downloads/actual-name.patch"
+    test -f "$patch"
+
+    git apply --stat "$patch"
+    git apply --check --whitespace=error "$patch"
+    output=$(git apply --verbose --whitespace=error "$patch" 2>&1) || {
+        printf '%s\n' "$output" >&2
+        exit 1
+    }
+    printf '%s\n' "$output"
+    if [[ $output == *"Skipped patch"* ]] ||
+       [[ $output != *"Applied patch workspace/projects/joetoo-kwin/libexec/joetoo-kwind cleanly."* ]]; then
+        printf 'STOP: intended broker patch was not verified as applied\n' >&2
+        exit 1
     fi
-else
-    printf 'Archive missing or corrupt: %s\n' "$archive" >&2
-fi
+
+    git diff --check
+    python3 -m py_compile libexec/joetoo-kwind
+    git status --short
+)
 
 # End of commands
-
 ```
 
-Also a **template**; replace the names, confirm extraction layout, and omit the checksum step if no `SHA256SUMS` is included. Do not embed instructions that the actual archive does not support. A unique extraction directory prevents accidental use of stale contents.
+**Template caveats:** use the **actual expected path(s)** in the applied-message checks; this example is only for an update to `joetoo-kwind`. For a series, loop over the exact ordered filenames, and check all expected paths for each patch. Do not rely on `git apply --stat` alone, a broad `*.patch` glob, or the presence of a preflight output message to claim real application.
 
-## 5. Recipient-side postconditions and preservation
+`set -euo pipefail` helps stop on failed commands, and the subshell keeps `exit` from terminating the parent interactive shell. **Neither restores changes already made to disk.** If an unexpected failure occurs after a successful first application, **stop and inspect** rather than automatically rolling back or continuing.
 
-Instructions must list the **specific files** expected to appear in `git status`, including `??` new evidence files, and distinguish already-modified unrelated files. When safe and practical, include a command to confirm that every expected path changed.
+For simple single patches without a preflight, the recipient instructions must still cover path, branch/source-state expectations, `--stat`, `--check`, actual `--verbose` application, skip detection, syntax/focused tests where applicable, and post-apply status.
 
-The recipient must be told to stop and report output if:
+### ZIP workflow: two deliberate phases, using extracted paths
 
-- `git apply --stat` lists zero files or unexpected paths;
-- `git apply --verbose` says `Skipped patch`, even if `echo $?` says `0`;
-- `git status` shows none of the expected changes;
-- the branch or baseline differs, hunks conflict, or the patch may already be applied;
-- the archive is missing files, checksums fail, or instructions refer to a nonexistent location.
+When delivering a ZIP, **lead with the ZIP link** and state clearly that it must be unzipped. Supply the following **two separate runnable phases** with actual filenames substituted. The names below are templates, not user-ready instructions.
 
-**Never** suggest `git reset --hard`, `git clean -fd`, blind force/reject application, or deleting dirty files as the default fix. Stop and reconcile with the maintainer's existing work. Don't silently apply a patch twice. Where rollback is needed, examine the patch and pre-existing changes before considering `git apply -R`; a reverse operation is not automatically harmless.
+**Phase 1 — extract, verify checksums, run isolated preflight; no checkout edits:**
 
-## 6. Required final delivery report
+```bash
+(
+    set -euo pipefail
+    archive="$HOME/Downloads/actual-increment-bundle.zip"
+    extract_dir="$HOME/Downloads/actual-increment-extracted"
+
+    test -f "$archive"
+    if [[ -e $extract_dir ]]; then
+        printf 'STOP: extraction directory already exists: %s\n' "$extract_dir" >&2
+        exit 1
+    fi
+    unzip -t "$archive"
+    unzip -l "$archive"
+    mkdir -p "$extract_dir"
+    unzip "$archive" -d "$extract_dir"
+    (cd "$extract_dir" && sha256sum -c SHA256SUMS)
+
+    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
+    python3 "$extract_dir/actual-preflight.py"
+)
+
+# End of commands
+```
+
+**Phase 2 — only after preflight PASS, apply the verified extracted patch:**
+
+```bash
+(
+    set -euo pipefail
+    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
+    patch="$HOME/Downloads/actual-increment-extracted/actual-name.patch"
+
+    test -f "$patch"
+    git apply --stat "$patch"
+    git apply --check --whitespace=error "$patch"
+    output=$(git apply --verbose --whitespace=error "$patch" 2>&1) || {
+        printf '%s\n' "$output" >&2
+        exit 1
+    }
+    printf '%s\n' "$output"
+    if [[ $output == *"Skipped patch"* ]] ||
+       [[ $output != *"Applied patch workspace/projects/joetoo-kwin/libexec/joetoo-kwind cleanly."* ]]; then
+        printf 'STOP: expected path was not reported applied\n' >&2
+        exit 1
+    fi
+    git diff --check
+    python3 -m py_compile libexec/joetoo-kwind
+    git status --short
+)
+
+# End of commands
+```
+
+The two examples use one broker file, one patch, and a bundled `SHA256SUMS`. Replace all names and expected paths for the actual delivery; adapt the path check for multiple files, new files, or deletions. If the bundle contains multiple ordered patches, apply and verify them one by one, in the documented order. Do not make successful preflight *automatically* apply anything to the real checkout.
+
+The extraction path in Phase 2 **must match** Phase 1. If a directory already exists, stop; choose an explicit new versioned directory and update both phases rather than silently extracting over stale files. `set -euo pipefail` and the subshell catch many failures without closing the interactive shell, but neither supplies rollback after a partial real application.
+
+## 7. Preservation, failures, and expected postconditions
+
+Instructions must list the **exact paths** expected in `git status --short`, including `??` newly created evidence files, and distinguish preexisting local modifications. If the target was already dirty before application, its continuing `M` status by itself does not prove the patch was applied; verify its content or checksum as well.
+
+The recipient must stop and report the output if:
+
+- Preflight fails, reports any syntax/AST discrepancy, or indicates unexpected source hashes.
+- `git apply --stat` lists zero files or unexpected paths.
+- `git apply --verbose` reports `Skipped patch`, even with exit code zero.
+- Expected files fail the post-apply hash/content check, or unrelated files change unexpectedly.
+- The branch/working source state differs, hunks conflict, or the patch may already be applied.
+- A ZIP is missing files, fails extraction/checksums, or commands refer to nonexistent paths.
+
+**Never** suggest `git reset --hard`, `git clean -fd`, blind force/reject application, or deletion of dirty files as a default remedy. Stop and reconcile with the maintainer's current work. Do not apply twice. A reverse `git apply -R` is not automatically harmless when changes may already be present.
+
+Do not silently commit, push, or modify protected repositories. Acceptance, commit, and publication belong to the maintainer.
+
+## 8. Required final delivery report
 
 A patch response is incomplete unless it contains, in this order:
 
-1. **Exact artifact link(s):** standalone patch first; ZIP separately and explicitly labeled **requires unzip**.
-2. **Applicability:** repository, project path, branch, pinned commit, and known uncommitted-state limitations.
-3. **Exact contents:** intended modified/new/deleted files, no vague “includes docs.”
-4. **Copy-and-run instructions:** one complete workflow for the format the recipient chooses, with real filenames and paths; include extraction before apply for ZIP.
-5. **Verification actually performed:** test fixture root/cwd, `git apply` output result, post-apply file list and content parity, relevant tests, and unrun checks. Never claim a check you did not run.
-6. **Expected observable result:** precise `git status --short` entries; explain untracked-new-file behavior; state that unrelated modifications remain intact.
-7. **Stop conditions and disposition:** what to do on divergence; identify maintainer review/commit/push responsibility.
+1. **Exact artifact links:** ZIP **first** when it is the selected delivery format (explicitly **requires unzip**); standalone `.patch` first for a patch-only delivery. Link companion files separately only when actually offered and supported by their own instructions.
+2. **Applicability:** repository, nested project path, branch, pinned commit, *expected working-file source state*, required patch order, and known uncommitted-state limitations.
+3. **Exact contents:** modified/new/deleted files and targeted categories; no vague “includes docs.”
+4. **Copy-and-run instructions:** preflight **before** real application, then correct-format actual application, with exact filenames and paths. Include unzip before use if relevant.
+5. **Verification actually performed:** fixture root/cwd, sequential apply result, complete-file syntax/AST or focused-test results, post-apply output parity, and explicit unrun checks. Distinguish local preflight from human-side validation.
+6. **Expected observable results:** precise `git status --short` entries, content-check result, lint changes if known, and whether unrelated modifications remain intact.
+7. **Stop conditions and disposition:** what to do on divergence, what files supersede old versions, and maintainer responsibility for review/commit/push.
 
-### Pre-send gate: all must be YES
+### Pre-send gate: all applicable items must be YES
 
-- [ ] Baseline commit and recipient's nested working directory identified.
-- [ ] Patch headers use **Git-root-relative** paths and include all new files.
-- [ ] File list in the patch matches the promised file list.
-- [ ] Checked *actual application* in a faithful isolated nested layout, with no skipped hunks.
-- [ ] Verified each target's post-apply bytes/content and no extra paths.
-- [ ] Tested appropriate syntax/focused regressions, or explicitly reported limits.
-- [ ] If ZIP: tested the archive listing, extraction, paths, and checksums.
-- [ ] Every delivered path/link exists and matches the written instructions.
-- [ ] Response clearly distinguishes raw `.patch` (**no unzip**) from ZIP (**unzip first**).
-- [ ] Unrelated local changes are preserved; acceptance and publication remain with the maintainer.
+- [ ] Baseline commit, any prerequisite uncommitted patches, and recipient nested cwd identified.
+- [ ] Patch headers use Git-root-relative paths; patch includes every intended new file.
+- [ ] Every patch's path list exactly matches its documented manifest.
+- [ ] Actual apply completed in a faithful isolated nested fixture, with no skipped patches.
+- [ ] Sequential patches were applied and checked in the promised order.
+- [ ] Complete resulting files (not merely changed hunks) passed appropriate syntax checks; any unavailable tests are explicitly labeled.
+- [ ] Where behavior preservation is claimed, full-file AST comparison or a justified equivalent check was performed; any intended AST differences are precisely identified.
+- [ ] Expected output bytes/hashes and changed paths were confirmed; unrelated paths are unchanged.
+- [ ] Companion preflight, if supplied, was tested and cannot modify the real checkout.
+- [ ] If ZIP: archive layout, regular-file/path safety, listing, extraction into a fresh directory, each checksum, README filenames, and extracted byte parity were verified.
+- [ ] All download links point to files that exist now; replacement versions and the exact extracted relative paths are unambiguous.
+- [ ] ZIP instructions use two distinct phases: download/extract/checksum/preflight, then deliberate real checkout application after PASS; all workflows stop on failures.
+- [ ] Acceptance, commit, and publication remain with the maintainer.
 
-**If any required item is NO, repair it before delivery. If it cannot be completed, label the deliverable unverified and explain the precise limitation.**
+If a required check cannot be completed, **label the deliverable unverified and state the precise limitation**. Do not upgrade a partial-fixture result into a full-source or behavioral guarantee.
 
-## Why this skill exists — concrete failure modes
+## Why this skill exists — observed failure modes
 
-A previously delivered joetoo-kwin patch used project-relative paths, so Git skipped all edits while returning status `0`. The producer had tested it only in a simplified Git-root layout, then claimed verification. A later delivery offered both a ZIP and standalone patch but did not make extraction/path selection unambiguous to the recipient. The repairs are process checks above, not extra development phases: **test in the actual directory layout and validate observable results, then provide format-specific commands**.
+- A joetoo-kwin patch used project-relative paths. Git skipped the edits while returning success. **Fix:** Git-root-relative headers, actual application from the recipient's nested cwd, and explicit postconditions.
+- Another delivery mixed ZIP and raw `.patch` instructions. **Fix:** one unambiguous packaging contract, tested extraction, and exact filenames. When separate patch/preflight links failed in the maintainer’s browser, a single ZIP with checksums and README succeeded; prefer that bundle for related deliverables without claiming universal download reliability.
+- A two-stage mechanical formatting series applied cleanly in a partial fixture but created an unmatched parenthesis in the **complete** Python module. A locally run **full-source preflight** caught it before modifying the maintainer's checkout. **Fix:** syntax/compile after each patch, full-file AST comparison for formatting, and a preflight-first delivery sequence.
+- A subshell `exit 1` protected the interactive session after preflight failure. **Important limitation:** the subshell is *not a transaction*; actual changes already applied to the real checkout persist after later failures.
+
+The central procedure is **correct paths → complete-file isolated application → per-stage syntax and semantic checks → verified single-bundle delivery where applicable → extracted checksum check → preflight PASS → deliberate real application → observable postconditions**.
