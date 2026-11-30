@@ -6,7 +6,9 @@ progress.** Step 1.8 was accepted/merged through
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
 accepted **ten of 26** production source readability audits, most recently
-`libexec/joetoo_kwin_registry.py` in `872c59d` (2026-11-29). The earlier
+`libexec/joetoo_kwin_registry.py` in `872c59d` (2026-11-29).
+The subsequent broker pylint remediation was accepted and pushed
+in `e44ec95` (2026-11-29). The earlier
 resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
 was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
@@ -92,6 +94,24 @@ The maintainer's `validate_scripts-1.0.22 -l` run on `gmki91` completed
 with pylint **10.00/10** and `Ok`. This is source lint evidence, not
 installed-package or full regression-test evidence.
 
+**Broker pylint remediation completion (`e44ec95`, 2026-11-29):**
+After the previously accepted comment audit (`6847113`), the
+maintainer accepted and pushed the final broker lint work.
+`validate_scripts-1.0.22 -l` on `gmki91` reported **10.00/10**,
+**no unsuppressed findings**, and **Ok**. The development
+`restart_joetoo-kwind test` run passed **1,117/1,117 Python**
+and **180/180 JavaScript** tests, the installed development-file
+check, and broker/native-close D-Bus introspection. All of this is
+**source/development validation, not packaged-path acceptance**.
+The independent suppression inventory reported **113 lines with
+`pylint: disable`**, **189 actually suppressed messages**, and
+**zero useless suppressions**. The **142** in the commit message
+refers to findings attributed to suppressions during the later
+292-warning remediation baseline; it is not the present total.
+The deliberate complexity and safety-related suppressions remain
+visible to maintainers and are not equivalent to eliminated
+underlying complexity. No additional broker pylint phase is open.
+
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
 `~/.config/joetoo-kwin/joetoo-kwin.conf -> configs/NAME.conf` (subject to
@@ -167,15 +187,15 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
-`task/joetoo-kwin-step1.9-packaging-integration`. Before the next
-readability audit, the maintainer will run `validate_scripts -l` on
-`libexec/joetoo-kwin-exposure.py`, `libexec/joetoo-kwind`, and
-`libexec/joetoo_kwin_launch_resources.py`. Resolve pylint findings
-with behavior-preserving improvements or specifically justified suppressions;
-these checks do not reopen previously accepted comment audits.
-The next ordered source audit is #11 `libexec/joetoo_kwin_readonly.py`,
-using the supplied source-maintainability prompt; later Python modules,
-KWin JavaScript, and C++ files follow in the ledger's order.
+`task/joetoo-kwin-step1.9-packaging-integration`, currently
+through the pushed `e44ec95` broker remediation checkpoint.
+The broker has completed its pylint cleanup; earlier lint-check
+requests for the already accepted exposure and launch-resource
+helpers remain separate, without new results recorded here.
+The **next ordered source audit is #11**
+`libexec/joetoo_kwin_readonly.py`, using the supplied
+source-maintainability prompt; later Python modules, KWin
+JavaScript and C++ files follow in the ledger's order.
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.

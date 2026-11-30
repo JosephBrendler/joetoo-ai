@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-11-29 through `872c59d`.** Source scope
+**Recorded 2026-11-27; updated 2026-11-29 through `e44ec95`.** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -24,7 +24,7 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 5 | `eselect/joetoo-kwin.eselect` | Gentoo eselect module | **ACCEPTED** | Maintainer accepted comment audit in `fe35801`, 2026-11-28; `configs/` behavior change in `0dd2ba3` |
 | 6 | `user-init.d/joetoo-kwind` | OpenRC user-service script | **ACCEPTED** | Maintainer accepted/pushed `875d8ca`, 2026-11-28; readability acceptance is not new OpenRC lifecycle QA |
 | 7 | `libexec/joetoo-kwin-exposure.py` | Python | **ACCEPTED** | Maintainer accepted/pushed `a8bb924`, 2026-11-28; comment audit plus separately noted panel-warning behavior; [evidence](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md) |
-| 8 | `libexec/joetoo-kwind` | Python D-Bus broker | **ACCEPTED** | Maintainer accepted, committed and pushed `6847113` (2026-11-28); Python 1,117/1,117 and JavaScript 180/180 passed in maintainer native regression evidence |
+| 8 | `libexec/joetoo-kwind` | Python D-Bus broker | **ACCEPTED** | Readability accepted `6847113`; final pylint cleanup accepted/pushed `e44ec95` (2026-11-29); `validate_scripts -l` 10.00/10 (`Ok`); 1,117 Python and 180 JS tests passed; 189 suppressed messages documented below |
 | 9 | `libexec/joetoo_kwin_launch_resources.py` | Python | **ACCEPTED** | Maintainer accepted, committed and pushed `fbce73f`, 2026-11-29; [evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md) |
 | 10 | `libexec/joetoo_kwin_registry.py` | Python | **ACCEPTED** | Partial acceptance `461c33a`; final maintainer acceptance/push `872c59d`, 2026-11-29; `validate_scripts-1.0.22 -l` pylint 10.00/10 (`Ok`); [evidence](step1.9-registry-readability-evidence-2026-11-29.md) |
 | 11 | `libexec/joetoo_kwin_readonly.py` | Python | PENDING | Audit read-only queries; required in package inventory |
@@ -74,9 +74,18 @@ See [exposure acceptance and warning evidence](step1.9-exposure-readability-pane
 No packaged-path QA or full regression run is claimed for the exposure-only audit.
 
 The broker readability review was accepted by the maintainer and committed/pushed
-in `6847113`. The maintainer subsequently reported a successful source-tree
-regression of 1,117 Python and 180 JavaScript tests and working D-Bus
-introspection; this is not installed-package QA. File #9 was subsequently
+in `6847113`. The final pylint remediation was accepted/pushed in
+`e44ec95`; on `gmki91`, `validate_scripts-1.0.22 -l` reported
+**10.00/10**, no unsuppressed findings and **Ok**. A development
+`restart_joetoo-kwind test` run passed **1,117 Python** and
+**180 JavaScript** tests, installed development-file checks, and
+broker/native-close D-Bus introspection. `grep disable` found
+**113 pylint directive lines**, while a separate pylint
+`suppressed-message` audit reported **189 suppressed messages**
+and **zero useless suppressions**. The commit subject
+mentions an **earlier 142-finding estimate** from remediation
+accounting, not the measured current total. These results do not
+constitute packaged-path QA. File #9 was subsequently
 accepted and pushed in `fbce73f`, supported by the
 [resource-helper evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md).
 File #10 was subsequently partially accepted in `461c33a` and accepted/pushed
@@ -101,16 +110,15 @@ This source lint result does not establish full regression or packaged-path QA.
 
 ## Next operator sequence
 
-1. **Current maintainer checks:** run `validate_scripts -l` for the already
-   accepted Python files `libexec/joetoo-kwin-exposure.py`,
-   `libexec/joetoo-kwind`, and `libexec/joetoo_kwin_launch_resources.py`.
-   Review any pylint findings for behavior-preserving adoption versus
-   explained, narrow suppression; results have not yet been reported.
+1. **Next new readability audit:** #11 `libexec/joetoo_kwin_readonly.py`,
+   using the maintainer's source-maintainability instructions; then
+   remaining Python modules, `joetoo-kwin-resident.js`, three C++
+   source files and related CMake commentary. Record focused
+   validation and explicit maintainer acceptance for each file.
    Do not repeat the ten accepted readability audits.
-2. **Next new readability audit:** #11 `libexec/joetoo_kwin_readonly.py`,
-   using the maintainer's source-maintainability instructions; then the
-   remaining Python modules, `joetoo-kwin-resident.js`, three C++ files
-   and related CMake commentary. Record focused validation and explicit
-   acceptance per file.
+2. **Separate follow-up:** any remaining lint checks for previously
+   accepted exposure and launch-resource helpers have no reported
+   results here; the broker lint completion is already evidenced.
+   Such checks do not gate #11 or reopen readability acceptance.
 3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.

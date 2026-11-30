@@ -17,11 +17,13 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `872c59d` (2026-11-29), accepting
-  `libexec/joetoo_kwin_registry.py` after partial acceptance in `461c33a`
-  and targeted pylint remediation. The earlier resource-helper acceptance
-  and patch-delivery skill were committed in `fbce73f`; the broker audit
-  was accepted in `6847113`.
+  source checkpoint: `e44ec95` (2026-11-29), accepting the final
+  `libexec/joetoo-kwind` pylint remediation. The broker readability
+  audit was accepted in `6847113`; the intermediate remediation and
+  patch-delivery skill were committed in `ace4e4a` and `cfc7672`.
+  The registry audit was accepted in `872c59d` after partial
+  acceptance in `461c33a`; the resource-helper audit was accepted
+  in `fbce73f`.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
   [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
@@ -77,11 +79,18 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   two panel-exposure warnings before launch confirmation; after a
   successful managed `-x` clean sweep, `-o -f` completed **3/3**.
   This is development/native evidence, not installed-package acceptance.
-- **Broker acceptance / regression evidence:** the maintainer accepted,
-  committed and pushed broker comments as `6847113`. After the RDP test
-  fixture corrections, the maintainer reported 1,117 Python tests passing,
-  180 JavaScript tests passing and successful KWin broker/native-close D-Bus
-  introspection. This is development evidence, not packaged-path QA.
+- **Broker acceptance / final lint and regression evidence:** comment
+  readability was accepted in `6847113`; final pylint remediation
+  was accepted, signed and pushed in `e44ec95`. On `gmki91`,
+  `validate_scripts-1.0.22 -l` reported **10.00/10**, no reported
+  findings, and **Ok**; 1,117 Python and 180 JavaScript tests passed.
+  The development installer check and live broker/native-close D-Bus
+  introspection also succeeded. A separate suppression audit found
+  **189 suppressed pylint messages** via **113 directive lines**,
+  with **zero useless suppressions**. The commit subject
+  references an **earlier 142-finding suppression estimate** from
+  remediation accounting, not the measured current total. These are
+  development results; packaged-path QA remains open.
 - **Resource-helper acceptance (#9):**
   [step1.9-launch-resources-readability-evidence-2026-11-28.md](step1.9-launch-resources-readability-evidence-2026-11-28.md).
   The maintainer accepted, signed, committed and pushed the comment audit
@@ -102,14 +111,16 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer on the active Step 1.9 branch.** First run
-`validate_scripts -l` on the previously accepted Python sources:
-`libexec/joetoo-kwin-exposure.py`, `libexec/joetoo-kwind`, and
-`libexec/joetoo_kwin_launch_resources.py`. Review any pylint advice
-separately; preserve their readability acceptance and avoid broad refactors.
-Then proceed to audit #11 `libexec/joetoo_kwin_readonly.py` using the
-maintainer's source-maintainability prompt. Preserve ten accepted audits
-and keep installed-path/package release gates separate.
+**Next actor: maintainer on the active Step 1.9 branch.** The broker
+pylint remediation is complete and should not be reopened solely
+for the score. Proceed to **audit #11**,
+`libexec/joetoo_kwin_readonly.py`, under the established
+source-maintainability prompt and skill. Keep its status `PENDING`
+until the maintainer explicitly accepts the complete comment audit.
+The previously requested lint checks for accepted exposure and
+launch-resource helpers have no new results recorded here; track
+them separately without blocking audit #11 or reopening acceptance.
+Preserve ten accepted audits and keep packaged-path QA separate.
 
 1. **Reconcile source and installed runtime inventory:** include the
    accepted Step 1.8 `libexec/joetoo_kwin_readonly.py`, verify sibling imports
