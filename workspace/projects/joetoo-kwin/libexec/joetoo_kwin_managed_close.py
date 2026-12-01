@@ -615,7 +615,10 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
             if applicable():
                 (fail or (lambda: self.finish(j, 'failed', 'native_evidence_unavailable')))()
 
-
+    # The essential mental model is this: prepare() creates one job (j), then
+    # launches a chain of D-Bus requests. Each successful callback authenticates
+    # another part of the chain and schedules the next request. Only after both
+    # the caller and KWin/native adapter have been authenticated does inspect_next(j) begin
     # pylint: disable-next=too-many-locals,too-many-statements
     def prepare(self, text, sender, reply, error):
         """validate a close request and prepare an authenticated target preview
@@ -1235,6 +1238,7 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
         t['state'] = 'unresolved'
         self.finish(j, 'cleanup_uncertain', reason)
 
+    # j: job; t: target; a: answer
     # pylint: disable-next=inconsistent-return-statements,too-many-return-statements
     def native_result(self, j, t, a):
         """interpret a pinned native receipt without guessing closure
