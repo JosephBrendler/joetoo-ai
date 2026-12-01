@@ -15,6 +15,18 @@ This skill supplements, but never overrides, repository `AGENTS.md`, the active 
 
 **Safety distinction:** an isolated *preflight* modifies only a disposable copy; a subshell confines `exit` to that shell but **does not provide rollback or atomicity**. If patch 1 applies to the real checkout and patch 2 fails, patch 1 remains applied. Use the complete preflight **before** applying any patch to the real checkout.
 
+**Commit and signature boundary:** preflights, patch generators, and test
+fixtures must **never run `git commit`**, even in a disposable repository.
+Every commit requires explicit maintainer authorization, a sign-off by the
+responsible person (`-s`), and that person's cryptographic signature (`-S`).
+Never disable required signing with `commit.gpgsign=false`, `--no-gpg-sign`,
+or other workarounds; do not invent an identity to make a fixture commit.
+An uncommitted Git fixture is sufficient: use `git init`, stage the exact
+baseline *only in the fixture's index* with `git add`, edit the working copy,
+then use `git diff --binary` and a separate `git apply` fixture for validation.
+No Git commit, signature, sign-off, push, or change to the real checkout is
+necessary to create and test a patch.
+
 ## 1. Establish the repository and recipient context
 
 Before making a patch, record and report:
@@ -40,6 +52,11 @@ git status --short
 
 For `joetoo-ai`, `workspace/projects/joetoo-kwin/` is a **project directory within a larger Git repository**. A patch for `libexec/foo.py` must normally use `a/workspace/projects/joetoo-kwin/libexec/foo.py` and `b/workspace/projects/joetoo-kwin/libexec/foo.py`, including when the maintainer runs `git apply` from the project directory.
 
+For a patch that touches **both** the project and root-level paths such as
+`.agents/skills/`, apply from the **Git repository root**. Applying that patch
+from the nested project directory can silently skip the root-level files;
+validate from the exact directory prescribed to the maintainer.
+
 **Never** generate a project-relative patch and assume Git will find the file from a nested working directory. Do not rely on guessed `-pN` strip counts. Generate correct Git-root-relative paths at the source.
 
 If only GitHub files are accessible, fetch the exact known commit, not a moving branch. Explicitly distinguish the remotely retrieved committed file from the local file after already-applied but uncommitted patches. Where the patch depends on the latter, specify the exact prerequisite patch(es), sequence, and preferably the SHA-256 of the full expected source file.
@@ -47,7 +64,7 @@ If only GitHub files are accessible, fetch the exact known commit, not a moving 
 ## 2. Construct the complete patch against the correct source state
 
 - Prepare **complete baseline and candidate files** in an isolated staging area preserving full Git-root-relative directory structure.
-- Prefer a disposable Git repository mirroring the real repository layout. Commit/stage the *exact pre-patch source state*, apply the proposed modifications, and generate a genuine `git diff --binary` or `git diff --cached --binary`.
+- Prefer a disposable Git repository mirroring the real repository layout. Stage the *exact pre-patch source state* in the fixture's Git index **without committing it**, modify only the working files, and generate a genuine `git diff --binary`. The index supplies the comparison baseline; creating a commit is unnecessary and prohibited for preflights.
 - Preserve file content, modes, line endings, copyright, comments, and user-owned changes outside authorized scope.
 - Include **new files** explicitly. Untracked files do not appear in ordinary `git diff`; stage them inside the disposable repository.
 - Avoid hand-constructing diff headers or rewriting prefixes unless the final output is retested in the true nested layout.
@@ -76,9 +93,14 @@ Compare all `diff --git a/... b/...` paths against the exact expected file list.
 3. The relevant already-applied but uncommitted changes, if the recipient's expected state includes them.
 4. The same untracked-new-file situation where relevant.
 
-From the nested directory, run `git apply --check`, then **actually apply** with `git apply --verbose`. Require affirmative `Applied patch ... cleanly` messages for every intended path. **Any `Skipped patch` is failure, even when the command exits with status 0.** Do not count merely printing that message or receiving an exit code as proof.
+From the **recipient's actual apply directory** (Git root for mixed root/project patches; nested project directory for project-only patches), run `git apply --check`, then **actually apply** with `git apply --verbose`. Require affirmative `Applied patch ... cleanly` messages for every intended path. **Any `Skipped patch` is failure, even when the command exits with status 0.** Do not count merely printing that message or receiving an exit code as proof.
 
 After each application, independently verify:
+
+When the test fixture stages its baseline before applying a patch, `git status`
+may report `AM` (staged baseline plus working-tree modification). Compare the
+**working-tree diff** and final hashes to the expected paths rather than
+mistaking that intentional fixture state for an unexpected real-checkout edit.
 
 - `git status --short` shows the expected modified/deleted/added paths; new files may appear as `??` and be omitted by unstaged `git diff --stat`.
 - Each expected output file has the intended bytes, preferably by SHA-256; preserve unrelated dirty files.
@@ -97,7 +119,7 @@ A **preflight validator** is strongly recommended for multi-patch deliveries, la
 The validator should be included as a companion script in the delivery bundle when appropriate. It must run **before any real-checkout application** and perform all modifications inside a temporary directory that it creates and cleans up. Its contract should include:
 
 1. **Input identity:** locate the repository/project and source files; verify expected branch/commit and exact *working-file* SHA-256 if known. Refuse an unexpected source state instead of forcing, replacing, or resetting it.
-2. **Realistic fixture:** create a complete temporary Git repository with correct root-relative paths, preserving original bytes, executable modes where relevant, and nested application cwd.
+2. **Realistic fixture:** create a complete temporary Git repository with correct root-relative paths, preserving original bytes, executable modes where relevant, and nested application cwd; use an **unborn HEAD** with a staged baseline, not a test commit. Never invoke `git commit` or turn off GPG signing to make the preflight run.
 3. **Stage-by-stage application:** for each ordered patch, show its basename, stat, `--check` result, actual `--verbose` result, and required applied-path messages. Fail on any skipped hunk/path, mismatched file list, nonzero exit, or unexpected file.
 4. **Immediate validation:** after *each* stage, parse/compile changed Python modules (or invoke language-appropriate syntax checks), before proceeding to the next stage. For Python, in-memory `compile(source, filename, 'exec')` avoids creating `__pycache__` in the fixture.
 5. **Behavior-preserving claim:** for Python formatting-only edits, compare **complete-module ASTs** with source positions omitted (`ast.dump(..., include_attributes=False)`). Parentheses and whitespace generally vanish in the AST. If the user approved an intentionally different but equivalent structure (such as `elif` to `if` after an unconditional `return`), enumerate that exact exception and check it **narrowly**; never normalize away arbitrary `If` nodes, entire methods, or other unexpected differences.
@@ -257,6 +279,8 @@ The two examples use one broker file, one patch, and a bundled `SHA256SUMS`. Rep
 
 The extraction path in Phase 2 **must match** Phase 1. If a directory already exists, stop; choose an explicit new versioned directory and update both phases rather than silently extracting over stale files. `set -euo pipefail` and the subshell catch many failures without closing the interactive shell, but neither supplies rollback after a partial real application.
 
+**Self-contained recipient commands:** each runnable block must assign its own patch/archive path **inside that block** and verify the named file exists. Do not rely on a `$patch` variable left in the maintainer's interactive shell or an earlier snippet. A checksum check must cover the same explicitly assigned file that subsequent patch commands will use.
+
 ## 7. Preservation, failures, and expected postconditions
 
 Instructions must list the **exact paths** expected in `git status --short`, including `??` newly created evidence files, and distinguish preexisting local modifications. If the target was already dirty before application, its continuing `M` status by itself does not prove the patch was applied; verify its content or checksum as well.
@@ -272,7 +296,11 @@ The recipient must stop and report the output if:
 
 **Never** suggest `git reset --hard`, `git clean -fd`, blind force/reject application, or deletion of dirty files as a default remedy. Stop and reconcile with the maintainer's current work. Do not apply twice. A reverse `git apply -R` is not automatically harmless when changes may already be present.
 
-Do not silently commit, push, or modify protected repositories. Acceptance, commit, and publication belong to the maintainer.
+Do not commit or push as part of patch delivery, **even in temporary
+repositories**. Every authorized commit must be signed off and
+cryptographically signed by the responsible person; the maintainer controls
+authorization, attribution, and signing. Never override Git signing policy
+for test convenience. Acceptance and publication belong to the maintainer.
 
 ## 8. Required final delivery report
 
@@ -297,6 +325,7 @@ A patch response is incomplete unless it contains, in this order:
 - [ ] Where behavior preservation is claimed, full-file AST comparison or a justified equivalent check was performed; any intended AST differences are precisely identified.
 - [ ] Expected output bytes/hashes and changed paths were confirmed; unrelated paths are unchanged.
 - [ ] Companion preflight, if supplied, was tested and cannot modify the real checkout.
+- [ ] Every temporary Git fixture stays commit-free (`HEAD` is unborn); no script invokes `git commit`, tampers with signing policy, or requests a GPG passphrase.
 - [ ] If ZIP: archive layout, regular-file/path safety, listing, extraction into a fresh directory, each checksum, README filenames, and extracted byte parity were verified.
 - [ ] All download links point to files that exist now; replacement versions and the exact extracted relative paths are unambiguous.
 - [ ] ZIP instructions use two distinct phases: download/extract/checksum/preflight, then deliberate real checkout application after PASS; all workflows stop on failures.
@@ -310,5 +339,10 @@ If a required check cannot be completed, **label the deliverable unverified and 
 - Another delivery mixed ZIP and raw `.patch` instructions. **Fix:** one unambiguous packaging contract, tested extraction, and exact filenames. When separate patch/preflight links failed in the maintainer’s browser, a single ZIP with checksums and README succeeded; prefer that bundle for related deliverables without claiming universal download reliability.
 - A two-stage mechanical formatting series applied cleanly in a partial fixture but created an unmatched parenthesis in the **complete** Python module. A locally run **full-source preflight** caught it before modifying the maintainer's checkout. **Fix:** syntax/compile after each patch, full-file AST comparison for formatting, and a preflight-first delivery sequence.
 - A subshell `exit 1` protected the interactive session after preflight failure. **Important limitation:** the subshell is *not a transaction*; actual changes already applied to the real checkout persist after later failures.
+- A documentation preflight made an **unauthorized temporary Git commit**;
+  inherited `commit.gpgsign` prompted for the maintainer's GPG passphrase.
+  **Fix:** create patches using an uncommitted, staged-index fixture and test
+  application in a second uncommitted fixture; never bypass signatures or
+  create commits during validation, even when the temporary data is discarded.
 
 The central procedure is **correct paths → complete-file isolated application → per-stage syntax and semantic checks → verified single-bundle delivery where applicable → extracted checksum check → preflight PASS → deliberate real application → observable postconditions**.

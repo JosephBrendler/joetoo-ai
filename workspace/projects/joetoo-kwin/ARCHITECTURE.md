@@ -829,8 +829,32 @@ version 1 work, **not** deferred to Version 2.
    regression and native X11/Wayland evidence before adoption. This is a
    maintainer decision for Version 2, not an approved Version 1 refactor.
 
-### Open Version 2 decisions (maintainer)
+10. **Centralized configuration defaults and validation bounds (Step 1.9 audit #12):**
+   - Version 1 duplicates the six `managed_close_*` built-in
+   defaults in Bash `plan_defaults()` and Python `DEFAULTS`, and their
+   permitted numeric ranges in Bash `validate_close_settings()` and Python
+   `BOUNDS`. The managed-close CLI currently obtains its initial values
+   from Python `--defaults`, applies trusted configuration overrides, and
+   validates the effective settings through Python `--settings`; ordinary
+   launch-plan validation also uses the Bash definitions. Configuration
+   templates and reference documentation repeat these values for users.
+   Although the current values agree, independent definitions create a
+   maintenance risk when defaults or bounds change.
+   - For Version 2, evaluate a single authoritative, language-independent
+   specification for configurable policy defaults and validation bounds
+   across Bash, Python, JavaScript and C++ where applicable. Consider
+   generated language-specific constants, shared declarative data, or
+   automated consistency checks; select an approach only after examining
+   packaging, startup dependencies and maintenance costs. Preserve
+   independent validation at security and IPC trust boundaries, existing
+   configuration override precedence, and the distinction between
+   user-configurable policy and internal protocol or safety constants.
+   - Version 1 should maintain consistency between existing definitions,
+   templates and documentation, with explicit parity checks where useful.
+   Centralization is a Version 2 design consideration, not authorization
+   to change current configuration behavior during Step 1.9.### Open Version 2 decisions (maintainer)
 
+11. **Other Version 2 considerations**
 - Which live reflow operations, monitor/work-area/scaling policies, and
   clickable-exposure guarantees would actually provide value beyond the
   accepted one-shot layout?

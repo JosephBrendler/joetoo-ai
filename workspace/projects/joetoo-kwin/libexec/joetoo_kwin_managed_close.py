@@ -1,19 +1,33 @@
+
 #!/usr/bin/env python3
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The broker-owned close state machine stays cohesive for Version 1: its
-# authentication, dispatch, deadlines and uncertain cleanup are interdependent.
-# Expanded maintainer documentation and readable formatting exceed 1000 lines.
-# Version 2 should evaluate narrower interfaces, not split safety guards blindly.
+#
+# keep the broker-owned close state machine cohesive for version 1;
+# authentication, native dispatch, deadlines and uncertain cleanup interact
+# expanded maintainer documentation exceeds 1000 lines;
+# this is intentional, to ensure readability, even for a novice;
+# version 2 may evaluate narrower interfaces without splitting safety guards
 # pylint: disable=too-many-lines
-"""Broker-owned close transactions. Legacy observations never prove dispatch/close.
 
-The native adapter shares org.kde.KWin's authenticated unique bus connection.
-All adapter calls address that pinned unique name, not a re-resolved service.
-For single-window close:
-No process termination, registry retirement or placement mutation occurs here.
-Confirmed bulk sweeps additionally retire only verified missing registrations.
+"""coordinate authenticated broker-owned managed-window close transactions
+
+the broker authenticates the caller and pins org.kde.KWin's unique D-Bus
+connection owner; the native close adapter must resolve to that same owner
+before its inspection or close results are trusted
+legacy observations establish continuity, not proof of native closure
+
+a confirmed single-window close requests graceful native window closure;
+verified success updates registry presence but retains the record and slot
+
+a confirmed bulk sweep progressively retires registrations for windows
+verified closed or already missing; failed and uncertain targets remain
+reserved rather than being treated as successfully closed
+
+this module does not force-kill application processes, rearrange windows
+or release reservations without the required native and registry evidence
 """
+
 from collections import OrderedDict
 from copy import deepcopy
 import json
@@ -23,140 +37,288 @@ import select
 import sys
 import time
 import uuid
-# the close service lives in the native KWin adapter, not in this broker module
-# settings are milliseconds; each operation is independently bounded
 
+# D-Bus identity of the native KWin close adapter;
+# SERVICE is the well-known bus name, PATH is its object path
 SERVICE = 'org.joetoo.KWinCloseNative'
 PATH = '/org/joetoo/KWinCloseNative'
+
+# built-in close-operation time budgets, in milliseconds;
+# effective configuration may override these before validation
 DEFAULTS = {
-        'managed_close_timeout_ms': 15000,
-        'managed_close_total_timeout_ms': 300000,
-        'managed_close_prepare_timeout_ms': 300000,
-        'managed_close_x11_grab_ms': 100,
-        'managed_close_poll_ms': 100,
-        'managed_close_dbus_timeout_ms': 3000,
+    'managed_close_timeout_ms': 15000,
+    'managed_close_total_timeout_ms': 300000,
+    'managed_close_prepare_timeout_ms': 300000,
+    'managed_close_x11_grab_ms': 100,
+    'managed_close_poll_ms': 100,
+    'managed_close_dbus_timeout_ms': 3000,
 }
+
+# inclusive minimum and maximum values accepted by settings();
+# these validation limits are not ordinary configuration defaults
 BOUNDS = {
-        'managed_close_timeout_ms': (100, 120000),
-        'managed_close_total_timeout_ms': (100, 600000),
-        'managed_close_prepare_timeout_ms': (1000, 600000),
-        'managed_close_x11_grab_ms': (10, 500),
-        'managed_close_poll_ms': (10, 1000),
-        'managed_close_dbus_timeout_ms': (100, 10000),
+    'managed_close_timeout_ms': (100, 120000),
+    'managed_close_total_timeout_ms': (100, 600000),
+    'managed_close_prepare_timeout_ms': (1000, 600000),
+    'managed_close_x11_grab_ms': (10, 500),
+    'managed_close_poll_ms': (10, 1000),
+    'managed_close_dbus_timeout_ms': (100, 10000),
 }
-ACTIVE = frozenset(('authenticating', 'preparing', 'prepared', 'running', 'cleanup_uncertain'))
-# ACTIVE also includes cleanup_uncertain: unresolved native work must retain
-# the close reservation, even though current() will reject its late callbacks
+
+# cleanup_uncertain retains the close reservation because native helper
+# ownership is unresolved; current() rejects callbacks in that state
+ACTIVE = frozenset((
+    'authenticating',
+    'preparing',
+    'prepared',
+    'running',
+    'cleanup_uncertain',
+))
+
 
 
 def settings(values=None):
-    """validate bounded close settings without accepting untrusted coercions
+    """construct and validate the effective managed-close timing settings
 
     Args:
-        values: optional name/value mapping overriding DEFAULTS
+        values: optional mapping of setting names to integer millisecond
+            values or canonical positive decimal strings; omitted settings
+            retain their built-in defaults
 
     Returns:
-        a new dictionary with every supported setting present
+        a new dictionary containing all six validated timing settings;
+        the module's DEFAULTS dictionary remains unchanged
 
     Raises:
-        ValueError: unknown name, boolean, malformed decimal, or bad budget
+        ValueError: unknown setting, boolean, invalid numeric value,
+            out-of-range timeout, or total timeout shorter than the
+            per-window timeout
 
-    digit-only strings are accepted for Bash configuration values; Python bool
-    is excluded even though it inherits from int; total must cover one window
+    all settings use milliseconds; strings must contain 1 to 7 ASCII
+    decimal digits, begin with 1-9, and contain no leading zeros
+    only exact Python integers are accepted after string conversion;
+    accepting a timing budget does not authorize a managed close
     """
+    # copy the built-in defaults rather than modifying the shared dictionary;
+    # callers may override selected values without affecting later requests
     result = dict(DEFAULTS)
+
+    # apply each supplied name/value pair; omitted settings keep their defaults
+    # the current `or {}` also treats any falsey input as empty overrides
     for key, value in (values or {}).items():
+        # reject unsupported names; reject bool explicitly because Python
+        # treats bool as a subclass of int (True == 1 and False == 0)
         if key not in DEFAULTS or isinstance(value, bool):
             raise ValueError('invalid managed close settings')
+
+        # permit canonical positive decimal strings from Bash configuration;
+        # the regular expression excludes signs, whitespace and leading zeros
         if isinstance(value, str) and re.fullmatch(r'[1-9][0-9]{0,6}', value):
             value = int(value)
-        # exact int excludes int subclasses that may come from Python callers
+
+        # reject floats, bools, int subclasses and malformed strings;
+        # BOUNDS[key] supplies the inclusive minimum and maximum
         # pylint: disable-next=unidiomatic-typecheck
         if type(value) is not int or not BOUNDS[key][0] <= value <= BOUNDS[key][1]:
             raise ValueError('invalid managed close setting: ' + key)
+
+        # replace only this setting in the independent result dictionary
         result[key] = value
+
+    # the complete transaction must allow at least one full per-window budget;
+    # reject otherwise valid individual values if this relationship fails
     if result['managed_close_total_timeout_ms'] < result['managed_close_timeout_ms']:
         raise ValueError('managed close total timeout precedes per-window timeout')
+
     return result
 
 
 def payload(text):
-    """decode one bounded JSON reply/request with no duplicate object keys
+    """decode a bounded JSON message while rejecting duplicate object keys
 
     Args:
-        text: JSON string, at most 8192 characters
+        text: JSON document supplied as a Python string, limited to
+            8192 characters; used for close requests and replies
 
     Returns:
-        decoded JSON value; callers still validate its top-level shape
+        decoded Python value; JSON objects become dictionaries, arrays
+        become lists, and scalar values retain their corresponding types;
+        callers must independently validate the expected message schema
 
     Raises:
-        ValueError (including JSONDecodeError): malformed input or JSON
+        ValueError: input is not a string, exceeds the character limit,
+            contains duplicate object keys, or has invalid JSON syntax
+            (JSONDecodeError is a subclass of ValueError)
+
+    duplicate-key rejection applies to every JSON object, including
+    objects nested within other objects or arrays
     """
+
     def unique(pairs):
-        # json.loads() calls this for every object, including nested objects
-        # default decoding would silently keep the last duplicate value
+        """build one JSON object while rejecting duplicate member names
+
+        Args:
+            pairs: ordered sequence of (key, value) pairs for one object;
+                keys are strings and values have already been decoded
+
+        Returns:
+            dictionary containing each distinct key and decoded value
+
+        Raises:
+            ValueError: the same key occurs more than once in this object
+
+        json.loads() calls this function through object_pairs_hook;
+        each JSON object is supplied as a sequence of pairs rather than
+        an already constructed dictionary, preserving duplicate names
+        long enough for the application to detect them
+        """
         obj = {}
+
+        # process one JSON object's members in their original order;
+        # ordinary dictionary decoding would overwrite an earlier value
+        # when the same member name occurs again
         for k, v in pairs:
             if k in obj:
                 raise ValueError('duplicate field')
             obj[k] = v
+
         return obj
+
+    # reject non-string input before measuring length;
+    # Python's `or` short-circuits, avoiding len() on invalid input
+    # the limit counts Python string characters, not encoded UTF-8 bytes
     if not isinstance(text, str) or len(text) > 8192:
         raise ValueError('invalid close payload')
+
+    # decode JSON and invoke unique() for every encountered object;
+    # this rejects duplicate keys but does not validate message fields
     return json.loads(text, object_pairs_hook=unique)
 
 
-# version 2: review whether the state machine can be decomposed into smaller
-# cooperating units while preserving pinned ownership and fail-closed outcomes
+# version 2: evaluate decomposing this state machine into smaller cooperating
+# units; preserve authenticated ownership, transaction ordering and fail-closed
+# outcomes, especially when native helper cleanup remains uncertain
 class CloseRuntime:  # pylint: disable=too-many-public-methods
-    """One serial job; asynchronous callbacks carry explicit job identity."""
-    def __init__(self, broker, glib, dbus_module, clock=time.monotonic):
-        """bind broker dependencies and initialize one serial close transaction
+    """coordinate one active broker-owned managed-close transaction
 
-        injected GLib/D-Bus/clock objects also allow isolated headless tests
-        history holds bounded prior receipts; job is the current reservation
+    the broker supplies registry state, D-Bus access and window observations;
+    this class authenticates close preparation, validates confirmed close
+    requests, dispatches native close operations and retains bounded history
+
+    only one close transaction may remain active at a time; asynchronous
+    callbacks capture the originating job and recheck its identity and state
+    before acting, preventing stale responses from advancing another job
+
+    uncertain native cleanup retains the active reservation and blocks
+    further close dispatch; it is not treated as verified closure
+    """
+
+
+    def __init__(self, broker, glib, dbus_module, clock=time.monotonic):
+        """initialize dependencies and state for broker-owned close operations
+
+        Args:
+            broker: joetoo-kwind broker providing registry, window
+                observations, transaction conflict guards and D-Bus access
+            glib: GLib interface for asynchronous timers and callbacks
+            dbus_module: Python D-Bus module for interfaces and exceptions
+            clock: callable returning monotonic seconds; defaults to
+                time.monotonic and may be replaced for deterministic tests
+
+        this constructor initializes state but does not start a close job,
+        open a D-Bus connection or register a signal watcher
         """
+        # retain injected dependencies; tests can substitute isolated
+        # broker, GLib, D-Bus and clock implementations
         self.b = broker
         self.glib = glib
         self.dbus = dbus_module
         self.clock = clock
+
+        # job references the latest close transaction, initially absent;
+        # its state determines whether it still owns an active reservation
+        # history retains ordered job receipts for later status queries;
+        # remember() prunes history without evicting an active reservation
         self.job = None
         self.history = OrderedDict()
-        # one session-bus signal watcher reused by subsequent close jobs
+
+        # prepare() lazily registers one D-Bus NameOwnerChanged watcher;
+        # reuse it across jobs to detect replacement of authenticated owners
         self._owner_watch = None
 
     def busy(self):
         """report ownership of an active or cleanup-uncertain close job"""
         return self.job is not None and self.job['state'] in ACTIVE
 
-    # These broker/registry internals are an intentional same-process protocol:
-    # each checked owner can prohibit close admission. Renaming them to public
-    # APIs would not grant new authority or improve safety; review v2 facade.
-    def other_busy(self):
-        """reject close while another broker-managed operation may conflict
 
-        advances expirable correlation and placement state first; this method
-        is not a pure read, and cannot prove unrelated windows are safe
+    # access to the broker's private state is intentional; CloseRuntime
+    # must coordinate with existing launch, placement and registry operations
+    # version 2 may replace this coupling with an explicit internal interface
+    def other_busy(self):
+        """report whether another broker operation prevents close admission
+
+        Returns:
+            True if an existing registry request, layout, authentication,
+            placement or correlation transaction conflicts with closing;
+            False if none of these specific conflict guards is active
+
+        busy() checks whether this CloseRuntime already owns a close job;
+        other_busy() checks for conflicting operations owned elsewhere
+        in the broker; the distinction lets an active close continue
+        without treating its own reservation as a conflicting operation
+
+        this is not a pure read; the first two broker calls may advance
+        or expire existing operations before their states are examined
+
+        a False result means these conflicts were not detected;
+        it does not establish window ownership or authorize native closure
         """
-        # Unlike an inline annotation on ``def``, this block-level directive
-        # covers the broker-owned state and guard calls below.
+        # the checks intentionally use internal broker state;
+        # keep the protected-access suppression limited to this method
         # pylint: disable=protected-access
         b = self.b
+
+        # expire abandoned private launch correlations and advance placement;
+        # these operations may change state before close eligibility is tested
         b._expire_managed_correlation()
         b._advance_placement()
+
+        # each or-condition represents an independent reason to defer close;
+        # Python stops evaluating when the first true condition is found
+        # bool() converts the result to an explicit True or False
         return bool(
+            # an active registry request may still be registering or
+            # modifying managed-window ownership
             b.registry._active_request_id
+
+            # an initial layout cohort may still be active;
+            # this helper also expires invalid or timed-out cohorts
             or b._initial_layout_active()
+
+            # SDL/FreeRDP caller authentication is not yet resolved
             or b._sdl_pending_auth
+
+            # a broker placement request is still pending, running or
+            # awaiting verification of its final observed geometry
             or (b.request and b.request['state'] in ('PENDING', 'RUNNING', 'VERIFYING'))
+
+            # SDL placement is not terminal, or its resource cleanup
+            # remains uncertain even after reaching a terminal state
             or (b._sdl_placement and (
                 not b._sdl_placement.get('terminal')
                 or b._sdl_placement.get('cleanup_uncertain')
             ))
+
+            # a managed launch is still awaiting correlation, or
+            # its window-observer cleanup remains unresolved
             or (b._managed_correlation and (
                 b._managed_correlation.get('state') == 'PENDING'
                 or b._managed_correlation.get('observer_cleanup_uncertain')
             ))
+
+            # an independent diagnostic correlation probe is still pending;
+            # its deadline determines whether it remains a conflict
+            # a missing deadline defaults to infinity, not immediate expiry
             or (b.correlation and b.correlation.get('state') == 'PENDING' and
                 time.monotonic() < b.correlation.get('deadline', float('inf')))
         )
@@ -172,25 +334,51 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
                     self.b.observation_revision >= j['revision'] and not self.other_busy())
 
     def report(self, j):
-        """serialize an allowlisted, redacted close receipt for the caller
+        """serialize a bounded, redacted managed-close transaction report
 
         Args:
-            j: active or retained close job dictionary
+            j: current or historical close job dictionary containing
+                transaction state, the original registry snapshot, targets
+                and excluded registrations
 
         Returns:
-            JSON text containing protocol, state, safe targets and exclusions
+            JSON string containing protocol, request ID, transaction state,
+            reason, selected target fields, exclusions and retention flags
 
-        retention is true unless a confirmed all-scope sweep retired all
-        records; it does not mean that a close attempt succeeded
+        only explicitly selected target fields are published; internal
+        credentials, D-Bus identities, native claim tokens and recipes
+        are not included in the serialized target records
+
+        registration_retained and reservations_retained use the same
+        snapshot-based calculation; they do not independently establish
+        that a window remains open or that a close succeeded
+
+        this method constructs a report without advancing the transaction,
+        dispatching native operations or modifying registry ownership
         """
-        # Do not expose confirmation tokens, bus names, credentials or captions.
+        # collect managed IDs marked as retired by the transaction;
+        # the set comprehension excludes targets without retired=True
+        # and removes duplicate IDs if any occur
         retired = {t['managed_id'] for t in j['targets'] if t.get('retired') is True}
+
+        # a single-window close always retains its record and slot;
+        # a bulk sweep retains reservations if any original record
+        # is absent from the verified-retirement set
+        # any() stops at the first record not found in retired
         retained = (j.get('scope') != 'all' or
                     any(record.managed_id not in retired for record in j['records']))
-        # Surface only validated scalar helper diagnostics, never raw process output.
+
+        # publish only these selected fields from each target dictionary;
+        # helper diagnostics are validated before insertion by native_result()
+        # the allowlist excludes internal native tokens and credentials
         target_fields = ('managed_id', 'window_uuid', 'request_id', 'desktop', 'slot',
                          'backend', 'state', 'action', 'retired', 'reason',
                          'helper_exit_code', 'helper_exit_status', 'helper_receipt_ok')
+
+        # build the external JSON response without exposing the full job;
+        # dictionary comprehension selects allowed fields for each target
+        # deepcopy() copies internally constructed exclusion entries;
+        # unlike target_fields, it does not perform field-level filtering
         return json.dumps({
                 'protocol': 1,
                 'request_id': j['id'],
@@ -199,126 +387,259 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
                 'targets': [{k: v for k, v in t.items() if k in target_fields} for t in
                     j['targets']],
                 'excluded': deepcopy(j['excluded']),
+                # both flags currently express the same retention calculation
                 'registration_retained': retained,
                 'reservations_retained': retained,
+                # report only the stored terminal classification or fallback
                 'self_terminal': j.get('self_terminal', 'unknown'),
         }, sort_keys=True)
 
-    def remember(self, j):
-        """retain a bounded job result and close identities of evicted jobs
 
-        preserve the active reservation even if it is the oldest history entry
+    def remember(self, j):
+        """retain a close job in bounded, insertion-ordered history
+
+        Args:
+            j: current close job dictionary containing its request ID,
+                state, results and any retained identity resources
+
+        history stores a reference to the job, not an independent snapshot;
+        later changes to that dictionary remain visible through history
+
+        older entries are evicted when the registry's history limit is
+        exceeded; an active close reservation must not be evicted
         """
+        # index this job by its request ID; OrderedDict preserves insertion
+        # order so the oldest retained entry can be selected for eviction
         self.history[j['id']] = j
-        # Use the registry's internal history budget so close receipts cannot
-        # grow without bound; the runtime is broker-owned, not a public client.
+
+        # use the registry's configured history limit, with a minimum of one;
+        # accessing this broker-private policy is intentional
         # pylint: disable-next=protected-access
         while len(self.history) > max(1, self.b.registry._completed_limit):
+            # iter() visits dictionary keys in insertion order;
+            # next() therefore selects the oldest retained request ID
             first = next(iter(self.history))
+
+            # an active or cleanup-uncertain job still owns its reservation;
+            # stop pruning rather than releasing that job's identities
             if self.history[first] is self.job and self.busy():
                 break
+
+            # remove the oldest entry and close its remaining identity
+            # resources; this does not terminate managed applications
             old = self.history.pop(first)
             self.release(old)
 
     @staticmethod
     def release(j):
-        """close held identity/credential resources; do not kill applications
+        """release identity resources held by a close job
 
-        pop() removes each resource so duplicate release calls are harmless
+        Args:
+            j: close job dictionary that may retain authenticated caller,
+                KWin owner or optional terminal identity objects
+
+        remove and close each stored identity; absent entries are skipped
+        this does not terminate application processes, retire registry
+        records or release managed-window placement reservations
         """
+        # staticmethod receives the job directly, without a CloseRuntime self;
+        # pop() removes each identity before close(), preventing a later
+        # release call from attempting to close the same stored identity
         for key in ('caller', 'kwin', 'terminal_identity'):
             identity = j.pop(key, None)
             if identity is not None:
                 identity.close()
 
     def finish(self, j, state, reason):
-        """complete a current job once and deliver its pending reply callback
+        """record a close-job outcome and deliver any pending reply
 
-        queued targets become skipped; ambiguous in-flight targets become
-        unresolved; cleanup_uncertain retains identities and reservation
+        Args:
+            j: job dictionary to finish; must be the current job
+            state: resulting transaction state
+            reason: diagnostic classification explaining the outcome
+
+        ignore jobs that are no longer current or whose state is not ACTIVE;
+        queued targets are marked skipped, while uncertain native work
+        is marked unresolved rather than treated as verified closure
+
+        ordinary outcomes release identity resources; cleanup_uncertain
+        retains them and keeps the close reservation active
+
+        retain the result in history and consume any outstanding reply
+        callback; the reply receives a redacted report, not the full job
         """
+        # reject obsolete jobs and states outside the active-state set;
+        # is checks object identity, not equality of dictionary contents
         if j is not self.job or j['state'] not in ACTIVE:
             return
+
+        # update the shared job dictionary; both history and asynchronous
+        # callbacks may hold references to this same object
         j['state'], j['reason'] = state, reason
+
+        # classify work that did not reach a verified terminal outcome;
+        # a queued target was never dispatched, while an uncertain
+        # in-flight native operation must not be reported as closed
         for target in j['targets']:
             if target['state'] == 'queued':
                 target['state'] = 'skipped'
             elif state == 'cleanup_uncertain' and target['state'] in ('claiming', 'waiting',
                 'checking_absence'):
                 target['state'] = 'unresolved'
+
+        # release identity resources for ordinary completed outcomes;
+        # preserve them when native cleanup or ownership remains uncertain
         if state != 'cleanup_uncertain':
             self.release(j)
+
+        # retain the outcome for later ManagedCloseStatus queries;
+        # remember() also prunes older history entries where permitted
         self.remember(j)
+
+        # pop() consumes the pending callback so subsequent attempts
+        # do not deliver the same reply again; report() publishes only
+        # selected transaction fields
         callback = j.pop('reply', None)
         if callback:
             callback(self.report(j))
 
-    def current(self, j):
-        """accept callbacks only for this job while dispatch remains permitted
 
-        cleanup_uncertain is deliberately excluded despite being busy()
+    def current(self, j):
+        """accept callbacks only for the current actionable close job
+
+        Args:
+            j: close job dictionary captured by the callback
+
+        Returns:
+            True only when j is the current job object and its state
+            permits further processing
+
+        cleanup_uncertain remains busy() to preserve the reservation,
+        but is excluded here to prevent further native dispatch or
+        advancement after cleanup ownership becomes uncertain
         """
         return j is self.job and j['state'] in ACTIVE and j['state'] != 'cleanup_uncertain'
 
+
     def adapter(self, j, method, args, done, fail=None):
-        """A response from the pinned KWin connection is authenticated evidence."""
+        """invoke one asynchronous method on the pinned native KWin adapter
+
+        Args:
+            j: close job dictionary containing the authenticated KWin owner,
+                current target index, phase and timeout settings
+            method: native adapter method name selected by an internal caller
+            args: positional arguments passed to the native D-Bus method
+            done: callback receiving the decoded native response dictionary
+            fail: optional no-argument failure callback; when absent,
+                finish the job as failed with native_evidence_unavailable
+
+        address the previously authenticated unique KWin bus owner rather
+        than resolving a well-known name that could change ownership
+
+        a response is usable only while the originating job, target index,
+        phase, pinned owner and synchronized observations remain valid
+
+        decoding verifies bounded JSON with unique object keys and requires
+        a dictionary; done() must still validate the method-specific fields
+        before treating the response as proof of a native effect
+
+        late replies for obsolete jobs or phases are ignored
+        """
+        # capture the target index and phase at the time of dispatch;
+        # asynchronous responses must not act on later transaction work
         step, phase = j["index"], j["state"]
-        # freeze target index and phase before the asynchronous RPC; a delayed
-        # reply must not act on a later target or on a finished job
+
         def applicable():
+            """require the original job, target index and phase to remain valid"""
             return self.current(j) and j["index"] == step and j["state"] == phase
+
         def received(raw):
-            # the callback is useful only while the pinned native owner,
-            # observer stream and expected target phase still agree
+            """validate an asynchronous native reply before delivering it"""
+            # reject stale callbacks before examining native response data
             if not applicable():
                 return
+
             try:
+                # require the pinned KWin owner to remain live;
+                # observations must be synchronized with the expected source and revision,
+                # and no conflicting broker operation may be active
                 if not j['kwin'].alive() or not self.synchronized(j):
                     raise ValueError('source lost')
+
+                # decode bounded JSON without duplicate object keys;
+                # each native method's callback validates its own schema
                 answer = payload(str(raw))
                 if not isinstance(answer, dict):
                     raise ValueError('invalid adapter reply')
+
+                # deliver the decoded response to the method-specific handler
                 done(answer)
-            # Native evidence parsing and completion callbacks can raise across layers; fail closed.
+
+            # source checks, JSON decoding and the method-specific handler may raise;
+            # route these failures through the supplied or default failure callback,
+            # never treating an exception as proof of successful native completion
             # pylint: disable-next=broad-exception-caught
             except Exception:
                 (fail or (lambda: self.finish(j, 'failed', 'native_evidence_unavailable')))()
+
         try:
-            # ask for the native object by authenticated unique bus name;
-            # never resolve the well-known service name as a new owner
-            # Keep the broker's validated local UNIX session bus.
+            # obtain the native object using the previously pinned unique
+            # D-Bus owner; do not resolve a replacement well-known owner
+            # reuse the broker's validated local Unix session bus
             # pylint: disable-next=protected-access
             proxy = self.b._sdl_bus_connection().get_object(j['kwin_name'], PATH, introspect=False)
+
+            # choose the native method and pass its positional arguments;
+            # D-Bus delivers success or failure through asynchronous callbacks
             getattr(self.dbus.Interface(proxy, SERVICE), method)(
                 *args,
                 reply_handler=received,
+
+                # ignore an error reply if another job, target or phase
+                # has replaced the operation that originally issued this RPC
                 error_handler=lambda *unused: (
                     (fail or (lambda: self.finish(
                         j, 'failed', 'native_evidence_unavailable'
                     )))() if applicable() else None
                 ),
+
+                # configuration is in milliseconds; D-Bus accepts seconds
                 timeout=j['bounds']['managed_close_dbus_timeout_ms'] / 1000,
             )
-        # D-Bus proxy creation or asynchronous send may raise differing exceptions.
+
+        # proxy creation or asynchronous dispatch may raise before a reply;
+        # invoke failure handling only if the original job, index and phase
+        # are still current
         # pylint: disable-next=broad-exception-caught
         except Exception:
             if applicable():
                 (fail or (lambda: self.finish(j, 'failed', 'native_evidence_unavailable')))()
 
+
     # pylint: disable-next=too-many-locals,too-many-statements
     def prepare(self, text, sender, reply, error):
-        """validate a request, freeze targets and authenticate both bus peers
+        """validate a close request and prepare an authenticated target preview
 
         Args:
-            text: bounded JSON with protocol, scope, managed_id, settings
-            sender: D-Bus unique name supplied by the broker's method
-            reply/error: asynchronous D-Bus response callbacks
+            text: bounded JSON request specifying protocol, scope,
+                managed_id, settings and optional terminal information
+            sender: D-Bus unique name supplied by the broker; process
+                credentials must still be authenticated
+            reply: asynchronous D-Bus success callback for the preview
+            error: asynchronous D-Bus rejection callback
 
-        a successful preview has no close or retirement side effects;
-        every asynchronous phase is bounded and checks job identity
+        validate the request and broker admission conditions, capture a
+        fixed snapshot of candidate registry records, and begin authenticating
+        the caller and the pinned KWin/native adapter owner
 
-        version 2: consider extracting callback/auth stages while preserving
-        serial ownership and fail-closed transition rules
+        authenticated native inspection later determines which candidate
+        records become close targets and which are excluded
+
+        preparation does not close windows or retire registrations;
+        asynchronous callbacks and deadlines govern subsequent phases
+
+        version 2: consider extracting callback and authentication stages
+        while preserving serial ownership and fail-closed transitions
         """
         # keep identity helper lazy: standalone --defaults/--settings have no
         # authentication dependency
