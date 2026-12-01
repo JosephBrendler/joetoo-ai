@@ -33,8 +33,8 @@ This skill supplements `.agents/skills/joetoo-source-maintainability/SKILL.md`, 
 Before recommending changes, gather and report:
 
 1. Repository root, nested project directory, branch, commit, current `git status --short`, and exact **working-file** bytes/hash, including earlier uncommitted edits and patches; distinguish GitHub's committed version from the maintainer's local version.
-2. The full Pylint/`validate_scripts` output, command, tool versions, relevant Pylint configuration and disable directives; `validate_scripts -l FILE` targets one file, whereas a directory target covers eligible files in that directory. Do not infer that a quick or quiet run skipped the file without evidence.
-3. Warning code, symbolic name, count, and exact searchable code anchor for **every** finding; group related findings but split occurrences whose rationale differs.
+2. The full Pylint/`validate_scripts` output, command, tool versions, relevant Pylint configuration and disable directives; `validate_scripts -l FILE` targets one file, whereas a directory target covers eligible files in that directory. Confirm the file is actually classified and checked, and that any executable-script shebang remains at byte zero; never change file recognition to hide findings. Do not infer that a quick or quiet run skipped the file without evidence.
+3. Warning code, symbolic name, count, and exact searchable code anchor for **every occurrence**; group related findings but split occurrences whose rationale differs. Account for visually similar unreported constructs separately (for example, broad catches that re-raise), so the proposed suppressions target only reported findings and do not become useless.
 4. Earlier accepted design decisions and test evidence that genuinely bear on these exact blocks; identify whether a warning predates the current documentation/formatting changes.
 5. Relevant imports, callers, downstream methods, helpers, cleanup paths, asynchronous callbacks and tests needed to understand safety-sensitive findings.
 
@@ -68,6 +68,10 @@ For each judgment-dependent or verification-dependent group, supply these fields
 
 **Do not call an item `READY_FOR_DECISION` while essential facts remain unknown.** Investigate first; where the facts require local testing unavailable to the assistant, provide the exact focused command/probe and explain what each outcome would imply. The maintainer can authorize postponing that item, but postponed items do not silently become approved suppressions.
 
+**Evidence provenance:** distinguish source inspection, an assistant-executed isolated test, a maintainer-executed test on the real project, and an inference. A matching source pattern is not the same as a runtime probe. When a new test or deeper inspection changes an earlier recommendation, explicitly show the revised options and request a revised maintainer disposition; do not silently reuse an earlier conditional approval.
+
+**Conditional approvals:** maintain separate states for `APPROVED_SUBJECT_TO_TEST`, `VERIFIED`, and `DECIDED` as needed. An authorized primary remedy plus fallback (for example, public dataclass introspection, with suppression only if the test fails) does not authorize silently taking the fallback. Report the test and ask the maintainer if a materially different remedy becomes necessary.
+
 A good initial reply to a Pylint listing shows: (a) counts and groupings; (b) already uncontroversial mechanical recommendations; (c) the small number of *actual decisions*, with a reasoned recommendation and options; (d) investigations still needed; and (e) an explicit proposed point at which one consolidated implementation may begin. Avoid a 50-question questionnaire, and do not issue a stream of one-warning patches.
 
 ### 3. Investigation rules for recurring Pylint findings
@@ -99,7 +103,8 @@ A local import may exist to avoid import-time coupling, circular imports, or req
 1. **Initial docket:** list all findings and distinguish the apparently easy subset from those needing investigation.
 2. **Evidence round(s):** analyze the nontrivial groups in coherent batches; supply exact anchored examples and the assistant's recommendation for each. Accept the maintainer's qualifications as binding for this task. Continue source/test investigation where requested.
 3. **Decision ledger:** record each approved disposition and its scope. Use `DECIDED`, `NEEDS_EVIDENCE`, `DEFERRED_OUT_OF_SCOPE`, or `REJECTED`; include unresolved validation dependencies. The assistant may propose acceptance of a group, but cannot declare the maintainer's decision.
-4. **Consolidated authorization memo:** present a *decision-complete* plan naming what will be reformatted, rewritten, preserved, suppressed, tested, and deferred. State any resulting warnings intentionally expected to remain. **Only now** ask for/act on a single “agreed; proceed” authorization.
+4. **Consolidated authorization memo:** present a *decision-complete* plan naming what will be reformatted, rewritten, preserved, suppressed, tested, and deferred. State any resulting warnings intentionally expected to remain. **Only now** ask for/act on a single “agreed; proceed” authorization. A maintainer's prior conditional approval must be accompanied by its successful verification result before this gate closes.
+5. **Version 1 risk triage:** classify separately any discovered possible correctness, ownership, or security defect. State whether it deserves investigation before the current release, regardless of whether remediation is outside the lint patch. Do not categorize a potentially safety-critical defect as Version 2 work merely because its discovery occurred during a style audit.
 
 If the maintainer has already approved particular items (for example, line wrapping, a class docstring, or deletion of an unused import), carry those forward without re-asking. If the maintainer qualifies an apparent agreement, preserve the qualification rather than simplifying it to unrestricted approval.
 
@@ -124,7 +129,7 @@ If the maintainer has already approved particular items (for example, line wrapp
 
 ### Pass C — integrated validation, patch production, and delivery
 
-- Rerun syntax/compile, the project's actual `validate_scripts -l <file>` and/or Pylint command, focused tests, and relevant broader regression suite when available. Report both raw warnings and suppressions; a perfect score with unjustified disables is not acceptance.
+- Rerun syntax/compile, the project's actual `validate_scripts -l <file>` and/or Pylint command, focused tests, and relevant broader regression suite when available. Report both raw warnings and suppressions; a perfect score with unjustified disables is not acceptance. If pylint is unavailable in the producer environment, say so, explicitly reserve the real lint result for the maintainer, and do not claim the warning count or score improved until reported.
 - Perform full-file code/AST comparison appropriate to the actual change categories; inspect *all* diff hunks and the final comments for accuracy and readability. Keep separate: reproduced baseline issues, introduced regressions, unfixed approved deferrals, and unrun tests.
 - Produce a **single** reviewable final patch from the exact approved working-file baseline, with Git-root-relative paths even when the project is nested in a larger repository. Follow `.agents/skills/joetoo-patch-delivery/SKILL.md` for complete-file temporary application, expected hashes, explicit applied-path messages, checksum-verified ZIP and preflight where appropriate.
 - Preflights must use an uncommitted Git fixture with staged index and an unborn `HEAD`; **never run `git commit`, disable signing, modify the real checkout, or auto-apply after PASS**.
@@ -141,7 +146,7 @@ Python builds an *abstract syntax tree* (AST) representing operations, expressio
 1. **Baseline and evidence:** file/branch/commit/dirty state, Pylint version/flags and counts; clear limitation if some sources are unavailable.
 2. **Proposed mechanical package:** grouped items the maintainer can approve together, with any caveats.
 3. **Decision docket:** a short table with `warning → evidence → recommendation → maintainer decision requested`; split a warning code into separate cases if their causes differ.
-4. **Outstanding investigations:** exact source/test evidence needed and how it will decide the issue; not vague “look more closely.”
+4. **Outstanding investigations:** exact source/test evidence needed and how it will decide the issue; not vague “look more closely.” Include any potential pre-release defect separately from Version 2 design opportunities.
 5. **Approval plan:** explain that the three implementation passes and one final patch follow only after decisions close. Do not ask for blanket implementation consent while significant choices remain conditional.
 
 ### B. Decision docket entry — example structure
@@ -169,7 +174,7 @@ The bracketed findings above are a **template**, not a claim that the import gra
 
 ### D. Final report after implementation
 
-State: exact changed files and paths; applied decision ledger; warning counts and Pylint result; new/retained suppressions with justification; executable AST findings and approved exceptions; focused/full test results and unrun checks; temporary preflight application and hashes; exact ZIP/patch links and commands; independent functional concerns; and acceptance still reserved to the maintainer. Do **not** equate “10.00/10” with human source-readability acceptance. Also include, based on our use of this DRAFT guide, recommendations for its improvement.
+State: exact changed files and paths; applied decision ledger; warning counts and Pylint result; new/retained suppressions with justification; executable AST findings and approved exceptions; focused/full test results and unrun checks; temporary preflight application and hashes; exact ZIP/patch links and commands; independent functional concerns, highlighting any that warrant Version 1 pre-release investigation; and acceptance still reserved to the maintainer. Do **not** equate “10.00/10” with human source-readability acceptance. Also include, based on our use of this DRAFT guide, recommendations for its improvement.
 
 
 ## Completion criteria

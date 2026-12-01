@@ -65,8 +65,9 @@ BOUNDS = {
     'managed_close_dbus_timeout_ms': (100, 10000),
 }
 
-# cleanup_uncertain retains the close reservation because native helper
-# ownership is unresolved; current() rejects callbacks in that state
+# cleanup_uncertain keeps the close transaction active and prevents
+# conflicting operations because native helper ownership is unresolved;
+# current() rejects ordinary callbacks in this state
 ACTIVE = frozenset((
     'authenticating',
     'preparing',

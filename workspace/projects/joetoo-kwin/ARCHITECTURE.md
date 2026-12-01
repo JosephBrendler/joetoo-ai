@@ -852,9 +852,30 @@ version 1 work, **not** deferred to Version 2.
    - Version 1 should maintain consistency between existing definitions,
    templates and documentation, with explicit parity checks where useful.
    Centralization is a Version 2 design consideration, not authorization
-   to change current configuration behavior during Step 1.9.### Open Version 2 decisions (maintainer)
+   to change current configuration behavior during Step 1.9.
 
-11. **Other Version 2 considerations**
+11. **Recovery and snapshot implementation boundaries (Step 1.9 audit #13):**
+    Version 1 keeps checkpoint durability, authenticated compositor identity,
+    revision/generation fencing, native inspection and recipe-only export in
+    the broker-owned `Recovery` adapter. For Version 2, evaluate smaller
+    phase-specific reconciliation/authentication components and clearer
+    broker-private registry interfaces, rather than decomposing a transaction
+    solely to satisfy pylint complexity thresholds. Consider consolidated
+    bounded, duplicate-key-rejecting native JSON reply decoding and stronger
+    saved-session field-type validation after checking actual trust boundaries,
+    compatibility and regression evidence. Preserve exact ProcessFD identity,
+    fail-closed checkpoint writes, native KWin owner pinning, historical-only
+    reservations and the distinction between `ready` and verified presence.
+    These are future maintainability/design evaluations, not authorization to
+    alter Version 1 behavior during the Step 1.9 source audit. Any demonstrated
+    `inventory().received()` partial-update inconsistency or loss of a
+    `cleanup_uncertain` close reservation is a **Version 1 correctness issue**
+    to investigate and, if confirmed, address before release—not a Version 2
+    deferral.
+
+### Open Version 2 decisions (maintainer)
+
+12. **Other Version 2 considerations**
 - Which live reflow operations, monitor/work-area/scaling policies, and
   clickable-exposure guarantees would actually provide value beyond the
   accepted one-shot layout?
