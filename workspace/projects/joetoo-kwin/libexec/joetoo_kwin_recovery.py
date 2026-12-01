@@ -14,6 +14,7 @@ from copy import deepcopy
 from dataclasses import asdict, fields
 import json
 import os
+import time
 from joetoo_kwin_registry import (
     ManagedWindow, LaunchRequest, RegistryError, canonical_uuid,
     historical_observation,
@@ -72,6 +73,9 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
         # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_managed_close import DEFAULTS
         self.timeout = DEFAULTS["managed_close_dbus_timeout_ms"] / 1000
+        # Reuse the existing bounded transaction budget when a removal must
+        # wait for an active launch/placement/close to settle.
+        self.absence_wait = DEFAULTS["managed_close_total_timeout_ms"] / 1000
         self.glib = glib
         # identity pins KWin's PID, start time and process FD;
         # session is the live bus/owner/process fingerprint, while
@@ -468,6 +472,127 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             self.last_text = text
             self.last_authority = fingerprint
 
+    def _native(self):
+        """Return the native inspection interface on the pinned KWin owner."""
+        if str(self.daemon().GetNameOwner(
+                'org.joetoo.KWinCloseNative', timeout=self.timeout,
+        )) != self.owner:
+            raise PermissionError('native owner mismatch')
+        return self.interface(
+            self.bus.get_object(
+                self.owner, '/org/joetoo/KWinCloseNative', introspect=False,
+            ),
+            'org.joetoo.KWinCloseNative',
+        )
+
+    def _retirement_blocked(self, record):
+        """Protect in-flight placement, launch and managed-close transactions."""
+        # The existing close admission guard also accounts for initial layout
+        # and correlation work. Do not remove a record those paths may need.
+        # pylint: disable-next=protected-access
+        close = self.b._managed_close
+        return record.placement == 'pending' or close.busy() or close.other_busy()
+
+    def _retire_absent(self, record):
+        """Retire the exact registration after the caller proves native absence."""
+        # Both the current registry identity and the observed absence must
+        # still agree. Retirement checks the reverse index and placement.
+        identifier = record.window_uuid
+        if (self.b.registry.managed_windows.get(identifier) is not record
+                or identifier in self.b.observed_windows):
+            return
+        record.presence = 'missing'
+        try:
+            self.b.registry.retire_missing(
+                record.managed_id, window_uuid=identifier,
+                request_id=record.request_id,
+            )
+        except RegistryError:
+            record.presence = 'uncertain'
+            self.changed()
+
+    def confirm_removed(self, sender, identifier):
+        """Verify one ordered removal without polling the window inventory.
+
+        A removal event is evidence from the resident, not sufficient native
+        proof by itself. Inspect the exact UUID on the pinned compositor.
+        Defer only an affected candidate while another operation is active;
+        never interfere with close cleanup or retire after a source change.
+        """
+        record = self.b.registry.managed_windows.get(identifier)
+        if record is None:
+            return
+        generation = self.generation
+        source = self.b.observation_source
+        deadline = time.monotonic() + self.absence_wait
+
+        def applicable():
+            # A new inventory, owner/source loss or a replacement record
+            # invalidates this callback. A currently observed UUID is not absent.
+            # pylint: disable-next=too-many-boolean-expressions
+            return (not self.error and generation == self.generation
+                    and self.state in ('ready', 'reconciling')
+                    and self.b.observation_synced
+                    and source == self.b.observation_source
+                    and self.b.registry.managed_windows.get(identifier) is record
+                    and identifier not in self.b.observed_windows)
+
+        def defer():
+            # This timer exists only for a blocked removal candidate; it
+            # does not poll KWin windows. Reuse the D-Bus timeout interval.
+            if self.glib is not None and applicable():
+                self.glib.timeout_add(int(self.timeout * 1000), attempt)
+
+        def received(raw):
+            if not applicable():
+                return
+            try:
+                self.authenticate(sender)
+                self._native()  # renew the pinned native owner check
+                if not applicable():
+                    return
+                if self.state != 'ready' or self._retirement_blocked(record):
+                    defer()  # obtain fresh proof after the conflicting work
+                    return
+                answer = json.loads(str(raw))
+                if (answer.get('state') == 'missing'
+                        and answer.get('uuid') == identifier):
+                    self._retire_absent(record)
+                    return
+            # Missing or malformed evidence must not authorize slot release.
+            # pylint: disable-next=broad-exception-caught
+            except Exception:
+                pass
+            if applicable():
+                self.b.registry.set_presence(identifier, 'uncertain')
+
+        def attempt():
+            if not applicable() or time.monotonic() >= deadline:
+                return False
+            # Do not keep retrying an unresolved native close transaction.
+            # pylint: disable-next=protected-access
+            close = self.b._managed_close
+            if close.job and close.job['state'] == 'cleanup_uncertain':
+                return False
+            try:
+                if self.state != 'ready' or self._retirement_blocked(record):
+                    return True
+                self.authenticate(sender)
+                if applicable():
+                    self._native().Inspect(
+                        identifier, reply_handler=received,
+                        error_handler=lambda *unused: received('{}'),
+                        timeout=self.timeout,
+                    )
+            # A failed dispatch is no proof of absence.
+            # pylint: disable-next=broad-exception-caught
+            except Exception:
+                received('{}')
+            return False
+
+        if attempt():
+            defer()
+
     # native replies and their timeout are intentionally coordinated in one
     # generation-fenced reconciliation; consider smaller units in version 2
     def inventory(self, sender):  # pylint: disable=too-many-statements
@@ -478,7 +603,8 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
 
         on each pass, fence earlier callbacks with a generation counter;
         historical candidates regain presence only after matching a current
-        broker observation and a native inspection from the pinned KWin owner
+        broker observation and a native inspection from the pinned KWin owner;
+        verified absence retires an inactive registration and releases its slot
 
         a bounded timer may finish a pass while unverified registrations
         remain uncertain; ready does not mean every window was recovered
@@ -553,19 +679,20 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
                     return
                 try:
                     self.authenticate(sender)
+                    self._native()  # reject native owner replacement on reply
                     if not applicable():
                         return
+                    if self.b.registry.managed_windows.get(r.window_uuid) is not r:
+                        raise RegistryError('reconciliation record changed')
                     # decode the native Inspect reply; native response, saved
                     # identity and current broker observation must all agree
                     a = json.loads(str(raw))
                     observed = self.b.observed_windows.get(r.window_uuid)
-                    # restore present only from a formerly-present candidate
-                    # with exact UUID/PID/class agreement and supported backend;
-                    # KWin's observation alone is not ownership evidence
-                    # native presence requires matching historical and current
-                    # identity evidence, not merely a matching UUID string
+                    # A prior positive registration, not its historical
+                    # presence flag, is the candidate identity. Exact
+                    # UUID/PID/class and current native evidence must agree.
                     # pylint: disable-next=too-many-boolean-expressions
-                    if (previous.presence == 'present' and observed
+                    if (observed
                             and a.get('state') == 'present' and a.get('uuid') == r.window_uuid
                             # exact PID excludes JSON boolean masquerading as 1
                             # pylint: disable-next=unidiomatic-typecheck
@@ -574,29 +701,39 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
                             and a.get('class') == previous.observation['resource_class']
                                 == observed['resource_class']
                             and a.get('backend') in ('x11', 'wayland')):
-                        r.observation = deepcopy(observed)
-                        r.presence = 'present'
-                        # reconstruct a completed launch-request reference only
-                        # after authenticated native presence has been established
-                        if r.request_id not in self.b.registry.requests:
-                            self.b.registry.requests[r.request_id] = LaunchRequest(
+                        # Prepare the minimal completed-request reference and
+                        # observation before publishing present. Do not invent
+                        # an original baseline, transport result or launch history.
+                        observation = deepcopy(observed)
+                        request = self.b.registry.requests.get(r.request_id)
+                        if request is None:
+                            request = LaunchRequest(
                                 r.request_id, source, frozenset(), deepcopy(r.recipe),
-                                r.run_id, 'succeeded', r.observation['pid'], r.managed_id,
+                                r.run_id, 'succeeded', observation['pid'], r.managed_id,
                             )
-                    # native missing plus absence from the current inventory
-                    # can mark historical presence missing, not retire the slot
+                        elif request.state != 'succeeded' or request.result != r.managed_id:
+                            raise RegistryError('recovery request identity mismatch')
+                        self.b.registry.requests[r.request_id] = request
+                        r.observation = observation
+                        r.presence = 'present'
+                    # Native missing plus current authenticated absence proves
+                    # there is no live window to recover. A conflicting active
+                    # transaction must settle before its registration is retired.
                     elif (
                         a.get('state') == 'missing'
                         and a.get('uuid') == r.window_uuid
                         and not observed
                     ):
                         r.presence = 'missing'
-                # native decoding, identity checking or request reconstruction
-                # errors must not escape GLib callbacks; see the separate
-                # version 1 investigation of possible partial state mutation
+                        if self._retirement_blocked(r):
+                            self.confirm_removed(sender, r.window_uuid)
+                        else:
+                            self._retire_absent(r)
+                # Decode/authentication and request construction failures must
+                # not publish present or escape the GLib callback.
                 # pylint: disable-next=broad-exception-caught
                 except Exception:
-                    pass  # the partial-update risk is tracked for version 1
+                    pass
                 if not applicable():
                     return
                 # count one completed reply only if this generation remains
@@ -609,19 +746,7 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             # inspect through the pinned unique owner rather than accepting
             # a re-resolved native service on another D-Bus connection
             try:
-                daemon = self.daemon()
-                if (
-                    str(daemon.GetNameOwner(
-                        'org.joetoo.KWinCloseNative', timeout=self.timeout,
-                    )) != self.owner
-                ):
-                    raise PermissionError('native owner mismatch')
-                native = self.interface(
-                    self.bus.get_object(
-                        self.owner, '/org/joetoo/KWinCloseNative', introspect=False,
-                    ),
-                    'org.joetoo.KWinCloseNative',
-                )
+                native = self._native()
                 # error responses become an empty/unproved answer, so they
                 # follow the same uncertainty path as malformed native proof
                 native.Inspect(

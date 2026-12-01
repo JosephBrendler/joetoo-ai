@@ -14,14 +14,16 @@ archive transition [PR #31](https://github.com/JosephBrendler/joetoo-ai/pull/31)
 
 **Step 1.6 was ACCEPTED and MERGED on 2026-11-18** through
 [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32) at `a6999e2`.
-`-d MANAGED_ID` gracefully closes only the authenticated managed window and
-**retains** its registration/slot; confirmed `-x` **progressively retires**
+The original `-d MANAGED_ID` gracefully closed only the authenticated window and
+**retained** its registration/slot; confirmed `-x` **progressively retired**
 authenticated missing windows and verified graceful closes, without force
 killing or restarting the broker. Native evidence: q552u01 Wayland/XWayland
 9/9 retired, slim2 X11 16/16 retired and empty `-l`, real refusal/timeouts
 without forced close, declined operations unchanged, 1,016 Python and 163
 JavaScript tests passing on each tested host. The maintainer accepted with
 explicitly documented, nonblocking live-edge coverage limits.
+The Step 1.9 recovery/retirement revision supersedes the historical `-d`
+retention rule: see ARCHITECTURE.md §8.1 and §9.
 
 **Step 1.7 (including former Step 1.8) was FORMALLY ACCEPTED and MERGED on
 2026-11-19** through [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33)

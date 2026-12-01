@@ -27,6 +27,15 @@ then use `git diff --binary` and a separate `git apply` fixture for validation.
 No Git commit, signature, sign-off, push, or change to the real checkout is
 necessary to create and test a patch.
 
+**Noninteractive Git output:** always use `git --no-pager` in runnable
+commands, including producer fixtures and recipient instructions. Do not rely
+on an interactive shell alias, Git configuration, or output redirection to
+prevent paging. Preflight subprocesses must explicitly invoke
+`["git", "--no-pager", ...]` and supply an environment copied from the
+existing process with `GIT_PAGER=cat` and `PAGER=cat`. Apply these overrides
+also to child scripts that may invoke Git. Do not change the maintainer's
+persistent Git configuration. An interactive pager must not block a preflight.
+
 ## 1. Establish the repository and recipient context
 
 Before making a patch, record and report:
@@ -41,11 +50,11 @@ When the checkout is available, inspect it:
 
 ```bash
 pwd
-git rev-parse --show-toplevel
-git rev-parse --show-prefix
-git branch --show-current
-git rev-parse HEAD
-git status --short
+git --no-pager rev-parse --show-toplevel
+git --no-pager rev-parse --show-prefix
+git --no-pager branch --show-current
+git --no-pager rev-parse HEAD
+git --no-pager status --short
 
 # End of commands
 ```
@@ -66,6 +75,13 @@ If only GitHub files are accessible, fetch the exact known commit, not a moving 
 - Prepare **complete baseline and candidate files** in an isolated staging area preserving full Git-root-relative directory structure.
 - Prefer a disposable Git repository mirroring the real repository layout. Stage the *exact pre-patch source state* in the fixture's Git index **without committing it**, modify only the working files, and generate a genuine `git diff --binary`. The index supplies the comparison baseline; creating a commit is unnecessary and prohibited for preflights.
 - Preserve file content, modes, line endings, copyright, comments, and user-owned changes outside authorized scope.
+- For executable scripts and scripts selected by `validate_scripts`, verify
+  that the required shebang begins at byte zero (`#!`), both before and after
+  the edit. A leading blank line or byte-order mark can silently prevent the
+  validator from selecting a script even when Python compilation succeeds.
+  Report a preexisting violation and obtain or record authorization for its
+  repair; do not silently change unrelated files or require a shebang in
+  ordinary modules/data files that do not use this script contract.
 - Include **new files** explicitly. Untracked files do not appear in ordinary `git diff`; stage them inside the disposable repository.
 - Avoid hand-constructing diff headers or rewriting prefixes unless the final output is retested in the true nested layout.
 - Keep unrelated files out. If documentation is added, ensure it is included in both the patch and the expected output manifest.
@@ -75,9 +91,9 @@ If only GitHub files are accessible, fetch the exact known commit, not a moving 
 
 ```bash
 head -n 8 "$patch_file"
-git apply --stat "$patch_file"
-git apply --numstat "$patch_file"
-git apply --check --whitespace=error "$patch_file"
+git --no-pager apply --stat "$patch_file"
+git --no-pager apply --numstat "$patch_file"
+git --no-pager apply --check --whitespace=error "$patch_file"
 
 # End of commands
 ```
@@ -107,6 +123,9 @@ mistaking that intentional fixture state for an unexpected real-checkout edit.
 - No unexpected paths changed or appeared.
 - `git diff --check` passes on tracked edits; check new text files separately as needed.
 - All applicable syntax, parsing, focused regression, and lint checks succeed, or each unrun check is explicitly reported.
+  For `validate_scripts`, require the per-file checking/result output and actual
+  applicable lint diagnostics or score; an ingested filename, rapid completion
+  or zero shell exit alone does not prove that the script was checked.
 
 For multi-patch work, check these postconditions **after each stage**, not only after the final patch. A final valid file does not excuse an invalid intermediate stage if the maintainer is expected to review or apply stages independently.
 
@@ -189,9 +208,9 @@ For actual application, use a subshell so a failure does not terminate the maint
     patch="$HOME/Downloads/actual-name.patch"
     test -f "$patch"
 
-    git apply --stat "$patch"
-    git apply --check --whitespace=error "$patch"
-    output=$(git apply --verbose --whitespace=error "$patch" 2>&1) || {
+    git --no-pager apply --stat "$patch"
+    git --no-pager apply --check --whitespace=error "$patch"
+    output=$(git --no-pager apply --verbose --whitespace=error "$patch" 2>&1) || {
         printf '%s\n' "$output" >&2
         exit 1
     }
@@ -202,9 +221,9 @@ For actual application, use a subshell so a failure does not terminate the maint
         exit 1
     fi
 
-    git diff --check
+    git --no-pager diff --check
     python3 -m py_compile libexec/joetoo-kwind
-    git status --short
+    git --no-pager status --short
 )
 
 # End of commands
@@ -255,9 +274,9 @@ When delivering a ZIP, **lead with the ZIP link** and state clearly that it must
     patch="$HOME/Downloads/actual-increment-extracted/actual-name.patch"
 
     test -f "$patch"
-    git apply --stat "$patch"
-    git apply --check --whitespace=error "$patch"
-    output=$(git apply --verbose --whitespace=error "$patch" 2>&1) || {
+    git --no-pager apply --stat "$patch"
+    git --no-pager apply --check --whitespace=error "$patch"
+    output=$(git --no-pager apply --verbose --whitespace=error "$patch" 2>&1) || {
         printf '%s\n' "$output" >&2
         exit 1
     }
@@ -267,9 +286,9 @@ When delivering a ZIP, **lead with the ZIP link** and state clearly that it must
         printf 'STOP: expected path was not reported applied\n' >&2
         exit 1
     fi
-    git diff --check
+    git --no-pager diff --check
     python3 -m py_compile libexec/joetoo-kwind
-    git status --short
+    git --no-pager status --short
 )
 
 # End of commands
@@ -322,6 +341,8 @@ A patch response is incomplete unless it contains, in this order:
 - [ ] Actual apply completed in a faithful isolated nested fixture, with no skipped patches.
 - [ ] Sequential patches were applied and checked in the promised order.
 - [ ] Complete resulting files (not merely changed hunks) passed appropriate syntax checks; any unavailable tests are explicitly labeled.
+- [ ] Required script shebangs remain at byte zero; any preexisting violation/authorized repair is recorded, and lint evidence confirms each applicable file was actually checked.
+- [ ] Every runnable Git command disables paging; preflight subprocesses also explicitly set `GIT_PAGER=cat` and `PAGER=cat`, without changing persistent Git configuration.
 - [ ] Where behavior preservation is claimed, full-file AST comparison or a justified equivalent check was performed; any intended AST differences are precisely identified.
 - [ ] Expected output bytes/hashes and changed paths were confirmed; unrelated paths are unchanged.
 - [ ] Companion preflight, if supplied, was tested and cannot modify the real checkout.
@@ -344,5 +365,15 @@ If a required check cannot be completed, **label the deliverable unverified and 
   **Fix:** create patches using an uncommitted, staged-index fixture and test
   application in a second uncommitted fixture; never bypass signatures or
   create commits during validation, even when the temporary data is discarded.
+- On 2026-12-01 the F1–F3 preflight briefly displayed a black screen. A Git
+  pager is the likely explanation, not a confirmed diagnosis. The maintainer
+  uses an interactive `git='git --no-pager'` alias; Python subprocesses do
+  not inherit it. **Fix:** explicit `--no-pager` and pager environment
+  overrides in preflight/recipient commands, as above.
+- On the same date, `validate_scripts` ingested the managed-close Python
+  filename but skipped its actual lint check because a blank line preceded
+  its shebang (already present at baseline `72f9c1c`). Removing the blank
+  line restored a real 10.00/10 result. **Fix:** validate script headers and
+  require actual per-file lint evidence; compilation alone is insufficient.
 
 The central procedure is **correct paths → complete-file isolated application → per-stage syntax and semantic checks → verified single-bundle delivery where applicable → extracted checksum check → preflight PASS → deliberate real application → observable postconditions**.

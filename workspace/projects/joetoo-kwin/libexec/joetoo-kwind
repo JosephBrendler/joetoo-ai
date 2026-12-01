@@ -3690,6 +3690,11 @@ class Broker(dbus.service.Object):
         self._bound_observation_events()
         self._rdp_recheck_x11()
 
+        # Only an authenticated, ordered production removal can request
+        # native absence verification. Wait until placement sees the event.
+        if event == "removed" and self._recovery is not None:
+            self._recovery.confirm_removed(sender, identifier)
+
     # a whole inventory is one D-Bus method call and one broker replacement;
     # per-window "existing" updates are not an atomic inventory boundary:
     # this snapshot also removes any stale UUIDs left by a missed removal

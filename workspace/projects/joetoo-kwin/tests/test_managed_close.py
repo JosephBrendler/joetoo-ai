@@ -115,7 +115,7 @@ class ManagedCloseTests(unittest.TestCase):
         for value in (0, True, '500;echo secret', -1, 600001):
             with self.assertRaises(ValueError): settings({'managed_close_total_timeout_ms':value})
         with self.assertRaises(ValueError): payload('{"protocol":1,"protocol":1}')
-    def test_exact_native_wayland_close_retains_registration_slot_and_placement(self):
+    def test_exact_native_wayland_close_retires_registration_and_slot(self):
         preview = self.prepare()
         self.assertEqual(preview['state'], 'prepared')
         self.assertEqual(self.native.calls, []) # Preview never dispatches.
@@ -123,11 +123,28 @@ class ManagedCloseTests(unittest.TestCase):
         report = json.loads(self.b.ManagedCloseStatus(self.runtime.job['id']))
         self.assertEqual(report['state'], 'succeeded')
         self.assertEqual(self.native.calls[0][1], WINDOW_ID)
-        r = self.b.registry.get_window('win-001')
-        self.assertEqual((r.presence,r.placement,r.recipe['slot']), ('missing','succeeded',1))
+        self.assertNotIn(WINDOW_ID, self.b.registry.managed_windows)
+        self.assertNotIn('win-001', self.b.registry.uuid_by_managed_id)
+        self.assertFalse(report['registration_retained'])
+        self.assertFalse(report['reservations_retained'])
+        self.assertTrue(report['targets'][0]['retired'])
         self.assertNotIn('token', report['targets'][0])
-        with self.assertRaises(self.module.dbus.DBusException):
-            self.b.SubmitManagedLaunch('konsole',1,1,1,1,800,600)
+        self.assertEqual(self.b.registry.requests['launch1'].state, 'succeeded')
+        self.assertTrue(self.b.SubmitManagedLaunch('konsole',1,1,1,1,800,600))
+    def test_single_already_absent_retires_only_after_confirmation(self):
+        self.missing()
+        preview = self.prepare()
+        self.assertEqual(preview['targets'][0]['action'], 'retire_missing')
+        self.assertIn(WINDOW_ID, self.b.registry.managed_windows)
+        self.commit()
+        report = json.loads(self.b.ManagedCloseStatus(self.runtime.job['id']))
+        self.assertEqual(report['state'], 'succeeded')
+        self.assertEqual(report['targets'][0]['state'], 'already_missing')
+        self.assertTrue(report['targets'][0]['retired'])
+        self.assertFalse(report['reservations_retained'])
+        self.assertEqual(self.native.calls, [])
+        self.assertNotIn(WINDOW_ID, self.b.registry.managed_windows)
+
     def test_native_x11_uses_same_authenticated_adapter_contract(self):
         self.native.windows[WINDOW_ID]['backend']='x11'
         self.prepare();self.commit();self.close_current()
@@ -272,6 +289,24 @@ class ManagedCloseTests(unittest.TestCase):
         token=self.runtime.job['targets'][0]['token']
         self.native.pending[0]['reply_handler'](json.dumps(self.native.results[token]))
         self.assertEqual(self.runtime.job['state'],'cleanup_uncertain')
+    def test_failure_after_uncertain_callback_cannot_release_close(self):
+        self.prepare(); self.commit()
+        job = self.runtime.job
+        target = job['targets'][0]
+
+        def done(_answer):
+            self.runtime.uncertain(job, target, 'native_cleanup_unconfirmed')
+            raise RuntimeError('late callback exception')
+
+        self.runtime.adapter(job, 'Inspect', (WINDOW_ID,), done)
+        self.assertEqual(job['state'], 'cleanup_uncertain')
+        self.assertIn('kwin', job)
+        self.runtime.finish(job, 'failed', 'native_evidence_unavailable')
+        self.assertEqual(job['state'], 'cleanup_uncertain')
+        self.assertTrue(self.runtime.busy())
+        self.assertIn('kwin', job)
+        self.assertIn(WINDOW_ID, self.b.registry.managed_windows)
+
     def test_source_replacement_after_acceptance_never_revives(self):
         self.prepare();self.commit();self.runtime.owner_changed('org.kde.KWin',':1.2',':1.88')
         self.assertEqual(self.runtime.job['state'],'cleanup_uncertain')
@@ -290,10 +325,13 @@ class ManagedCloseTests(unittest.TestCase):
         self.runtime.tick(self.runtime.job)
         self.assertEqual(self.runtime.job['state'],'cleanup_uncertain')
     def test_completed_history_survives_new_operation_and_placement_unchanged(self):
+        second = '11111111-1111-4111-8111-111111111111'
+        self.register(second, 2)
         self.prepare();self.commit();self.close_current();first=self.runtime.job['id']
+        self.assertEqual(self.b.registry.get_window(second).placement,'succeeded')
         self.prepare('all');self.commit()
         self.assertEqual(json.loads(self.b.ManagedCloseStatus(first))['state'],'succeeded')
-        self.assertEqual(self.b.registry.get_window('win-001').placement,'succeeded')
+        self.assertNotIn(WINDOW_ID, self.b.registry.managed_windows)
     def terminal_preview(self, *, native_state='identified', session_pid=None):
         base=self.b._sdl_bus_connection()
         daemon=base.get_object('org.freedesktop.DBus','/org/freedesktop/DBus')

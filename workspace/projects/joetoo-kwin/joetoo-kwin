@@ -54,10 +54,10 @@ usage() # Print this CLI's recipe, operation and option synopsis
     j_msg "-${notice}" -p "       ${PN} -o [-f CONFIG] (confirm and initialize configured desktop groups)"
     j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -L DESKTOP PROGRAM MODE TARGET [over|under] (one managed window; omitted layer is over)"
     j_msg "-${notice}" -p "       -L panel is not implemented; under is one-shot, not persistent keep-below"
-    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -l (read-only managed inventory, including missing reservations)"
+    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -l (read-only managed inventory, including unresolved reservations)"
     j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -s (read-only broker registry status)"
     j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -i MANAGED_ID (read-only details of one managed record)"
-    j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -d MANAGED_ID (confirmed graceful close; record/slot retained)"
+    j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -d MANAGED_ID (confirmed graceful close or absence; verified registration/slot retired)"
     j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -x (confirmed progressive clean sweep; verified registrations/slots retired)"
     j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -S (save timestamped managed recipes/policy; not manual geometry)"
     j_msg "-${notice}" -p "       ${PN} -r (validate, confirm and launch new instances from last-good recipes)"
@@ -1048,8 +1048,8 @@ close_managed_windows() # Confirm a broker-owned graceful close or progressive c
         jq -r '.targets[] | "  \(.managed_id) desktop=\(.desktop) slot=\(.slot) UUID=\(.window_uuid) action=\(.action // "close")"' <<< "$_mc_preview"
         jq -r '.excluded[] | "  excluded: \(.managed_id) (\(.reason))"' <<< "$_mc_preview"
     else
-        j_msg "-${notice}" -p 'Graceful close target set (registrations and reserved slots will remain):'
-        jq -r '.targets[] | "  \(.managed_id) desktop=\(.desktop) slot=\(.slot) UUID=\(.window_uuid)"' <<< "$_mc_preview"
+        j_msg "-${notice}" -p 'Graceful close target set (verified removal retires registration and reserved slot):'
+        jq -r '.targets[] | "  \(.managed_id) desktop=\(.desktop) slot=\(.slot) UUID=\(.window_uuid) action=\(.action // "close")"' <<< "$_mc_preview"
         jq -r '.excluded[] | "  excluded: \(.managed_id) (missing, uncertain or unavailable native identity)"' <<< "$_mc_preview"
     fi
     j_msg "-${notice}" -p "Retained close result: $(jq -r '.request_id' <<< "$_mc_preview")"
@@ -1083,7 +1083,7 @@ close_managed_windows() # Confirm a broker-owned graceful close or progressive c
 # @req Close frontend plus authenticated broker/native identity support.
 # @rule No CONFIRM is sent before a valid preview and affirmative operator
 # @append input.
-# @rule -d retains registration/slot; -x retires only broker-verified removals.
+# @rule Both -d and -x retire only broker-verified removals.
 # @note Accepted work belongs to the broker after frontend or terminal loss.
 # @warn Installs then clears INT/TERM/HUP traps; header refusal may exit
 # @append directly.

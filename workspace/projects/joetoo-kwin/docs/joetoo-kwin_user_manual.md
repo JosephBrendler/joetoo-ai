@@ -247,7 +247,8 @@ back to `$HOME/.config` when resolved by the application.
 
 ### Close, recover and restore: different operations
 
-`-d` asks an application to close normally and retains the registration/slot.
+`-d` asks an application to close normally or verifies its existing absence;
+only a verified removal retires the registration and releases its slot.
 Unsaved-work dialogs and refusal are respected; there is no automatic force kill.
 `-x` confirms a fixed snapshot of registrations: already-missing records require
 fresh authenticated absence, present records require exact graceful close and
@@ -683,8 +684,10 @@ qdbus6 "$bus" "$path" "$bus.RegistryStatus" | jq .
 
 ```
 
-A missing record keeps its reservation after `-d` or titlebar closure. Its
-observation is historical. `GetManaged` may omit optional fields from an older
+A titlebar closure triggers native absence verification. Verified absence
+retires the record and releases its slot; incomplete or conflicting evidence
+retains the candidate. A missing observation alone is historical.
+`GetManaged` may omit optional fields from an older
 checkpoint; absent geometry/caption is unknown, not a zero rectangle/empty title.
 An empty healthy registry prints `No managed windows (no retained managed
 reservations).` An unavailable/malformed broker/checkpoint is not empty success.
@@ -736,7 +739,7 @@ against occupied restored slots is a new conflict, not an idempotent adoption.
 | Broker unavailable/introspection fails | Check session-bus environment and user service status; use the same graphical user. Do not start a separate D-Bus daemon or switch to root. |
 | Recovery waiting/uncertain/invalid checkpoint | Inspect RegistryStatus, source/owner and native-effect availability. Preserve the private file for review; do not delete it to manufacture free slots. A different KWin/bus session is not same-session recovery. |
 | Busy or cleanup uncertain | An active/unresolved owned transaction is not permission to submit another. Inspect retained request status; do not restart merely to bypass guards. |
-| Slot reserved, window missing | Logical history persists. `-d` retains it; only eligible confirmed `-x` retires it in this version. |
+| Slot reserved, window missing | Native absence is unverified or retirement is blocked. Inspect `-l`/`-s`; eligible confirmed `-d` or `-x` can verify and retire it. |
 | `-S` refused | Check all managed entries, placement, exact native identity, intended desktop and complete export metadata. Different effective policies are not silently merged. Old last-good/history stays intact. |
 | Snapshot unsafe path/permissions or concurrent save | Resolve ownership/private-mode/link issue, or let the active writer finish. Do not chmod globally or point latest outside its private directory. |
 | Snapshot published with warning | Read the specific durability/pruning warning. Publication already happened; no false rollback is promised. Extra old files may remain. |

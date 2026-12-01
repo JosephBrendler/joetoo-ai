@@ -244,12 +244,13 @@ ownership for destructive operations. Linux PIDs and observation-source
 identities are independent metadata. Runs need not be retained after completion,
 and not every CLI operation needs a broker-visible `run_id`.
 
-### Joetoo-kwin window-management terms
+### Project-wide glossary and terminology
 
-**The following is a glossary of window-management concepts defined for
-clarity, not a listing of literal configuration fields.** In particular,
-`slot` is derived by the planner and is *not* a positional field in a
-`desktop_session_list` entry.
+Use this glossary consistently in source comments, documentation, diagnostics,
+tests and interface descriptions throughout the project. It defines concepts,
+not a requirement to rename existing identifiers or protocol fields. In
+particular, `slot` is derived by the planner and is *not* a positional field
+in a `desktop_session_list` entry.
 
 | Term | Meaning |
 | --- | --- |
@@ -259,6 +260,35 @@ clarity, not a listing of literal configuration fields.** In particular,
 | `mode` | Explicitly defined program-specific behavior or transport, e.g. `local`, `ssh`, or a later approved remote mode; acceptance of a descriptive label alone does not grant executable support |
 | `target` | Program/mode-specific command, directory, hostname or endpoint; interpretation must be defined per supported combination |
 | `layer` | Optional initial stacking/layout classification: `under`, `panel`, or `over`, independent of program and not a persistent keep-above/below rule |
+| request | An instruction to perform an operation; distinguish a launch request, placement/move request and managed-close request by their purpose. |
+| transaction | The lifecycle of executing a request, including authentication, preparation, execution, verification and terminal outcome. |
+| job | An implementation object holding working transaction state, e.g. `CloseRuntime.job`; not a synonym for a reservation. |
+| registration | A broker-owned association of a positively identified managed window, its managed ID, original request reference and logical desktop/slot. |
+| reservation | A claim preventing conflicting use of a resource, especially a logical desktop/slot; a provisional launch may also reserve a slot. |
+| observation | A report of window facts (identity, presence, geometry, etc.); historical or diagnostic observation alone grants no management authority. |
+| inventory | A collection of window records; distinguish the resident's complete observed inventory from the broker's managed registry. |
+| registry | The broker's managed registrations and associated request records/indexes; not every observed window is managed. |
+| correlation | The matching of launch evidence to a specific newly observed UUID; a successful verified match can establish registration. |
+| presence | Current knowledge of window existence: present, missing (observational absence) or uncertain; not the same as placement or transport state. |
+| placement | A window's initial or requested positioning/desktop operation and its verified outcome, independent of logical slot association. |
+| status | The reported state or outcome of a specific object or operation; qualify which dimension is meant. |
+| retirement | Removal of a registration and release of its logical slot after authoritative absence; does not itself close or launch anything. |
+| recovery / reconciliation | Reestablishing current trustworthy knowledge of historical registrations against the same authenticated KWin session. |
+| checkpoint | Private, atomically persisted same-session runtime registration evidence; not a durable launch plan. |
+| recipe / launch intent | Validated configuration describing how to create a new window, not its live identity or connection. |
+| snapshot | Durable last-good collection of recipes and effective policy, independent of the runtime checkpoint. |
+| restore | Explicit creation of new windows from saved recipes (`-r`), not replay of old live identity. |
+| application session / connection | Application or transport lifecycle inside a managed window, independent of window ownership and placement. |
+
+**Terminology debt:** existing source and documents sometimes use reservation
+for close-transaction exclusivity, request/job/transaction interchangeably,
+and profile for the selected user configuration. Distinguish observed
+inventory from managed registry, and missing observation from verified
+absence. Existing names (including `self.job`, `registration_retained`,
+`reservations_retained`, and legacy compatibility identifiers) remain
+unchanged unless a separate compatibility review warrants changes. Resolve
+project-wide inconsistent usage in Version 2; do not turn this glossary
+into a Version 1 identifier-renaming exercise.
 
 ### `desktop_session_list` grammar
 
@@ -544,11 +574,29 @@ UUIDs and observations never become standalone destructive authority.
 
 On broker restart **within the same still-running KWin session**, reconcile
 against the current authenticated compositor/source and exact live UUIDs.
-Reconstruct only what current authenticated evidence proves; missing or
-uncertain identities are retained non-destructively, never adopted as new
-managed windows. Neither broker stop nor checkpoint replay closes or relaunches
-application windows. A reboot/new KWin session is not an old-UUID recovery
-target; any later restore uses fresh instances through `-r`.
+**Step 1.9 maintainer decision (2026-12-01):** supersede indefinite
+retention of verified-absent registrations. Reconcile each historical
+registration according to the strength of current evidence:
+
+| Evidence | Outcome | Slot |
+| --- | --- | --- |
+| Verified present: prior positive registration and matching authenticated UUID/PID/class and native backend | Recover the registration and the minimal completed request reference needed by existing interfaces; historical presence flags and complete launch history are not prerequisites | Retain |
+| Verified absent: current authenticated inventory/contiguous removal evidence and matching native Inspect absence | Retire the inactive registration; persist removal, without recycling managed IDs | Release |
+| Evidence uncertain: incomplete, mismatched, unauthenticated or unavailable evidence | Preserve the candidate without granting destructive authority; reconcile again when possible | Protect |
+
+The same verified-absence retirement rule applies during ordinary operation.
+The resident's KWin windowRemoved event triggers ordered broker observation
+and an exact-UUID native inspection, not continuous inventory polling.
+Defer retirement while conflicting launch, placement or close work remains
+active; a bounded deferred check may retry after normal work settles.
+Unresolved native cleanup must not be bypassed. Both confirmed `-d` and
+`-x` retire verified targets. Failed or unverified entries remain visible;
+a missing observation alone is not permission to release a slot.
+
+Neither broker stop nor checkpoint replay closes or relaunches applications.
+A reboot/new KWin session is not an old-UUID recovery target; any later
+restore uses fresh instances through the explicitly requested `-r`.
+The durable last-good snapshot remains independent and unchanged by retirement.
 
 ### 8.2 Durable last-good launch plan and fresh-instance restore
 
@@ -598,7 +646,7 @@ Step 1.7 decisions are not Version 2 deferrals.
 | `-m X Y WIDTH HEIGHT` | **Accepted 1.5b:** Change position/size and preserve desktop |
 | `-m DESKTOP X Y WIDTH HEIGHT` | **Accepted 1.5b:** Specify desktop, position and size |
 | `-x` | **Accepted 1.6:** confirmed fixed-set progressive retirement of authenticated absences and verified graceful closes; retain failed/unresolved entries |
-| `-d MANAGED_ID` | **Accepted 1.6:** confirmed graceful close of one authenticated managed window; record/slot retained |
+| `-d MANAGED_ID` | **Revised in Step 1.9:** confirmed graceful close or verified absence of one authenticated managed registration; retire verified record/slot; retain failures/unresolved entries |
 | `-l` | **Accepted Step 1.7:** List broker-managed windows read-only, one record per fixed-width table row, including stable managed ID, desktop/slot, presence, placement and UUID (Step 1.5d) |
 | `-i MANAGED_ID` | **Accepted Step 1.8:** read-only detail for one validated broker-managed ID |
 | `-s` | **Accepted Step 1.8:** read-only broker/registry status |
@@ -639,8 +687,9 @@ Step 1.5 task evidence for the earlier investigation.
 The `-l` command displays the broker's **managed** inventory read-only as
 aligned, fixed-width columns, **one row per managed record**. At minimum
 include `MANAGED_ID`, `DESKTOP`, `SLOT`, `PRESENCE`, `PLACEMENT` and the
-full `WINDOW_UUID`, clearly showing retained missing records and original
-desktop/slot reservation. Human operators need the stable ID to refer to
+full `WINDOW_UUID`, clearly showing unresolved retained records and their
+desktop/slot reservations. Verified-absent retired records no longer occupy
+rows or slots. Human operators need the stable ID to refer to
 other managed windows in future `-d`/close commands; listing must not
 silently select, activate, or change any window. Preserve authoritative
 broker status without inventing remote connection or authentication state;
@@ -743,11 +792,13 @@ preserved in [Step 1.5 archive](archive/task_step1.5/README.md),
 and the current [configuration reference](docs/configuration-reference.md).
 No superseded Option C/diagnostic-gate text is an active requirement.
 
-**Step 1.6 accepted contract:** A confirmed `-d MANAGED_ID` gracefully closes
-one exact managed window while retaining its original record and slot. A
-confirmed `-x` uses a fixed set, retires authenticated missing windows and
-verified closed windows progressively, and retains failed/uncertain targets
-without force kill or false rollback. The native adapter and X11 fence are
+**Step 1.6 accepted contract, revised in Step 1.9:** A confirmed
+`-d MANAGED_ID` gracefully closes one exact managed window or verifies its
+absence, then retires its record and slot. A confirmed `-x` uses a fixed
+set and retires verified targets progressively. Both retain failed or
+uncertain targets without force kill or false rollback. The original
+Step 1.6 evidence documents its historical retention behavior. The native
+adapter and X11 fence are
 specified in [native managed-close](native/managed-close/README.md); evidence
 and qualifications are in [the archived Step 1.6 task](archive/task_step1.6/README.md).
 
@@ -763,11 +814,10 @@ version 1 work, **not** deferred to Version 2.
 
 ### Settled deferrals and design principles
 
-1. **Individual close-and-retire `-D MANAGED_ID`:** deferred to Version 2.
-   It would retire an individual verified-close reservation without performing
-   the whole collection sweep; it needs explicit command semantics and the
-   same native identity/no-force guarantees as `-d`/`-x`. `-L` already supplies
-   one-window launch; the earlier proposed `-a` is *unnecessary*, not deferred.
+1. **Individual close-and-retire `-D MANAGED_ID`:** unnecessary following
+   the Step 1.9 decision that `-d` retires a verified closed/absent
+   registration. `-L` already supplies one-window launch; the earlier
+   proposed `-a` is also unnecessary.
 2. **Concurrent interactive remote launches (historical Option D):** consider
    independently keyed pending VNC/RDP viewer registrations so human
    authentication can finish in an order different from recipe order. Any
@@ -872,6 +922,16 @@ version 1 work, **not** deferred to Version 2.
     `cleanup_uncertain` close reservation is a **Version 1 correctness issue**
     to investigate and, if confirmed, address before release—not a Version 2
     deferral.
+
+### Project-wide terminology consistency (Version 2)
+
+Apply the glossary in §4 across implementation comments, user and developer
+documentation, diagnostics, tests and protocol descriptions. Identify
+conflicting uses of request, job, transaction, registration, reservation,
+inventory, recovery, restore and configuration/profile. Separate editorial
+corrections from public API, configuration and internal identifier changes;
+preserve compatibility and historical evidence. No blanket rename or new
+interface is required for Version 1.
 
 ### Open Version 2 decisions (maintainer)
 

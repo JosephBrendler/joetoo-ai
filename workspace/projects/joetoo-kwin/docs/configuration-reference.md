@@ -496,9 +496,10 @@ must be installed/loaded separately by the maintainer; absence fails closed.
 | `managed_close_poll_ms` | 100 | 10..1000 ms status polling |
 | `managed_close_dbus_timeout_ms` | 3000 | 100..10000 ms individual native/frontend IPC |
 
-Closing retains registration, intended desktop/slot reservation and placement
-history. It neither retires a record nor saves/restores a snapshot. Only native
-KWin-authenticated disappearance proves closure. Dispatch, refusal/timeout,
+Both confirmed close scopes retire verified absent registrations and release
+their desktop/slot reservations. Unverified or failed targets remain retained.
+Neither operation saves or restores a snapshot. Only authenticated native
+KWin disappearance proves closure. Dispatch, refusal/timeout,
 source loss and unresolved helper cleanup are reported independently. A lost
 frontend does not cancel accepted bulk work; retained results can be queried
 using broker `ManagedCloseStatus(REQUEST_ID)` from another console. Results

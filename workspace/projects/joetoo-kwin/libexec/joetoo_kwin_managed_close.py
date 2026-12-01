@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -362,12 +361,9 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
         # and removes duplicate IDs if any occur
         retired = {t['managed_id'] for t in j['targets'] if t.get('retired') is True}
 
-        # a single-window close always retains its record and slot;
-        # a bulk sweep retains reservations if any original record
-        # is absent from the verified-retirement set
-        # any() stops at the first record not found in retired
-        retained = (j.get('scope') != 'all' or
-                    any(record.managed_id not in retired for record in j['records']))
+        # both scopes retain reservations only for snapshot records that
+        # have not been verified and retired by this transaction
+        retained = any(record.managed_id not in retired for record in j['records'])
 
         # publish only these selected fields from each target dictionary;
         # helper diagnostics are validated before insertion by native_result()
@@ -464,14 +460,14 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
         is marked unresolved rather than treated as verified closure
 
         ordinary outcomes release identity resources; cleanup_uncertain
-        retains them and keeps the close reservation active
+        retains them and keeps the close transaction active
 
         retain the result in history and consume any outstanding reply
         callback; the reply receives a redacted report, not the full job
         """
-        # reject obsolete jobs and states outside the active-state set;
-        # is checks object identity, not equality of dictionary contents
-        if j is not self.job or j['state'] not in ACTIVE:
+        # current() excludes obsolete, terminal and cleanup-uncertain jobs.
+        # A failure reason is not new proof that unresolved native work ended.
+        if not self.current(j):
             return
 
         # update the shared job dictionary; both history and asynchronous
@@ -515,7 +511,7 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
             True only when j is the current job object and its state
             permits further processing
 
-        cleanup_uncertain remains busy() to preserve the reservation,
+        cleanup_uncertain remains busy() to prevent conflicting operations,
         but is excluded here to prevent further native dispatch or
         advancement after cleanup ownership becomes uncertain
         """
@@ -581,7 +577,11 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
             # never treating an exception as proof of successful native completion
             # pylint: disable-next=broad-exception-caught
             except Exception:
-                (fail or (lambda: self.finish(j, 'failed', 'native_evidence_unavailable')))()
+                # The handler may already have advanced or fenced the job.
+                # Never apply an earlier phase's failure path in that case.
+                if applicable():
+                    (fail or (lambda: self.finish(
+                        j, 'failed', 'native_evidence_unavailable')))()
 
         try:
             # obtain the native object using the previously pinned unique
@@ -1016,10 +1016,10 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
         # one record per callback; index advances only after the reply is
         # classified, so a late result cannot be assigned to another record
         def received(a):
-            # a bulk native-missing report may queue retirement only;
+            # either scope may queue retirement of a verified absent record;
             # present windows require UUID/PID/class/backend/closeability proof
             expected = record.observation
-            if (j['scope'] == 'all' and record.presence in ('present', 'missing') and
+            if (record.presence in ('present', 'missing') and
                     a.get('state') == 'missing' and a.get('uuid') == record.window_uuid):
                 j['targets'].append({
                         'managed_id': record.managed_id,
@@ -1053,8 +1053,7 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
                         'backend': a['backend'],
                         'state': 'queued',
                 })
-                if j['scope'] == 'all':
-                    j['targets'][-1].update(action='close', retired=False)
+                j['targets'][-1].update(action='close', retired=False)
             else:
                 j['excluded'].append({
                         'managed_id': record.managed_id,
@@ -1105,10 +1104,10 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
         if not self.current(j) or j['state'] != 'running':
             return
         if j['index'] >= len(j['targets']):
-            # bulk success requires verified retirement of every planned
-            # target and no exclusions; otherwise report a partial sweep
-            done = ('closed', 'already_missing') if j['scope'] == 'all' else ('closed',)
-            complete = (all(t['state'] in done and (j['scope'] != 'all' or t.get('retired') is True)
+            # either scope succeeds only when all selected registrations
+            # have been verified and retired, with no excluded targets
+            done = ('closed', 'already_missing')
+            complete = (all(t['state'] in done and t.get('retired') is True
                             for t in j['targets']) and not j['excluded'])
             return self.finish(j, 'succeeded' if complete else 'partial', 'verified' if complete
                 else 'incomplete')
@@ -1268,15 +1267,9 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
             j['polling'] = False
             return self.dispatch_next(j)
         if a.get('state') == 'closed' and a.get('gone') is True:
-            if j['scope'] == 'all':
-                return self.retire_verified(j, t, 'closed')
-            t['state'] = 'closed'
-            # Only this authenticated native callback marks successful closure.
-            self.b.registry.set_presence(t['window_uuid'], 'missing')
-            j['index'] += 1
-            j['polling'] = False
-            self.dispatch_next(j)
-        elif a.get('state') not in ('dispatching', 'fencing'):
+            # The same verified retirement contract applies to -d and -x.
+            return self.retire_verified(j, t, 'closed')
+        if a.get('state') not in ('dispatching', 'fencing'):
             # known terminal refusal states can be classified; unknown
             # phases and unsafe bulk source loss retain the reservation
             rejected = {'expired', 'busy_or_replay', 'identity_or_capability_rejected'}
