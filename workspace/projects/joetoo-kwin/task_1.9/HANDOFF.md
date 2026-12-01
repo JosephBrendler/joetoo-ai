@@ -1,13 +1,13 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-11-29): ACTIVE — Step 1.9 source stabilization and readability
+**Status (2026-11-30): ACTIVE — Step 1.9 source stabilization and readability
 audit in progress; Gentoo release packaging remains open.** This is the
 **sole active joetoo-kwin task dispatcher**. Step 1.8 CLI completion (`-s`,
 `-i MANAGED_ID`, one-shot `-L under`) was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at
 `main` `67c054c`; the archive/Step 1.9 transition was subsequently merged
 through PR #37 (`b61655a`). Do not repeat native Step 1.8 acceptance solely
-for administrative closure. Eleven production files are now maintainer-accepted
+for administrative closure. Twelve production files are now maintainer-accepted
 for readability; see [the ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Source, scope, evidence and authority
@@ -17,9 +17,11 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `a8a5529` (2026-11-29), advancing the next-audit
-  prompt to #12. Audit #11 `libexec/joetoo_kwin_readonly.py` was
-  accepted in `3cef660`; the earlier broker lint remediation was
+  source checkpoint: `701421c` (2026-11-30), accepting audit #12
+  `libexec/joetoo_kwin_managed_close.py` after the documentation review
+  in `862663a`; audit #13 `libexec/joetoo_kwin_recovery.py` is next.
+  Audit #11 `libexec/joetoo_kwin_readonly.py` was accepted in
+  `3cef660`; the earlier broker lint remediation was
   accepted in `e44ec95`. Broker readability
   audit was accepted in `6847113`; the intermediate remediation and
   patch-delivery skill were committed in `ace4e4a` and `cfc7672`.
@@ -46,9 +48,9 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   HANDOFF nor the archive permits an agent to modify protected repos or
   administer hosts.
 
-## Source readability audit and broker/resource evidence (2026-11-29)
+## Source readability audit and broker/resource evidence (2026-11-30)
 
-- **ACCEPTED production files (11/26):** `joetoo-kwin` and
+- **ACCEPTED production files (12/26):** `joetoo-kwin` and
   `libexec/joetoo-kwin-plan-functions` (`f4e9ba92`, 2026-11-25);
   `libexec/joetoo-kwin-launch-functions` and
   `libexec/joetoo-kwin-session.bashrc` (`98ce0d4`, 2026-11-27);
@@ -57,9 +59,10 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `libexec/joetoo-kwin-exposure.py` (`a8bb924`, 2026-11-28);
   `libexec/joetoo-kwind` (`6847113`, 2026-11-28);
   `libexec/joetoo_kwin_launch_resources.py` (`fbce73f`, 2026-11-29);
-  `libexec/joetoo_kwin_registry.py` (`872c59d`, 2026-11-29); and
-  `libexec/joetoo_kwin_readonly.py` (`3cef660`, 2026-11-29).
-  **15 production files remain without acceptance.** `tools/joetoo-kwin-stage-upstream`
+  `libexec/joetoo_kwin_registry.py` (`872c59d`, 2026-11-29);
+  `libexec/joetoo_kwin_readonly.py` (`3cef660`, 2026-11-29); and
+  `libexec/joetoo_kwin_managed_close.py` (`701421c`, 2026-11-30).
+  **14 production files remain without acceptance.** `tools/joetoo-kwin-stage-upstream`
   is an accepted development/reference tool outside the release inventory.
 - **Authoritative ordered review checklist:**
   [step1.9-comment-readability-audit-ledger.md](step1.9-comment-readability-audit-ledger.md).
@@ -117,6 +120,16 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   introspection; that broader run preceded the final readonly lint patch.
   See evidence for the distinct installed-path gap, which does not
   reopen source-comment acceptance.
+- **Managed-close acceptance (#12):** the maintainer completed the
+  novice-oriented comment/docstring audit, signed and pushed
+  `701421c` (2026-11-30), following `862663a`. The maintainer's
+  `restart_joetoo-kwind test` on `gmki91` reinstalled the 15-file
+  development image, restarted the broker, passed **1,117/1,117 Python**
+  and **180/180 JavaScript** tests, passed installer `--check`, and
+  confirmed KWinBridge and KWinCloseNative D-Bus introspection.
+  `validate_scripts libexec/joetoo_kwin_managed_close.py -l` was also
+  invoked; the captured transcript does not show a per-file pylint score.
+  These are source/development results, not packaged-path QA.
 - **Separate configuration-documentation follow-up:** `plan_defaults()`
   now uses local RDP initial client `1024x768` and remote `1024x768`;
   `joetoo-kwin-template.conf` and `docs/configuration-reference.md`
@@ -125,16 +138,16 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer on the active Step 1.9 branch.** Audit #11
-`libexec/joetoo_kwin_readonly.py` is **ACCEPTED** in `3cef660`;
-do not reopen it for its documented lint exceptions. Proceed to
-**audit #12**, `libexec/joetoo_kwin_managed_close.py`, using
-[the updated source-maintainability prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-and the maintainability/patch-delivery skills. Keep #12 `PENDING`
-until explicit maintainer acceptance. Previous lint requests for
-the accepted exposure and launch-resource helpers have no new
-results recorded; they do not reopen past audits. Preserve eleven
-accepted audits and keep installed-path QA separate.
+**Next actor: maintainer on the active Step 1.9 branch.** Audit #12
+`libexec/joetoo_kwin_managed_close.py` is **ACCEPTED** in `701421c`;
+do not reopen it for comment review. Proceed to **audit #13**,
+`libexec/joetoo_kwin_recovery.py`, using
+[the source-maintainability prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+and maintainability/patch-delivery skills. An audit #13 comment-only
+proposal requires review and explicit maintainer acceptance before
+marking it `ACCEPTED`. Keep prior lint issues and suspected functional
+questions separate from accepted readability. Preserve twelve accepted
+audits and keep installed-path QA separate.
 
 1. **Reconcile source and installed runtime inventory:**
    `tools/joetoo-kwind-install-poc` installs the CLI but omits its
@@ -150,7 +163,7 @@ accepted audits and keep installed-path QA separate.
    audit ledger for pending Python/JS/**C++** production files, with
    related CMake commentary; track licensing and third-party provenance
    separately. Record focused validation and explicit maintainer acceptance.
-   Do not repeat the eleven accepted audits; record any functional changes
+   Do not repeat the twelve accepted audits; record any functional changes
    separately from comment/readability acceptance.
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,
