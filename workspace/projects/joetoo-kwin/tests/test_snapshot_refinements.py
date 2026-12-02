@@ -1,6 +1,7 @@
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Private timestamp history and historical observations; no native/bus traffic."""
+import errno
 import fcntl
 import json
 import os
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import patch
 from test_step1_5a_plan import PlannerHarness
 import test_recovery_snapshot as fixtures
+import joetoo_kwin_persistence as persistence
 from joetoo_kwin_persistence import (HISTORY_PATTERN, atomic_private, read_private,
     render_snapshot, snapshot_text, snapshot_read, save_snapshot)
 
@@ -22,6 +24,172 @@ class SnapshotHistoryTests(PlannerHarness, unittest.TestCase):
         self.text = snapshot_text(self.data)
     def save(self, depth=10): return save_snapshot(self.text, self.client, self.path, depth)
     def history(self): return sorted(self.path.parent.glob('snapshot-*.conf'))
+    def _assert_cleanup_fd_closed(self, fd):
+        # release a leaked descriptor on the failing baseline as well;
+        # the test must not leak resources into subsequent test cases
+        try:
+            os.fstat(fd)
+        except OSError as exc:
+            self.assertEqual(exc.errno, errno.EBADF)
+        else:
+            os.close(fd)
+            self.fail('persistence descriptor remained open')
+
+    def test_cleanup_entropy_failure_releases_parent(self):
+        real_directory = persistence.private_directory
+        for operation in (lambda: atomic_private(self.path, self.text),
+                          lambda: persistence.publish_snapshot(self.path, self.text, 10)):
+            with self.subTest(operation=operation):
+                acquired = []
+
+                def track(path):
+                    fd = real_directory(path)
+                    acquired.append(fd)
+                    return fd
+
+                with patch.object(persistence, 'private_directory', side_effect=track), \
+                     patch.object(persistence.os, 'urandom', side_effect=OSError('entropy failed')):
+                    with self.assertRaisesRegex(OSError, 'entropy failed'):
+                        operation()
+                # obtaining entropy before opening the directory is also safe
+                for fd in acquired:
+                    self._assert_cleanup_fd_closed(fd)
+                self.assertFalse(self.path.exists())
+                self.assertEqual(self.history(), [])
+
+    def test_cleanup_collision_preserves_unowned_entries(self):
+        self.save()
+        before = (os.readlink(self.path), self.history())
+        checkpoint = self.path.parent / 'checkpoint.json'
+        atomic_private(checkpoint, 'old')
+        entropy = b'x' * 16
+        pending = self.path.parent / ('.pending-' + entropy.hex())
+        latest = self.path.parent / ('.latest-' + entropy.hex())
+        pending.write_text('unrelated')
+        latest.symlink_to(pending.name)
+        with patch.object(persistence.os, 'urandom', return_value=entropy):
+            with self.subTest(operation='checkpoint'):
+                with self.assertRaises(FileExistsError):
+                    atomic_private(checkpoint, 'new')
+                self.assertEqual(pending.read_text(), 'unrelated')
+                self.assertEqual(read_private(checkpoint), 'old')
+            with self.subTest(operation='snapshot'):
+                with self.assertRaises(FileExistsError):
+                    persistence.publish_snapshot(self.path, self.text, 1)
+                self.assertEqual(os.readlink(latest), pending.name)
+                self.assertEqual((os.readlink(self.path), self.history()), before)
+
+    def test_cleanup_fdopen_failure_releases_file_descriptor(self):
+        self.save()
+        before = (os.readlink(self.path), self.history())
+        checkpoint = self.path.parent / 'checkpoint.json'
+        atomic_private(checkpoint, 'old')
+        for name, operation in (
+            ('checkpoint', lambda: atomic_private(checkpoint, 'new')),
+            ('history', lambda: persistence.publish_snapshot(self.path, self.text, 10)),
+            ('validation', self.save),
+        ):
+            with self.subTest(operation=name):
+                acquired = []
+
+                def fail_wrap(fd, *args, **kwargs):
+                    acquired.append(fd)
+                    raise OSError('fdopen failed')
+
+                with patch.object(persistence.os, 'fdopen', side_effect=fail_wrap):
+                    with self.assertRaisesRegex(OSError, 'fdopen failed'):
+                        operation()
+                self.assertEqual(len(acquired), 1)
+                self._assert_cleanup_fd_closed(acquired[0])
+                self.assertEqual(read_private(checkpoint), 'old')
+                self.assertEqual((os.readlink(self.path), self.history()), before)
+                self.assertFalse(list(self.path.parent.glob('.pending-*')))
+                self.assertFalse(list(self.path.parent.glob('.latest-*')))
+                self.assertFalse(list(self.path.parent.glob('.validate-*')))
+
+    def test_cleanup_checkpoint_unlink_failure_preserves_error_and_closes_parent(self):
+        atomic_private(self.path, self.text)
+        real_directory = persistence.private_directory
+        real_unlink = os.unlink
+        acquired = []
+
+        def track(path):
+            fd = real_directory(path)
+            acquired.append(fd)
+            return fd
+
+        def deny_pending(name, **kwargs):
+            if Path(name).name.startswith('.pending-'):
+                raise PermissionError('cleanup denied')
+            return real_unlink(name, **kwargs)
+
+        try:
+            with patch.object(persistence, 'private_directory', side_effect=track), \
+                 patch.object(persistence.os, 'replace', side_effect=OSError('replace failed')), \
+                 patch.object(persistence.os, 'unlink', side_effect=deny_pending):
+                with self.assertRaisesRegex(OSError, 'replace failed'):
+                    atomic_private(self.path, self.text + '# newer\n')
+        finally:
+            self.assertEqual(len(acquired), 1)
+            self._assert_cleanup_fd_closed(acquired[0])
+        self.assertEqual(read_private(self.path), self.text)
+
+    def test_cleanup_lock_close_failure_still_releases_parent(self):
+        self.save()
+        before = (os.readlink(self.path), self.history())
+        real_directory = persistence.private_directory
+        real_close = os.close
+        acquired = []
+        lock_info = (self.path.parent / '.snapshot.lock').stat()
+
+        def track(path):
+            fd = real_directory(path)
+            acquired.append(fd)
+            return fd
+
+        def close_then_fail(fd):
+            info = os.fstat(fd)
+            real_close(fd)
+            if (info.st_dev, info.st_ino) == (lock_info.st_dev, lock_info.st_ino):
+                raise OSError('lock close failed')
+
+        try:
+            with patch.object(persistence, 'private_directory', side_effect=track), \
+                 patch.object(persistence, 'history_names', side_effect=ValueError('bad history')), \
+                 patch.object(persistence.os, 'close', side_effect=close_then_fail):
+                with self.assertRaises(OSError):
+                    persistence.publish_snapshot(self.path, self.text, 10)
+        finally:
+            self.assertEqual(len(acquired), 1)
+            self._assert_cleanup_fd_closed(acquired[0])
+        self.assertEqual((os.readlink(self.path), self.history()), before)
+
+    def test_cleanup_validation_unlink_failure_cannot_obscure_publication(self):
+        self.save()
+        before = (os.readlink(self.path), self.history())
+        real_unlink = os.unlink
+        bad = json.loads(json.dumps(self.data))
+        bad['entries'][0]['settings']['terminal_width_percent'] = '999'
+
+        def deny_validation(name, **kwargs):
+            if Path(name).name.startswith('.validate-'):
+                raise PermissionError('validation cleanup denied')
+            return real_unlink(name, **kwargs)
+
+        with patch.object(persistence.os, 'unlink', side_effect=deny_validation):
+            with self.subTest(plan='valid'):
+                with self.assertRaisesRegex(PermissionError, 'validation cleanup denied'):
+                    self.save(depth=1)
+                # cleanup is a prepublication prerequisite, not a failure
+                # reported after changing last-good or pruning its history
+                self.assertEqual((os.readlink(self.path), self.history()), before)
+            with self.subTest(plan='invalid'):
+                with self.assertRaisesRegex(ValueError, 'snapshot failed offline plan validation'):
+                    save_snapshot(snapshot_text(bad), self.client, self.path, 1)
+                self.assertEqual((os.readlink(self.path), self.history()), before)
+        self.assertEqual(snapshot_read(self.path), self.text)
+
+
     def test_identical_saves_and_timestamp_entropy_collisions_remain_unique_sorted(self):
         with patch('joetoo_kwin_persistence.time.time_ns', return_value=1795104000000000000), \
              patch('joetoo_kwin_persistence.os.urandom', side_effect=lambda n: b'x' * n):

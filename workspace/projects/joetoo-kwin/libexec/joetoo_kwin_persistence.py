@@ -403,15 +403,17 @@ def atomic_private(path, text):
     if len(raw) > BYTE_LIMIT:
         raise ValueError('private file too large')
 
-    # validate and open the containing directory;
-    # this function assumes responsibility for releasing its descriptor
-    parent = private_directory(Path(path).parent)
-
     # construct a temporary filename using 16 random bytes;
     # hex() represents those bytes as 32 lowercase hexadecimal characters;
     # randomness reduces the likelihood of a filename collision;
     # exclusive creation below provides the actual collision check
     name = '.pending-' + os.urandom(16).hex()
+
+    # validate and open the containing directory;
+    # this function assumes responsibility for releasing its descriptor
+    parent = private_directory(Path(path).parent)
+    owned = False  # no temporary entry belongs to us yet
+
 
     try:
         # inspect the existing destination, if any, without following
@@ -445,19 +447,24 @@ def atomic_private(path, text):
 
         # fdopen() wraps the existing descriptor in a Python file object;
         # 'wb' selects binary write mode because raw is already encoded;
-        # the with statement closes the file object and its underlying
-        # descriptor when the managed block exits
-        with os.fdopen(fd, 'wb') as out:
-            # submit the complete encoded payload to the file object
-            out.write(raw)
+        # closefd=False leaves descriptor ownership with this function;
+        # close it explicitly even if wrapping fails
+        owned = True
+        try:
+            with os.fdopen(fd, 'wb', closefd=False) as out:
+                # submit the complete encoded payload to the file object
+                out.write(raw)
 
-            # flush Python's buffered output to the operating system
-            out.flush()
+                # flush Python's buffered output to the operating system
+                out.flush()
 
-            # request synchronization of the file's contents and metadata
-            # to persistent storage before exposing the replacement file;
-            # fileno() retrieves the underlying operating-system descriptor
-            os.fsync(out.fileno())
+                # request synchronization of the file's contents and metadata
+                # to persistent storage before exposing the replacement file;
+                # fileno() retrieves the underlying operating-system descriptor
+                os.fsync(out.fileno())
+        finally:
+            # release the descriptor even if file-object construction fails
+            os.close(fd)
 
         # atomically replace the destination directory entry;
         # both source and destination names are resolved relative to
@@ -465,6 +472,7 @@ def atomic_private(path, text):
         # readers opening the destination see either the previous file
         # or the complete replacement, not an intermediate partial write
         os.replace(name, Path(path).name, src_dir_fd=parent, dst_dir_fd=parent)
+        owned = False  # the rename consumed our temporary name
 
         # synchronize the containing directory to request persistence
         # of the directory-entry replacement itself;
@@ -472,17 +480,17 @@ def atomic_private(path, text):
         os.fsync(parent)
 
     finally:
-        # attempt to remove the temporary directory entry;
-        # after successful replacement, the temporary name no longer
-        # exists because os.replace() moved it to the destination name
+        # remove only a temporary entry created by this invocation;
+        # a collision or completed rename does not grant ownership
         try:
-            os.unlink(name, dir_fd=parent)
-        except FileNotFoundError:
-            # absence of the temporary entry is an expected condition
+            if owned:
+                os.unlink(name, dir_fd=parent)
+        except OSError:
+            # best-effort rollback must not mask the original failure
             pass
-
-        # release the parent directory descriptor after temporary-file cleanup
-        os.close(parent)
+        finally:
+            # release the directory even when temporary cleanup fails
+            os.close(parent)
 
 def runtime_path():
     """locate the private same-session managed-window checkpoint
@@ -1484,6 +1492,10 @@ def publish_snapshot(path, text, depth):
     execute Bash, launch applications, reconcile the managed-window
     registry or establish authority over existing windows
     """
+    # construct the temporary last-good symlink name;
+    # use 16 random bytes represented as 32 hexadecimal characters
+    pending = '.latest-' + os.urandom(16).hex()
+
     # validate and open the containing private directory;
     # subsequent filesystem operations use this directory descriptor
     # rather than repeatedly resolving complete pathnames
@@ -1497,13 +1509,11 @@ def publish_snapshot(path, text, depth):
     # these names are eligible for cleanup if publication fails
     created = []
 
-    # construct the temporary last-good symlink name;
-    # use 16 random bytes represented as 32 hexadecimal characters
-    pending = '.latest-' + os.urandom(16).hex()
 
     # record whether the atomic last-good replacement has succeeded;
     # this state determines which cleanup operations are appropriate
     published = False
+    pending_owned = False  # symlink creation has not succeeded
 
     try:
         # open or create the persistent snapshot writer lock file;
@@ -1675,17 +1685,22 @@ def publish_snapshot(path, text, depth):
             # record ownership of the newly created history entry;
             # do this before writing so a partially written file can
             # also be removed if the transaction subsequently fails
-            created.append(name)
 
             # wrap the descriptor in a binary Python file object;
             # write the encoded contents, flush Python's output buffer
             # and synchronize the file before making it the selected
             # last-good snapshot;
-            # the context manager closes the underlying file descriptor
-            with os.fdopen(fd, 'wb') as out:
-                out.write(raw)
-                out.flush()
-                os.fsync(out.fileno())
+            # closefd=False retains descriptor ownership in create();
+            # release it even if wrapping fails
+            try:
+                created.append(name)
+                with os.fdopen(fd, 'wb', closefd=False) as out:
+                    out.write(raw)
+                    out.flush()
+                    os.fsync(out.fileno())
+            finally:
+                # release the descriptor even if file-object construction fails
+                os.close(fd)
 
             # remember the successfully created file's timestamp;
             # another create() call within this same transaction must
@@ -1716,6 +1731,7 @@ def publish_snapshot(path, text, depth):
         # validated private directory;
         # the existing last-good selection is not yet replaced
         os.symlink(newest, pending, dir_fd=parent)
+        pending_owned = True
 
         # synchronize the containing directory before publication;
         # request persistence of the newly created history entries
@@ -1806,15 +1822,15 @@ def publish_snapshot(path, text, depth):
         # perform transaction cleanup regardless of successful return
         # or an exception within the protected transaction block
         try:
-            # attempt to remove the temporary last-good symlink name;
-            # after successful replacement this name normally no longer
-            # exists because os.replace() moved it to the destination
-            try:
-                os.unlink(pending, dir_fd=parent)
-            except OSError:
-                # suppress temporary-entry cleanup errors so they do not
-                # mask the original transaction outcome
-                pass
+            # remove the temporary symlink only if this invocation
+            # created it and the atomic replacement did not consume it
+            if pending_owned and not published:
+                try:
+                    os.unlink(pending, dir_fd=parent)
+                except OSError:
+                    # suppress temporary-entry cleanup errors so they do not
+                    # mask the original transaction outcome
+                    pass
 
             # if publication never occurred, the files created by this
             # transaction are not part of a successfully published save;
@@ -1833,12 +1849,14 @@ def publish_snapshot(path, text, depth):
         finally:
             # release the writer lock by closing its descriptor if acquired;
             # do not unlink the persistent lock filename
-            if lock is not None:
-                os.close(lock)
+            try:
+                if lock is not None:
+                    os.close(lock)
+            finally:
 
-            # release the containing directory descriptor after the
-            # transaction cleanup and lock release
-            os.close(parent)
+                # release the containing directory descriptor after the
+                # transaction cleanup and lock release
+                os.close(parent)
 
 def save_snapshot(text, cli, path=None, depth=10):
     """validate a proposed recipe snapshot and publish it as last-good
@@ -1880,9 +1898,11 @@ def save_snapshot(text, cli, path=None, depth=10):
     delegate writer coordination, history creation, atomic publication
     and history retention to publish_snapshot();
 
-    attempt to remove the temporary validation file when processing
-    finishes; this function does not launch applications or establish
-    authority over existing managed windows
+    remove the temporary validation file before publication; a cleanup
+    failure must not turn an already published save into an error;
+    preserve an earlier validation failure if cleanup also fails;
+    this function does not launch applications or establish authority
+    over existing managed windows
     """
     # use the supplied destination pathname when truthy;
     # otherwise obtain the conventional persistent last-good pathname;
@@ -1925,15 +1945,20 @@ def save_snapshot(text, cli, path=None, depth=10):
     # return both an open file descriptor and the temporary pathname;
     # the caller is responsible for closing the descriptor and removing
     # the temporary file
+    planner_ok = False
     fd, temporary = tempfile.mkstemp(prefix='.validate-', suffix='.conf', dir=Path(path).parent)
 
     try:
         # wrap the existing file descriptor in a Python text-mode
         # file object and write the regenerated snapshot configuration;
-        # the context manager closes the file object and its descriptor,
-        # flushing buffered output before the planner opens the file
-        with os.fdopen(fd, 'w') as out:
-            out.write(generated)
+        # the context manager flushes buffered output before the planner
+        # opens the file; closefd=False retains descriptor ownership here
+        try:
+            with os.fdopen(fd, 'w', closefd=False) as out:
+                out.write(generated)
+        finally:
+            # release the descriptor even if file-object construction fails
+            os.close(fd)
 
         # execute the existing joetoo-kwin Bash CLI in offline check mode;
         #
@@ -1970,18 +1995,24 @@ def save_snapshot(text, cli, path=None, depth=10):
         if result.returncode:
             raise ValueError('snapshot failed offline plan validation')
 
-        # both Python snapshot validation and offline planner validation
-        # have succeeded; the generated configuration is now eligible
-        # for publication;
-        # delegate the complete publication transaction and return its
-        # result, including any post-publication warning fields
-        return publish_snapshot(path, generated, depth)
+        planner_ok = True
 
     finally:
-        # attempt to remove the temporary validation configuration
-        # regardless of successful publication or an exception;
-        # unlink() removes the temporary directory entry
-        os.unlink(temporary)
+        # remove the validation file before changing last-good; an already
+        # absent file needs no cleanup, and a secondary cleanup failure
+        # must not mask the original planner or preparation failure
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            if planner_ok:
+                raise
+
+    # both validation stages and temporary-file cleanup have succeeded;
+    # delegate publication and return its result without later cleanup
+    # that could obscure an already committed save
+    return publish_snapshot(path, generated, depth)
 
 def main():
     """dispatch the persistence helper's command-line operations
