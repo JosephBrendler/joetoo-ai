@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-01 (baseline `0dd7573`).** Source scope
+**Recorded 2026-11-27; updated 2026-12-02 (baseline `fa99776`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -30,9 +30,9 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 11 | `libexec/joetoo_kwin_readonly.py` | Python | **ACCEPTED** | Maintainer accepted, signed off, signed and pushed `3cef660` (2026-11-29); pylint 9.55→10.00/10 (`Ok`); focused readonly CLI tests 9/9; [evidence](step1.9-readonly-readability-evidence-2026-11-29.md) |
 | 12 | `libexec/joetoo_kwin_managed_close.py` | Python | **ACCEPTED** | Maintainer signed/pushed `701421c` (2026-11-30), following review checkpoint `862663a`; 1,117 Python / 180 JS development tests, installer check and native D-Bus introspection passed |
 | 13 | `libexec/joetoo_kwin_recovery.py` | Python | **ACCEPTED** | Maintainer signed/pushed `797f908`, 2026-12-01; final pylint 10.00/10 (Ok); 1,125 Python after fixture fixes, 180 JS, native X11/Wayland F1–F3; [evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md) |
-| 14 | `libexec/joetoo_kwin_persistence.py` | Python | PENDING | **Resume after #27:** audit snapshots and filesystem safety using [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md) |
-| 15 | `libexec/joetoo_kwin_rdp_launch.py` | Python | PENDING | Audit RDP supervision and cleanup |
-| 16 | `libexec/joetoo_kwin_rdp_target.py` | Python | PENDING | Audit target parsing/security |
+| 14 | `libexec/joetoo_kwin_persistence.py` | Python | **ACCEPTED** | Maintainer signed/pushed `0225234` and `865751c`, 2026-12-02; final pylint 10.00/10, executable AST parity for comments, 71/71 cleanup preflight, 1,135 Python / 180 JS development regression; [evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) |
+| 15 | `libexec/joetoo_kwin_rdp_launch.py` | Python | PENDING | **NEXT:** audit RDP supervision and cleanup; [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md) |
+| 16 | `libexec/joetoo_kwin_rdp_target.py` | Python | PENDING | **NEXT:** audit target parsing/security with #15; [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md) |
 | 17 | `libexec/joetoo_kwin_vnc_launch.py` | Python | PENDING | Audit VNC supervision and cleanup |
 | 18 | `libexec/joetoo_kwin_vnc_target.py` | Python | PENDING | Audit target parsing/security |
 | 19 | `libexec/joetoo_kwin_vnc_identity.py` | Python | PENDING | Audit viewer identity evidence |
@@ -43,10 +43,10 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 24 | `native/managed-close/adapter.cpp` | C++ | PENDING | Audit native effect and lifetime/ABI assumptions |
 | 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Audit X11/XWayland helper and protocol behavior |
 | 26 | `native/managed-close/channel.h` | C++ header | PENDING | Audit shared native declarations and contracts |
-| 27 | `libexec/joetoo_python.py` | Python shared library | DRAFTED | Review bounded incubation before resuming #14; [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) |
+| 27 | `libexec/joetoo_python.py` | Python shared library | **ACCEPTED** | Maintainer signed/pushed `1349e43`; pylint 10.00/10, 51 exact predicates in 12 consumers, 4/4 helper tests and 1,129 Python preflight; installed development check subsequently passed; [evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) |
 
-**Scope accounting:** 13 accepted of 27 production code files; 14 remain
-without recorded maintainer acceptance (incubation review #27, then #14). `native/managed-close/CMakeLists.txt`
+**Scope accounting:** 15 accepted of 27 production code files; 12 remain
+without recorded maintainer acceptance (#15–#26). `native/managed-close/CMakeLists.txt`
 needs related build/installation commentary review alongside the C++ files;
 `native/managed-close/metadata.json` gets separate accuracy/provenance review.
 Test fixtures, archived POCs and unshipped tools are not counted as production
@@ -125,6 +125,18 @@ recovery comment review and actual pylint 10.00/10 (Ok) complete #13.
 The final comment edits follow the functional regression runs; see
 [December 1 recovery evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md) for precise boundaries and findings.
 
+## Shared-library acceptance #27 and persistence acceptance #14
+
+#27 was explicitly accepted/pushed as `1349e43`; the bounded shared-helper
+migration and full preflight are recorded in [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md).
+#14 was accepted/pushed as `0225234` after personal readability review,
+pylint 10.00/10, complete executable AST comparison excluding docstrings
+and 65/65 focused tests. The separate failure-injection cleanup was accepted
+in `865751c`, with 71/71 focused tests in preflight, lint 10.00/10 and
+subsequent development restart evidence of 1,135 Python and 180 JS passes,
+16-file installer update/check and both D-Bus introspections.
+See [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md). Neither audit requires reopening.
+
 ## Separate functional issue / policy notes
 
 - `tools/joetoo-kwind-install-poc` currently installs a CLI but
@@ -132,7 +144,7 @@ The final comment edits follow the functional regression runs; see
   from a source-tree sibling or `/usr/libexec/joetoo-kwin/`,
   not the POC Python-module directory. Other CLI helper lookups
   also need a complete source/installed inventory audit. The
-  15-file POC `--check` is not installed CLI command-closure QA.
+  16-file POC `--check` is not installed CLI command-closure QA.
   See [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md);
   this is Step 1.9 integration work, not an audit #11 blocker.
 - `plan_defaults()` now sets both the remote RDP size and the initial local
@@ -149,18 +161,15 @@ The final comment edits follow the functional regression runs; see
 
 ## Next operator sequence
 
-1. **Current bounded excursion:** review and validate #27 `libexec/joetoo_python.py`
-   and its exact-integer consumer migration; keep #1–#13 accepted pending
-   targeted changed-block regression, not a repeated complete audit. See
-   [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). Then resume #14 `libexec/joetoo_kwin_persistence.py`,
-   using [the updated maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-   and source-maintainability skill; then remaining Python modules,
-   `joetoo-kwin-resident.js`, three C++ files and related CMake commentary.
-   Record focused validation and explicit acceptance per file. Do not
-   repeat the thirteen accepted readability audits.
+1. **Next #15/#16:** audit `libexec/joetoo_kwin_rdp_launch.py` and
+   `libexec/joetoo_kwin_rdp_target.py` under the [updated maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+   at `fa99776` and source-maintainability skill; then remaining Python
+   modules, `joetoo-kwin-resident.js`, three C++ files and related CMake
+   commentary. Verify behavior-preserving changes, focused validation and
+   explicit acceptance per file. Do not repeat the fifteen accepted audits.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.
-   Such checks do not gate #14 or reopen readability acceptance.
+   Such checks do not gate #15/#16 or reopen readability acceptance.
 3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.

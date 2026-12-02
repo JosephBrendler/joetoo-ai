@@ -1,12 +1,13 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-01): ACTIVE — Step 1.9 stabilization and source audit in
+**Status (2026-12-02): ACTIVE — Step 1.9 stabilization and source audit in
 progress.** Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted **thirteen of 27** production source readability audits, most recently
-`libexec/joetoo_kwin_recovery.py` in `797f908` (2026-12-01).
+accepted **fifteen of 27** production source readability audits, most recently
+`libexec/joetoo_python.py` (`1349e43`) and `libexec/joetoo_kwin_persistence.py`
+(`0225234`, final cleanup acceptance `865751c`, 2026-12-02).
 The prior broker pylint remediation was accepted and pushed
 in `e44ec95` (2026-11-29). The earlier
 resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
@@ -62,13 +63,13 @@ source-tree validation.
   verification. The native Wayland KWin effect and XWayland XCB helper remain
   core, separate from the optional legacy native-X11 effect.
 
-## Source readability audit progress — 2026-12-01
+## Source readability audit progress — 2026-12-02
 
 The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **27 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Thirteen production files are ACCEPTED:**
+build commentary with the C++ files. **Fifteen production files are ACCEPTED:**
 the original four (`f4e9ba92`, `98ce0d4`), then
 `eselect/joetoo-kwin.eselect` (`fe35801`),
 `user-init.d/joetoo-kwind` (`875d8ca`),
@@ -77,9 +78,11 @@ the original four (`f4e9ba92`, `98ce0d4`), then
 `libexec/joetoo_kwin_launch_resources.py` (`fbce73f`), and
 `libexec/joetoo_kwin_registry.py` (`872c59d`),
 `libexec/joetoo_kwin_readonly.py` (`3cef660`), and
-`libexec/joetoo_kwin_managed_close.py` (`701421c`), and
-`libexec/joetoo_kwin_recovery.py` (`797f908`).
-**14 remain without acceptance.** The
+`libexec/joetoo_kwin_managed_close.py` (`701421c`),
+`libexec/joetoo_kwin_recovery.py` (`797f908`),
+`libexec/joetoo_kwin_persistence.py` (`0225234`, `865751c`), and
+`libexec/joetoo_python.py` (`1349e43`).
+**12 remain without acceptance.** The
 accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
 curated production file. Do not repeat any accepted audit.
 
@@ -150,9 +153,31 @@ personal block-level recovery review and final pylint **10.00/10, Ok**
 with the documented `too-many-lines` waiver, signed and pushed
 `797f908`. Regression results precede the final documentation edits;
 see [December 1 recovery evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md) for the validation boundary and review findings.
-Audit #13 is **ACCEPTED**; #14 persistence resumes after the bounded
-shared Joetoo Python incubation (#27). No installed-package
-acceptance is implied.
+Audit #13 is **ACCEPTED**. No installed-package acceptance is implied.
+
+**Joetoo Python audit #27 (`1349e43`, 2026-12-02):** the maintainer
+accepted the reusable exact-integer helper and its bounded 51-predicate
+migration across 12 consumers. The incubation preflight passed all four
+helper tests, 1,129 full Python tests, 28-path application and byte checks;
+final helper lint and the five previously accepted consumers remained at
+10.00/10. The development installer includes the shared helper (16 files).
+See [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md).
+
+**Persistence audit #14 (`0225234`, `865751c`, 2026-12-02):** the
+maintainer completed and signed the readability review, including the
+justified module-line-limit waiver; complete executable AST parity against
+the pylint-remediated candidate and 65/65 focused tests passed. Six added
+failure-injection tests reproduced descriptor/temporary-entry/cleanup
+failures and passed after a bounded correctness patch to three functions.
+The cleanup preflight passed 71/71 focused tests and exact patch-output
+parity; applied-source pylint was 10.00/10. The maintainer signed/pushed
+`865751c`, completing the cleanup task. On gmki91 the post-application
+pre-commit development restart passed **1,135/1,135 Python (163.422s)**,
+**180/180 JavaScript**, the 16-file installer update/check, broker restart
+and both D-Bus readiness/introspection checks. See [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md)
+for the full scope, timing, hashes and limits. No repeat of recovery F1–F3
+or new persistence refactoring is required for audit progression; the
+Version 2 decompositions in ARCHITECTURE §12 remain deferred.
 
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
@@ -199,8 +224,8 @@ This is development/native evidence, not packaged-path acceptance.
    Python, JS and C++ files, including native header contracts
    and related CMake commentary. Explain nontrivial implementation blocks,
    interfaces and failure paths; validate comment-only edits without changing
-   functional behavior. The thirteen accepted production files need no repeat
-   audit. Audit #14 `libexec/joetoo_kwin_persistence.py` is next.
+   functional behavior. The fifteen accepted production files need no repeat
+   audit. Audits #15 and #16 (RDP launch and target) are next.
    Track functional/default changes separately from readability acceptance.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
@@ -234,27 +259,17 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 
 ## Current next transition
 
-The maintainer approved a separate shared-library incubation: add
-`libexec/joetoo_python.py`, centralize exact built-in integer predicates
-in twelve Python consumers, and reconcile development installation,
-source transfer, packaging and tests. See [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md).
-The new module is DRAFTED until validated and accepted; numbering #14–#26
-is unchanged. Resume #14 after the bounded review, lint and regression.
-
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
-`task/joetoo-kwin-step1.9-packaging-integration`, currently
-through pushed `0dd7573` (audit #14 prompt; recovery #13 acceptance
-was `797f908`). Native F1–F3
-functional validation, corrected full Python regression and recovery
-readability acceptance are complete for the reported scope.
-The earlier broker lint cleanup remains completed at `e44ec95`; earlier
-lint-check requests for accepted exposure and launch-resource helpers
-have no new results here. The **current ordered source audit is #14**,
-`libexec/joetoo_kwin_persistence.py`, using
-[the updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-and the source-maintainability skill; the remaining Python, KWin
-JavaScript and C++ sources follow the [ledger](step1.9-comment-readability-audit-ledger.md).
+`task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
+`fa99776` (RDP audit prompt). Audit #14 and #27 are formally accepted;
+see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and
+[Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
+The **next ordered source audits are #15/#16**,
+`libexec/joetoo_kwin_rdp_launch.py` and `libexec/joetoo_kwin_rdp_target.py`,
+using [the updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+and the source-maintainability skill. The remaining Python, KWin JavaScript
+and C++ sources follow the [ledger](step1.9-comment-readability-audit-ledger.md).
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
