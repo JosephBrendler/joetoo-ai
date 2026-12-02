@@ -2,12 +2,12 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Disposition:** VALIDATED for the reported lint, focused regression and
-native X11/Wayland checks. Full Python regression rerun, maintainer
-final comment/readability acceptance and
-functional closure remain pending. The count remains 12 of 26 accepted
-production files. No production package or installed-image acceptance is
-claimed.
+**Disposition:** ACCEPTED by the maintainer, signed off/signed and pushed
+in `797f908` (2026-12-01). F1–F3 functional validation is complete for
+reported development X11/Wayland and regression scope; final personal
+recovery readability review and lint are complete. The ledger advances to
+13 of 26 accepted production files. No production package or installed-image
+acceptance is claimed.
 
 ## Baseline, scope and maintainer decisions
 
@@ -67,8 +67,8 @@ No updated suppression inventory was provided; prior broker counts are
 historical. The baseline `72f9c1c` blob already began with a blank
 line before the shebang; this prevented validator selection. The
 maintainer corrected it before `319cc46`. Actual lint now passes for
-all three affected Python files. CLI static Bash/ShellCheck remains
-unreported, distinct from the passing native CLI and help tests.
+all three affected Python files. CLI static Bash/ShellCheck was subsequently
+reported Ok; see final validation below.
 
 ## Patch application and focused regression
 
@@ -106,7 +106,7 @@ untrusted observation fencing, deferred removal, persisted retirement,
 unchanged last-good snapshot, and single-target retirement after confirmation.
 These are synthetic/headless checks, not proof of native Wayland behavior.
 The prior 1,117 Python / 180 JavaScript full-suite results preceded F1–F3;
-no new full-suite total is claimed.
+the later full-suite results are recorded below.
 
 The maintainer reported an initially black screen during preflight; an
 unremembered `q` or Ctrl-C was followed by normal output and PASS. A Git
@@ -216,11 +216,11 @@ JS: tests 180, pass 180, fail 0
 
 Both historical-observation tests supplied empty resident inventory and
 native missing proof, then attempted GetManaged on the retired record.
-The candidate changes those fixtures to unresolved evidence, retains
-bounded geometry/caption and legacy unknown-field checks, and asserts
-later verified absence empties both managed inventory and checkpoint.
-No production change is included; focused/full reruns are not yet
-reported. The prior 100/100 focused suites did not include this file.
+The subsequent test-only correction changes those fixtures to unresolved
+evidence, retains bounded geometry/caption and legacy unknown-field checks,
+and asserts later verified absence empties both managed inventory and
+checkpoint. The prior 100/100 focused suites did not include this file.
+The corrected focused and full Python runs are recorded below.
 
 ### Live removal, slot reuse and explicit close
 
@@ -300,34 +300,131 @@ Native last-good snapshot checksum comparison was not performed; focused
 automated snapshot-isolation coverage passed. No native fault injection
 for F1 was required. These are development results, not packaged QA.
 
-## Remaining checks and acceptance boundary
+## Corrected historical-observation tests and final functional validation
 
-The next actor is the maintainer. Audit #13 is ready for the requested
-final comment/readability reread, especially `_native()`,
-`_retirement_blocked()`, `_retire_absent()`, `confirm_removed()` and the
-changed `inventory()` callback. Explain event ordering, sender/native
-owner checks, generation fencing, retry budget and stop conditions,
-conflicts and checkpoint updates adjacent to each nontrivial block.
-Review only changed blocks in earlier accepted files as needed.
+On return to gmki91, the maintainer extracted and verified
+`joetoo_kwin_319cc46_tests_records-v1.zip`, ran its full-source preflight
+(21 tests in 7.938 s, OK), then applied its five-path test/documentation
+patch to the real checkout. All five paths applied cleanly; whitespace,
+reverse-check and expected SHA-256 checks passed. The patch changed only
+`tests/test_snapshot_refinements.py` and four task records; the production
+F1–F3 implementation was unchanged. The two tests now distinguish
+unverified absence from verified retirement, including legacy identity-only
+observations. No tests were removed.
 
-Before functional closure, complete the following on gmki91:
+Reported actual working-tree results:
 
-1. Preflight/apply the test/documentation candidate against `319cc46`.
-2. Run `python3 -m unittest discover -s tests -p test_snapshot_refinements.py`
-   and then `python3 -m unittest discover -s tests`. Record actual results;
-   1,125 cases are expected if no other tests change.
-3. Run `validate_scripts -l ./joetoo-kwin` and inspect actual ShellCheck
-   result. Native help, close and launch behavior are already demonstrated.
-4. Complete personal recovery-module comment/readability review; recheck
-   lint and suitable tests for any subsequent changes. Record final
-   results and explicit acceptance before transition to #14.
+| Check | Result |
+| --- | --- |
+| `python3 -m unittest discover -s tests -p test_snapshot_refinements.py` | 21/21; 7.721 s; OK |
+| `python3 -m unittest discover -s tests` | 1,125/1,125; 161.998 s; OK |
+| Full JavaScript run on q552u01 at `319cc46` | 180/180; zero failures |
+| `validate_scripts -l ./joetoo-kwin` | Ok; 4.048 s real, 4.130 s total |
+| `validate_scripts -l ./joetoo-kwin -lC` | Ok; 4.598 s real, 4.706 s total |
 
-Both native backend checklists are complete for this bounded revision.
-The 180 JavaScript tests already passed at `319cc46`; the test-only
-candidate does not change JS or production behavior. No repeat native
-cycle is required absent new evidence or functional changes.
+The `-lC` invocation adds context-aware ShellCheck with the discovered
+header stub; it does not execute the shell program. Both wrapper outputs
+showed actual per-file checks. The 21 tests are included in the full 1,125,
+not additional unique cases. The full Python run followed the test fixes
+and preceded the final recovery comment edits. The full JS and native
+runs preceded those comment edits and the test-only correction.
 
-Only explicit maintainer acceptance changes audit #13 to ACCEPTED. Record
-remaining functional validation independently; do not reopen the twelve
-accepted readability audits or claim installed-package closure. Audit #14
-`libexec/joetoo_kwin_persistence.py` is the next ordered review after #13.
+## Final personal readability review and findings
+
+The maintainer reviewed the recovery module personally, statement by
+statement, with explanatory assistance. The final source expands the
+module/class/function contracts and inline blocks to the novice-maintainer
+standard. Significant reviewed areas and searchable anchors:
+
+| Area | Clarification / rationale |
+| --- | --- |
+| Imports, initialization and registry hooks | Explain each helper's role, broker-owned Recovery instance and persistence callbacks; independent candidate copies and registration versus reservation terminology. |
+| Checkpoint validation, load, change and persistence | Exact schema and type checks, bool/int distinction, ordering of short-circuit guards, private runtime checkpoint versus durable recipe snapshot, fail-closed durability and filtered recipe dictionary comprehension. |
+| `authenticate()`, `_native()`, `_retirement_blocked()`, `_retire_absent()` | Previously authenticated unique owner/process identity; no authority transfer on owner replacement; exact registration and absence evidence; preserve conflicting work and reservations. |
+| `confirm_removed()` | Ordered resident removal is not native proof; explain `applicable()`, `defer()`, `received(raw)` and `attempt()` closure/callback roles, timeout conversion, retry boundary, and the stop rule for `cleanup_uncertain`. |
+| `inventory()` | Generation/source fencing, list of registration references, candidate deep copies, timer callback, per-registration identity checks and minimal completed request reconstruction; ready means reconciliation finished, not universal presence. Explain `r=record`, `previous=prior` and `callback=received` defaults evaluated at definition time, preserving iteration-specific object references for later out-of-order replies. Explain exact PID/class comparison, empty-error reply, completion accounting and deferred retirement. |
+| `event()` and `guard()` | Source versus revision versus generation; a gap requires but does not itself request a new full inventory; readiness guard raises rather than returning a Boolean; reauthentication precedes readiness check. |
+| `export()` | Distinguish operator ProcessFD and KWin owner; busy-state and desktop admission, synchronous native proof, tuple source/revision check (not a freeze or universal race guarantee), recipe validation, protocol-1 input normalized to protocol-2 output, `finally` descriptor cleanup, no snapshot publication or window action. |
+
+The maintainer and reviewer discussed additional V2 opportunities, not
+V1 changes: eager evaluation of the fallback `deepcopy(record)` in
+`dict.get`, clearer keyword construction of `LaunchRequest`, terse local
+names, decomposition of complex generation-fenced reconciliation, native
+interface acquisition duplication, and broader terminology harmonization.
+The timer does not zero `remaining` (the next inventory initializes it);
+`changed()` can record a checkpoint failure after a ready assignment.
+Neither the retry deadline nor the export revision comparison should be
+represented as a guarantee against all asynchronous races. These are
+explanatory findings and possible future review topics, not new defects
+established by this audit. Preserve existing executable semantics and
+security boundaries; no new functional work is authorized here.
+
+## Final lint, acceptance and verification boundary
+
+Final personal review expanded the recovery source from 928 to 1,642
+lines (pushed blobs at `319cc46` and `797f908`). The first final lint run
+reported a single finding, `C0302: Too many lines in module (1634/1000)`;
+pylint 9.97/10, errors, real 0.912 s, total 0.997 s. The maintainer added
+this targeted module-level waiver following copyright/license headers:
+
+```python
+# intentionally waive pylint's default 1000-line module limit;
+# extensive docstrings and inline comments support novice-maintainer
+# comprehension of the recovery model and its implementation;
+# retain the cohesive checkpoint, authentication and reconciliation
+# logic in one module rather than split it merely to satisfy a line limit;
+# reconsider structural decomposition during the version 2 review
+# pylint: disable=too-many-lines
+```
+
+Final `validate_scripts-1.0.22 -l libexec/joetoo_kwin_recovery.py` on
+gmki91 actually checked the file and reported:
+
+```text
+Your code has been rated at 10.00/10 (previous run: 9.97/10, +0.03)
+Real: 0m0.908s  User: 0m0.890s  Sys: 0m0.017s (99.00%)
+done; result: (Ok)
+validate_scripts complete. Total elapsed time: [00:00:00:00:982]
+```
+
+`git --no-pager diff --check` produced no diagnostics. Recovery-only stat:
+861 insertions, 147 deletions (1,008 changed lines). The maintainer
+explicitly accepted with `git commit -s -S -m "libexec/joetoo_kwin_recovery.py acceptance"`
+and pushed `319cc46..797f908` to the active branch. The reported commit
+changed six files (1,084 insertions, 234 deletions), including the prior
+five-path tests/records update. The fetched commit is
+`797f90898a7027e8797ab64fe5e1936e6cda0a4a` and includes the sign-off;
+the maintainer's command is evidence of requested signing, not an
+independent cryptographic verification by the reviewer.
+
+The reviewer compared non-comment/non-docstring source lines of the two
+pushed recovery versions; the only differing executable-looking lines
+were expanded import formatting. Both committed versions begin with
+`#!` at byte zero. This textual comparison is not a complete AST proof.
+The acceptance-record bundle's preflight performs complete-module
+compilation and AST comparison with docstrings removed, using the actual
+Git objects at `319cc46` and `797f908`. That recipient-side check has not
+been reported as run at the time this record was drafted. No new full
+regression or native run after the final comment edits is claimed. If
+structural comparison reveals an unexpected change, stop and review it;
+otherwise no repeat native cycle is warranted solely for comment changes.
+
+Both native backend checklists are complete for the bounded F1–F3 revision.
+Native last-good snapshot byte parity and native F1 fault injection were
+not performed; automated snapshot isolation and F1 focused coverage
+passed. No packaged-path QA, tarball or production ebuild acceptance is
+claimed. The maintainer's explicit acceptance closes #13; next is #14
+`libexec/joetoo_kwin_persistence.py` under the updated maintainer prompt,
+with filesystem safety, snapshot validation/publication and failure
+handling as focal areas. Keep licensing and installed-image obligations
+separate.
+
+### Acceptance-record delivery follow-up
+
+The first acceptance-record bundle stopped in preflight because the
+maintainer had already edited the audit prompt to target persistence.py.
+No real patch application occurred. The maintainer committed and pushed
+that one-line prompt change in `0dd7573` (2026-12-01 local). The replacement
+records-only bundle targets that commit and preserves the prompt unchanged;
+the four remaining document updates retain the recovery acceptance evidence.
+The recovery source acceptance remains `797f908`.

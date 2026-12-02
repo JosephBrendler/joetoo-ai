@@ -20,6 +20,8 @@ import time
 import re
 import struct
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 ROLE_ATOM = b'_XWAYLAND_MAY_GRAB_KEYBOARD'
 SUBSTRUCTURE_NOTIFY = 1 << 19
 STRUCTURE_NOTIFY = 1 << 17
@@ -170,7 +172,7 @@ class DesktopObserver:
             line,self.buffer=self.buffer.split(b'\n',1)
             message=json.loads(line)
             if message=={'ready':True}: self.ready=True;continue
-            if not isinstance(message,list) or len(message)!=2 or message[0] not in ('desktop','destroyed') or type(message[1]) is not int or not 0<message[1]<=0xffffffff:
+            if not isinstance(message,list) or len(message)!=2 or message[0] not in ('desktop','destroyed') or not is_exact_int(message[1]) or not 0<message[1]<=0xffffffff:
                 raise RuntimeError('Invalid X11 identity event')
             self.queue.append(tuple(message))
             if len(self.queue)>self.limit: raise RuntimeError('X11 identity event budget exhausted')

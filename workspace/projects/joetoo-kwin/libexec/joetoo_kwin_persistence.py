@@ -16,6 +16,8 @@ import tempfile
 import subprocess
 from copy import deepcopy
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 # Fixed allowlist: executable configuration is generated, never copied from a
 # user's Bash source. No arbitrary variable, command, credential or log survives.
 LEGACY_SETTING_NAMES = '''snapshot_validation_timeout_ms screen_width screen_height desktop_limit dt_win_limit min_window_exposure_px
@@ -134,7 +136,7 @@ def intent(data):
     keys = {'desktop', 'slot', 'program', 'mode', 'target', 'layer', 'settings'}
     if not isinstance(data, dict) or set(data) - {"frame_override"} != keys:
         raise ValueError('incomplete restore intent')
-    if any(type(data[k]) is not int or not 1 <= data[k] <= 256 for k in ('desktop', 'slot')):
+    if any(not is_exact_int(data[k]) or not 1 <= data[k] <= 256 for k in ('desktop', 'slot')):
         raise ValueError('invalid intended reservation')
     if data['layer'] not in ('under', 'panel', 'over'):
         raise ValueError('invalid restore layer')
@@ -183,7 +185,7 @@ def intent(data):
 
 def snapshot_data(data):
     """Normalize legacy per-record policy into one session-level policy."""
-    if not isinstance(data, dict) or type(data.get('protocol')) is not int:
+    if not isinstance(data, dict) or not is_exact_int(data.get('protocol')):
         raise ValueError('invalid snapshot schema')
     if data['protocol'] == 1 and set(data) == {'protocol', 'entries'}:
         entries = [intent(item) for item in data['entries']]
@@ -376,7 +378,7 @@ def publish_snapshot(path, text, depth):
 def save_snapshot(text, cli, path=None, depth=10):
     """Validate generated Bash through the existing offline planner before publish."""
     path = path or snapshot_path()
-    if type(depth) is not int or not 1 <= depth <= 1000:
+    if not is_exact_int(depth) or not 1 <= depth <= 1000:
         raise ValueError('snapshot_history_depth must be 1..1000')
     data = validate_snapshot(text)
     generated = snapshot_text(data)

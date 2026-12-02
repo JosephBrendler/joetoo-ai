@@ -7,6 +7,8 @@ import json
 import re
 import sys
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 DEFAULTS = dict(vnc_ssh_start_timeout_ms=10000, vnc_viewer_ready_timeout_ms=300000,
                 vnc_supervisor_poll_interval_ms=100, vnc_cleanup_timeout_ms=2000,
                 vnc_local_port_attempts=3, vnc_identity_event_limit=256,
@@ -23,7 +25,7 @@ def settings(data):
         value = data.get(name, default)
         if isinstance(value,str) and re.fullmatch(r'[1-9][0-9]{0,6}',value): value=int(value)
         lo, hi = BOUNDS[name]
-        if type(value) is not int or not lo <= value <= hi:
+        if not is_exact_int(value) or not lo <= value <= hi:
             raise ValueError('Invalid VNC operational bounds')
         result[name]=value
     if result['vnc_identity_settle_ms'] >= result['vnc_viewer_ready_timeout_ms']:

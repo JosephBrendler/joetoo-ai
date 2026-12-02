@@ -15,7 +15,8 @@ from test_step1_5a_plan import PlannerHarness, ROOT
 
 spec = importlib.util.spec_from_file_location('rdp_target_test', ROOT / 'libexec/joetoo_kwin_rdp_target.py')
 rdp = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(rdp)
+with patch.object(sys, 'path', [str(ROOT / 'libexec'), *sys.path]):
+    spec.loader.exec_module(rdp)
 
 
 class TargetTests(unittest.TestCase):

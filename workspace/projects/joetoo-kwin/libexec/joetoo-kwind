@@ -55,6 +55,7 @@ from joetoo_kwin_registry import RegistryError, WindowRegistry, historical_obser
 # the broker already loads this required module for CloseRuntime;
 # bind DEFAULTS here instead of importing it again in ControlFocus
 from joetoo_kwin_managed_close import CloseRuntime, DEFAULTS
+from joetoo_python import is_exact_int  # shared strict numerical type validation
 # pylint: enable=wrong-import-position
 
 # VNC helpers are imported only when needed, keeping ordinary broker startup
@@ -589,21 +590,18 @@ class Broker(dbus.service.Object):
             # any field; ordinary json.loads would otherwise accept the later duplicate
             data = json.loads(payload, object_pairs_hook=unique, parse_constant=invalid_constant)
             # remove optional intent from the key set, then require one exact
-            # protocol schema; type(...) is int excludes bool, despite bool subclassing int
-            # JSON numeric fields require built-in int; bool is an int subclass
-            # pylint: disable=unidiomatic-typecheck
+            # protocol schema; shared exact integer checks exclude bool and int subclasses
             # this ordered guard checks all required identity and transaction conditions
             # pylint: disable-next=too-many-boolean-expressions
             if (not isinstance(data, dict) or set(data) - {"intent"} not in ({"protocol",
                 "desktop", "slot", "bounds"},
                                                        {"protocol", "desktop", "slot",
                                                            "bounds", "profile"})
-                    or type(data["protocol"]) is not int or data["protocol"] != 1
-                    or any(type(data[k]) is not int or not 1 <= data[k] <= 256
+                    or not is_exact_int(data["protocol"]) or data["protocol"] != 1
+                    or any(not is_exact_int(data[k]) or not 1 <= data[k] <= 256
                         for k in ("desktop", "slot"))
                     or not isinstance(data["bounds"], dict)):
                 raise ValueError("schema")
-            # pylint: enable=unidiomatic-typecheck
             metadata = None
             if "intent" in data:
                 # load snapshot restore intent validation only for a supplied intent
@@ -860,8 +858,7 @@ class Broker(dbus.service.Object):
         # session. Select only by the explicit profile; independently require
         # the bound child's actual SDL backend, never this environment hint.
         # launcher desktop and slot IDs must reject bool and numeric subclasses
-        # pylint: disable-next=unidiomatic-typecheck
-        if any(type(v) is not int or not 1 <= v <= 256 for v in (desktop, slot)):
+        if any(not is_exact_int(v) or not 1 <= v <= 256 for v in (desktop, slot)):
             raise RegistryError("Invalid RDP desktop/slot")
         if not callable(getattr(GLib, "timeout_add", None)):
             raise RegistryError("RDP watchdog unavailable")
@@ -1326,8 +1323,7 @@ class Broker(dbus.service.Object):
                 return {"frame_available": False}
             desktops = window["desktops"]
             # diagnostic desktop IDs must remain exact integers
-            # pylint: disable-next=unidiomatic-typecheck
-            if (len(desktops) > 256 or any(type(d) is not int or not 1 <= d <= 256
+            if (len(desktops) > 256 or any(not is_exact_int(d) or not 1 <= d <= 256
                 for d in desktops)):
                 return {"frame_available": False}
             return {
@@ -1594,8 +1590,8 @@ class Broker(dbus.service.Object):
                     "desktop", "slot", "x", "y", "width", "height", "timeout_ms"}
             # the JSON protocol version must be an exact integer, not bool
             # this ordered guard checks all required identity and transaction conditions
-            # pylint: disable-next=too-many-boolean-expressions,unidiomatic-typecheck
-            if (set(data) != keys or type(data["protocol"]) is not int or data["protocol"] != 1
+            # pylint: disable-next=too-many-boolean-expressions
+            if (set(data) != keys or not is_exact_int(data["protocol"]) or data["protocol"] != 1
                     or data["confirmed"] is not True or not isinstance(sender, str) or
                         not sender.startswith(":")):
                 raise ValueError("schema")
@@ -1607,8 +1603,7 @@ class Broker(dbus.service.Object):
                 raise ValueError("action ID required")
             for k in ("revision", "desktop", "slot", "x", "y", "width", "height", "timeout_ms"):
                 # placement geometry and timeout fields require exact JSON ints
-                # pylint: disable-next=unidiomatic-typecheck
-                if type(data[k]) is not int:
+                if not is_exact_int(data[k]):
                     raise ValueError("integer required")
             if not (1 <= data["desktop"] <= 256 and 1 <= data["slot"] <= 256 and
                     -32768 <= data["x"] <= 32768 and -32768 <= data["y"] <= 32768 and
@@ -2093,15 +2088,13 @@ class Broker(dbus.service.Object):
         desktops = value["desktops"]
         sticky = value["on_all_desktops"]
         # resolved desktop membership requires exact int IDs, excluding bool
-        # pylint: disable=unidiomatic-typecheck
         # this ordered guard checks all required identity and transaction conditions
         # pylint: disable-next=too-many-boolean-expressions
         if (not isinstance(sticky, bool) or not isinstance(desktops, list)
                 or len(desktops) > 256 or (not sticky and not desktops)
-                or any(type(d) is not int or not 1 <= d <= 256 for d in desktops)
+                or any(not is_exact_int(d) or not 1 <= d <= 256 for d in desktops)
                 or len(set(desktops)) != len(desktops)):
             raise ValueError("invalid resolved desktop membership")
-        # pylint: enable=unidiomatic-typecheck
         return {"geometry": {key: geometry[key] for key in ("x", "y", "width", "height")},
                 "desktops": sorted(desktops), "on_all_desktops": sticky}
 
@@ -2498,8 +2491,7 @@ class Broker(dbus.service.Object):
             metadata = intent(data["intent"])
             frame = data["frame"]
             # restored frame coordinates must be exact JSON integers
-            # pylint: disable-next=unidiomatic-typecheck
-            if (not isinstance(frame, list) or len(frame) != 4 or any(type(v) is not int
+            if (not isinstance(frame, list) or len(frame) != 4 or any(not is_exact_int(v)
                 for v in frame)):
                 raise ValueError("frame")
             result = self.SubmitManagedLaunch(metadata["program"], metadata["desktop"],
@@ -2611,8 +2603,7 @@ class Broker(dbus.service.Object):
                 raise ValueError("lower settling only applies to single-window under")
             lower_settle = message.get("lower_settle_ms", 300)
             # lower-settling policy rejects bool as an integer duration
-            # pylint: disable-next=unidiomatic-typecheck
-            if single_lower and (type(lower_settle) is not int or not 100 <= lower_settle <= 1000):
+            if single_lower and (not is_exact_int(lower_settle) or not 100 <= lower_settle <= 1000):
                 raise ValueError("invalid lower settlement time")
             # defaults retain old callers; new launchers convey effective user configuration
             # explicitly;
@@ -2620,8 +2611,7 @@ class Broker(dbus.service.Object):
             focus_timeout = message.get("focus_timeout_ms", 500)
             focus_interval = message.get("focus_poll_interval_ms", 25)
             # focus timing parameters must be exact integer milliseconds
-            # pylint: disable-next=unidiomatic-typecheck
-            if (type(focus_timeout) is not int or type(focus_interval) is not int
+            if (not is_exact_int(focus_timeout) or not is_exact_int(focus_interval)
                     or not 1 <= focus_timeout <= 2000
                     or not 1 <= focus_interval <= min(250, focus_timeout)):
                 raise ValueError("invalid focus observation timing")
@@ -2740,15 +2730,14 @@ class Broker(dbus.service.Object):
             result = json.loads(payload)
             # resident evidence requires exact int desktop and bool focus fields
             # pylint: disable=unidiomatic-typecheck
-            if (type(result.get("current_desktop")) is not int
+            if (not is_exact_int(result.get("current_desktop"))
                 or type(result.get("focus_attempted")) is not bool):
                 raise ValueError("invalid focus observation")
             # pylint: enable=unidiomatic-typecheck
             if result["source"] != r["source"]:
                 raise ValueError("wrong resident source")
             # elapsed focus observations require exact integer milliseconds
-            # pylint: disable-next=unidiomatic-typecheck
-            if (type(result.get("focus_elapsed_ms", 0)) is not int
+            if (not is_exact_int(result.get("focus_elapsed_ms", 0))
                     or not 0 <= result.get("focus_elapsed_ms", 0) <= 10000):
                 raise ValueError("invalid focus elapsed observation")
             # completion is evidence from the resident, not permission to change ownership;
@@ -2975,8 +2964,7 @@ class Broker(dbus.service.Object):
             desktop, slot = data["desktop"], data["slot"]
             geometry = [data[k] for k in ("x", "y", "width", "height")]
             # viewer destinations and geometry require exact integer values
-            # pylint: disable-next=unidiomatic-typecheck
-            if any(type(v) is not int for v in [desktop, slot] + geometry) or not 1 <= slot <= 256:
+            if any(not is_exact_int(v) for v in [desktop, slot] + geometry) or not 1 <= slot <= 256:
                 raise ValueError("Invalid viewer layout")
             for record in self.registry.managed_windows.values():
                 if record.recipe.get("desktop") == desktop and record.recipe.get("slot") == slot:
@@ -3145,8 +3133,7 @@ class Broker(dbus.service.Object):
             match = matches[0]
             xid, identifier = match["xid"], str(uuid.UUID(match["uuid"]))
             # XID is native identity evidence; reject bool and int subclasses
-            # pylint: disable-next=unidiomatic-typecheck
-            if type(xid) is not int or xid not in c["role_xids"] or xid in c["destroyed_xids"]:
+            if not is_exact_int(xid) or xid not in c["role_xids"] or xid in c["destroyed_xids"]:
                 raise ValueError("Stale viewer XID")
             live = self.observed_windows.get(identifier)
             if (not live or live["pid"] != c["pid"] or identifier in c["baseline"]
@@ -3731,8 +3718,7 @@ class Broker(dbus.service.Object):
             # missing/unsupported versions cannot be assumed available
             move_protocol = message.get("move_protocol", 0)
             # resident protocol versions must not accept bool in place of int
-            # pylint: disable-next=unidiomatic-typecheck
-            if type(move_protocol) is not int or move_protocol not in (0, 1):
+            if not is_exact_int(move_protocol) or move_protocol not in (0, 1):
                 raise ValueError("invalid move protocol")
             windows = message["windows"]
             if not isinstance(windows, list) or len(windows) > 512:
@@ -3775,16 +3761,14 @@ class Broker(dbus.service.Object):
         self.observation_revision = revision
         self.observation_synced = True
         # advertise a capability only for its exact integer protocol version
-        # pylint: disable=unidiomatic-typecheck
-        self.initial_layout_protocol = (1 if type(message.get("initial_layout_protocol"))
-            is int and message.get("initial_layout_protocol") == 1 else 0)
-        self.single_raise_protocol = (1 if type(message.get("single_raise_protocol")) is int
+        self.initial_layout_protocol = (1 if is_exact_int(message.get("initial_layout_protocol"))
+            and message.get("initial_layout_protocol") == 1 else 0)
+        self.single_raise_protocol = (1 if is_exact_int(message.get("single_raise_protocol"))
             and message.get("single_raise_protocol") == 1 else 0)
-        self.single_lower_protocol = (1 if type(message.get("single_lower_protocol")) is int
+        self.single_lower_protocol = (1 if is_exact_int(message.get("single_lower_protocol"))
             and message.get("single_lower_protocol") == 1 else 0)
-        self.viewer_protocol = (1 if type(message.get("viewer_protocol")) is int
+        self.viewer_protocol = (1 if is_exact_int(message.get("viewer_protocol"))
             and message.get("viewer_protocol") == 1 else 0)
-        # pylint: enable=unidiomatic-typecheck
         self.move_protocol = move_protocol
         # do not invent "removed" events for entries absent in the snapshot:
         # such entries could predate a broker restart or a missed notification

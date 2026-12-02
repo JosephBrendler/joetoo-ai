@@ -38,6 +38,8 @@ from copy import deepcopy                 # copy mutable records without sharing
 from dataclasses import dataclass, field  # define record classes and per-instance defaults
 import uuid                               # validate and normalize KWin UUIDs
 import math                               # reject nonfinite geometry values
+
+from joetoo_python import is_exact_int  # shared strict numerical type validation
 # note some of what is NOT imported --
 # no os - filesystem, environment, os APIs access not required
 # no sys- registry is imported by broker has no CLI of its own
@@ -120,10 +122,8 @@ def historical_observation(value):
     # normalize the UUID; require an actual int rather than bool (bool is
     # an int subclass in Python), and do not accept a zero/negative PID
     result = {"uuid": canonical_uuid(value.get('uuid'))}
-    # pylint prefers isinstance(), but that would accept bool as an int;
-    # retain the exact-type check to reject boolean PID values
-    # pylint: disable-next=unidiomatic-typecheck
-    if type(value.get('pid')) is not int or value['pid'] <= 0:
+    # use the shared exact-integer predicate to reject bool and int subclasses
+    if not is_exact_int(value.get('pid')) or value['pid'] <= 0:
         raise RegistryError('invalid historical PID')
     app = value.get('resource_class')
     if not isinstance(app, str) or len(app) > 256:
@@ -142,14 +142,11 @@ def historical_observation(value):
     # oversized membership lists rather than silently changing their meaning
     if 'desktops' in value:
         desktops = value['desktops']
-        # pylint prefers isinstance(), but that would accept bool as an int;
-        # retain exact integer checks to reject boolean desktop numbers
-        # pylint: disable=unidiomatic-typecheck
+        # the shared exact-integer predicate rejects bool and int subclasses
         if (not isinstance(desktops, list) or len(desktops) > 256
-                or any(type(v) is not int or not 1 <= v <= 256 for v in desktops)
+                or any(not is_exact_int(v) or not 1 <= v <= 256 for v in desktops)
                 or len(set(desktops)) != len(desktops)):
             raise RegistryError('invalid historical desktops')
-        # pylint: enable=unidiomatic-typecheck
         result['desktops'] = list(desktops)
     if 'on_all_desktops' in value:
         if not isinstance(value['on_all_desktops'], bool):

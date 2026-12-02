@@ -37,6 +37,8 @@ import sys
 import time
 import uuid
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 # D-Bus identity of the native KWin close adapter;
 # SERVICE is the well-known bus name, PATH is its object path
 SERVICE = 'org.joetoo.KWinCloseNative'
@@ -118,8 +120,7 @@ def settings(values=None):
 
         # reject floats, bools, int subclasses and malformed strings;
         # BOUNDS[key] supplies the inclusive minimum and maximum
-        # pylint: disable-next=unidiomatic-typecheck
-        if type(value) is not int or not BOUNDS[key][0] <= value <= BOUNDS[key][1]:
+        if not is_exact_int(value) or not BOUNDS[key][0] <= value <= BOUNDS[key][1]:
             raise ValueError('invalid managed close setting: ' + key)
 
         # replace only this setting in the independent result dictionary
@@ -660,8 +661,7 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
                     {'protocol', 'scope', 'managed_id', 'settings'},
                     {'protocol', 'scope', 'managed_id', 'settings', 'terminal'},
                 )
-                # pylint: disable-next=unidiomatic-typecheck
-                or type(data['protocol']) is not int
+                or not is_exact_int(data['protocol'])
                 or data['protocol'] != 1
             ):
                 raise ValueError('schema')
@@ -1037,8 +1037,7 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
             # pylint: disable-next=too-many-boolean-expressions
             elif (record.presence == 'present' and a.get('state') == 'present' and
                     a.get('uuid') == record.window_uuid and
-                    # pylint: disable-next=unidiomatic-typecheck
-                    type(a.get('pid')) is int and
+                    is_exact_int(a.get('pid')) and
                     a['pid'] == expected.get('pid') and a.get('class') ==
                         expected.get('resource_class') and
                     a.get('backend') in ('wayland', 'x11') and a.get('closeable') is True):
@@ -1287,8 +1286,7 @@ class CloseRuntime:  # pylint: disable=too-many-public-methods
                 status = a.get('helper_exit_status')
                 receipt = a.get('helper_receipt_ok')
                 # exact int prevents a boolean helper-exit diagnostic
-                # pylint: disable-next=unidiomatic-typecheck
-                if (type(code) is int and -255 <= code <= 255 and
+                if (is_exact_int(code) and -255 <= code <= 255 and
                         status in ('normal', 'crash') and isinstance(receipt, bool)):
                     t.update(helper_exit_code=code, helper_exit_status=status,
                              helper_receipt_ok=receipt)

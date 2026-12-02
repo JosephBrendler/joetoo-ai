@@ -12,6 +12,8 @@ import json
 import re
 import sys
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 DEFAULTS = dict(rdp_remote_width=1024, rdp_remote_height=768, RDP_SMART_SIZING=True,
                 rdp_initial_client_width=800, rdp_initial_client_height=600,
                 rdp_windowing_backend='auto', rdp_security_protocol='nla',
@@ -76,7 +78,7 @@ def settings(data):
             if isinstance(value, str) and re.fullmatch(r'[1-9][0-9]{0,3}', value):
                 value = int(value)
             low, high = DIMENSION_BOUNDS
-            if type(value) is not int or not low <= value <= high:
+            if not is_exact_int(value) or not low <= value <= high:
                 raise ValueError('RDP dimensions must be decimal integers in 64..8192 pixels')
         result[name] = value
     return result

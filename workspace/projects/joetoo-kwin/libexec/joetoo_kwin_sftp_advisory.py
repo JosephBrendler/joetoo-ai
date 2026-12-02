@@ -12,6 +12,8 @@ import time
 from urllib.parse import urlsplit
 from joetoo_kwin_sftp_target import sftp_uri
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 
 def resolve(host, timeout_ms, runner=subprocess.run):
     resolver = shutil.which('getent')
@@ -70,9 +72,9 @@ def probe_tcp(addresses, port, timeout_ms, runner=subprocess.run):
 
 
 def advisory(target, timeout_ms, default_port, resolver=None, connector=None):
-    if type(timeout_ms) is not int or not 1 <= timeout_ms <= 10000:
+    if not is_exact_int(timeout_ms) or not 1 <= timeout_ms <= 10000:
         raise ValueError('Invalid advisory timeout')
-    if type(default_port) is not int or not 1 <= default_port <= 65535:
+    if not is_exact_int(default_port) or not 1 <= default_port <= 65535:
         raise ValueError('Invalid advisory port')
     parsed = urlsplit(sftp_uri(target))
     host, port = parsed.hostname, parsed.port or default_port

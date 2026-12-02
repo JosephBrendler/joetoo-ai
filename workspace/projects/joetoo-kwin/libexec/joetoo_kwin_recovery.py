@@ -43,6 +43,8 @@ from joetoo_kwin_persistence import (
     snapshot_text,                  # render validated recipes as restorable Bash config
 )
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 
 # production main() in joetoo-kwind imports and instantiates Recovery,
 # retaining the instance as broker._recovery for the broker's lifetime;
@@ -262,16 +264,14 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
         # pylint: disable-next=too-many-boolean-expressions
         if (set(data) != {'protocol', 'session', 'source', 'next_id', 'records'}
             # JSON bool subclasses Python int, but is not a protocol number
-            # pylint: disable-next=unidiomatic-typecheck
-            or type(data['protocol']) is not int
+            or not is_exact_int(data['protocol'])
             or data['protocol'] != 1
             or not isinstance(data['source'], str)
             or not data['source']
             or not isinstance(data['session'], dict)
             or set(data['session']) != {'bus', 'owner', 'pid', 'start', 'uid'}
             # the next managed-ID counter must be an exact integer
-            # pylint: disable-next=unidiomatic-typecheck
-            or type(data['next_id']) is not int
+            or not is_exact_int(data['next_id'])
             or data['next_id'] < 1
             or not isinstance(data['records'], list)
             or len(data['records']) > 512
@@ -316,8 +316,7 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
                     or r.placement not in ('succeeded', 'failed', 'not_requested', 'pending')
                     or r.observation.get('uuid') != identifier
                     # exact integer PID validation excludes JSON true/false
-                    # pylint: disable-next=unidiomatic-typecheck
-                    or type(r.observation.get('pid')) is not int
+                    or not is_exact_int(r.observation.get('pid'))
                     or r.observation['pid'] <= 0
                     or not isinstance(r.observation.get('resource_class'), str)):
                 raise ValueError('checkpoint identity')
@@ -326,8 +325,7 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             slot = (r.recipe.get('desktop'), r.recipe.get('slot'))
             # preserve the exact integer requirement for desktop/slot;
             # isinstance(v, int) would accept booleans in checkpoint JSON
-            # pylint: disable-next=unidiomatic-typecheck
-            if any(type(v) is not int or not 1 <= v <= 256 for v in slot) or slot in slots:
+            if any(not is_exact_int(v) or not 1 <= v <= 256 for v in slot) or slot in slots:
                 raise ValueError('checkpoint reservations')
             # restore_intent is optional recipe metadata, not authority;
             # validate it and require the saved logical slot to match
@@ -1113,8 +1111,7 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
                             # require the exact int type because Python
                             # bool is a subclass of int; JSON true/false
                             # must not be accepted as numeric process IDs
-                            # pylint: disable-next=unidiomatic-typecheck
-                            and type(a.get('pid')) is int
+                            and is_exact_int(a.get('pid'))
                             # chained equality requires agreement among
                             # the native, historical and observed PIDs
                             and a['pid'] == previous.observation['pid'] == observed['pid']
@@ -1583,8 +1580,7 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
                         # require the exact int type because Python bool
                         # is a subclass of int; JSON true/false must
                         # not be accepted as numeric process IDs
-                        # pylint: disable-next=unidiomatic-typecheck
-                        or type(proof.get("pid")) is not int
+                        or not is_exact_int(proof.get("pid"))
                         or proof["pid"] != r.observation["pid"]
                         or proof.get("class") != r.observation["resource_class"]):
                     raise ValueError("native identity unverified")

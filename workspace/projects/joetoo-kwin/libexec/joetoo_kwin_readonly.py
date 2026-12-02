@@ -29,6 +29,8 @@ import re
 import sys
 import uuid
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 
 def unique_keys(pairs):
     """construct a dictionary while rejecting duplicate JSON object keys
@@ -94,10 +96,9 @@ def integer(value, minimum=0, maximum=1000000000):
     Raises:
         ValueError: if the value is not an integer or is out of range
     """
-    # use exact type comparison; isinstance(True, int) would be True
+    # use the shared exact-integer predicate; isinstance(True, int) would be True
     # do not convert strings, floats, or booleans into integers
-    # pylint: disable-next=unidiomatic-typecheck
-    if type(value) is not int or not minimum <= value <= maximum:
+    if not is_exact_int(value) or not minimum <= value <= maximum:
         raise ValueError('invalid integer')
     return value
 

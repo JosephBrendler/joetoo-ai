@@ -3,11 +3,14 @@ import ctypes as C
 import importlib.util
 from pathlib import Path
 import struct
+import sys
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 spec = importlib.util.spec_from_file_location('vnc_identity', Path(__file__).resolve().parents[1]/'libexec/joetoo_kwin_vnc_identity.py')
-m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+m = importlib.util.module_from_spec(spec)
+with patch.object(sys, 'path', [str(Path(spec.origin).parent), *sys.path]):
+    spec.loader.exec_module(m)
 
 
 class IdentityPrototypeTests(unittest.TestCase):

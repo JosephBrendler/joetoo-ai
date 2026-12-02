@@ -14,7 +14,9 @@ from test_step1_5c4_launch import GraphicalLaunchTests as _Graphical
 
 def module(name):
     spec = importlib.util.spec_from_file_location(name, ROOT / 'libexec' / (name + '.py'))
-    value = importlib.util.module_from_spec(spec); spec.loader.exec_module(value)
+    value = importlib.util.module_from_spec(spec)
+    with patch.object(sys, 'path', [str(ROOT / 'libexec'), *sys.path]):
+        spec.loader.exec_module(value)
     return value
 
 

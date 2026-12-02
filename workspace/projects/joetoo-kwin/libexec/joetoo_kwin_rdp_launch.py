@@ -26,6 +26,8 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 DEFAULTS = dict(rdp_registration_timeout_ms=300000, rdp_registration_poll_ms=100,
                 rdp_registration_event_limit=4096, rdp_registration_window_limit=64,
                 rdp_backend_log_byte_limit=65536)
@@ -59,7 +61,7 @@ def settings(data, profile=None):
         if isinstance(value, str) and re.fullmatch(r'[1-9][0-9]{0,7}', value):
             value = int(value)
         low, high = BOUNDS[name]
-        if type(value) is not int or not low <= value <= high:
+        if not is_exact_int(value) or not low <= value <= high:
             raise ValueError('Invalid RDP registration bounds')
         result[name] = value
     if result['rdp_registration_poll_ms'] >= result['rdp_registration_timeout_ms']:
@@ -71,7 +73,7 @@ def settings(data, profile=None):
         settle = data.get('rdp_x11_identity_settle_ms', X11_DEFAULTS['rdp_x11_identity_settle_ms'])
         if isinstance(settle, str) and re.fullmatch(r'[1-9][0-9]{0,7}', settle):
             settle = int(settle)
-        if type(settle) is not int or not 1 <= settle <= 30000 or settle >= result['rdp_registration_timeout_ms']:
+        if not is_exact_int(settle) or not 1 <= settle <= 30000 or settle >= result['rdp_registration_timeout_ms']:
             raise ValueError('Invalid X11 identity interval')
         result.update(rdp_x11_renderer=renderer, rdp_x11_identity_settle_ms=settle)
     return result
@@ -93,7 +95,7 @@ def development_argv(host, port, username, marker, client_settings=None):
         if (len(host) > 253 or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?', label)
                                        for label in host.split('.'))):
             raise ValueError('Invalid development endpoint (redacted)') from None
-    if type(port) is not int or not 1 <= port <= 65535:
+    if not is_exact_int(port) or not 1 <= port <= 65535:
         raise ValueError('Invalid development port')
     if not isinstance(username, str) or not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.@-]{0,127}', username):
         raise ValueError('Invalid development username (redacted)')
@@ -304,7 +306,7 @@ class ChildIdentity:
         self.profile = profile
         self.backend = expected_backend(profile)
         self.bounds = settings(bounds or {}, profile)
-        if type(pid) is not int or pid <= 0 or not caller.alive():
+        if not is_exact_int(pid) or pid <= 0 or not caller.alive():
             raise ValueError('Invalid child identity')
         try:
             self.fd = os.pidfd_open(pid)
@@ -477,7 +479,7 @@ def owned_logon_failure(log, identity, byte_limit, pid, minimum_size=0):
         before = os.fstat(fd)
         key = lambda info: (info.st_dev, info.st_ino, info.st_uid, info.st_mode,
                             info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
-        if (type(pid) is not int or pid <= 0 or not stat.S_ISREG(before.st_mode)
+        if (not is_exact_int(pid) or pid <= 0 or not stat.S_ISREG(before.st_mode)
                 or (before.st_dev, before.st_ino) != (identity.st_dev, identity.st_ino)
                 or before.st_uid != os.geteuid() or stat.S_IMODE(before.st_mode) != 0o600
                 or before.st_nlink != 1 or not minimum_size <= before.st_size <= byte_limit):
@@ -541,7 +543,7 @@ def launch_registration(bus, interface, unix_fd, adapter, host, port, username, 
     try:
         bounds = adapter.settings(bounds, profile) if profile is not None else adapter.settings(bounds)
         require(100 <= call_timeout * 1000 <= 30000, 'Call/cleanup timeout out of range')
-        require(type(desktop) is int and type(slot) is int and 1 <= desktop <= 256 and 1 <= slot <= 256,
+        require(is_exact_int(desktop) and is_exact_int(slot) and 1 <= desktop <= 256 and 1 <= slot <= 256,
                 'Invalid desktop/slot')
         # Validate all local arguments and executable before creating an intent.
         argv_builder(host, port, username, 'joetoo-rdp-' + '0' * 64)
@@ -907,7 +909,7 @@ def configured_job(data):
         v = data[k]
         low, high = ((1, 256) if k in ('desktop', 'slot') else
                      (-32768, 32768) if k in ('x', 'y') else (1, 32768))
-        if type(v) is not int or not low <= v <= high:
+        if not is_exact_int(v) or not low <= v <= high:
             raise ConfiguredError('invalid_destination')
     return dict(data, settings=sizing, bounds=limits,
         mechanical=dict(call_timeout_ms=mechanical['vnc_dbus_timeout_ms'],
@@ -1174,7 +1176,7 @@ def clean_registration_receipt(value, job):
         all(c.get(k) is True for k in ('eligible', 'broker_terminal', 'child_reaped', 'resources_released')) and
         c.get('broker_owner') == job['broker_owner'] and c.get('source') == job['source'] and
         isinstance(c.get('request_id'), str) and re.fullmatch(r'[0-9a-f]{32}', c['request_id']) is not None and
-        terminal.get('request_id') == c['request_id'] and type(terminal.get('protocol')) is int and terminal.get('protocol') == 1 and
+        terminal.get('request_id') == c['request_id'] and is_exact_int(terminal.get('protocol')) and terminal.get('protocol') == 1 and
         terminal.get('state') in ('failed', 'timeout') and
         (terminal.get('reason') in ('cancelled', 'expired') or
          (terminal.get('reason') == 'child_identity_rejected' and c.get('natural_exit') is True)) and

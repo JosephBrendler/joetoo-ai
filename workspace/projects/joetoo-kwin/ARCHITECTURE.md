@@ -78,6 +78,7 @@ file an independently started daemon.
 | `joetoo_kwin_registry.py` | Managed window/request state model and validated transitions. It does not observe KWin or grant adoption/close authority. |
 | `joetoo_kwin_readonly.py` | Validate and render bounded `-s`/`-i` broker replies; no D-Bus calls, config sourcing or registry/window mutation. |
 | `joetoo_kwin_managed_close.py` | Broker-owned authenticated close transactions and outcome handling; native effect confirms actual-window identity; no broad process killing. |
+| `joetoo_python.py` | Application-independent shared Python primitives; initially private to joetoo-kwin, with stable public imports and no consumer dependencies. |
 | `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py` | Authenticate and reconcile same-session checkpoint candidates; validate, privately persist and restore last-good recipes. Disk records alone do not reestablish current-window authority. |
 | `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | Validate local paths and provision desktops within the launch contract; predict rectangle exposure, not actual compositor hit testing. |
 | `joetoo_kwin_rdp_target.py`, `joetoo_kwin_rdp_launch.py` | Offline RDP endpoint/sizing/security validation; client-specific SDL FreeRDP launch, readiness and correlation. Placement does not prove remote login. |
@@ -94,6 +95,26 @@ initiate network or graphical side effects. The source selection is maintained
 in the [single curated `MANIFEST`](MANIFEST); the separate install inventory
 and required sibling-module completeness checks belong to Step 1.9, not to
 this architecture table.
+
+### Incubating shared Joetoo Python infrastructure
+
+`libexec/joetoo_python.py` is the initial general-purpose Python counterpart
+in purpose (not a direct translation) to `script_header_joetoo`. Its first
+public function, `is_exact_int(value)`, accepts exactly the built-in `int`
+type, not bool, IntEnum or other subclasses. Callers retain their own range,
+protocol, authority and error policies. The library must not import KWin,
+D-Bus, consumer modules or perform application initialization on import.
+
+During Version 1, source-tree and installed Python consumers use the same
+`from joetoo_python import is_exact_int` sibling import; ship the library in
+the same private libexec directory. Do not add consumer-specific sys.path
+modifications for this library. The existing broker test-loader bootstrap
+remains unchanged. Eventually a separately maintained and packaged Joetoo
+Python library may supply the same module through Python's site-packages;
+remove the private copy and declare the appropriate package dependency at
+that transition, validating module origin and supported Python versions.
+Do not create an independent package or extract further utility functions
+until justified by actual consumers and explicit maintainer authorization.
 
 ### Configuration and selection ownership
 
@@ -923,6 +944,25 @@ version 1 work, **not** deferred to Version 2.
     to investigate and, if confirmed, address before release—not a Version 2
     deferral.
 
+12. **Persistence validation and publication cohesion (Step 1.9 audit #14):**
+
+    - Evaluate decomposition of `joetoo_kwin_persistence.intent()` into
+      smaller helpers for recipe schema and logical reservation validation,
+      program/mode-specific target validation, optional frame policy and
+      effective configuration settings. Preserve validation order where
+      significant, exact data contracts, credential redaction and rejection
+      of incomplete or unsafe restore metadata.
+    - Evaluate decomposition of `publish_snapshot()` into smaller units for
+      history naming, private history-file creation and post-publication
+      pruning, retaining explicit transaction ownership. Preserve private
+      directory and writer-lock lifetime, monotonic history naming, atomic
+      last-good selection replacement, legacy migration, and the distinction
+      between pre-publication cleanup and post-publication warnings.
+    - Require negative regression and failure-injection tests before either
+      decomposition. Complexity thresholds alone do not justify restructuring.
+    - Demonstrated descriptor leaks or incorrect failure handling are Version 1
+      correctness issues, not Version 2 deferrals.
+
 ### Project-wide terminology consistency (Version 2)
 
 Apply the glossary in §4 across implementation comments, user and developer
@@ -935,7 +975,7 @@ interface is required for Version 1.
 
 ### Open Version 2 decisions (maintainer)
 
-12. **Other Version 2 considerations**
+13. **Other Version 2 considerations**
 - Which live reflow operations, monitor/work-area/scaling policies, and
   clickable-exposure guarantees would actually provide value beyond the
   accepted one-shot layout?

@@ -12,6 +12,8 @@ import subprocess
 import sys
 import time
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 
 def worker_present(path):
     try:
@@ -26,7 +28,7 @@ def worker_present(path):
 
 
 def discover_worker(timeout_ms, roots=None, records=None, tools=None, runner=subprocess.run):
-    if type(timeout_ms) is not int or not 1 <= timeout_ms <= 10000:
+    if not is_exact_int(timeout_ms) or not 1 <= timeout_ms <= 10000:
         raise ValueError('SFTP capability discovery timeout must be 1..10000 ms')
     deadline = time.monotonic() + timeout_ms / 1000
     if roots is None:

@@ -7,6 +7,7 @@ import importlib.util
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 
 REGISTRY_FILE = Path(__file__).resolve().parents[1] / "libexec/joetoo_kwin_registry.py"
@@ -25,7 +26,8 @@ def load_registry():
     # dataclasses expects the module being constructed to be in sys.modules.
     import sys
     sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    with patch.object(sys, 'path', [str(REGISTRY_FILE.parent), *sys.path]):
+        spec.loader.exec_module(module)
     return module
 
 

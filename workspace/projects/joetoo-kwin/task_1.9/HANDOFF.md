@@ -7,7 +7,7 @@ audit in progress; Gentoo release packaging remains open.** This is the
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at
 `main` `67c054c`; the archive/Step 1.9 transition was subsequently merged
 through PR #37 (`b61655a`). Do not repeat native Step 1.8 acceptance solely
-for administrative closure. Twelve production files are now maintainer-accepted
+for administrative closure. Thirteen production files are now maintainer-accepted
 for readability; see [the ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Source, scope, evidence and authority
@@ -17,12 +17,12 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `319cc46` (2026-12-01), including F1–F3, the
-  X11 evidence update, managed-close shebang repair and patch-delivery
-  skill update. The maintainer fast-forwarded q552u01 to that commit
-  for native Wayland testing and returned to gmki91.
-  Audit #12 was accepted in `701421c`
-  (2026-11-30) after review in `862663a`; audit #13 is under final review.
+  source checkpoint: `0dd757355023496ddbb2b9d58f3eb24006cb95f9`
+  (2026-12-01 local), updating the audit prompt to persistence.py.
+  The maintainer's signed recovery acceptance `797f908` includes the
+  corrected historical-observation tests and earlier evidence updates.
+  F1–F3 native testing used `319cc46`; audit #12 was accepted in
+  `701421c` (2026-11-30), and #13 is accepted in `797f908`.
   Audit #11 `libexec/joetoo_kwin_readonly.py` was accepted in
   `3cef660`; the earlier broker lint remediation was
   accepted in `e44ec95`. Broker readability
@@ -53,7 +53,7 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Source readability audit and broker/resource evidence (2026-12-01)
 
-- **ACCEPTED production files (12/26):** `joetoo-kwin` and
+- **ACCEPTED production files (13/27):** `joetoo-kwin` and
   `libexec/joetoo-kwin-plan-functions` (`f4e9ba92`, 2026-11-25);
   `libexec/joetoo-kwin-launch-functions` and
   `libexec/joetoo-kwin-session.bashrc` (`98ce0d4`, 2026-11-27);
@@ -63,13 +63,14 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `libexec/joetoo-kwind` (`6847113`, 2026-11-28);
   `libexec/joetoo_kwin_launch_resources.py` (`fbce73f`, 2026-11-29);
   `libexec/joetoo_kwin_registry.py` (`872c59d`, 2026-11-29);
-  `libexec/joetoo_kwin_readonly.py` (`3cef660`, 2026-11-29); and
-  `libexec/joetoo_kwin_managed_close.py` (`701421c`, 2026-11-30).
+  `libexec/joetoo_kwin_readonly.py` (`3cef660`, 2026-11-29);
+  `libexec/joetoo_kwin_managed_close.py` (`701421c`, 2026-11-30); and
+  `libexec/joetoo_kwin_recovery.py` (`797f908`, 2026-12-01).
   **14 production files remain without acceptance.** `tools/joetoo-kwin-stage-upstream`
   is an accepted development/reference tool outside the release inventory.
 - **Authoritative ordered review checklist:**
   [step1.9-comment-readability-audit-ledger.md](step1.9-comment-readability-audit-ledger.md).
-  It enumerates **26 production source files**, including the Python broker,
+  It enumerates **27 production source files**, including the Python broker,
   KWin JavaScript and three C++ files; `CMakeLists.txt` is a related native
   build-comment review. A file remains pending until maintainer acceptance.
 - **Selector functional evidence:**
@@ -133,17 +134,19 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `validate_scripts libexec/joetoo_kwin_managed_close.py -l` was also
   invoked; the captured transcript does not show a per-file pylint score.
   These are source/development results, not packaged-path QA.
-- **Recovery audit #13 / F1–F3:** [December 1 evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md).
-  All three changed Python production files report pylint 10.00/10 (Ok)
-  after the managed-close shebang repair. Focused tests passed 100/100
-  in preflight and after application. Native X11 (gmki91) and Wayland
-  (q552u01, `319cc46`) retirement, reuse and recovery checks passed,
-  including Wayland absence during broker downtime and two-target `-x`.
-  Maintainer reviewed ARCHITECTURE.md favorably; both native checklists
-  are complete. Full Wayland development run: 1,125 Python tests,
-  two errors in obsolete historical-observation expectations; 180/180 JS
-  passed. This test/documentation candidate revises those two fixtures;
-  full Python rerun is pending. Audit #13 remains VALIDATED, not ACCEPTED.
+- **Recovery acceptance #13 / F1–F3:** [December 1 recovery evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md).
+  Maintainer completed the personal block-by-block review, signed and
+  pushed `797f908`. Final actual recovery lint: **10.00/10, Ok**;
+  deliberate documented module-line-limit waiver only for C0302.
+  F1–F3 focused tests passed 100/100, native X11 and Wayland retirement,
+  reuse and recovery passed (including broker-downtime absence and
+  two-target Wayland `-x`). After correcting two obsolete test fixtures,
+  focused historical-observation tests passed **21/21** and full Python
+  discovery **1,125/1,125**; earlier JS **180/180** passed. Both plain
+  and context-aware CLI ShellCheck runs reported Ok. Full tests preceded
+  the final comment edits; the acceptance-record preflight includes a
+  complete-module AST comparison excluding docstrings. No packaged-path
+  QA or new native cycle at `797f908` is claimed.
 - **Separate configuration-documentation follow-up:** `plan_defaults()`
   now uses local RDP initial client `1024x768` and remote `1024x768`;
   `joetoo-kwin-template.conf` and `docs/configuration-reference.md`
@@ -152,19 +155,28 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer on gmki91, active Step 1.9 branch.**
-Preflight/apply the bounded test/documentation patch against `319cc46`;
-run the focused historical-observation suite, then full Python discovery
-and inspect actual results. Run `validate_scripts -l ./joetoo-kwin`
-for static Bash/ShellCheck evidence (native CLI behavior and help passed).
-Then personally reread **audit #13** (`libexec/joetoo_kwin_recovery.py`),
-especially the F2/F3 callbacks, using the
-[maintainability prompt](step1.9-source-stabilization_comment_audit_prompt.md).
-No further native cycle is required for this revision unless production
-behavior changes or new evidence warrants it. See [evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md).
-Only the maintainer may accept #13; record final results and explicit
-acceptance, sign off/sign the commit and push, then proceed to **#14**
-(`libexec/joetoo_kwin_persistence.py`). Keep installed-path QA separate.
+**Next actor: maintainer on gmki91.** Review the bounded shared Python
+library incubation and exact-integer predicate migration; validate the new
+module (#27), changed blocks in accepted consumers, updated 16-file POC
+installer, and full Python regression. Do not reopen complete accepted
+readability audits. Record actual results and explicit #27 acceptance,
+sign/push at the maintainer's discretion, then rerun pylint for persistence.py.
+See [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) for the agreed scope, retained lint decisions, and
+pre-release resource-cleanup investigation. Audit #13 is ACCEPTED; the
+incubation candidate uses `0dd7573` plus the applied acceptance records.
+Then resume **audit #14, `libexec/joetoo_kwin_persistence.py`**, using the
+[maintainer's updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+and `.agents/skills/joetoo-source-maintainability/SKILL.md`.
+Inspect the complete module, callers/helpers and tests; document every
+nontrivial block, private filesystem and descriptor ownership, atomic
+publication, snapshot schema/validation, locking and failure boundaries.
+Keep executable behavior unchanged; record any defects/refactor proposals
+separately. Deliver a verified patch using the patch-delivery skill, then
+obtain maintainer review, syntax/AST, lint and focused regression evidence
+and explicit acceptance. Do not repeat #13's completed native tests solely
+for administrative closure. See [December 1 recovery evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md) for test timing and limits.
+
+The following separate Step 1.9 obligations remain open:
 
 1. **Reconcile source and installed runtime inventory:**
    `tools/joetoo-kwind-install-poc` installs the CLI but omits its
@@ -172,7 +184,7 @@ acceptance, sign off/sign the commit and push, then proceed to **#14**
    `/usr/libexec/joetoo-kwin/`, neither of which is supplied by
    that POC install; other source-relative CLI helper paths also
    require inventory review. The development `--check` verifies
-   only the 15 destinations it knows about, not CLI command closure.
+   only the 16 destinations it knows about, not CLI command closure.
    Include the accepted readonly helper and all SFTP/RDP/VNC/close/
    recovery/launch dependencies; repair installed lookup and both
    OpenRC `JOETOO_KWIND_EXEC` defaults. See [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
@@ -180,7 +192,7 @@ acceptance, sign off/sign the commit and push, then proceed to **#14**
    audit ledger for pending Python/JS/**C++** production files, with
    related CMake commentary; track licensing and third-party provenance
    separately. Record focused validation and explicit maintainer acceptance.
-   Do not repeat the twelve accepted audits; record any functional changes
+   Do not repeat the thirteen accepted audits; record any functional changes
    separately from comment/readability acceptance.
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,
