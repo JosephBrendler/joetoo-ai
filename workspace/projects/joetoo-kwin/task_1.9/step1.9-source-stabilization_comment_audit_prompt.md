@@ -8,7 +8,8 @@ If that exact path does not exist, locate the installed skill named `joetoo-sour
 
 **Target files:**
 
-`libexec/joetoo_kwin_persistence.py`
+`libexec/joetoo_kwin_rdp_launch.py`
+`libexec/joetoo_kwin_rdp_target.py` 
 
 ## Task
 
