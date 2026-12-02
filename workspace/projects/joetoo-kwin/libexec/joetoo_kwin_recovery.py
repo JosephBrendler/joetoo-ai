@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
+#
+# intentionally waive pylint's default 1000-line module limit;
+# extensive docstrings and inline comments support novice-maintainer
+# comprehension of the recovery model and its implementation;
+# retain the cohesive checkpoint, authentication and reconciliation
+# logic in one module rather than split it merely to satisfy a line limit;
+# reconsider structural decomposition during the version 2 review
+# pylint: disable=too-many-lines
 """persist managed-window history and reconcile live authority after restart
 
 the broker keeps private runtime checkpoints of registered windows and slots;
@@ -10,25 +18,43 @@ authenticated KWin inventory, pinned native inspection and matching process
 facts are required before previously registered windows become present again
 checkpoint failure fences new registrations rather than granting authority
 """
-from copy import deepcopy
-from dataclasses import asdict, fields
+from copy import deepcopy           # preserve independent copies of recovery candidates
+from dataclasses import (
+    asdict,                         # convert registration dataclasses to checkpoint data
+    fields,                         # inspect declared fields for checkpoint validation
+)
 import json
 import os
 import time
+
 from joetoo_kwin_registry import (
-    ManagedWindow, LaunchRequest, RegistryError, canonical_uuid,
-    historical_observation,
+    ManagedWindow,                  # reconstruct registered-window records from disk
+    LaunchRequest,                  # reconstruct minimal completed launch references
+    RegistryError,                  # report registry identity or authority failures
+    canonical_uuid,                 # normalize and validate window UUIDs
+    historical_observation,         # validate and bound retained observation data
 )
+
 from joetoo_kwin_persistence import (
-    atomic_private, read_private, runtime_path, intent, snapshot_text,
+    atomic_private,                 # securely and atomically write checkpoint files
+    read_private,                   # read files subject to private-file safety checks
+    runtime_path,                   # locate the private runtime checkpoint file
+    intent,                         # validate and normalize saved launch recipes
+    snapshot_text,                  # render validated recipes as restorable Bash config
 )
 
 
-# the broker owns this adapter and installs its callbacks on WindowRegistry;
+# production main() in joetoo-kwind imports and instantiates Recovery,
+# retaining the instance as broker._recovery for the broker's lifetime;
+# Recovery retains a reference to the broker and installs callbacks on
+# its WindowRegistry to coordinate checkpoint persistence with changes
+# to managed registrations
+#
 # checkpoint persistence and reconciliation do not launch or close windows
-# the recovery adapter has separate checkpoint, session, identity and
-# reconciliation state; splitting these merely to reduce the count would
-# obscure the authenticated ownership and persistence boundaries
+#
+# the recovery adapter maintains separate checkpoint, session, identity
+# and reconciliation state; splitting these merely to reduce the attribute
+# count would obscure the authenticated ownership and persistence boundaries
 class Recovery:  # pylint: disable=too-many-instance-attributes
     """manage private checkpoints and authenticated window reconciliation
 
@@ -101,8 +127,11 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
         self.error = None
         self.last_text = None
         self.last_authority = None
-        # install historical reservations before accepting new registrations;
-        # a missing file is normal, but malformed input fails closed
+        # load historical registrations from the private checkpoint and retain
+        # their associated desktop/slot reservations to prevent conflicting use;
+        # recovered registrations remain uncertain until authenticated reconciliation
+        #
+        # a missing checkpoint is normal, but malformed input fails closed
         try:
             self.load()
         except FileNotFoundError:
@@ -429,17 +458,24 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             # retain only historical, bounded identity and recipe fields
             # persisted observations must never be reused as live proof
             item['observation'] = historical_observation(item['observation'])
-            # preserve reservation and launch kind, not transient target
-            # details; restore_intent, when present, is validated on load
+
+            # preserve the desktop/slot reservation and launch kind, not transient
+            # target details; restore_intent, when present, is validated on load
+            #
+            # this dictionary comprehension iterates over every key/value pair
+            # (k, v) in the original recipe; if the key satisfies the condition,
+            # the pair is copied into the new dictionary; all other pairs are excluded
             item['recipe'] = {
                 k: v for k, v in item['recipe'].items()
                 if k in ('desktop', 'slot', 'program', 'mode')
             }
+
             # a restarted broker cannot inherit open connections or claims
             # that a former application session is still usable
             item['application_sessions'] = []
             item['connection'] = 'unknown'
             values.append(item)
+
         # emit the checkpoint's exact schema; int(extra is not None) is 1
         # only when including a proposed registration, preventing ID reuse
         text = json.dumps({
@@ -452,6 +488,7 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             'next_id': self.b.registry._next_managed_number + int(extra is not None),
             'records': values,
         }, sort_keys=True)
+
         # compare the durable authority-relevant fields separately from
         # optional historical observation details; a window drag may update
         # the latter without changing registration authority
@@ -464,6 +501,7 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
                 for k in ('uuid', 'pid', 'resource_class')
             }
         fingerprint = json.dumps(authority, sort_keys=True)
+
         # write only if authorization-relevant state changed (or force=True)
         # and the complete serialized bytes differ from the last successful
         # write; never update caches before atomic_private() succeeds
@@ -512,23 +550,74 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             self.changed()
 
     def confirm_removed(self, sender, identifier):
-        """Verify one ordered removal without polling the window inventory.
+        """verify an observed window removal before retiring its registration
 
-        A removal event is evidence from the resident, not sufficient native
-        proof by itself. Inspect the exact UUID on the pinned compositor.
-        Defer only an affected candidate while another operation is active;
-        never interfere with close cleanup or retire after a source change.
+        Args:
+            sender: unique D-Bus sender of the ordered KWin removal event
+            identifier: canonical UUID of the removed window
+
+        Returns:
+            None; native inspection and any deferred attempts are handled
+            through callbacks
+
+        a removal event from the resident KWin script is evidence of absence
+        but is not sufficient by itself to authorize retirement
+
+        inspect the exact window UUID through the native interface belonging
+        to the previously authenticated KWin process and D-Bus owner
+
+        defer verification of this registration while conflicting launch,
+        placement or managed-close transactions remain active
+
+        retire the registration and release its desktop/slot reservation
+        only when native absence is verified and current broker evidence
+        remains consistent with that absence
+
+        this function does not close windows or poll the complete inventory
         """
+        # look up the managed registration by window UUID;
+        # an unmanaged or already retired window requires no further action
         record = self.b.registry.managed_windows.get(identifier)
         if record is None:
             return
+
+        # capture the current reconciliation generation and observation source
+        # so deferred attempts and asynchronous replies can detect whether
+        # the inventory or its source has subsequently been superseded
         generation = self.generation
         source = self.b.observation_source
+
+        # establish the deadline beyond which no further inspection attempts
+        # may begin; absence_wait is the configured retry budget in seconds;
+        # monotonic() avoids interference from system clock adjustments
         deadline = time.monotonic() + self.absence_wait
 
         def applicable():
-            # A new inventory, owner/source loss or a replacement record
-            # invalidates this callback. A currently observed UUID is not absent.
+            """determine whether the pending removal verification remains valid
+
+            Returns:
+                bool: True if the original registration and observation context
+                remain applicable; False if subsequent changes invalidate them
+
+            this nested predicate uses a Python closure to access variables
+            from the enclosing confirm_removed() method without receiving
+            them as explicit arguments
+            """
+
+            # require recovery to remain free of recorded errors and in a
+            # permitted state; a new reconciliation generation, unsynchronized
+            # inventory or changed observation source invalidates this operation
+
+            # require the registry to retain the exact same registration object;
+            # the Python 'is' operator compares object identity, not field values
+
+            # require the UUID to remain absent from the observed inventory;
+            # observed absence alone does not establish verified native absence
+
+            # all conditions must be true; short-circuit evaluation of 'and'
+            # stops evaluating the expression at the first false condition
+
+            # retain these related safety checks together as one predicate
             # pylint: disable-next=too-many-boolean-expressions
             return (not self.error and generation == self.generation
                     and self.state in ('ready', 'reconciling')
@@ -538,391 +627,1016 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
                     and identifier not in self.b.observed_windows)
 
         def defer():
-            # This timer exists only for a blocked removal candidate; it
-            # does not poll KWin windows. Reuse the D-Bus timeout interval.
+            """schedule a deferred removal-verification attempt
+
+            Returns:
+                None; registers a timer with the GLib event loop if the
+                original removal-verification context remains valid
+
+            this nested function uses a closure to access self,
+            applicable() and attempt() from confirm_removed()
+            """
+            # schedule a retry only for an applicable, blocked removal;
+            # GLib may be unavailable during isolated testing
+            # this timer does not poll the KWin window inventory
             if self.glib is not None and applicable():
+                # reuse the D-Bus timeout as the retry interval;
+                # convert seconds to integer milliseconds
+                #
+                # pass attempt as a function reference, not a function call;
+                # GLib invokes it later through its event loop
+                #
+                # attempt() returns True to retain the timer for another
+                # invocation or False to remove it
                 self.glib.timeout_add(int(self.timeout * 1000), attempt)
 
         def received(raw):
+            """process the native inspection response for a removed window
+
+            Args:
+                raw: native Inspect() response containing JSON-encoded
+                     window inspection results; an empty JSON object may
+                     be supplied by the inspection error handler
+
+            Returns:
+                None; either retires the registration, defers verification,
+                marks presence uncertain or disregards an obsolete reply
+
+            this nested callback uses a closure to retain access to the
+            original sender, identifier, registration and observation context
+
+            native absence must be verified before retiring a registration
+            and releasing its associated desktop/slot reservation
+            """
+            # disregard a reply if the original removal-verification
+            # context is no longer valid
             if not applicable():
                 return
+
             try:
+                # renew authentication of the original KWin event sender;
+                # the compositor process and D-Bus owner must remain valid
                 self.authenticate(sender)
-                self._native()  # renew the pinned native owner check
+
+                # confirm that the native inspection interface still
+                # belongs to the previously authenticated KWin owner
+                self._native()
+
+                # authentication may have invalidated the recovery context;
+                # recheck applicability before acting on the reply
                 if not applicable():
                     return
+
+                # defer retirement while recovery is incomplete or another
+                # transaction may still depend on this registration;
+                # obtain fresh native proof after the conflicting work ends,
+                # rather than retaining this potentially outdated response
                 if self.state != 'ready' or self._retirement_blocked(record):
-                    defer()  # obtain fresh proof after the conflicting work
+                    defer()
                     return
+
+                # convert the D-Bus response to a Python string, then decode
+                # its JSON content into Python data
                 answer = json.loads(str(raw))
+
+                # require both an explicit native report of absence and
+                # an exact match of the inspected window UUID;
+                # dict.get() returns None when a requested key is absent,
+                # so an incomplete dictionary cannot satisfy these checks
                 if (answer.get('state') == 'missing'
                         and answer.get('uuid') == identifier):
+
+                    # retire the exact registration and release its logical
+                    # desktop/slot reservation, subject to final safeguards
+                    # within _retire_absent()
                     self._retire_absent(record)
                     return
-            # Missing or malformed evidence must not authorize slot release.
+
+            # authentication, inspection-interface or response-processing
+            # failures must not authorize retirement or slot release;
+            # catch unexpected exceptions at this asynchronous callback
+            # boundary and proceed to the uncertainty handling below
             # pylint: disable-next=broad-exception-caught
             except Exception:
                 pass
+
+            # no conclusive native proof of absence was established;
+            # if the original context remains valid, retain the registration
+            # and its slot reservation but mark window presence uncertain
             if applicable():
                 self.b.registry.set_presence(identifier, 'uncertain')
 
         def attempt():
+            """attempt native verification of an observed window removal
+
+            Returns:
+                bool: True if conflicting work requires another attempt;
+                False if no further invocation by this timer is needed
+
+            this nested function is initially called directly by
+            confirm_removed(); it may subsequently be invoked by GLib
+            as a timer callback scheduled through defer()
+
+            a False return does not necessarily indicate failure;
+            successful asynchronous dispatch also returns False because
+            received() assumes responsibility for processing the reply
+            """
+            # stop attempting verification if the original context is
+            # no longer applicable or the retry deadline has expired
             if not applicable() or time.monotonic() >= deadline:
                 return False
-            # Do not keep retrying an unresolved native close transaction.
+
+            # obtain the broker's managed-close transaction controller;
+            # intentionally access its private implementation state
             # pylint: disable-next=protected-access
             close = self.b._managed_close
+
+            # cleanup_uncertain indicates that native close cleanup
+            # remains unresolved; do not repeatedly attempt retirement
+            # while the broker cannot establish safe cleanup
             if close.job and close.job['state'] == 'cleanup_uncertain':
                 return False
+
             try:
+                # defer verification while recovery is incomplete or
+                # another transaction may depend on this registration;
+                # True requests another invocation of this function
                 if self.state != 'ready' or self._retirement_blocked(record):
                     return True
+
+                # renew authentication of the KWin process and D-Bus
+                # owner before requesting native inspection
                 self.authenticate(sender)
+
+                # authentication may invalidate the original context;
+                # recheck applicability before dispatching inspection
                 if applicable():
+
+                    # request asynchronous native inspection of the exact
+                    # window UUID through the authenticated native owner
+                    #
+                    # reply_handler receives the inspection response;
+                    # pass received as a function reference for later
+                    # invocation rather than calling it immediately
+                    #
+                    # the lambda accepts any positional error arguments
+                    # (*unused), discards them and calls received() with
+                    # an empty JSON object representing unproved absence
+                    #
+                    # timeout limits the wait for the D-Bus response
                     self._native().Inspect(
                         identifier, reply_handler=received,
                         error_handler=lambda *unused: received('{}'),
                         timeout=self.timeout,
                     )
-            # A failed dispatch is no proof of absence.
+
+            # handle synchronous authentication or dispatch exceptions
+            # through the same conservative uncertainty-handling path
+            # used for unsuccessful asynchronous inspection;
+            # a failed dispatch is not proof of native absence
             # pylint: disable-next=broad-exception-caught
             except Exception:
                 received('{}')
+
+            # stop this timer after dispatch or unsuccessful verification;
+            # received() may independently schedule another attempt
             return False
 
+        # attempt verification immediately rather than introducing an
+        # unnecessary initial delay; schedule a timer only if attempt()
+        # reports that conflicting work requires another invocation
         if attempt():
             defer()
 
-    # native replies and their timeout are intentionally coordinated in one
-    # generation-fenced reconciliation; consider smaller units in version 2
+    # coordinate native inspection replies, candidate registrations and
+    # their common timeout within one generation-fenced reconciliation;
+    # separating these merely to reduce the statement count would obscure
+    # their shared state and asynchronous completion conditions;
+    # consider smaller implementation units in version 2
     def inventory(self, sender):  # pylint: disable=too-many-statements
-        """reconcile registered windows with a fresh authenticated inventory
+        """reconcile historical registrations against current KWin inventory
 
         Args:
             sender: unique D-Bus sender of the full KWin inventory
 
-        on each pass, fence earlier callbacks with a generation counter;
-        historical candidates regain presence only after matching a current
-        broker observation and a native inspection from the pinned KWin owner;
-        verified absence retires an inactive registration and releases its slot
+        Returns:
+            None; reconciliation may continue asynchronously through
+            native inspection replies and the GLib expiration callback
 
-        a bounded timer may finish a pass while unverified registrations
-        remain uncertain; ready does not mean every window was recovered
+        Raises:
+            PermissionError or other authentication exceptions if the
+            initial KWin sender/process authentication fails
+
+        the broker has already received the resident's full observed
+        window inventory before invoking this method
+
+        historical registrations retain their associated desktop/slot
+        reservations but do not establish current window presence
+
+        require agreement between the historical registration, current
+        broker observation and native inspection through the previously
+        authenticated KWin process and D-Bus owner
+
+        verified presence reestablishes the registration's current
+        identity; verified absence permits retirement of the registration
+        and release of its slot when no conflicting transaction is active
+
+        retain registrations whose presence cannot be established;
+        do not launch replacement windows or close existing windows
+
+        a reconciliation generation identifies one inventory pass;
+        callbacks belonging to superseded generations cannot update
+        the current reconciliation state
+
+        a bounded timer may complete reconciliation while some
+        registrations remain uncertain; ready does not mean that
+        every historical registration was successfully recovered
         """
-        # checkpoint failures prevent reconciliation from creating new
-        # authority; do not replace the recorded failure state
+        # a recorded checkpoint failure prevents reconciliation from
+        # establishing new management authority; preserve the failure
+        # state rather than replacing it with a new reconciliation state
         if self.error:
             return
+
+        # authenticate the sender as the current unique D-Bus owner of
+        # KWin and establish or verify continuity of its process identity;
+        # authentication failure prevents this inventory pass from starting
         self.authenticate(sender)
-        # each inventory defines a new callback generation, observation
-        # source and starting revision; superseded replies are ignored
+
+        # increment the generation to invalidate callbacks associated
+        # with earlier inventory passes; capture the new generation and
+        # observation source in local variables for use by nested functions
         self.generation += 1
         generation = self.generation
         source = self.b.observation_source
+
+        # record the start of reconciliation and the observation stream's
+        # current source and revision; subsequent ordered events must
+        # remain consistent with this observation context
         self.state = 'reconciling'
         self.observation_source = source
         self.revision = self.b.observation_revision
-        # a checkpoint from another compositor session may reserve slots
-        # but cannot authenticate windows in the current session
+
+        # compare the historical session fingerprint loaded from disk
+        # with the currently authenticated KWin session fingerprint;
+        # a checkpoint from another compositor session may retain its
+        # desktop/slot reservations but cannot establish live authority
         if self.saved_session and self.saved_session != self.session:
             self.state = 'different_compositor_session'
-            return  # Preserve all reservations, but never resurrect authority.
+            return  # preserve registrations and their reservations
+
+        # capture a list of the current managed registration objects;
+        # list() creates a separate collection for iteration, allowing
+        # verified-absent registrations to be removed from the registry
+        # without modifying the dictionary being directly iterated
         records = list(self.b.registry.managed_windows.values())
-        # remaining counts records awaiting native inspection results;
-        # it is not the number of successfully restored windows
+
+        # count registrations whose native inspection results have not
+        # yet been processed; remaining is a completion counter, not
+        # a count of successfully recovered windows
         self.remaining = len(records)
-        # GLib is optional for isolated tests; when supplied, expire an
-        # incomplete reconciliation after the configured D-Bus budget
+
+        # GLib may be omitted during isolated testing;
+        # when available, establish a timer to bound the duration
+        # of an incomplete reconciliation pass
         if self.glib is not None:
-            # the timer closes the current generation only after renewing
-            # process authentication; old timers cannot alter newer passes
+
             def expired():
+                """finish or invalidate an incomplete reconciliation pass
+
+                Returns:
+                    bool: always False, instructing GLib to remove this
+                    timer after its invocation
+
+                this nested callback uses a closure to retain access to
+                the original generation, sender and Recovery instance
+
+                expiration does not constitute proof of window presence
+                or absence; unresolved registrations retain their slots
+                """
+                # an earlier generation's timer must not modify a newer
+                # reconciliation pass; a pass that already completed
+                # requires no additional expiration processing
                 if generation == self.generation and self.state == 'reconciling':
                     try:
+                        # renew authentication before allowing expiration
+                        # to transition the reconciliation state to ready
                         self.authenticate(sender)
-                    # any failed renewed KWin authentication invalidates
-                    # claimed presence; do not let the deadline certify windows
+
+                    # authentication failure at the timeout boundary
+                    # prevents the broker from trusting current presence;
+                    # retain registrations but withdraw their claimed
+                    # presence instead of declaring reconciliation ready
                     # pylint: disable-next=broad-exception-caught
                     except Exception:
                         for record in self.b.registry.managed_windows.values():
                             record.presence = 'uncertain'
+
+                        # preserve a more specific failure state that
+                        # authenticate() may already have established
                         if self.state == 'reconciling':
                             self.state = 'identity_unverified'
+
+                        # remove the expiration timer without declaring
+                        # successful reconciliation
                         return False
-                    # invalidate callbacks that are still outstanding;
-                    # any unverified records remain reserved and uncertain
-                    self.generation += 1  # stale replies cannot restore authority
+
+                    # advance the generation to invalidate outstanding
+                    # native inspection callbacks; late replies must not
+                    # establish authority after this pass has expired
+                    self.generation += 1
+
+                    # discard temporary historical candidate copies;
+                    # this does not remove managed registrations or
+                    # release their associated desktop/slot reservations
                     self.candidates = {}
+
+                    # finish the reconciliation pass even if some
+                    # registrations remain unresolved; ready describes
+                    # completion of the pass, not verified presence of
+                    # every registered window
                     self.state = 'ready'
+
+                    # notify checkpoint persistence of the resulting
+                    # registry state; changed() applies its own session,
+                    # error and private-checkpoint durability safeguards
                     self.changed()
+
+                # GLib removes this timer when the callback returns False;
+                # expiration is a one-time action, not a repeating timer
                 return False
+
+            # convert the D-Bus timeout from seconds to integer
+            # milliseconds, as required by GLib.timeout_add();
+            # pass expired as a function reference for later invocation
             self.glib.timeout_add(int(self.timeout * 1000), expired)
-        # an empty authenticated inventory needs no asynchronous inspection;
-        # changed() may now persist the empty registry snapshot
+
+        # if there are no managed registrations, no native inspection
+        # replies are needed; complete the pass immediately and allow
+        # changed() to persist the empty registry checkpoint if necessary
+        #
+        # any expiration timer already scheduled above will subsequently
+        # find that the state is no longer reconciling and do nothing
         if not records:
             self.state = 'ready'
             self.changed()
-        # asynchronous callbacks must belong to the same inventory pass,
-        # current observation source and still-reconciling state
+
         def applicable():
+            """determine whether a reply belongs to the current pass
+
+            Returns:
+                bool: True if the original reconciliation generation
+                and observation source remain current and reconciliation
+                is still in progress; otherwise False
+
+            this nested predicate accesses the original generation
+            and source through a closure
+            """
+            # reject replies belonging to an earlier inventory generation,
+            # a superseded observation source or a completed/invalidated
+            # reconciliation pass
+            #
+            # this predicate establishes callback applicability, not
+            # native authentication or proof of window presence
             return (generation == self.generation and source == self.b.observation_source
                     and self.state == 'reconciling')
+
+        # initiate a separate native inspection for each managed
+        # registration captured at the start of this reconciliation pass
         for record in records:
-            # compare against historical candidate state, not the just-reset
-            # live presence flag; deepcopy provides a fallback copy
+
+            # retrieve the historical candidate associated with this UUID;
+            # if no saved candidate exists, use an independent deep copy
+            # of the current registration as the comparison reference
+            #
+            # deepcopy(record) is evaluated when get() is called, even
+            # if the dictionary already contains the requested UUID
             prior = self.candidates.get(record.window_uuid, deepcopy(record))
+
+            # withdraw the live presence assertion before inspecting
+            # this window; historical presence is not sufficient evidence
+            # of current presence, but retain its registration and slot
             record.presence = 'uncertain'
-            # default arguments capture THIS loop iteration's record and
-            # candidate; without them, late callbacks could use the last item
+
             def received(raw, r=record, previous=prior):
+                """process one registration's native inspection response
+
+                Args:
+                    raw: JSON-encoded native Inspect() response; an
+                         empty JSON object represents unsuccessful
+                         inspection or otherwise unproved identity
+                    r: registration object captured for this iteration
+                    previous: historical candidate for identity comparison
+
+                Returns:
+                    None; may reestablish presence, retire the
+                    registration, defer retirement or retain uncertainty
+
+                each invocation processes the inspection evidence for
+                one registration within the current reconciliation pass
+
+                Note:
+                the default argument expressions r=record and
+                previous=prior are evaluated when Python executes the
+                def statement, not when the callback is later invoked
+                (so their *defined value is preserved for use during
+                 the callback!!)
+
+                each loop iteration thus creates a separate
+                received() function with its own retained references
+                to the registration and its historical candidate
+
+                D-Bus may invoke these callbacks after the loop has
+                completed, and replies may arrive out of order
+
+                without these default arguments (as Python formally
+                refers to them), the callbacks would look up record
+                and prior at execution time (instead of using the
+                values we have preserved), potentially
+                accessing the last registration processed by the loop
+                rather than the registration intended for that callback
+
+                the default arguments capture object references, not
+                independent copies of the objects' contents
+                """
+                # disregard responses belonging to a superseded or
+                # already completed reconciliation pass
                 if not applicable():
                     return
+
                 try:
+                    # renew authentication of the original inventory
+                    # sender and verify that the native interface still
+                    # belongs to the authenticated KWin D-Bus owner
                     self.authenticate(sender)
-                    self._native()  # reject native owner replacement on reply
+                    self._native()
+
+                    # authentication may invalidate the reconciliation
+                    # context; recheck before modifying registry state
                     if not applicable():
                         return
+
+                    # verify that the current registry still contains
+                    # the exact registration object captured by this
+                    # callback; 'is not' compares object identity,
+                    # not equality of the objects' field values
                     if self.b.registry.managed_windows.get(r.window_uuid) is not r:
                         raise RegistryError('reconciliation record changed')
-                    # decode the native Inspect reply; native response, saved
-                    # identity and current broker observation must all agree
+
+                    # convert the native D-Bus response to a Python
+                    # string and decode its JSON content;
+                    # a is the native inspection result
                     a = json.loads(str(raw))
+
+                    # retrieve the current resident observation for this
+                    # UUID from the broker's observed window inventory;
+                    # observed is None if no such observation exists
                     observed = self.b.observed_windows.get(r.window_uuid)
-                    # A prior positive registration, not its historical
-                    # presence flag, is the candidate identity. Exact
-                    # UUID/PID/class and current native evidence must agree.
+
+                    # establish current presence only when the historical
+                    # registration, current resident observation and
+                    # native inspection evidence agree
+                    #
+                    # a prior positive registration establishes the
+                    # historical candidate identity; its saved presence
+                    # flag does not determine the current outcome
+                    #
+                    # require a current observation, explicit native
+                    # presence, exact UUID, matching process ID and
+                    # resource class, and a supported native backend
+                    #
+                    # preserve these related identity checks together
+                    # as one short-circuit Boolean expression
                     # pylint: disable-next=too-many-boolean-expressions
                     if (observed
                             and a.get('state') == 'present' and a.get('uuid') == r.window_uuid
-                            # exact PID excludes JSON boolean masquerading as 1
+                            # require the exact int type because Python
+                            # bool is a subclass of int; JSON true/false
+                            # must not be accepted as numeric process IDs
                             # pylint: disable-next=unidiomatic-typecheck
                             and type(a.get('pid')) is int
+                            # chained equality requires agreement among
+                            # the native, historical and observed PIDs
                             and a['pid'] == previous.observation['pid'] == observed['pid']
+                            # require the same three-way agreement for
+                            # the application's resource class
                             and a.get('class') == previous.observation['resource_class']
                                 == observed['resource_class']
                             and a.get('backend') in ('x11', 'wayland')):
-                        # Prepare the minimal completed-request reference and
-                        # observation before publishing present. Do not invent
-                        # an original baseline, transport result or launch history.
+
+                        # prepare an independent copy of the current
+                        # observation before publishing verified presence
                         observation = deepcopy(observed)
+
+                        # look for the original launch request reference;
+                        # a broker restart may have discarded the original
+                        # in-memory request record while preserving its
+                        # ID in the historical window registration
                         request = self.b.registry.requests.get(r.request_id)
+
                         if request is None:
+                            # reconstruct the minimal completed launch
+                            # request reference required by the registry
+                            #
+                            # constructor arguments, in declared order:
+                            # request_id, source, baseline, recipe,
+                            # run_id, state, launch_pid and result
+                            #
+                            # use an empty immutable frozenset for the
+                            # unavailable pre-launch UUID baseline;
+                            # do not invent original launch history
+                            #
+                            # retain the historical request/run identity
+                            # and recipe, use the verified current PID,
+                            # and associate the succeeded request with
+                            # the existing managed ID
                             request = LaunchRequest(
                                 r.request_id, source, frozenset(), deepcopy(r.recipe),
                                 r.run_id, 'succeeded', observation['pid'], r.managed_id,
                             )
+
+                        # an existing request must already be succeeded
+                        # and associated with this exact managed ID;
+                        # do not overwrite contradictory request history
                         elif request.state != 'succeeded' or request.result != r.managed_id:
                             raise RegistryError('recovery request identity mismatch')
+
+                        # publish the completed request reference and
+                        # verified observation before asserting presence;
+                        # request construction or validation failure
+                        # must not leave the registration marked present
                         self.b.registry.requests[r.request_id] = request
                         r.observation = observation
                         r.presence = 'present'
-                    # Native missing plus current authenticated absence proves
-                    # there is no live window to recover. A conflicting active
-                    # transaction must settle before its registration is retired.
+
+                    # alternatively, establish verified absence when
+                    # native inspection explicitly reports the exact
+                    # UUID missing and the resident inventory contains
+                    # no current observation of that UUID
+                    #
+                    # the absence of a resident observation alone
+                    # does not authorize retirement
                     elif (
                         a.get('state') == 'missing'
                         and a.get('uuid') == r.window_uuid
                         and not observed
                     ):
+                        # record the established absence before deciding
+                        # whether immediate retirement is permitted
                         r.presence = 'missing'
+
+                        # an unfinished launch, placement or managed-close
+                        # transaction may still depend on this registration;
+                        # defer retirement and obtain fresh native proof
+                        # after the conflicting work has settled
                         if self._retirement_blocked(r):
                             self.confirm_removed(sender, r.window_uuid)
                         else:
+                            # retire the exact verified-absent registration
+                            # and release its associated slot, subject to
+                            # the registry's final retirement safeguards
                             self._retire_absent(r)
-                # Decode/authentication and request construction failures must
-                # not publish present or escape the GLib callback.
+
+                # authentication, JSON decoding, identity comparison
+                # or request reconstruction failures must not establish
+                # unsupported authority or escape this callback;
+                # retain unresolved registrations and continue to the
+                # reconciliation completion accounting below
                 # pylint: disable-next=broad-exception-caught
                 except Exception:
                     pass
+
+                # the preceding processing may have invalidated the
+                # generation or changed the recovery state;
+                # do not update the completion counter of a newer
+                # or invalidated reconciliation pass
                 if not applicable():
                     return
-                # count one completed reply only if this generation remains
-                # applicable; a drained pass releases candidate snapshots
+
+                # count this inspection as processed regardless of whether
+                # it established presence, established absence or left
+                # the registration unresolved
                 self.remaining -= 1
+
+                # when all expected replies have been processed, finish
+                # the reconciliation pass and discard temporary candidate
+                # copies; unresolved registrations remain in the registry
                 if self.remaining == 0:
                     self.state = 'ready'
                     self.candidates = {}
+
+                    # allow the resulting registry state to be persisted;
+                    # changed() may record a checkpoint failure instead
+                    # of leaving recovery in the ready state
                     self.changed()
-            # inspect through the pinned unique owner rather than accepting
-            # a re-resolved native service on another D-Bus connection
+
+            # obtain the native inspection interface belonging to the
+            # previously authenticated KWin D-Bus owner; do not silently
+            # accept an interface supplied by a replacement connection
             try:
                 native = self._native()
-                # error responses become an empty/unproved answer, so they
-                # follow the same uncertainty path as malformed native proof
+
+                # dispatch asynchronous inspection of this exact UUID;
+                # reply_handler receives the result through the callback
+                # created specifically for this loop iteration
+                #
+                # the error-handler lambda accepts and ignores positional
+                # error arguments; its callback default argument captures
+                # this iteration's received function at definition time
+                #
+                # supply an empty JSON object when inspection fails;
+                # this cannot establish native presence or absence but
+                # allows the same callback to perform completion accounting
                 native.Inspect(
                     record.window_uuid,
                     reply_handler=received,
                     error_handler=lambda *unused, callback=received: callback('{}'),
                     timeout=self.timeout,
                 )
-            # synchronous D-Bus failures also count this inspection as
-            # unproved; never let one failed send block the remaining count
-            # failed synchronous D-Bus dispatch yields the same unproved
-            # inspection outcome as the asynchronous error handler
+
+            # synchronous native-interface lookup or dispatch failures
+            # must follow the same unproved-inspection path as failed
+            # asynchronous replies; otherwise a failed dispatch could
+            # leave the reconciliation completion counter outstanding
             # pylint: disable-next=broad-exception-caught
             except Exception:
                 received('{}')
 
     def event(self, source, revision):
-        """gate broker lifecycle observations on source and revision continuity
+        """determine whether a broker lifecycle observation may be processed
 
         Args:
-            source: current broker observation-source identifier
-            revision: integer sequence number of the observed change
+            source: identifier of the resident KWin observation stream
+                from which the event originated
+            revision: integer sequence number assigned to the event
+                within that observation stream
 
         Returns:
-            True for a contiguous event in ready/reconciling state;
-            False for stale, mismatched, gapped or unauthorized state
+            bool: True if the event belongs to the current observation
+                source, is the next sequential event and recovery is
+                in a state permitting event processing;
+                False if any of these conditions is not satisfied
 
-        a revision gap invalidates recovered presence and forces a new full
-        authenticated inventory; legacy events alone are not native proof
+        this method checks observation-stream continuity, not the
+        authenticity of the D-Bus sender or native window identity
+
+        a missing event may conceal a window disappearance or identity
+        change; invalidate previously established presence and require
+        a new full authenticated inventory before accepting more events
+
+        preserve historical registrations and their desktop/slot
+        reservations while current window presence remains uncertain
         """
-        # ignore another source or duplicate/stale revision without
-        # changing the current reconciliation generation
+        # reject events from a different observation source and events
+        # whose revision is equal to or older than the last accepted
+        # revision; these may be duplicate, obsolete or delayed events
+        #
+        # disregard them without invalidating the current reconciliation
+        # generation or changing the last accepted revision
         if source != self.observation_source or revision <= self.revision:
             return False
-        # a skipped revision could hide a disappearance or identity change;
-        # fence present windows and preserve candidate reservations
+
+        # at this point the event belongs to the current source and has
+        # a newer revision; require it to be exactly one greater than
+        # the last accepted revision
+        #
+        # a gap in the sequence indicates that one or more observations
+        # were missed; the broker can no longer rely on the continuity
+        # of its existing knowledge of window presence
         if revision != self.revision + 1:
+
+            # increment the generation to invalidate outstanding
+            # asynchronous reconciliation and removal callbacks
             self.generation += 1
+
+            # preserve independent deep copies of the current managed
+            # registrations for subsequent native identity comparison;
+            # copy them before changing their live presence attributes
             self.candidates = deepcopy(self.b.registry.managed_windows)
+
+            # withdraw all current presence assertions without removing
+            # registrations or releasing their desktop/slot reservations
             for record in self.b.registry.managed_windows.values():
                 record.presence = 'uncertain'
+
+            # prevent further lifecycle event admission until a new
+            # full authenticated inventory establishes a valid context;
+            # this assignment does not itself request that inventory
             self.state = 'awaiting_authenticated_inventory'
+
+            # notify checkpoint persistence of the changed presence
+            # information, subject to its session and durability guards
             self.changed()
+
+            # reject the event that exposed the revision gap;
+            # do not advance the last accepted revision
             return False
-        # even a correctly ordered event cannot grant authority while
-        # checkpoint/session reconciliation is unresolved
+
+        # source and revision continuity are necessary but not sufficient;
+        # recovery must also be in a state that permits event processing
+        #
+        # ready permits normal lifecycle observations;
+        # reconciling permits ordered observations while native
+        # inspection of historical registrations is still in progress
         if self.state not in ('ready', 'reconciling'):
             return False
+
+        # advance the last accepted revision only after all admission
+        # checks succeed; return True to permit the calling broker
+        # method to continue processing this observation
         self.revision = revision
         return True
 
     def guard(self):
-        """require a ready recovery state and still-valid compositor identity
+        """require recovery readiness before permitting dependent operations
+
+        Returns:
+            None if the recovery readiness and identity checks succeed;
+            normal return permits the calling method to continue
 
         Raises:
-            ValueError: recovery state is not ready or checkpointing failed
-            PermissionError: previously pinned compositor identity changed
-            other exceptions: renewed D-Bus or ProcessFD authentication fails
+            ValueError: recovery is not ready or checkpointing has failed
+            PermissionError: previously authenticated KWin identity
+                or D-Bus owner continuity cannot be established
+            other exceptions: D-Bus or process-identity verification fails
 
-        caller authentication belongs to the invoking broker method;
-        this guard checks recovery readiness and pinned KWin continuity
+        this method acts as an admission guard; it prevents operations
+        that depend on trustworthy recovered registry state from proceeding
+        when the necessary conditions cannot be established
+
+        authentication of the requesting caller is the responsibility
+        of the invoking broker method; this guard verifies recovery
+        readiness and continuity of the authenticated KWin identity
         """
-        # reauthenticate an existing pinned identity instead of trusting
-        # a stale success recorded during the previous inventory
+        # if a KWin process identity has already been established,
+        # renew authentication using its previously recorded D-Bus owner;
+        # do not rely solely on successful authentication during an
+        # earlier inventory reconciliation
+        #
+        # authenticate() checks process liveness and identity continuity,
+        # and may raise an exception or invalidate recovery state
         if self.identity is not None:
             self.authenticate(self.owner)
-        # unresolved reconciliation and failed checkpoint durability both
-        # prohibit operations that depend on recovered registry state
+
+        # require completed reconciliation and no recorded checkpoint
+        # error; either condition failing prevents operations that
+        # depend on trustworthy recovered registry state
+        #
+        # perform this check after authentication because authentication
+        # may itself invalidate the previously established recovery state
         if self.state != 'ready' or self.error:
             raise ValueError('recovery unavailable or unresolved')
 
+        # reaching the end without raising an exception indicates that
+        # the guard checks succeeded; Python implicitly returns None
+
     def export(self, sender):
-        """return an authenticated recipe-only snapshot for the operator
+        """generate an authenticated recipe-only snapshot for the operator
 
         Args:
-            sender: operator's unique D-Bus connection name
+            sender: unique D-Bus connection name of the process
+                requesting snapshot export
 
         Returns:
-            generated Bash snapshot text containing validated restore recipes
+            str: generated Bash configuration text containing validated
+                launch recipes and their effective configuration settings
 
         Raises:
-            ValueError: recovery, busy-state, placement, observation or
-                native identity evidence cannot support a safe export
-            other exceptions: D-Bus, process identity or serialization fails
+            ValueError: recovery, transaction state, placement,
+                observation, native identity or recipe validation
+                cannot support a safe and complete snapshot
+            PermissionError: caller or compositor identity rejected
+            NotImplementedError: required caller ProcessFD unavailable
+            other exceptions: D-Bus, process identity or serialization
+                operations fail
 
-        CallerIdentity requires a live nonroot same-UID process; export
-        performs no close, registration retirement or filesystem publication
+        called by ExportManagedSnapshot() in joetoo-kwind as part of
+        the operator's -S snapshot-save operation
+
+        authenticate the requesting process and verify every managed
+        registration against current observations and native evidence;
+        reject the entire export if any registration cannot be verified
+        or its launch recipe cannot be faithfully reconstructed
+
+        export launch recipes and effective policy, not current window
+        geometry, live window identities or application connections
+
+        this method returns snapshot text to the requesting process;
+        it does not publish the snapshot file, launch or close windows,
+        retire registrations or release desktop/slot reservations
         """
-        # this local identity helper requires the operator's bus-supplied
-        # ProcessFD, same UID and stable process start time
-        # defer the process-identity helper until a credential-bearing path;
-        # preserve the existing import-time dependencies for other consumers
+        # import the shared process-identity helper locally because it
+        # is needed only on credential-bearing execution paths;
+        # preserve existing import-time dependencies for other consumers
+        #
+        # CallerIdentity requires a live same-UID nonroot process,
+        # a bus-supplied ProcessFD and stable process start time
         # pylint: disable-next=import-outside-toplevel
         from joetoo_kwin_rdp_launch import CallerIdentity
-        # authenticate the requesting process before inspecting broker state;
-        # finally releases the owned process FD after construction
+
+        # obtain credentials for the requesting D-Bus connection
+        # from the session-bus daemon, rather than trusting process
+        # identity information supplied by the requesting application
+        #
+        # CallerIdentity takes ownership of the supplied ProcessFD;
+        # this descriptor identifies the particular process even if
+        # its numeric PID might subsequently be reused
+        #
+        # the constructor releases its descriptor if construction fails;
+        # after successful construction, the finally block below assumes
+        # responsibility for releasing it
         caller = CallerIdentity(
             self.daemon().GetConnectionCredentials(sender, timeout=self.timeout)
         )
+
         try:
+            # require completed recovery, no recorded checkpoint error
+            # and continuity of the previously authenticated KWin identity;
+            # guard() raises an exception rather than returning False
             self.guard()
-            # require a ready registry, live caller, synchronized observation
-            # and no competing broker or managed-close transaction
+
+            # require the requesting process to remain alive and retain
+            # its authenticated identity
+            #
+            # require synchronized broker observations and no conflicting
+            # launch, placement, layout, correlation or managed-close work;
+            # exporting during such work could produce an incomplete or
+            # internally inconsistent collection of launch recipes
+            #
+            # intentionally consult the broker-owned managed-close
+            # controller's admission checks rather than maintaining
+            # a separate and potentially inconsistent set of busy checks
             if (
                 not caller.alive()
                 or not self.b.observation_synced
-                # recovery coordinates with the broker-owned close transaction;
-                # neither an active close nor other in-flight work permits export
                 # pylint: disable-next=protected-access
                 or self.b._managed_close.other_busy()
                 # pylint: disable-next=protected-access
                 or self.b._managed_close.busy()
             ):
                 raise ValueError('busy or unverified snapshot')
-            # recheck KWin session continuity after inspecting all targets;
-            # later final caller/revision check closes the export race
+
+            # renew KWin process and D-Bus owner authentication before
+            # beginning native inspection of the managed registrations
             self.authenticate(self.owner)
+
+            # accumulate independently validated launch recipes;
+            # no snapshot text is returned until all entries pass validation
             entries = []
-            # pin the observation stream before inspecting registrations;
-            # reject changes during the export rather than mixing revisions
+
+            # capture the observation source and revision as a tuple;
+            # both values must remain unchanged throughout inspection
+            #
+            # a changed source may indicate a different resident stream;
+            # a changed revision indicates that the broker has processed
+            # a subsequent observation within that stream
             revision = (self.b.observation_source, self.b.observation_revision)
-            # the native adapter must share the authenticated KWin owner;
-            # never trust an adapter taken over by a different bus connection
+
+            # resolve the unique D-Bus owner of the native inspection
+            # service and require it to match the authenticated KWin owner;
+            # the well-known service name alone does not establish identity
             if (
                 str(self.daemon().GetNameOwner(
                     "org.joetoo.KWinCloseNative", timeout=self.timeout,
                 )) != self.owner
             ):
                 raise ValueError("native identity unavailable")
+
+            # obtain the native inspection interface using KWin's
+            # authenticated unique D-Bus owner rather than the
+            # potentially reassignable well-known service name
+            #
+            # introspect=False avoids requesting interface metadata;
+            # the expected object path and interface are already known
             native = self.interface(
                 self.bus.get_object(
                     self.owner, "/org/joetoo/KWinCloseNative", introspect=False,
                 ),
                 "org.joetoo.KWinCloseNative",
             )
-            # every record must be present, placed and explicitly restorable;
-            # one unverifiable registration rejects the whole snapshot
+
+            # examine every managed registration, not every window in
+            # the resident's observed inventory;
+            #
+            # r is the current ManagedWindow registration object;
+            # one unverifiable or unrestorable registration causes
+            # rejection of the entire snapshot rather than silently
+            # omitting that registration from the exported arrangement
             for r in self.b.registry.managed_windows.values():
+
+                # require verified presence, successful placement and
+                # complete saved launch-intent metadata;
+                #
+                # presence establishes current knowledge of the window;
+                # placement records the outcome of its placement operation;
+                # restore_intent describes how to create a new instance
                 if (
                     r.presence != 'present'
                     or r.placement != 'succeeded'
                     or r.restore_intent is None
                 ):
                     raise ValueError('incomplete or unrestorable arrangement')
+
+                # retrieve the current resident observation by exact UUID;
+                # get() returns None when the UUID is not observed
                 observed = self.b.observed_windows.get(r.window_uuid)
-                # require exact logical desktop membership; avoid saving a
-                # recipe for a window now moved or shown on all desktops
+
+                # require the window to occupy exactly its intended
+                # logical desktop, rather than a different desktop,
+                # multiple desktops or all desktops
+                #
+                # [r.recipe['desktop']] constructs a one-element list;
+                # list equality therefore requires exactly that desktop
+                #
+                # do not export the original recipe as a faithful
+                # arrangement if current desktop membership disagrees
+                # with its recorded intended desktop
                 if (
                     not observed
                     or observed['desktops'] != [r.recipe['desktop']]
                     or observed['on_all_desktops']
                 ):
                     raise ValueError('changed desktop or uncertain arrangement')
-                # synchronously inspect the exact UUID through the pinned
-                # owner; confirm PID/class against registered identity
+
+                # synchronously inspect the exact window UUID through
+                # the authenticated native D-Bus interface;
+                #
+                # unlike the asynchronous inspection in inventory(),
+                # this call waits for its response before proceeding
+                # to the next registration, subject to the D-Bus timeout
+                #
+                # convert the returned D-Bus string to a Python string
+                # and decode its JSON content into inspection data
                 proof = json.loads(str(native.Inspect(r.window_uuid, timeout=self.timeout)))
+
+                # reject the native inspection result if any required
+                # identity condition fails;
+                #
+                # require explicit native presence and the exact UUID;
+                # compare the native PID and resource class against
+                # the identity retained in the managed registration
+                #
+                # the 'or' expression short-circuits at the first failed
+                # condition; an earlier type check also protects the
+                # subsequent direct access to proof["pid"]
                 if (proof.get("state") != "present" or proof.get("uuid") != r.window_uuid
-                        # native PID must be exactly an integer, never JSON bool
+                        # require the exact int type because Python bool
+                        # is a subclass of int; JSON true/false must
+                        # not be accepted as numeric process IDs
                         # pylint: disable-next=unidiomatic-typecheck
                         or type(proof.get("pid")) is not int
                         or proof["pid"] != r.observation["pid"]
                         or proof.get("class") != r.observation["resource_class"]):
                     raise ValueError("native identity unverified")
-                # validate and deepcopy the complete recipe metadata;
-                # native proof authorizes only this read-only export
+
+                # intent() in joetoo_kwin_persistence validates the
+                # complete original launch recipe and effective settings,
+                # then returns an independent deep copy of that metadata
+                #
+                # append() adds the validated recipe dictionary to the
+                # entries list without modifying the original registration
+                #
+                # native identity evidence authorizes this recipe export;
+                # it does not authorize closing or modifying the window
                 entries.append(intent(r.restore_intent))
+
+            # renew KWin authentication after inspecting all registrations;
+            # do not rely solely on the authentication established before
+            # the potentially lengthy sequence of native inspections
             self.authenticate(self.owner)
-            # abandon export if the caller exited or any observation changed;
-            # snapshot_text() renders generated assignments, not arbitrary Bash
+
+            # confirm that the requesting process remains alive and that
+            # the broker's observation source and revision have not changed
+            # since inspection began
+            #
+            # tuple inequality detects a change in either component;
+            # reject the export rather than knowingly combining evidence
+            # from different observation contexts
             if (
                 not caller.alive()
                 or revision != (self.b.observation_source, self.b.observation_revision)
             ):
                 raise ValueError("inventory changed during export")
+
+            # supply the collected recipes using the protocol-1 input
+            # structure accepted by the persistence module;
+            #
+            # snapshot_text() validates and normalizes the collection
+            # into the current protocol-2 snapshot representation,
+            # with common effective settings stored at session level
+            #
+            # serialization also rejects empty or oversized collections,
+            # duplicate desktop/slot associations and incompatible settings
+            #
+            # return generated, quoted Bash assignments and recipe arrays;
+            # this method neither executes Bash nor publishes a file
             return snapshot_text({'protocol': 1, 'entries': entries})
-        # release the operator's retained ProcessFD on success and failures;
-        # export does not own or terminate the operator's process
+
+        # Python executes finally whether the try block returns normally
+        # or raises an exception;
+        #
+        # release the ProcessFD owned by CallerIdentity before leaving
+        # export(); closing this descriptor releases our reference to
+        # the requesting process but does not terminate that process
         finally:
             caller.close()

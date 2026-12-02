@@ -153,25 +153,46 @@ class SnapshotHistoryTests(PlannerHarness, unittest.TestCase):
 class HistoricalObservationTests(unittest.TestCase):
     def setUp(self):
         self.f = fixtures.RecoveryTests(); self.f.setUp(); self.addCleanup(self.f.doCleanups)
-    def test_missing_record_after_restart_keeps_full_bounded_last_known_observation(self):
+    def test_unverified_absence_after_restart_keeps_full_bounded_last_known_observation(self):
         self.f.r.observation['caption'] = 'caption' * 100
         expected = dict(self.f.r.observation); expected['caption'] = expected['caption'][:256]
         self.f.b.registry.set_presence(self.f.r.window_uuid, 'missing')
         saved = json.loads(read_private(self.f.path))['records'][0]['observation']
         for key in ('uuid', 'pid', 'resource_class', 'resource_name', 'desktop_file', 'caption', 'desktops', 'on_all_desktops', 'geometry'):
             self.assertEqual(saved[key], expected[key])
-        self.f.bus.windows.clear(); b, recovery = self.f.fresh(); self.f.sync(b, windows=[])
+        # Empty resident inventory disagrees with the native present reply.
+        # This is not verified absence; retain the bounded historical record.
+        b, recovery = self.f.fresh(); self.f.sync(b, windows=[])
+        self.assertEqual(recovery.state, 'ready')
         record = json.loads(b.GetManaged('win-001'))['window']
-        self.assertEqual(record['presence'], 'missing')
+        self.assertEqual(record['presence'], 'uncertain')
         self.assertEqual(record['observation']['geometry'], expected['geometry'])
         self.assertEqual(record['observation']['caption'], expected['caption'])
+        self.assertEqual(json.loads(read_private(self.f.path))['records'][0]['presence'], 'uncertain')
+        # A later authenticated inventory and native missing reply agree.
+        self.f.bus.windows.clear()
+        b, recovery = self.f.fresh(); self.f.sync(b, windows=[])
+        self.assertEqual(recovery.state, 'ready')
+        self.assertEqual(json.loads(b.ListManaged()), dict(count=0, windows=[]))
+        self.assertEqual(json.loads(read_private(self.f.path))['records'], [])
     def test_identity_only_legacy_checkpoint_getmanaged_omits_unknown_fields(self):
         data = json.loads(read_private(self.f.path))
         data['records'][0]['observation'] = {k: data['records'][0]['observation'][k] for k in ('uuid', 'pid', 'resource_class')}
         atomic_private(self.f.path, json.dumps(data))
-        self.f.bus.windows.clear(); b, recovery = self.f.fresh(); self.f.sync(b, windows=[])
-        observation = json.loads(b.GetManaged('win-001'))['window']['observation']
-        self.assertEqual(observation, dict(pid=42, resource_class='konsole'))
+        # Native inspection cannot establish presence or absence. Legacy
+        # identity-only observations must remain available without invented fields.
+        self.f.bus.windows[self.f.r.window_uuid] = dict(state='unsupported')
+        b, recovery = self.f.fresh(); self.f.sync(b, windows=[])
+        self.assertEqual(recovery.state, 'ready')
+        record = json.loads(b.GetManaged('win-001'))['window']
+        self.assertEqual(record['presence'], 'uncertain')
+        self.assertEqual(record['observation'], dict(pid=42, resource_class='konsole'))
+        # Once absence is verified, even a legacy registration must retire.
+        self.f.bus.windows.clear()
+        b, recovery = self.f.fresh(); self.f.sync(b, windows=[])
+        self.assertEqual(recovery.state, 'ready')
+        self.assertEqual(json.loads(b.ListManaged()), dict(count=0, windows=[]))
+        self.assertEqual(json.loads(read_private(self.f.path))['records'], [])
     def test_geometry_only_changes_do_not_write_but_flush_and_authority_changes_do(self):
         from joetoo_kwin_recovery import atomic_private as real
         with patch('joetoo_kwin_recovery.atomic_private', wraps=real) as write:

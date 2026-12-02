@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-01 (baseline `72f9c1c` plus locally applied F1–F3).** Source scope
+**Recorded 2026-11-27; updated 2026-12-01 (baseline `319cc46`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -29,7 +29,7 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 10 | `libexec/joetoo_kwin_registry.py` | Python | **ACCEPTED** | Partial acceptance `461c33a`; final maintainer acceptance/push `872c59d`, 2026-11-29; `validate_scripts-1.0.22 -l` pylint 10.00/10 (`Ok`); [evidence](step1.9-registry-readability-evidence-2026-11-29.md) |
 | 11 | `libexec/joetoo_kwin_readonly.py` | Python | **ACCEPTED** | Maintainer accepted, signed off, signed and pushed `3cef660` (2026-11-29); pylint 9.55→10.00/10 (`Ok`); focused readonly CLI tests 9/9; [evidence](step1.9-readonly-readability-evidence-2026-11-29.md) |
 | 12 | `libexec/joetoo_kwin_managed_close.py` | Python | **ACCEPTED** | Maintainer signed/pushed `701421c` (2026-11-30), following review checkpoint `862663a`; 1,117 Python / 180 JS development tests, installer check and native D-Bus introspection passed |
-| 13 | `libexec/joetoo_kwin_recovery.py` | Python | VALIDATED | 10.00/10 (Ok), 100/100 focused tests, X11 retirement/recovery passed; F1–F3 applied locally on `72f9c1c`; final maintainer reread/acceptance pending; [evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md) |
+| 13 | `libexec/joetoo_kwin_recovery.py` | Python | VALIDATED | 10.00/10 (Ok), 100/100 focused tests; X11/Wayland native retirement/recovery passed at F1–F3 revision; full Python rerun after two test fixes and final maintainer review pending; [evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md) |
 | 14 | `libexec/joetoo_kwin_persistence.py` | Python | PENDING | Audit snapshots and filesystem safety |
 | 15 | `libexec/joetoo_kwin_rdp_launch.py` | Python | PENDING | Audit RDP supervision and cleanup |
 | 16 | `libexec/joetoo_kwin_rdp_target.py` | Python | PENDING | Audit target parsing/security |
@@ -114,17 +114,18 @@ and broker/native-close D-Bus introspection. The `validate_scripts`
 transcript did not include a per-file pylint score; no packaged-path
 acceptance or real installation parity is inferred.
 
-Audit #13 is the current target. The maintainer's recovery pylint cleanup
-was pushed at `72f9c1c`. After F1–F3 application, recovery and broker
-pylint both reported 10.00/10 (Ok); the managed-close lint wrapper did
-not show an actual score. Full-source preflight and applied-source focused
-tests each passed 100/100. Native X11 manual/explicit retirement, same-slot
-reuse and surviving-record recovery passed on gmki91. See
+Audit #13 is the current target. F1–F3 and the initial evidence were
+pushed at `319cc46`. Recovery, broker and managed-close all reported
+pylint 10.00/10 (Ok); the last required a first-line shebang repair.
+Full-source preflight and applied-source focused tests each passed 100/100.
+Native X11 and Wayland retirement, reuse and recovery checks passed.
+The full development run on q552u01 passed 180/180 JS but had two
+Python errors in 1,125 cases; the obsolete historical-observation
+fixtures are corrected in the accompanying test candidate. See
 [December 1 evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md).
-Maintainer final inline-comment review is still required, particularly
-the new absence-verification callbacks. Focused native Wayland and broader
-regression remain functional closure checks; do not infer acceptance
-from lint/test results or change the twelve accepted statuses.
+Full Python rerun, CLI static validation and the maintainer's final
+inline-comment review remain open. Do not infer acceptance from
+lint/tests or change the twelve accepted statuses.
 
 ## Separate functional issue / policy notes
 

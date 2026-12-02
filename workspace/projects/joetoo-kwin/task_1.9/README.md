@@ -135,18 +135,23 @@ both KWinBridge and KWinCloseNative D-Bus interfaces. A standalone
 report a pylint score. Source audit acceptance does not establish
 installed-package closure or packaged-path native acceptance.
 
-**Recovery audit #13 / F1–F3 (2026-12-01):** Baseline `72f9c1c`;
-integrated patch applied locally, 11 files changed, no commit/push
-reported yet. Recovery and broker lint reported 10.00/10 (Ok);
-managed-close invocation did not produce a per-file result.
-Both disposable full-source preflight and applied-source focused
-regression passed 100/100 (48 close, 8 CLI, 44 recovery/snapshot).
-Native X11 on gmki91 verified ordinary removal, `-d` retirement,
-slot reuse and persistence across a broker restart. ARCHITECTURE.md
-reviewed favorably. See [detailed evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md).
-The maintainer intends to reread recovery comments before accepting
-#13. Focused Wayland and broader regression evidence remain outstanding;
-prior accepted readability audits are not reopened wholesale.
+**Recovery audit #13 / F1–F3 (2026-12-01):** Integrated revision and
+initial evidence committed/pushed at `319cc46`, following `72f9c1c`.
+All three changed Python production sources reported pylint 10.00/10
+(Ok), including managed-close after restoring its first-line shebang.
+Both full-source preflight and applied-source focused regression passed
+100/100 (48 close, 8 CLI, 44 recovery/snapshot).
+Native X11 (gmki91) and Wayland (q552u01) retirement/recovery passed,
+including verified absence during broker downtime, preserved survivor
+identity, reusable slots and a two-target Wayland `-x`.
+The full Wayland development run passed 180/180 JavaScript tests;
+Python ran 1,125 cases with two errors from superseded historical-
+observation fixture expectations. The bounded test-only correction
+is delivered with this update; full Python rerun remains pending.
+ARCHITECTURE.md was reviewed favorably. See [detailed evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md).
+Next: focused/full Python tests, Bash static validation, and the
+maintainer's final recovery-comment reread/acceptance. Audit #13
+remains VALIDATED; prior accepted audits are not reopened wholesale.
 
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
@@ -232,8 +237,9 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`, currently
-through reported pushed baseline `72f9c1c`, plus locally applied
-F1–F3 changes awaiting final review and commit.
+through pushed `319cc46` plus the proposed test/documentation update.
+Native functional coverage is complete; final regression and source
+readability acceptance remain open.
 Readonly-helper acceptance was pushed in `3cef660`;
 managed-close audit #12 is accepted in `701421c`.
 The broker lint cleanup remains completed at `e44ec95`; earlier

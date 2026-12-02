@@ -3,7 +3,8 @@
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
 **Disposition:** VALIDATED for the reported lint, focused regression and
-native X11 checks. Maintainer final comment/readability acceptance and
+native X11/Wayland checks. Full Python regression rerun, maintainer
+final comment/readability acceptance and
 functional closure remain pending. The count remains 12 of 26 accepted
 production files. No production package or installed-image acceptance is
 claimed.
@@ -18,7 +19,11 @@ claimed.
   preparation, draft pylint skill and managed-close terminology comment.
 - Subsequent integrated patch `joetoo_kwin_f1_f3_72f9c1c.patch`, delivered
   in `joetoo_kwin_f1_f3_72f9c1c-v1.zip`, was applied to the working tree;
-  no later commit/push was reported in this evidence. Build 1.0.22.
+  initial X11 evidence and subsequent shebang/skill fixes were committed
+  and pushed at `319cc46a660ddbdbb2224a98a066829d224331ff`.
+  gmki91 reported BUILD 1.0.22; q552u01 reported BUILD 1.0.20.
+  Wayland source identity is the Git commit and installer byte check,
+  not the host-local BUILD label.
 - F1: keep `cleanup_uncertain` active; reject obsolete or uncertain jobs
   in ordinary `finish()` and fence stale exception callbacks. Do not
   infer safe native-helper cleanup from an ordinary failure reason.
@@ -51,7 +56,7 @@ After the F1–F3 patch, on gmki91:
 | --- | --- |
 | `libexec/joetoo_kwin_recovery.py` | 10.00/10, Ok; real 0.887 s |
 | `libexec/joetoo-kwind` | 10.00/10, Ok; real 2.967 s |
-| `libexec/joetoo_kwin_managed_close.py` | Invocation ended after ingesting filename (0.013 s total); no per-file checking line, score or Ok result shown. Not evidence of a pylint pass. |
+| `libexec/joetoo_kwin_managed_close.py` | Initial invocation skipped (0.013 s). Maintainer removed leading blank line before shebang; repeat actually checked file: 10.00/10, Ok; real 1.064 s, total 1.150 s. |
 
 The managed-close Part 1/2 evidence is preserved separately:
 [Part 1](step1.9-managed-close-pylint-part1-evidence-2026-11-30.md)
@@ -59,9 +64,11 @@ and [Part 2](step1.9-managed-close-pylint-part2-evidence-2026-11-30.md).
 Their earlier results precede this functional patch. Do not equate the
 wrapper's exit/completion text or a 10.00 score with human readability.
 No updated suppression inventory was provided; prior broker counts are
-historical. Obtain an actual managed-close lint report and investigate
-wrapper target selection if it skips the file again. Check CLI Bash
-lint as well, since its help/reporting changed.
+historical. The baseline `72f9c1c` blob already began with a blank
+line before the shebang; this prevented validator selection. The
+maintainer corrected it before `319cc46`. Actual lint now passes for
+all three affected Python files. CLI static Bash/ShellCheck remains
+unreported, distinct from the passing native CLI and help tests.
 
 ## Patch application and focused regression
 
@@ -187,6 +194,112 @@ while the broker is stopped. No automatic replacement was reported. Native
 last-good snapshot byte parity, refused/uncertain close outcomes and
 `-x` after the new revision were not demonstrated in this transcript.
 
+## Wayland development and native evidence (q552u01, 2026-12-01)
+
+The maintainer applied the four-path evidence patch after full-document
+preflight, applied the root-level patch-delivery skill update (explicit
+no-pager and shebang checks), committed/pushed changes on gmki91 and
+fast-forwarded q552u01 to `319cc46`. The Wayland development update
+installed/checked all 15 known destinations, started the broker, found
+the native effect already available and passed both D-Bus introspections.
+Initial RegistryStatus: recovery ready, inventory synchronized, zero
+managed registrations. The full run reported:
+
+```text
+Ran 1125 tests in 187.297s
+FAILED (errors=2)
+test_identity_only_legacy_checkpoint_getmanaged_omits_unknown_fields
+test_missing_record_after_restart_keeps_full_bounded_last_known_observation
+KeyError: 'window' (both tests, tests/test_snapshot_refinements.py)
+JS: tests 180, pass 180, fail 0
+```
+
+Both historical-observation tests supplied empty resident inventory and
+native missing proof, then attempted GetManaged on the retired record.
+The candidate changes those fixtures to unresolved evidence, retains
+bounded geometry/caption and legacy unknown-field checks, and asserts
+later verified absence empties both managed inventory and checkpoint.
+No production change is included; focused/full reruns are not yet
+reported. The prior 100/100 focused suites did not include this file.
+
+### Live removal, slot reuse and explicit close
+
+| Managed ID | Desktop/slot | UUID | Observed outcome |
+| --- | --- | --- | --- |
+| win-039 | 2/1 | efdc294a-57ee-4efc-b927-96e65d235f6f | -L 16:12:50; titlebar close; empty -l |
+| win-040 | 2/1 | ad9e35f4-0151-47e8-ae6c-d27bb890578e | -o 16:28:06 reused slot; -d retired |
+| win-041 | 3/1 | b2165410-14ef-4e1b-87fb-6b2eede6e3fd | -o SSH Elrond; -d retired |
+| win-042 | 2/1 | 919a706a-e356-4234-8b19-ec3f60cdbb90 | -L 16:33:22; recovered across restart; -d retired |
+| win-043 | 3/1 | 8e4e7a9c-f963-4187-97d7-c523d1a97a2e | -L 16:33:26; original identity recovered; -x retired |
+
+The -o launch completed 2/2 without avoidance of the released slot.
+All three -d receipts and the single-target -x receipt reported
+backend=wayland, state=succeeded, reason=verified, retired=true,
+registration_retained=false and reservations_retained=false.
+After win-039 removal, RegistryStatus had zero managed, missing or
+uncertain entries, recovery ready and synchronized inventory.
+After -d win-042 and restart, win-043 alone survived. After -x win-043
+and successful readiness, -l remained empty. Help (-h) on both hosts
+showed the revised -l/-d/-x contracts.
+
+Direct operator qdbus6 Inspect returned {"state":"denied"} before and
+after win-039 closure. This is expected: adapter.cpp authorizes only
+the broker's unique D-Bus sender. It is not evidence of missing native
+authority inside the broker. The Wayland close receipts prove backend
+coverage. Do not weaken native authorization to enable diagnostic calls.
+
+Two immediate post-start queries reported service missing and ListManaged
+unavailable. Repeated restart subsequently succeeded, so those initial
+trials alone cannot exclude a startup failure. Existing OpenRC service
+semantics and restart-tool commentary permit startup before D-Bus
+registration. The final bounded readiness check below succeeded without
+a second restart. No demonstrated service defect; require actual recovery
+readiness and synchronized inventory before native assertions.
+
+### Decisive broker-downtime recovery
+
+At 16:54:24 and 16:54:28, -L created:
+
+```text
+MANAGED_ID  DESKTOP SLOT PRESENCE PLACEMENT WINDOW_UUID
+win-044     2       1    present  succeeded c8100b0c-eeaf-4092-80be-ddf5d586f9a2
+win-045     3       1    present  succeeded fccb920a-5f9b-473a-873f-b83b25f5f898
+```
+
+Checkpoint before stopping broker and after manually closing win-044
+while stopped (same KWin session): next_id=46; both records above still
+present in the file. No checkpoint deletion or edit was performed.
+
+```text
+rc-service -U joetoo-kwind start
+ * Starting joetoo-kwind ... [ ok ]
+Broker ready on check [5/200]
+managed_count: 1
+observation: synchronized=true, revision=207
+presence_counts: missing=0, present=1, uncertain=0
+recovery: ready
+request_count: 1 (succeeded=1)
+win-045  3  1  present  succeeded  fccb920a-5f9b-473a-873f-b83b25f5f898
+```
+
+The checkpoint then held next_id=46 and only win-045. At 16:59:24,
+-L 2 konsole local btop reused desktop 2/slot 1, registered win-046
+(d8cca2dd-353b-49a3-8fa5-9f8b2d3cd156), and completed 1/1.
+Win-045 retained the original ID, UUID and slot; no unsolicited
+replacement appeared. This is recovery-driven retirement, not merely
+persistence of a retirement completed before broker shutdown.
+
+Final two-target -x result (request f52d935517c847de9eb17ffc6e7dd7c2):
+both win-046 and win-045 backend=wayland, state=closed, retired=true;
+transaction state=succeeded, reason=verified, both retention flags
+false, excluded=[], self_terminal=excluded. Subsequent -l:
+"No managed windows (no retained managed reservations)."
+git status --short was empty on q552u01. Native Wayland test complete.
+
+Native last-good snapshot checksum comparison was not performed; focused
+automated snapshot-isolation coverage passed. No native fault injection
+for F1 was required. These are development results, not packaged QA.
+
 ## Remaining checks and acceptance boundary
 
 The next actor is the maintainer. Audit #13 is ready for the requested
@@ -197,32 +310,22 @@ owner checks, generation fencing, retry budget and stop conditions,
 conflicts and checkpoint updates adjacent to each nontrivial block.
 Review only changed blocks in earlier accepted files as needed.
 
-Before functional closure, run the following bounded checks:
+Before functional closure, complete the following on gmki91:
 
-1. Actual per-file managed-close pylint output (and CLI ShellCheck),
-   plus complete current headless Python/JavaScript regressions.
-2. A small native Wayland smoke test on the revised development image:
-   confirm the session type; launch disposable managed Konsoles; manually
-   close one; verify disappearance from `-l` and reuse of its slot; use
-   confirmed `-d` on a disposable replacement and check `retired=true`,
-   native backend, retention flags and slot availability. Keep a second
-   disposable managed window for the recovery check.
-3. While the broker is stopped (not KWin), close a disposable managed
-   window recorded in the checkpoint, leave another managed window
-   open, then start the broker. Verify that the absent record is retired,
-   the surviving record retains the same ID/UUID/slot, readiness is
-   reported, and the released slot is reusable. Use an unmanaged control
-   terminal; do not stop the broker during active close/launch work.
-4. If a last-good snapshot already exists, compare its read-only digest
-   before and after; do not overwrite it just to test this behavior.
-   Confirm no unsolicited replacement. An explicit `-x` check is optional
-   if full regression passes; use only a disposable collection if tested.
+1. Preflight/apply the test/documentation candidate against `319cc46`.
+2. Run `python3 -m unittest discover -s tests -p test_snapshot_refinements.py`
+   and then `python3 -m unittest discover -s tests`. Record actual results;
+   1,125 cases are expected if no other tests change.
+3. Run `validate_scripts -l ./joetoo-kwin` and inspect actual ShellCheck
+   result. Native help, close and launch behavior are already demonstrated.
+4. Complete personal recovery-module comment/readability review; recheck
+   lint and suitable tests for any subsequent changes. Record final
+   results and explicit acceptance before transition to #14.
 
-The short Wayland scenario exercises the backend-specific path and the
-native absent-during-downtime branch missing from the X11 run. No wholesale
-repeat of earlier RDP/VNC or close acceptance matrices is proposed. F1's
-negative callback test is appropriate headless evidence; do not manufacture
-unsafe native cleanup failures merely for testing.
+Both native backend checklists are complete for this bounded revision.
+The 180 JavaScript tests already passed at `319cc46`; the test-only
+candidate does not change JS or production behavior. No repeat native
+cycle is required absent new evidence or functional changes.
 
 Only explicit maintainer acceptance changes audit #13 to ACCEPTED. Record
 remaining functional validation independently; do not reopen the twelve
