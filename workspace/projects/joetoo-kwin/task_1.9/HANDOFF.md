@@ -17,10 +17,11 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `c144cfd317f8c6fa5f2126f899ba671d752c1d02`
-  (2026-12-03, signed resident readability acceptance); ESLint remediation `5cfd04c`.
-  Latest pushed task checkpoint: `d17a2d7450daad0de29e122d40b19afce2930974`
-  (updated C++ audit prompt for #24–#26). VNC acceptance records `44432e5`
+  source checkpoint: `c5388fcc3e817cbb6fbcaa7ff65c003c43fa308c`
+  (2026-12-03, signed C++ lint remediation and F1); resident readability
+  `c144cfd`, ESLint remediation `5cfd04c` remain accepted.
+  Latest pushed task checkpoint: `ad76ab0d55c136dea2d121c0f4d432a2e81922dd`
+  (packaging contract and C++ lint strategy). VNC acceptance records `44432e5`
   and final lint evidence `dae0cb6` are pushed; RDP records `fc05be7`.
   Signed maintainer acceptances: #27 `1349e43`, #14 readability
   `0225234`, #14 targeted correctness and tests `865751c`,
@@ -221,6 +222,14 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
   and committed whitespace checks passed. No new live native or packaged QA
   is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
+- **Native remediation accepted; #24–#26 commentary pending:**
+  Native C++ remediation and separate F1 alignment accepted at signed/pushed
+  `c5388fc` (2026-12-03), following packaging/strategy `ad76ab0`. Both
+  KWin 6.7.6 variants build; exhaustive Cppcheck controls detect four
+  approved suppressed findings, zero unexplained project diagnostics,
+  31/11 retained SDK findings and 172/186 active checkers. Both independent
+  65-test regression runs passed without skips. See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
+  This is remediation acceptance, not commentary or live/packaged QA.
 - **Separate SFTP documentation/integration follow-up:** reconcile
   `ARCHITECTURE.md` (capability uncertainty stops preflight; advisory does not);
   the 16-file POC installer includes the SFTP target but omits advisory and
@@ -233,24 +242,19 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer applies/reviews these acceptance records and runs
-the proposed C++ baseline; then cloud collaborator reviews the findings.**
-Audit #23 is accepted; do not reopen it. Next ordered files are **#24**
-`native/managed-close/adapter.cpp`, #25 `x11.cpp` and #26 `channel.h`,
-with related `CMakeLists.txt` commentary. Follow the
-[maintainer audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-at `d17a2d7` and the source-maintainability and patch-delivery skills.
-
-Establish exact source identity, installed compiler/Cppcheck and SDK
-versions, CMake compilation database and build results; see the
-[draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). Use the actual C++20/Qt/KWin 6.7.6 build context
-for static analysis, including the separate native-X11 variant when
-its exact SDK is available. Capture all diagnostics and review the
-M/J/V/F disposition docket before changing executable source.
-Then complete Doxygen contracts and adjacent tutorial commentary;
-preserve executable behavior, ABI, protocol and resource ownership.
-Run applicable isolated builds and managed-close regressions; record
-unavailable checks and obtain per-file maintainer acceptance.
+**Next actor: maintainer reviews/applies the Cppcheck workflow records and
+verifies the new wrapper; cloud collaborator then prepares #24 commentary.**
+Native lint and F1 are accepted at `c5388fc`; do not reopen them or #23.
+Use `tools/joetoo-kwin-cppcheck` for both available variants and retain its
+report; reconcile the suppression inventory against [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
+Follow the [maintainer audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+and source-maintainability, Cppcheck-remediation and patch-delivery skills.
+Next ordered source: **#24 adapter.cpp**, then #25 x11.cpp and #26
+channel.h; related CMake commentary and B1–B4 build policy remain separate.
+Require Doxygen contracts, tutorial inline explanations, full executable
+token/preprocessor equivalence proof, both builds, suppression controls,
+focused managed-close regressions and per-file maintainer acceptance.
+Record unavailable checks; retain the exact SDK compatibility gate.
 Metadata/provenance, live native operations and packaged-path QA remain
 separate; no automatic commit, push, install or effect load.
 

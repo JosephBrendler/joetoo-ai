@@ -1,6 +1,14 @@
 // Copyright 2026 Joseph Brendler
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Exact-version KWin effect. No rendering, shortcuts, placement or app supervisor.
+/// @file adapter.cpp
+/// @brief broker-authenticated native window close effect for KWin
+///
+/// built separately against the exact Wayland or native-X11 KWin SDK;
+/// Qt supplies D-Bus, asynchronous process handling and meta-object code;
+/// XCB supplies the fence mailbox for X11 windows (including XWayland);
+/// the broker owns registration, user confirmation and retirement policy;
+/// this effect supplies native evidence and requests graceful closure only
 #include "channel.h"
 #include <effect/effect.h>
 #include <effect/effecthandler.h>
@@ -30,23 +38,50 @@
 #include <time.h>
 
 namespace KWin {
+// well-known session-bus names and object path; authorization uses the
+// broker's current unique connection name, not the well-known name alone
 static constexpr auto service = "org.joetoo.KWinCloseNative";
 static constexpr auto path = "/org/joetoo/KWinCloseNative";
 static constexpr auto broker = "org.joetoo.KWinBridge";
+/// @brief encode native evidence or state as compact JSON for D-Bus
+/// @param object result fields to serialize; ownership remains with caller
+/// @return UTF-8 JSON converted to QString, not a D-Bus structured map
 static QString json(const QJsonObject &object) { return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact)); }
 
+/**
+ * @brief supply exact-window evidence and one authorized close transaction
+ *
+ * Effect provides access to KWin-owned windows; QDBusContext identifies the
+ * current method caller; X11EventFilter receives client-message fences
+ * on the compositor's event path
+ *
+ * callbacks execute in the compositor's Qt event loop; no blocking XCB
+ * reply waits are permitted while the helper holds the X server grab;
+ * QPointer observes QObject destruction without owning the window or helper;
+ * the effect owns the channel descriptors and its notifier
+ */
 class ManagedClose : public Effect, protected QDBusContext, public X11EventFilter
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.joetoo.KWinCloseNative")
 public:
+    /// @brief connect observers, initialize fence resources and export slots
+    /// @note registration failure leaves no exported service/object pair;
+    ///       guard initialization is asynchronous and may be unavailable
     ManagedClose() : X11EventFilter(XCB_CLIENT_MESSAGE), m_bus(QDBusConnection::sessionBus())
     {
+        // relative monotonic clock for local timer deadlines; broker expiry
+        // is checked separately against the system monotonic clock
         m_clock.start();
+        // track broker ownership changes; invalidate in-flight authority
+        // before storing a replacement unique owner; QObject parent owns
+        // the watcher and disconnects receiver callbacks on destruction
         auto *watch = new QDBusServiceWatcher(QString::fromLatin1(broker), m_bus,
             QDBusServiceWatcher::WatchForOwnerChange, this);
         connect(watch, &QDBusServiceWatcher::serviceOwnerChanged, this,
             [this](const QString &, const QString &, const QString &owner) { invalidate(); m_ownerSeen = true; m_owner = owner; });
+        // obtain the initial owner without synchronously waiting on D-Bus;
+        // the watcher above protects against a late, stale lookup reply
         auto pending = m_bus.interface()->asyncCall("GetNameOwner", QString::fromLatin1(broker));
         auto *ownerCall = new QDBusPendingCallWatcher(pending, this);
         connect(ownerCall, &QDBusPendingCallWatcher::finished, this, [this, ownerCall] {
@@ -55,16 +90,24 @@ public:
             if (!m_ownerSeen && !answer.isError()) m_owner = answer.value();
             ownerCall->deleteLater();
         });
+        // remember closure only for the tracked UUID; status() additionally
+        // verifies that no live managed window with that identity remains
         connect(effects, &EffectsHandler::windowClosed, this, [this](EffectWindow *w) {
             if (w->internalId() == m_uuid && m_state != "idle") {
                 m_gone = true;
                 if (m_state == "dispatching") m_state = "closed";
             }
         });
+        // a replaced connection invalidates old XIDs, atoms and outstanding
+        // reply sequences; obtain a new guard instead of reusing them
         connect(effects, &EffectsHandler::xcbConnectionChanged, this, [this] { invalidate(); m_guard = 0; m_atom = 0; m_atomSequence = 0; setupGuard(); });
+        // poll atom replies and helper expiry without stalling the event
+        // loop; the helper has its own independent monotonic watchdog
         m_timer.setInterval(20);
         connect(&m_timer, &QTimer::timeout, this, [this] {
             if (m_atomSequence && effects->xcbConnection()) {
+                // XCB transfers reply/error allocation to the caller;
+                // release both, or discard the pending reply at expiry
                 void *raw = nullptr; xcb_generic_error_t *error = nullptr;
                 if (xcb_poll_for_reply(effects->xcbConnection(), m_atomSequence, &raw, &error)) {
                     if (!error && raw) m_atom = static_cast<xcb_intern_atom_reply_t *>(raw)->atom;
@@ -77,15 +120,21 @@ public:
                 // Kill only our disposable helper; never an application.
                 m_process->kill(); m_state = "helper_timeout";
             }
+            // stop polling when neither asynchronous resource needs service
             if (!m_atomSequence && !m_process) m_timer.stop();
         });
         m_timer.start();
         setupGuard();
+        // publish only scriptable slots; undo service registration if
+        // object export fails rather than advertise an unusable endpoint
         if (!m_bus.registerService(QString::fromLatin1(service))) return;
         m_registered = m_bus.registerObject(QString::fromLatin1(path), this,
             QDBusConnection::ExportScriptableSlots);
         if (!m_registered) m_bus.unregisterService(QString::fromLatin1(service));
     }
+    /// @brief revoke authority and release native resources on effect unload
+    /// @note terminate only the effect-owned helper; wait at most 500 ms
+    ///       before detaching it for deferred reaping
     ~ManagedClose() override
     {
         invalidate();
@@ -99,32 +148,59 @@ public:
                 QObject::connect(process, SIGNAL(finished(int,QProcess::ExitStatus)), process, SLOT(deleteLater()));
             }
         }
+        // abandon pending atom lookup and destroy only our own mailbox;
+        // the compositor owns the XCB connection, so do not disconnect it
         if (m_atomSequence && effects->xcbConnection()) xcb_discard_reply(effects->xcbConnection(), m_atomSequence);
         if (m_guard && effects->xcbConnection()) { xcb_destroy_window(effects->xcbConnection(), m_guard); xcb_flush(effects->xcbConnection()); }
         if (m_registered) { m_bus.unregisterObject(QString::fromLatin1(path)); m_bus.unregisterService(QString::fromLatin1(service)); }
     }
+    /// @brief no rendering activity is requested by this effect
     bool isActive() const override { return false; }
+    /**
+     * @brief validate the helper's fence and authorize its single X11 request
+     * @param event borrowed XCB client-message event from KWin's filter
+     * @return false for unrelated messages; true for our mailbox messages,
+     *         including rejected, expired or stale fences
+     * @note no synchronous server queries while the helper holds the grab
+     */
     bool event(xcb_generic_event_t *event) override
     {
+        // filter registration selects client messages; interpret the
+        // borrowed event as that layout without modifying its data
         const auto *e = reinterpret_cast<const xcb_client_message_event_t *>(event);
         if (e->window != m_guard || e->type != m_atom || e->format != 32) return false;
+        // a mailbox match is not sufficient authorization; require the
+        // active helper, its fencing state, deadline and all nonce words
         if (!m_process || m_state != "fencing" || m_clock.elapsed() >= m_deadline) return true;
         for (int i = 0; i < 4; ++i) if (e->data.data32[i] != m_nonce[i]) return true;
         // No server round trips here: the helper holds the server. Normal FIFO
         // processing has already applied preceding Destroy/Unmap notifications.
+        // re-resolve the UUID and compare the original guarded object,
+        // numeric XID, PID, class and close capability before granting GO
         auto *w = effects->findWindow(m_uuid);
         if (w != m_window || !valid(w) || !w->isX11Client() || w->windowId() != m_xid || w->pid() != m_pid ||
             w->window()->resourceClass() != m_class || !w->window()->isCloseable()) {
             m_state = "identity_lost"; m_process->kill(); return true;
         }
+        // grant the helper permission only after all identity checks;
+        // a short/failed channel write cannot be treated as authorization
         m_state = "dispatching";
         if (m_channel < 0 || write(m_channel, "GO\n", 3) != 3) { m_state = "helper_channel_lost"; m_process->kill(); }
         return true;
     }
 public Q_SLOTS:
+    /**
+     * @brief identify a unique managed normal window for a terminal PID
+     * @param pid positive process ID supplied by the authenticated broker
+     * @return JSON identified with UUID, or unknown on denial, invalid PID,
+     *         no match or ambiguity; never choose among multiple matches
+     * @note this is identification evidence, not a close request
+     */
     Q_SCRIPTABLE QString Terminal(int pid)
     {
         if (!authorized() || pid <= 0) return json({{"state", "unknown"}});
+        // the stacking order supplies borrowed KWin objects; retain only
+        // a read-only pointer long enough to retrieve the unique UUID
         const EffectWindow *match = nullptr;
         for (auto *w : effects->stackingOrder()) {
             if (valid(w) && w->pid() == pid) {
@@ -135,11 +211,20 @@ public Q_SLOTS:
         return match ? json({{"state", "identified"}, {"uuid", match->internalId().toString(QUuid::WithoutBraces)}})
                      : json({{"state", "unknown"}});
     }
+    /**
+     * @brief obtain current native identity and close capability evidence
+     * @param uuid KWin internal window UUID, not a numeric X11 window ID
+     * @return JSON denied, missing, unsupported or present; present includes
+     *         UUID, PID, class, backend, XID and closeability
+     * @note the broker must validate evidence before issuing a close token
+     */
     Q_SCRIPTABLE QString Inspect(const QString &uuid)
     {
         if (!authorized()) return json({{"state", "denied"}});
         auto *w = effects->findWindow(QUuid(uuid));
         if (!w || w->isDeleted()) return json({{"state", "missing"}, {"uuid", uuid}});
+        // distinguish missing/deleted from unsupported; bound the UTF-8
+        // class evidence and require a supported managed window
         if (!valid(w) || w->window()->resourceClass().toUtf8().size() > 256) return json({{"state", "unsupported"}});
         // Authenticated native evidence, never caller-selected PID/class adoption.
         return json({{"state", "present"}, {"uuid", w->internalId().toString(QUuid::WithoutBraces)},
@@ -147,26 +232,49 @@ public Q_SLOTS:
             {"backend", w->isX11Client() ? "x11" : "wayland"},
             {"xid", QString::number(w->windowId())}, {"closeable", w->window()->isCloseable()}});
     }
+    /**
+     * @brief request graceful closure of the broker-authorized exact window
+     * @param token 32-character transaction token; bounded replay history
+     * @param uuid internal KWin UUID obtained during inspection
+     * @param pid expected positive native process ID
+     * @param appClass expected native resource class (at most 256 UTF-8 bytes)
+     * @param grabMs requested X11 grab budget, clamped to remaining lease
+     * @param expiresMs absolute CLOCK_MONOTONIC expiry in milliseconds
+     * @return JSON denial, rejection or current transaction status;
+     *         dispatch is not proof of window disappearance
+     * @note Wayland uses closeWindow(); X11/XWayland uses a disposable helper
+     *       and asynchronous fence, not an application signal or forced close
+     */
     Q_SCRIPTABLE QString Close(const QString &token, const QString &uuid, int pid, const QString &appClass, int grabMs, const QString &expiresMs)
     {
         if (!authorized()) return json({{"state", "denied"}});
+        // format bounded rejection evidence without adopting the request
+        // or clearing an earlier helper's ownership state
         const auto reject = [&](const QString &reason) {
             return json({{"state", reason}, {"token", token.left(32)},
                 {"uuid", QUuid(uuid).toString(QUuid::WithoutBraces)},
                 {"helper_reaped", !m_process}, {"gone", false}});
         };
+        // validate the broker's absolute lease in the shared monotonic
+        // clock domain; wall-clock changes cannot extend authorization
         bool parsed = false;
         const auto expiry = expiresMs.toLongLong(&parsed);
         timespec now{}; clock_gettime(CLOCK_MONOTONIC, &now);
         const qint64 monotonicMs = qint64(now.tv_sec) * 1000 + now.tv_nsec / 1000000;
         if (!parsed || expiry <= monotonicMs || expiry - monotonicMs > 120000)
             return reject(QStringLiteral("expired"));
+        // clamp the requested budget; reject concurrent helpers, out-of-
+        // range budgets, malformed lengths and remembered replay tokens
         grabMs = qMin(grabMs, int(expiry - monotonicMs));
         if (m_process || grabMs < 10 || grabMs > 500 || token.size() != 32 || appClass.toUtf8().size() > 256 || m_used.contains(token))
             return reject(QStringLiteral("busy_or_replay"));
+        // resolve the original UUID; PID and class are corroborating
+        // evidence, not a replacement identity or search fallback
         auto *w = effects->findWindow(QUuid(uuid));
         if (!valid(w) || w->pid() != pid || w->window()->resourceClass() != appClass || !w->window()->isCloseable())
             return reject(QStringLiteral("identity_or_capability_rejected"));
+        // only now accept the token; keep bounded replay history and
+        // snapshot the exact object plus native identity for the fence
         m_used.append(token); if (m_used.size() > 128) m_used.removeFirst();
         m_token = token; m_uuid = w->internalId(); m_window = w; m_xid = w->windowId(); m_pid = pid;
         m_class = appClass; m_gone = false; m_state = "dispatching";
@@ -177,18 +285,26 @@ public Q_SLOTS:
             w->closeWindow();
             return status();
         }
+        // the X11 route needs a ready guard mailbox and atom; never fall
+        // back to the native Wayland API when that route is unavailable
         if (!w->isX11Client() || !m_guard || !m_atom) { m_state = "unsupported"; return status(); }
+        // allow helper startup/reaping margin in the local deadline;
+        // its own absolute lease and watchdog bound actual XCB work
         m_state = "fencing"; m_deadline = m_clock.elapsed() + grabMs + 500;
         auto *process = new QProcess(this); m_process = process;
         QStringList args{QString::number(m_guard), QString::number(m_atom), QString::number(m_xid), QString::number(grabMs)};
         // generate a fresh random value for each element; direct loop for clarity
         // cppcheck-suppress useStlAlgorithm
         for (auto &nonce : m_nonce) nonce = QRandomGenerator::system()->generate();
+        // private packet-oriented transport; close-on-exec prevents
+        // accidental inheritance and nonblocking I/O protects KWin's loop
         int pair[2]{};
         if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0, pair)) {
             m_state = "helper_channel_unavailable"; m_process = nullptr; process->deleteLater(); return status();
         }
         m_channel = pair[0]; m_childChannel = pair[1];
+        // require kernel per-message sender credentials at both endpoints;
+        // failure closes the pair and prevents helper launch
         int pass = 1;
         if (setsockopt(m_channel, SOL_SOCKET, SO_PASSCRED, &pass, sizeof(pass)) ||
             setsockopt(m_childChannel, SOL_SOCKET, SO_PASSCRED, &pass, sizeof(pass))) {
@@ -202,11 +318,17 @@ public Q_SLOTS:
         process->setUnixProcessParameters(QProcess::UnixProcessFlag::CloseFileDescriptors |
                                          QProcess::UnixProcessFlag::ResetSignalHandlers);
         process->setStandardInputFile(QProcess::nullDevice());
+        // helper gets absolute expiry and inherited descriptor number;
+        // nonce stays in authenticated socket messages, not its arguments
         args << expiresMs << QStringLiteral("0");
+        // one-shot readiness handler; weak process pointer and token guard
+        // protect current state from callbacks belonging to an older helper
         m_notifier = std::make_unique<QSocketNotifier>(m_channel, QSocketNotifier::Read, this);
         connect(m_notifier.get(), &QSocketNotifier::activated, this, [this, process = QPointer<QProcess>(process), token] {
             if (!process || m_token != token || m_process != process) return;
             if (m_notifier) m_notifier->setEnabled(false);
+            // accept exactly the ready packet from this helper PID/UID;
+            // only then disclose the fresh fence nonce through the socket
             char packet[5]{};
             if (m_state != "fencing" ||
                 !receiveOwnedPacket(m_channel, pid_t(process->processId()), packet, sizeof(packet)) || memcmp(packet, "ready", 5)) {
@@ -216,11 +338,18 @@ public Q_SLOTS:
                 m_state = "helper_channel_lost"; process->kill();
             }
         });
+        // after successful launch the parent must relinquish its copy of
+        // the child endpoint; retain the parent endpoint for fence GO
         connect(process, &QProcess::started, this, [this, process = QPointer<QProcess>(process), token] {
             if (process && m_token == token && m_process == process && m_childChannel >= 0) { close(m_childChannel); m_childChannel = -1; }
         });
+        // CMake supplies the installed helper path; stdout is reserved
+        // for the bounded receipt check, stderr is not retained
         process->setProgram(QString::fromLatin1(JOETOO_CLOSE_HELPER)); process->setArguments(args);
         process->setStandardErrorFile(QProcess::nullDevice());
+        // normal process completion and exact receipt acknowledge dispatch,
+        // not disappearance; preserve specific earlier failure states;
+        // stale completions may reap their object but cannot mutate ours
         connect(process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
             [this, process = QPointer<QProcess>(process), token](int code, QProcess::ExitStatus exit) {
                 if (!process) return;
@@ -238,30 +367,50 @@ public Q_SLOTS:
                 }
                 process->deleteLater();
             });
+        // failed start may not emit finished; clean up separately without
+        // accepting a receipt or leaving a channel owned by a dead attempt
         connect(process, &QProcess::errorOccurred, this, [this, process = QPointer<QProcess>(process), token](QProcess::ProcessError error) {
             if (process && m_token == token && m_process == process && error == QProcess::FailedToStart) {
                 closeChannel(); m_process = nullptr; m_state = "helper_unavailable"; process->deleteLater();
             }
         });
+        // arm supervision before asynchronous launch; return immediately
+        // so the event loop can receive readiness and the native fence
         m_timer.start();
         process->start();
         return status();
     }
+    /// @brief return the current transaction's authenticated native status
+    /// @param token exact current close token
+    /// @return JSON denied or status evidence; does not initiate a close
     Q_SCRIPTABLE QString Status(const QString &token)
     {
         if (!authorized() || token != m_token) return json({{"state", "denied"}});
         return status();
     }
 private:
+    /// @brief require a D-Bus call from the current broker's unique owner
+    /// @return false outside D-Bus or if owner identity is absent/mismatched
     bool authorized() const { return calledFromDBus() && !m_owner.isEmpty() && message().service() == m_owner; }
+    /// @brief identify an eligible managed window without changing it
+    /// @param w borrowed KWin window pointer, possibly null
+    /// @return true only for a live managed normal window with positive PID,
+    ///         exactly one backend and an underlying native window object
+    /// @note short-circuit order protects subsequent pointer dereferences
     static bool valid(EffectWindow *w)
     {
         return w && !w->isDeleted() && w->isManaged() && w->isNormalWindow() && w->pid() > 0 &&
             (w->isX11Client() != w->isWaylandClient()) && w->window();
     }
+    /// @brief assemble native evidence for the current accepted token
+    /// @return JSON state, identity, helper ownership and disappearance proof;
+    ///         bounded helper diagnostics only for known-reaped failure
     QString status() const
     {
         auto *live = effects->findWindow(m_uuid);
+        // neither a successful dispatch nor missing lookup alone proves
+        // closure; require the tracked close notification and no live
+        // managed object; report dispatching if closure is not yet proven
         const bool gone = m_gone && (!live || live->isDeleted() || !live->isManaged());
         const QString state = m_state == "closed" && !gone ? QStringLiteral("dispatching") : m_state;
         QJsonObject result{{"state", state}, {"token", m_token}, {"uuid", m_uuid.toString(QUuid::WithoutBraces)},
@@ -274,18 +423,25 @@ private:
         }
         return json(result);
     }
+    /// @brief disable socket notification before releasing owned descriptors
+    /// @note idempotent; -1 marks an absent/closed endpoint
     void closeChannel()
     {
         m_notifier.reset();
         if (m_channel >= 0) { close(m_channel); m_channel = -1; }
         if (m_childChannel >= 0) { close(m_childChannel); m_childChannel = -1; }
     }
+    /// @brief revoke authority after broker/connection loss or effect unload
+    /// @note keep helper ownership until reaped; never signal an application
     void invalidate()
     {
         closeChannel();
         if (m_process) m_process->kill();
         if (!m_token.isEmpty()) m_state = "source_lost";
     }
+    /// @brief create an XCB fence mailbox on the current KWin connection
+    /// @note use asynchronous atom lookup; the polling timer owns its
+    ///       deadline; no guard is available without connection/root
     void setupGuard()
     {
         auto *c = effects->xcbConnection(); if (!c || !effects->x11RootWindow()) return;
@@ -293,38 +449,56 @@ private:
         // Unmapped InputOnly protocol mailbox, not an application/window observer.
         xcb_create_window(c, XCB_COPY_FROM_PARENT, m_guard, effects->x11RootWindow(), 0, 0, 1, 1, 0,
             XCB_WINDOW_CLASS_INPUT_ONLY, XCB_COPY_FROM_PARENT, 0, nullptr);
+        // intern the private protocol atom without a blocking reply;
+        // retain its sequence for later polling or discard
         auto cookie = xcb_intern_atom(c, false, sizeof("_JOETOO_KWIN_CLOSE_FENCE_V1") - 1, "_JOETOO_KWIN_CLOSE_FENCE_V1");
         m_atomSequence = cookie.sequence; m_atomDeadline = m_clock.elapsed() + 3000;
         m_timer.start();
         xcb_flush(c);
     }
+    // owned notifier and descriptors; reset notifier before closing either
+    // descriptor to prevent stale readiness from a reused descriptor number
     std::unique_ptr<QSocketNotifier> m_notifier;
     int m_channel = -1, m_childChannel = -1;
+    // session-bus handle and authority/transaction state; m_used is the
+    // bounded recent-token history, not persistent replay storage
     QDBusConnection m_bus;
     QString m_owner, m_token, m_state = "idle", m_class;
     QStringList m_used;
+    // exact identity and weak QObject references; KWin owns the window;
+    // the helper is parented to this effect until reaping or unload
     QUuid m_uuid;
     QPointer<EffectWindow> m_window;
     QPointer<QProcess> m_process;
+    // local monotonic elapsed time, polling timer and helper deadline
     QElapsedTimer m_clock;
     QTimer m_timer;
     qint64 m_deadline = 0;
+    // mailbox, target XID and atom are connection-specific; nonce is per close;
+    // the sequence and deadline represent an outstanding atom reply
     xcb_window_t m_guard = 0, m_xid = 0;
     xcb_atom_t m_atom = 0;
     uint32_t m_nonce[4]{};
     unsigned int m_atomSequence = 0;
     qint64 m_atomDeadline = 0;
+    // native identity and bounded helper result facts for current token
     int m_pid = 0;
     int m_helperExitCode = 0;
     QString m_helperExitStatus;
     bool m_helperExitKnown = false, m_helperReceiptOk = false;
+    // closure notification, successful export and newer owner-change flag
     bool m_gone = false, m_registered = false, m_ownerSeen = false;
 };
 // Refuse the other compositor variant before constructing native window code.
 // The loader separately checks the exact KWin factory IID/version.
+// SDK macro generates the effect factory and Qt plugin metadata;
+// support requires the selected compositor and connected session bus;
+// enabledByDefault returns false so loading remains an explicit action
 KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED(ManagedClose, "metadata.json",
     return effects && QDBusConnection::sessionBus().isConnected() &&
         QFileInfo(QCoreApplication::applicationFilePath()).fileName() == QLatin1StringView(JOETOO_COMPOSITOR_BINARY);,
     return false;)
 } // namespace KWin
+// CMake AUTOMOC generates this meta-object implementation at build time;
+// keep the generated file out of the curated upstream source archive
 #include "adapter.moc"

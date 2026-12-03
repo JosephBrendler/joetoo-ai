@@ -247,6 +247,15 @@ unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
 and committed whitespace checks passed. No new live native or packaged QA
 is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
 
+**Native remediation (2026-12-03):**
+Native C++ remediation and separate F1 alignment accepted at signed/pushed
+`c5388fc` (2026-12-03), following packaging/strategy `ad76ab0`. Both
+KWin 6.7.6 variants build; exhaustive Cppcheck controls detect four
+approved suppressed findings, zero unexplained project diagnostics,
+31/11 retained SDK findings and 172/186 active checkers. Both independent
+65-test regression runs passed without skips. See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
+This is remediation acceptance, not commentary or live/packaged QA.
+
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
 `~/.config/joetoo-kwin/joetoo-kwin.conf -> configs/NAME.conf` (subject to
@@ -331,8 +340,8 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
-`d17a2d7` (updated C++ audit prompt), following resident JavaScript
-readability acceptance `c144cfd` and ESLint remediation `5cfd04c`). Audits #20–#22 are formally
+`c5388fc` (native remediation and F1), following packaging contract
+`ad76ab0`, resident readability `c144cfd` and ESLint remediation `5cfd04c`. Audits #20–#22 are formally
 accepted; see [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md). VNC final lint evidence `dae0cb6` is pushed. Audits #17–#19
 are formally accepted; see [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). Audits #15/#16
 are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md). Audits #14 and #27 remain accepted;
@@ -340,11 +349,12 @@ see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-ev
 [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
 Audit #23 is accepted; see [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
 The **next ordered source audit is #24**, `native/managed-close/adapter.cpp`,
-then #25 `x11.cpp`, #26 `channel.h` and related CMake commentary. Establish
-Cppcheck/build findings using the [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md), then follow
+then #25 `x11.cpp`, #26 `channel.h` and related CMake commentary. Native
+remediation is accepted; use `tools/joetoo-kwin-cppcheck` and the
+[task native C++ strategy](step1.9-native-cpp-lint-strategy-DRAFT.md), then follow
 [the audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-and the source-maintainability skill. Obtain maintainer dispositions before
-executable lint remediation; keep comment-only edits separate.
+and the source-maintainability skill. Keep the accepted executable tokens
+and suppression targets unchanged; separate any new functional/build findings.
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.

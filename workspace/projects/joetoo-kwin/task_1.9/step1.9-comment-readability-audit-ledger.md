@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-03 (baseline `d17a2d7`).** Source scope
+**Recorded 2026-11-27; updated 2026-12-03 (baseline `c5388fc`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -40,9 +40,9 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 21 | `libexec/joetoo_kwin_sftp_advisory.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; nonvetoing NSS/TCP advisory; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 22 | `libexec/joetoo_kwin_sftp_capability.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; worker metadata, mmap ownership and explicit query argument; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 23 | `joetoo-kwin-resident.js` | KWin JavaScript | **ACCEPTED** | Maintainer signed/pushed `5cfd04c` lint and `c144cfd` readability, 2026-12-03; exact final tokens/AST, ESLint 0 unsuppressed, 180/180 JS; [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md) |
-| 24 | `native/managed-close/adapter.cpp` | C++ | PENDING | **NEXT:** establish Cppcheck/build baseline; audit native effect and lifetime/ABI assumptions |
-| 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Audit X11/XWayland helper and protocol behavior |
-| 26 | `native/managed-close/channel.h` | C++ header | PENDING | Audit shared native declarations and contracts |
+| 24 | `native/managed-close/adapter.cpp` | C++ | PENDING | **NEXT:** lint accepted `c5388fc`; audit native effect and lifetime/ABI assumptions |
+| 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Lint accepted `c5388fc`; audit X11/XWayland helper and protocol behavior |
+| 26 | `native/managed-close/channel.h` | C++ header | PENDING | Lint/F1 accepted `c5388fc`; audit shared native declarations and contracts |
 | 27 | `libexec/joetoo_python.py` | Python shared library | **ACCEPTED** | Maintainer signed/pushed `1349e43`; pylint 10.00/10, 51 exact predicates in 12 consumers, 4/4 helper tests and 1,129 Python preflight; installed development check subsequently passed; [evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) |
 
 **Scope accounting:** 24 accepted of 27 production code files; 3 remain
@@ -191,6 +191,16 @@ unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
 and committed whitespace checks passed. No new live native or packaged QA
 is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
 
+## Native C++ remediation, #24–#26 (commentary pending)
+
+Native C++ remediation and separate F1 alignment accepted at signed/pushed
+`c5388fc` (2026-12-03), following packaging/strategy `ad76ab0`. Both
+KWin 6.7.6 variants build; exhaustive Cppcheck controls detect four
+approved suppressed findings, zero unexplained project diagnostics,
+31/11 retained SDK findings and 172/186 active checkers. Both independent
+65-test regression runs passed without skips. See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
+This is remediation acceptance, not commentary or live/packaged QA.
+
 ## Separate functional issue / policy notes
 
 - SFTP architecture documentation incorrectly groups capability preflight
@@ -220,14 +230,14 @@ is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-r
 
 ## Next operator sequence
 
-1. **Next #24–#26:** establish the Cppcheck/build baseline for the native
-   effect, helper and header (with related CMake commentary); see the
-   [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). Review findings with the maintainer before
-   remediation, then use Doxygen/adjacent tutorial comments, executable
-   structural checks, available builds and focused managed-close tests.
-   Follow the [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-   and source-maintainability skill. Obtain explicit acceptance per file.
-   Do not repeat the twenty-four accepted audits.
+1. **Next #24–#26:** use the accepted `c5388fc` source checkpoint and
+   verified Cppcheck workflow; review the new wrapper report, then complete
+   #24 adapter.cpp, #25 x11.cpp, #26 channel.h with Doxygen/adjacent
+   tutorial comments, executable equivalence proof, both builds and focused
+   regressions. Follow the [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+   and source-maintainability skill; obtain explicit acceptance per file.
+   B1–B4 and related CMake commentary remain separate; do not reopen the
+   twenty-four accepted audits.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.
