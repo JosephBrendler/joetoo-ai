@@ -89,6 +89,52 @@ class SftpContractTests(unittest.TestCase):
         for value in (0, True, 10001):
             with self.assertRaises(ValueError): capability.discover_worker(value, roots=[], records=[], tools=[])
 
+    def test_qt_tool_fallback_deduplication_and_shared_budget(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            worker = root / 'kf6/kio/sftp.so'
+            worker.parent.mkdir(parents=True)
+            worker.write_bytes(PLUGIN)
+            calls = []
+
+            def runner(args, **kwargs):
+                calls.append((args, kwargs))
+                if args[0] == 'broken':
+                    raise subprocess.CalledProcessError(1, args)
+                text = ('5.15' if args[0] == 'qt5' else
+                        '6.10' if args[-1] == 'QT_VERSION' else str(root))
+                return subprocess.CompletedProcess(args, 0, text)
+
+            with patch.object(capability.time, 'monotonic',
+                              side_effect=[100, 100.01, 100.02, 100.03, 100.04]):
+                result = capability.discover_worker(
+                    100, roots=[], records=[],
+                    tools=['broken', 'qt5', 'qt5', 'qt6'], runner=runner)
+            self.assertEqual(result['worker'], str(worker))
+            self.assertEqual([args for args, _ in calls], [
+                ['broken', '--query', 'QT_VERSION'],
+                ['qt5', '--query', 'QT_VERSION'],
+                ['qt6', '--query', 'QT_VERSION'],
+                ['qt6', '--query', 'QT_INSTALL_PLUGINS']])
+            for (_, kwargs), remaining in zip(calls, (.09, .08, .07, .06)):
+                self.assertAlmostEqual(kwargs['timeout'], remaining)
+                self.assertEqual({k: v for k, v in kwargs.items() if k != 'timeout'},
+                                 dict(capture_output=True, text=True, check=True))
+
+    def test_qt_shared_deadline_expires_before_second_query(self):
+        calls = []
+
+        def runner(args, **kwargs):
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 0, '6.10')
+
+        with patch.object(capability.time, 'monotonic',
+                          side_effect=[100, 100.01, 100.11, 100.12]):
+            with self.assertRaisesRegex(ValueError, 'not disproved'):
+                capability.discover_worker(100, roots=[], records=[],
+                                           tools=['qt6', 'later'], runner=runner)
+        self.assertEqual(calls, [['qt6', '--query', 'QT_VERSION']])
+
 
 class SftpLaunchTests(_Graphical):
     def setUp(self):

@@ -9,13 +9,27 @@ import sys
 from urllib.parse import quote, unquote_to_bytes, urlsplit
 
 
+# retain the ordered URI validation and normalization checks together;
+# preserve credential-redacted failures and the accepted endpoint contract;
+# reconsider decomposition during the version 2 review
+# pylint: disable-next=too-many-branches,too-many-statements
 def sftp_uri(target):
+    """validate and normalize an SFTP URL without network or filesystem access
+
+    Args:
+        target: raw SFTP URL string with optional account, port and path
+    Returns:
+        normalized URL string; preserve host aliases and encode path once
+    Raises:
+        ValueError: prohibited or malformed input; fixed redacted diagnostics
+    """
     # Never include target/parser exception text in an error: rejected userinfo
     # can contain a password even though valid URLs cannot contain credentials.
     if not isinstance(target, str) or not target.startswith('sftp://'):
         raise ValueError('SFTP target requires sftp:// authority')
     if any(ord(c) <= 32 or ord(c) >= 127 for c in target) or any(c in target for c in '\\|?#'):
-        raise ValueError('SFTP URL requires ASCII percent-encoded path data without controls, query or fragment')
+        raise ValueError('SFTP URL requires ASCII percent-encoded path data '
+                         'without controls, query or fragment')
     try:
         parsed = urlsplit(target)
     except ValueError:
@@ -27,7 +41,8 @@ def sftp_uri(target):
             raise ValueError('Invalid SFTP account')
         user, authority = authority.split('@')
         if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', user):
-            raise ValueError('SFTP account must be a plain account token; credentials are prohibited')
+            raise ValueError('SFTP account must be a plain account token; '
+                             'credentials are prohibited')
     port = ''
     if authority.startswith('['):
         match = re.fullmatch(r'\[([^\]]+)\](?::([^:]*))?', authority)
@@ -62,7 +77,8 @@ def sftp_uri(target):
         decoded = unquote_to_bytes(path).decode('utf-8', errors='strict')
     except UnicodeError:
         raise ValueError('SFTP path must contain valid UTF-8') from None
-    if any(ord(c) < 32 or ord(c) == 127 for c in decoded) or any(c in ('.', '..') for c in decoded.split('/')):
+    if (any(ord(c) < 32 or ord(c) == 127 for c in decoded)
+            or any(c in ('.', '..') for c in decoded.split('/'))):
         raise ValueError('SFTP path contains controls or prohibited dot segments')
     # No DNS, filesystem resolution, recursive unquoting or local HOME expansion.
     return ('sftp://' + (user + '@' if user else '') + host +
@@ -70,11 +86,17 @@ def sftp_uri(target):
 
 
 def main():
+    """read an unvalidated URL from stdin and emit JSON or a redacted error
+
+    Returns:
+        0 on success; 2 on rejected input, with a diagnostic on stderr
+    """
     try:
         print(json.dumps(sftp_uri(sys.stdin.read())))
         return 0
     except (TypeError, UnicodeError):
-        print('Invalid SFTP target; use sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH], without credentials', file=sys.stderr)
+        print('Invalid SFTP target; use sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH], '
+              'without credentials', file=sys.stderr)
         return 2
     except ValueError as exc:
         # sftp_uri only raises our fixed rule messages, never parser/input text.

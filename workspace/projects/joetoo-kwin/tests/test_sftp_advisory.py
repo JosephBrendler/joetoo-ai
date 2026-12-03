@@ -73,6 +73,28 @@ class AdvisoryTests(unittest.TestCase):
             runner = MagicMock(side_effect=subprocess.TimeoutExpired('nc', .1))
             self.assertEqual(module.probe_tcp(['192.0.2.1'], 22, 100, runner), 'timeout')
 
+    def test_cli_unexpected_failure_is_redacted_and_nonvetoing(self):
+        import io
+        for kind in (RuntimeError, ValueError, OSError):
+            with self.subTest(exception=kind.__name__):
+                output = io.StringIO()
+                with patch.object(module.sys, 'stdin', io.StringIO('sftp://host')), \
+                     patch.object(module.sys, 'argv', ['advisory', '100', '22']), \
+                     patch.object(module.sys, 'stdout', output), \
+                     patch.object(module, 'advisory', side_effect=kind('PRIVATE')):
+                    self.assertEqual(module.main(), 0)
+                self.assertEqual(json.loads(output.getvalue()), {
+                    'warning': 'SFTP advisory: check inconclusive; launching Dolphin anyway.',
+                    'resolution': 'uncertain', 'tcp': 'skipped'})
+                self.assertNotIn('PRIVATE', output.getvalue())
+        for kind in (KeyboardInterrupt, SystemExit):
+            with self.subTest(exception=kind.__name__):
+                with patch.object(module.sys, 'stdin', io.StringIO('sftp://host')), \
+                     patch.object(module.sys, 'argv', ['advisory', '100', '22']), \
+                     patch.object(module, 'advisory', side_effect=kind):
+                    with self.assertRaises(kind):
+                        module.main()
+
 
 class AdvisoryLaunchTests(_Launch):
     def test_warning_does_not_change_uri_counts_or_following_entries(self):
