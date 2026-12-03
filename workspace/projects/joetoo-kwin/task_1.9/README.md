@@ -5,8 +5,8 @@ progress.** Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted **twenty of 27** production source readability audits, most recently
-VNC launch, target and identity (#17–#19, `6ed577d`, 2026-12-03). Shared Python #27 and persistence #14 remain
+accepted **twenty-three of 27** production source readability audits, most recently
+SFTP target, advisory and capability (#20–#22, `9542769`, 2026-12-03). Shared Python #27 and persistence #14 remain
 accepted (`1349e43`, `0225234`, `865751c`).
 The prior broker pylint remediation was accepted and pushed
 in `e44ec95` (2026-11-29). The earlier
@@ -69,7 +69,7 @@ The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **27 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Twenty production files are ACCEPTED:**
+build commentary with the C++ files. **Twenty-three production files are ACCEPTED:**
 the original four (`f4e9ba92`, `98ce0d4`), then
 `eselect/joetoo-kwin.eselect` (`fe35801`),
 `user-init.d/joetoo-kwind` (`875d8ca`),
@@ -84,8 +84,10 @@ the original four (`f4e9ba92`, `98ce0d4`), then
 `libexec/joetoo_kwin_rdp_launch.py` and `libexec/joetoo_kwin_rdp_target.py`
 (`07c59de`), `libexec/joetoo_kwin_vnc_launch.py`,
 `libexec/joetoo_kwin_vnc_target.py` and `libexec/joetoo_kwin_vnc_identity.py`
-(`6ed577d`), and `libexec/joetoo_python.py` (`1349e43`).
-**7 remain without acceptance (#20–#26).** The
+(`6ed577d`), `libexec/joetoo_kwin_sftp_target.py`,
+`libexec/joetoo_kwin_sftp_advisory.py`, `libexec/joetoo_kwin_sftp_capability.py`
+(`9542769`), and `libexec/joetoo_python.py` (`1349e43`).
+**4 remain without acceptance (#23–#26).** The
 accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
 curated production file. Do not repeat any accepted audit.
 
@@ -217,6 +219,22 @@ See [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12
 validation boundaries and deferred observations. Source acceptance is
 closed; no fresh native VNC launch/recovery or packaged-path QA is claimed.
 
+**SFTP acceptance #20–#22 (2026-12-03):**
+The maintainer approved 33 pylint dispositions (29 corrections,
+four localized suppressions), retained the existing mmap ownership protection,
+and approved explicit tool-path argument passing. Three contract-preservation
+regression methods passed on original and remediated code; no comparable
+ownership defect was reproduced. Signed/pushed remediation `b2950df` and
+readability acceptance `9542769` (2026-12-03). Final pylint for all three modules:
+**10.00/10 (Ok)**, complete executable AST parity excluding genuine docstrings,
+28/28 focused tests in readability preflight, **1,147 Python / 180 JS** in
+final development regression. The installer update, service restart and final
+reported checks succeeded; no fresh native SFTP or packaged-path QA is inferred.
+See [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md).
+The architecture description of capability versus advisory gating and the
+POC installer omission of advisory/capability remain separate integration
+follow-ups, not source acceptance blockers.
+
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
 `~/.config/joetoo-kwin/joetoo-kwin.conf -> configs/NAME.conf` (subject to
@@ -262,8 +280,9 @@ This is development/native evidence, not packaged-path acceptance.
    Python, JS and C++ files, including native header contracts
    and related CMake commentary. Explain nontrivial implementation blocks,
    interfaces and failure paths; validate comment-only edits without changing
-   functional behavior. The twenty accepted production files need no repeat
-   audit. Audits #20–#22 (SFTP target, advisory and capability) are next.
+   functional behavior. The twenty-three accepted production files need no repeat
+   audit. Audit #23 resident JavaScript is next, followed by #24–#26
+   native C++/header and related CMake commentary.
    Track functional/default changes separately from readability acceptance.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
@@ -300,17 +319,17 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
-`44432e5` (VNC acceptance records following signed source acceptance and
-SFTP audit prompt at `6ed577d`). Audits #17–#19
+`ab8a669` (resident JavaScript audit prompt following signed SFTP source
+acceptance `9542769` and remediation `b2950df`). Audits #20–#22 are formally
+accepted; see [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md). VNC final lint evidence `dae0cb6` is pushed. Audits #17–#19
 are formally accepted; see [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). Audits #15/#16
 are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md). Audits #14 and #27 remain accepted;
 see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and
 [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
-The **next ordered source audits are #20–#22**,
-`libexec/joetoo_kwin_sftp_target.py`, `libexec/joetoo_kwin_sftp_advisory.py` and
-`libexec/joetoo_kwin_sftp_capability.py`, using [the updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-and the source-maintainability skill. The remaining Python, KWin JavaScript
-and C++ sources follow the [ledger](step1.9-comment-readability-audit-ledger.md).
+The **next ordered source audit is #23**, `joetoo-kwin-resident.js`, using
+[the updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+at `ab8a669` and the source-maintainability skill. Follow with #24–#26 and
+related CMake commentary per the [ledger](step1.9-comment-readability-audit-ledger.md).
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
