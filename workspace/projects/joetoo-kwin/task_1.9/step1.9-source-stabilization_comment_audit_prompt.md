@@ -8,9 +8,9 @@ If that exact path does not exist, locate the installed skill named `joetoo-sour
 
 **Target files:**
 
-`libexec/joetoo_kwin_vnc_launch.py`
-`libexec/joetoo_kwin_vnc_target.py`
-`libexec/joetoo_kwin_vnc_identity.py`
+`libexec/joetoo_kwin_sftp_target.py`
+`libexec/joetoo_kwin_sftp_advisory.py`
+`libexec/joetoo_kwin_sftp_capability.py`
 
 ## Task
 

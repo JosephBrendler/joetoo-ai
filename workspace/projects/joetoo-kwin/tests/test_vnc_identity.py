@@ -175,6 +175,26 @@ class IdentityPrototypeTests(unittest.TestCase):
         process.terminate.assert_called_once();process.stdout.close.assert_called_once()
 
 
+    def test_observer_setup_failure_cleans_up_acquired_child(self):
+        """Both pipe setup and clock failure must enter the startup cleanup handler."""
+        bounds = dict(vnc_identity_event_limit=16, vnc_cleanup_timeout_ms=100,
+                      vnc_identity_start_timeout_ms=100, vnc_supervisor_poll_interval_ms=10)
+        for stage in ('pipe', 'clock'):
+            with self.subTest(stage=stage):
+                process = MagicMock()
+                process.poll.return_value = None
+                failure = OSError('injected observer setup failure')
+                with patch.dict(m.os.environ, {'DISPLAY': ':99'}), \
+                     patch.object(m.subprocess, 'Popen', return_value=process), \
+                     patch.object(m.os, 'set_blocking', side_effect=failure if stage == 'pipe' else None), \
+                     patch.object(m.time, 'monotonic', side_effect=failure if stage == 'clock' else None):
+                    with self.assertRaises(OSError) as raised:
+                        m.DesktopObserver(bounds)
+                self.assertIs(raised.exception, failure)
+                self.assertEqual(process.terminate.call_count, 1, 'observer startup cleanup bypassed')
+                process.wait.assert_called_once_with(timeout=.1)
+                process.stdout.close.assert_called_once()
+
     def test_missing_broker_display_rejected_before_observer_spawn(self):
         from unittest.mock import patch
         with patch.dict(m.os.environ,{'DISPLAY':''}),patch.object(m.subprocess,'Popen') as spawn:
