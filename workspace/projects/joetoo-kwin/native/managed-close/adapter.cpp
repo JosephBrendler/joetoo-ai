@@ -106,7 +106,7 @@ public:
     bool isActive() const override { return false; }
     bool event(xcb_generic_event_t *event) override
     {
-        auto *e = reinterpret_cast<xcb_client_message_event_t *>(event);
+        const auto *e = reinterpret_cast<const xcb_client_message_event_t *>(event);
         if (e->window != m_guard || e->type != m_atom || e->format != 32) return false;
         if (!m_process || m_state != "fencing" || m_clock.elapsed() >= m_deadline) return true;
         for (int i = 0; i < 4; ++i) if (e->data.data32[i] != m_nonce[i]) return true;
@@ -125,7 +125,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE QString Terminal(int pid)
     {
         if (!authorized() || pid <= 0) return json({{"state", "unknown"}});
-        EffectWindow *match = nullptr;
+        const EffectWindow *match = nullptr;
         for (auto *w : effects->stackingOrder()) {
             if (valid(w) && w->pid() == pid) {
                 if (match) return json({{"state", "unknown"}});
@@ -181,6 +181,8 @@ public Q_SLOTS:
         m_state = "fencing"; m_deadline = m_clock.elapsed() + grabMs + 500;
         auto *process = new QProcess(this); m_process = process;
         QStringList args{QString::number(m_guard), QString::number(m_atom), QString::number(m_xid), QString::number(grabMs)};
+        // generate a fresh random value for each element; direct loop for clarity
+        // cppcheck-suppress useStlAlgorithm
         for (auto &nonce : m_nonce) nonce = QRandomGenerator::system()->generate();
         int pair[2]{};
         if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0, pair)) {
@@ -252,7 +254,7 @@ public Q_SLOTS:
     }
 private:
     bool authorized() const { return calledFromDBus() && !m_owner.isEmpty() && message().service() == m_owner; }
-    bool valid(EffectWindow *w) const
+    static bool valid(EffectWindow *w)
     {
         return w && !w->isDeleted() && w->isManaged() && w->isNormalWindow() && w->pid() > 0 &&
             (w->isX11Client() != w->isWaylandClient()) && w->window();

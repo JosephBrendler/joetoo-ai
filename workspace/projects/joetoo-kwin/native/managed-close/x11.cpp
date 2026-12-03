@@ -133,7 +133,7 @@ int main(int argc, char **argv)
     if (!property) return 5;
     bool supports = false;
     if (property->type == XCB_ATOM_ATOM && property->format == 32 && !property->bytes_after) {
-        auto *values = static_cast<uint32_t *>(xcb_get_property_value(property));
+        const auto *values = static_cast<const uint32_t *>(xcb_get_property_value(property));
         for (int i = 0; i < xcb_get_property_value_length(property) / 4; ++i) supports |= values[i] == remove;
     }
     free(property);
