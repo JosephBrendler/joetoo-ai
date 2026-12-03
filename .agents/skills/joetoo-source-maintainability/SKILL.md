@@ -228,11 +228,34 @@ shell-style post-function tag blocks in Python or claim that the current
 
 ## JavaScript conventions
 
-Use file/module purpose comments and JSDoc where useful for arguments,
-returns, promises/callbacks, events, KWin APIs, state, subscriptions and
-cleanup. Explain positive window identity and safety invariants adjacent to
-enforcement points. Do not claim current `summarize_header` parses JSDoc;
-future extraction/adapters are separately authorized work.
+Use conventional JavaScript comments to establish a clear distinction between module documentation, function contracts and implementation commentary.
+
+| Purpose | Comment convention |
+|---|---|
+| Copyright and SPDX header | Preserve existing `//` style |
+| Module-level architectural overview | `/** ... */` |
+| Function purpose and contract | JSDoc `/** ... */` |
+| Named asynchronous callback documentation | JSDoc where useful |
+| Substantial algorithmic block | `/* ... */` or consecutive `//` lines |
+| Explanation immediately preceding a statement | `//` |
+| Short end-of-line clarification | `//` |
+| ESLint suppression and rationale | Preserve localized `//` directives |
+
+Function documentation should describe purpose, parameters, return values, side effects, ownership boundaries, asynchronous behavior and failure semantics as applicable. Use conventional JSDoc tags such as `@param`, `@returns` and `@throws` where they materially improve understanding. Verify documented types and contracts against the actual implementation.
+
+Function-level documentation does not replace the mandatory block-level inline comprehension review.
+
+For embedded JavaScript environments such as KWin, explain interpreter-provided globals, externally owned objects, asynchronous callbacks, signal connections, timer lifetimes, positive window identity, and application-specific API behavior. Explain safety invariants adjacent to their enforcement points.
+
+Preserve executable behavior, existing explanatory information, localized lint directives and literal source anchors used by regression tests. Historical milestone references may be replaced with accurate descriptions of current behavior when their original wording is obsolete.
+
+For comment-only changes, prefer exact executable-token and complete AST equivalence, excluding comments and source-position metadata. No executable normalization exceptions should be necessary.
+
+Do not introduce documentation dependencies, lint plugins, runtime syntax changes or test-harness refactoring solely to enforce documentation style.
+
+Do not claim current `summarize_header` parses JSDoc; future extraction/adapters are separately authorized work.
+
+Documentation conventions exist to improve novice-developer comprehension, not to achieve cosmetic uniformity.
 
 ## C++ conventions — mandatory maintainability audit
 
