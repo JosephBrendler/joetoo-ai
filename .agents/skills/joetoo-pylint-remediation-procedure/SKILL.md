@@ -32,7 +32,7 @@ This skill supplements `.agents/skills/joetoo-source-maintainability/SKILL.md`, 
 
 Before recommending changes, gather and report:
 
-1. Repository root, nested project directory, branch, commit, current `git status --short`, and exact **working-file** bytes/hash, including earlier uncommitted edits and patches; distinguish GitHub's committed version from the maintainer's local version.
+1. Repository root, nested project directory, branch, commit, current `git status --short`, and exact **working-file** bytes/hash, including earlier uncommitted edits and patches; distinguish GitHub's committed version from the maintainer's local version. Record the actual index/tree file modes and working-file permissions; do not infer executable mode from a shebang. Preserve both in the fixture and patch.
 2. The full Pylint/`validate_scripts` output, command, tool versions, relevant Pylint configuration and disable directives; `validate_scripts -l FILE` targets one file, whereas a directory target covers eligible files in that directory. Confirm the file is actually classified and checked, and that any executable-script shebang remains at byte zero; never change file recognition to hide findings. Do not infer that a quick or quiet run skipped the file without evidence.
 3. Warning code, symbolic name, count, and exact searchable code anchor for **every occurrence**; group related findings but split occurrences whose rationale differs. Account for visually similar unreported constructs separately (for example, broad catches that re-raise), so the proposed suppressions target only reported findings and do not become useless.
 4. Earlier accepted design decisions and test evidence that genuinely bear on these exact blocks; identify whether a warning predates the current documentation/formatting changes.
@@ -80,6 +80,7 @@ These are **questions to resolve**, not preauthorized dispositions:
 
 | Warning family | Required investigation before recommending |
 |---|---|
+| `C0321` multiple statements | Split every reported compact suite, including loops and `try`/`except`/`finally`; use the original finding inventory and complete-file AST comparison to detect missed or changed statements. |
 | `C0301` long lines | Can formatting preserve expression evaluation, binding, comments and precedence? Prefer clear PEP 8 formatting without fragmenting logical safety guards |
 | `C0115` / documentation | What class/function contract, resource ownership and limitations are missing? Never invent guarantees |
 | `W0611` unused imports | Check source and externally observed module attributes where relevant before removal |
@@ -94,9 +95,38 @@ These are **questions to resolve**, not preauthorized dispositions:
 | `W0201` attribute initialized later | Inspect all reads, lifecycle, constructor expectations, and whether adding a constructor field changes observable behavior; prefer initialization only with evidence or approval, otherwise a precise documented exception |
 | Other warnings | Use the same evidence → alternatives → specific recommendation → maintainer decision process; do not create a global ignore policy |
 
-**Security and correctness examples:** `isinstance(True, int)` is true. Consequently, converting `type(value) is int` to `isinstance(value, int)` changes admissible inputs unless another explicit check rejects booleans. Conversely, not every exact-type check is necessary; the calling contract may safely admit subclasses. Inspect actual data paths before deciding.
+**Security and correctness examples:** `isinstance(True, int)` is true. Consequently, converting `type(value) is int` to `isinstance(value, int)` changes admissible inputs unless another explicit check rejects booleans. Python objects can also advertise a misleading `__class__` and satisfy
+`isinstance(value, bool)`; where actual Boolean identity is required,
+`value is True or value is False` preserves that contract. Verify the
+real input domain rather than adopting this expression indiscriminately.
+Conversely, not every exact-type check is necessary; the calling contract may safely admit subclasses. Inspect actual data paths before deciding.
 
 A local import may exist to avoid import-time coupling, circular imports, or requirements in a lightweight CLI mode, but the mere fact it is local does **not** prove any such rationale. Verify it. Likewise, a broad catch is not safe merely because its comment says “fail closed”; inspect what state it leaves behind.
+
+### Bounded reuse of proven failure patterns
+
+During Phase I, compare resource-acquisition, ownership-transfer and cleanup
+blocks against relevant defects already demonstrated and corrected in the
+project. For example, persistence audit #14 exposed descriptor leaks on
+file-object construction failure and cleanup-result inaccuracies; RDP audit
+#15 then contained three comparable `os.open()` / `os.fdopen()` transfers.
+Use a small focused failure-injection probe of the actual code, not an
+assumption that similar syntax is necessarily defective.
+
+- Verify the resource was really acquired, inject failure before ownership
+  transfer, and independently check release and the returned cleanup facts.
+  Use temporary private files, mocked collaborators and existing test
+  fixtures; do not invoke a live viewer, service or deployment.
+- Confirm the result on the pinned baseline. Distinguish a demonstrated
+  defect from a suspected edge case. Record the bounded scope and obtain
+  authorization for any functional correction separately from lint.
+- Prefer one focused corrective patch and regressions in existing suites;
+  verify the failing baseline and passing candidate. Preserve prior
+  acceptance and avoid reopening unrelated tests or creating a growing
+  catalogue of speculative defects. Address confirmed Version 1 resource
+  defects before the personal documentation review where practical.
+- Do not treat this rule as a mandate to audit every possible exceptional
+  path, nor as authorization for architectural refactoring.
 
 ### 4. Interactive decision sequence
 
@@ -130,6 +160,16 @@ If the maintainer has already approved particular items (for example, line wrapp
 ### Pass C — integrated validation, patch production, and delivery
 
 - Rerun syntax/compile, the project's actual `validate_scripts -l <file>` and/or Pylint command, focused tests, and relevant broader regression suite when available. Report both raw warnings and suppressions; a perfect score with unjustified disables is not acceptance. If pylint is unavailable in the producer environment, say so, explicitly reserve the real lint result for the maintainer, and do not claim the warning count or score improved until reported.
+- When local lint is unavailable, a recipient preflight must run the actual
+  validator on the complete disposable candidate and inspect per-file output
+  (not merely exit status); require the intended score and no unexplained
+  findings. A readiness-only check verifies identity/applicability, not
+  completed lint or regression. If providing such a shortcut, require a
+  successful full-preflight record bound to the exact baseline, patch and
+  resulting hashes; do not let it bypass a failed or unrun full preflight.
+  Check every C0321 anchor, including compact loop bodies left behind by
+  formatting. Reconcile unexpected file-mode warnings before delivery;
+  do not change permissions to silence them.
 - Perform full-file code/AST comparison appropriate to the actual change categories; inspect *all* diff hunks and the final comments for accuracy and readability. Keep separate: reproduced baseline issues, introduced regressions, unfixed approved deferrals, and unrun tests.
 - Produce a **single** reviewable final patch from the exact approved working-file baseline, with Git-root-relative paths even when the project is nested in a larger repository. Follow `.agents/skills/joetoo-patch-delivery/SKILL.md` for complete-file temporary application, expected hashes, explicit applied-path messages, checksum-verified ZIP and preflight where appropriate.
 - Preflights must use an uncommitted Git fixture with staged index and an unborn `HEAD`; **never run `git commit`, disable signing, modify the real checkout, or auto-apply after PASS**.
