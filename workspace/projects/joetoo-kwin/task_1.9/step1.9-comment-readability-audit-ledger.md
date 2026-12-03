@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-02 (baseline `07c59de`).** Source scope
+**Recorded 2026-11-27; updated 2026-12-03 (baseline `6ed577d`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -33,20 +33,20 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 14 | `libexec/joetoo_kwin_persistence.py` | Python | **ACCEPTED** | Maintainer signed/pushed `0225234` and `865751c`, 2026-12-02; final pylint 10.00/10, executable AST parity for comments, 71/71 cleanup preflight, 1,135 Python / 180 JS development regression; [evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) |
 | 15 | `libexec/joetoo_kwin_rdp_launch.py` | Python | **ACCEPTED** | Maintainer signed/pushed `07c59de`, 2026-12-02; pylint 10.00/10, pre-final-correction AST parity, four descriptor regressions, 223/223 focused, 1,139 Python / 180 JS, native placement/recovery; [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md) |
 | 16 | `libexec/joetoo_kwin_rdp_target.py` | Python | **ACCEPTED** | Maintainer signed/pushed `07c59de`, 2026-12-02; pylint 10.00/10, complete AST parity, 18/18 target and shared regression; [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md) |
-| 17 | `libexec/joetoo_kwin_vnc_launch.py` | Python | PENDING | **NEXT:** audit VNC supervision and cleanup; [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md) |
-| 18 | `libexec/joetoo_kwin_vnc_target.py` | Python | PENDING | **NEXT:** audit VNC target parsing/security with #17 |
-| 19 | `libexec/joetoo_kwin_vnc_identity.py` | Python | PENDING | **NEXT:** audit VNC viewer identity evidence with #17 |
-| 20 | `libexec/joetoo_kwin_sftp_target.py` | Python | PENDING | Audit SFTP target parsing |
-| 21 | `libexec/joetoo_kwin_sftp_advisory.py` | Python | PENDING | Audit nonblocking SFTP advice |
-| 22 | `libexec/joetoo_kwin_sftp_capability.py` | Python | PENDING | Audit capability preflight |
+| 17 | `libexec/joetoo_kwin_vnc_launch.py` | Python | **ACCEPTED** | Maintainer signed/pushed `6ed577d`, 2026-12-03; four new launch tests, final 33/33; C0302 waiver committed, post-waiver lint not captured; [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) |
+| 18 | `libexec/joetoo_kwin_vnc_target.py` | Python | **ACCEPTED** | Maintainer signed/pushed `6ed577d`, 2026-12-03; final lint 10.00/10, AST parity and 33/33 launch suite; [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) |
+| 19 | `libexec/joetoo_kwin_vnc_identity.py` | Python | **ACCEPTED** | Maintainer signed/pushed `6ed577d`, 2026-12-03; final lint 10.00/10, AST parity and 8/8 identity / 14/14 broker; [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) |
+| 20 | `libexec/joetoo_kwin_sftp_target.py` | Python | PENDING | **NEXT:** Audit SFTP target parsing |
+| 21 | `libexec/joetoo_kwin_sftp_advisory.py` | Python | PENDING | **NEXT:** Audit nonblocking SFTP advice |
+| 22 | `libexec/joetoo_kwin_sftp_capability.py` | Python | PENDING | **NEXT:** Audit capability preflight |
 | 23 | `joetoo-kwin-resident.js` | KWin JavaScript | PENDING | Audit observer, callbacks, KWin APIs and identity |
 | 24 | `native/managed-close/adapter.cpp` | C++ | PENDING | Audit native effect and lifetime/ABI assumptions |
 | 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Audit X11/XWayland helper and protocol behavior |
 | 26 | `native/managed-close/channel.h` | C++ header | PENDING | Audit shared native declarations and contracts |
 | 27 | `libexec/joetoo_python.py` | Python shared library | **ACCEPTED** | Maintainer signed/pushed `1349e43`; pylint 10.00/10, 51 exact predicates in 12 consumers, 4/4 helper tests and 1,129 Python preflight; installed development check subsequently passed; [evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) |
 
-**Scope accounting:** 17 accepted of 27 production code files; 10 remain
-without recorded maintainer acceptance (#17–#26). `native/managed-close/CMakeLists.txt`
+**Scope accounting:** 20 accepted of 27 production code files; 7 remain
+without recorded maintainer acceptance (#20–#26). `native/managed-close/CMakeLists.txt`
 needs related build/installation commentary review alongside the C++ files;
 `native/managed-close/metadata.json` gets separate accuracy/provenance review.
 Test fixtures, archived POCs and unshipped tools are not counted as production
@@ -150,6 +150,20 @@ on the reconstructed baseline and passes on the corrected launcher. Final
 configured mixed layout 5/5 and recovery of all six managed windows after
 restart passed. See [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md). This closes #15/#16, not installed-package QA.
 
+## VNC acceptance #17–#19
+
+Maintainer completed personal review and signed/pushed `6ed577d`. Both lint
+and correctness preflight stages reached actual 10.00/10 for all modules;
+50/50 then 55/55 focused tests passed. Four ownership corrections and five
+regression methods were separately approved; all six expected baseline
+assertion failures reproduced. Three accepted source blobs and normalized
+executable ASTs match the reconstructed corrected baseline. Final target
+and identity lint 10.00/10; launcher 9.97/10 solely C0302 after commentary,
+then documented module-length waiver committed; post-waiver lint not shown.
+Final focused 55/55, 1,144 Python and 180 JS, development update/restart/check
+passed. See [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). No new native VNC launch or packaged-path
+acceptance is inferred. No repeat audit required.
+
 ## Separate functional issue / policy notes
 
 - `tools/joetoo-kwind-install-poc` currently installs a CLI but
@@ -174,17 +188,18 @@ restart passed. See [RDP acceptance evidence](step1.9-rdp-readability-descriptor
 
 ## Next operator sequence
 
-1. **Next #17–#19:** audit `libexec/joetoo_kwin_vnc_launch.py`,
-   `libexec/joetoo_kwin_vnc_target.py` and `libexec/joetoo_kwin_vnc_identity.py`
+1. **Next #20–#22:** audit `libexec/joetoo_kwin_sftp_target.py`,
+   `libexec/joetoo_kwin_sftp_advisory.py` and `libexec/joetoo_kwin_sftp_capability.py`
    under the [updated maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-   at `07c59de` and source-maintainability skill. Preserve verified pre-audit
-   source bytes; keep functional findings distinct from commentary and use
-   complete AST comparison and focused tests. Then #20–#22 SFTP, #23
-   resident JS, #24–#26 C++ and related CMake commentary. Obtain explicit
-   acceptance per file. Do not repeat the seventeen accepted audits.
+   at `6ed577d` and source-maintainability/pylint-remediation skills. Preserve
+   verified pre-commentary sources; keep authorized functional corrections
+   distinct from commentary; compare executable AST and run focused tests.
+   Then #23 resident JS, #24–#26 C++ and related CMake commentary. Obtain
+   explicit acceptance per file. Do not repeat the twenty accepted audits.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.
-   Such checks do not gate #17–#19 or reopen readability acceptance.
+   Also capture VNC launcher post-waiver lint when convenient; these checks
+   do not gate #20–#22 or reopen readability acceptance.
 3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.
