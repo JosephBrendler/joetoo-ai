@@ -128,20 +128,23 @@ function moveOptionalFromBroker() {
         if (!payload) return;
         let request;
         try { request = JSON.parse(payload); }
-        catch (err) { console.warn("joetoo: malformed optional move payload"); return; }
+        catch (_unusedError) { console.warn("joetoo: malformed optional move payload"); return; }
         if (!win || win.deleted || windowUUID(win) !== identifier) {
             finish(request, "ERROR", "Captured window disappeared"); return;
         }
         // Starting the local timer before TakeMove is conservative about bus
         // latency; never apply a callback after its remaining request lifetime.
         const elapsed = Date.now() - started;
-        if (!Number.isFinite(request.remaining_ms) || elapsed < 0 || elapsed >= request.remaining_ms) {
+        if (!Number.isFinite(request.remaining_ms) || elapsed < 0 ||
+            elapsed >= request.remaining_ms) {
             finish(request, "ERROR", "Optional move request expired"); return;
         }
         placeOptionalWindow(win, request);
     });
 }
 
+// Keep geometry resolution and ordered mode/range guards together.
+// eslint-disable-next-line complexity
 function placeOptionalWindow(win, request) {
     try {
         const uuid = windowUUID(win);
@@ -149,19 +152,23 @@ function placeOptionalWindow(win, request) {
         const captured = {
             geometry: {x: win.frameGeometry.x, y: win.frameGeometry.y,
                        width: win.frameGeometry.width, height: win.frameGeometry.height},
-            desktops: (win.desktops || []).map(d => Number(d.x11DesktopNumber)).sort((a, b) => a - b),
+            desktops: (win.desktops || []).map(d => Number(d.x11DesktopNumber))
+                .sort((a, b) => a - b),
             on_all_desktops: Boolean(win.onAllDesktops)
         };
         const resolved = JSON.parse(JSON.stringify(captured));
         const desktop = request.preserve_desktop ? null : workspace.desktops[request.desktop - 1];
-        if (!request.preserve_desktop && (!Number.isInteger(request.desktop) || request.desktop < 1 || !desktop)) {
+        if (!request.preserve_desktop && (!Number.isInteger(request.desktop) ||
+                request.desktop < 1 || !desktop)) {
             throw new Error("Virtual desktop does not exist");
         }
         for (const key of ["x", "y", "width", "height"]) {
-            const preserve = key === "x" || key === "y" ? request.preserve_position : request.preserve_size;
+            const preserve = key === "x" || key === "y"
+                ? request.preserve_position : request.preserve_size;
             if (!preserve) resolved.geometry[key] = request[key];
             const value = resolved.geometry[key];
-            if (!Number.isFinite(value) || value > 32768 || value < (key === "x" || key === "y" ? -32768 : 1)) {
+            if (!Number.isFinite(value) || value > 32768 ||
+                value < (key === "x" || key === "y" ? -32768 : 1)) {
                 throw new Error("Resolved geometry out of range");
             }
         }
@@ -169,13 +176,16 @@ function placeOptionalWindow(win, request) {
             resolved.desktops = [request.desktop];
             resolved.on_all_desktops = false;
         }
+        // Both null and undefined denote an absent tile reference.
+        // eslint-disable-next-line eqeqeq
         const tiled = win.tile != null;
         const fullscreen = Boolean(win.fullScreen);
         const changesGeometry = !request.preserve_position || !request.preserve_size;
         // Installed KWin window.h exposes maximizeMode; MaximizeRestore is 0
         // in effect/globals.h. Unknown mode support also fails closed here.
         if (changesGeometry && (tiled || fullscreen || win.maximizeMode !== 0)) {
-            throw new Error("Refusing geometry change on tiled/fullscreen/maximized or unknown-mode window");
+            throw new Error(
+                "Refusing geometry change on tiled/fullscreen/maximized or unknown-mode window");
         }
         const before = geometryText(win);
         // Resolve all omitted fields immediately before assignment, without
@@ -195,25 +205,30 @@ function placeOptionalWindow(win, request) {
     }
 }
 
-registerShortcut("joetoo_bridge_move_optional", "Joetoo optional active-window move", "", moveOptionalFromBroker);
+registerShortcut("joetoo_bridge_move_optional", "Joetoo optional active-window move", "",
+    moveOptionalFromBroker);
 
 // Explicit operator release: obtain the broker-owned UUID, never activeWindow.
 // Reuse optional-move assignment/verification with all fields explicit; no focus
 // or stacking request and no observer beyond the existing lifecycle resident.
 function sdlPlacementFromBroker() {
     const started = Date.now();
+    // Keep expiry, source and exact viewer identity checks in the callback.
+    // eslint-disable-next-line complexity
     callDBus(BRIDGE, PATH, BRIDGE, "TakeSdlPlacement", observerSource, function(payload) {
         if (!payload) return;
         let r;
-        try { r = JSON.parse(payload); } catch (error) { return; }
+        try { r = JSON.parse(payload); } catch (_unusedError) { return; }
         if (r.sdl_diagnostic === 1) r.sdlDiagnostic = [];
         const elapsed = Date.now() - started;
-        if (r.source !== observerSource || !Number.isFinite(r.remaining_ms) || elapsed < 0 || elapsed >= r.remaining_ms) {
+        if (r.source !== observerSource || !Number.isFinite(r.remaining_ms) ||
+            elapsed < 0 || elapsed >= r.remaining_ms) {
             if (r.sdlDiagnostic) r.sdlDiagnostic.push("callback_rejected");
             finish(r, "ERROR", "SDL placement callback expired/source changed"); return;
         }
         const canonical = value => String(value).replace(/[{}]/g, "").toLowerCase();
-        const matches = workspace.stackingOrder.filter(win => canonical(windowUUID(win)) === r.window_uuid);
+        const matches = workspace.stackingOrder
+            .filter(win => canonical(windowUUID(win)) === r.window_uuid);
         const win = matches.length === 1 ? matches[0] : null;
         if (!win || win.deleted || !win.normalWindow || Number(win.pid) !== r.pid ||
                 String(win.resourceClass || "").toLowerCase() !== r.resource_class ||
@@ -226,7 +241,8 @@ function sdlPlacementFromBroker() {
         placeOptionalWindow(win, r);
     });
 }
-registerShortcut("joetoo_bridge_sdl_placement", "Joetoo operator SDL placement", "", sdlPlacementFromBroker);
+registerShortcut("joetoo_bridge_sdl_placement", "Joetoo operator SDL placement", "",
+    sdlPlacementFromBroker);
 
 // New-window path: KWin emits the `windowAdded` signal with the specific
 // window object it just created. `.connect(function(win) { ... })` registers
@@ -399,6 +415,8 @@ function forgetWindow(win) {
 // existed before `windowAdded` handlers were installed. A refresh also
 // repopulates the Python cache after an OpenRC broker restart that reuses
 // the running KWin resident script.
+// Keep capability predicates with the synchronized inventory report.
+// eslint-disable-next-line complexity
 function reportExistingWindows() {
     const windows = workspace.stackingOrder;
     const snapshots = [];
@@ -414,12 +432,15 @@ function reportExistingWindows() {
     callDBus(BRIDGE, PATH, BRIDGE, "SyncInventory", JSON.stringify({
         source: observerSource, revision: ++observerRevision, windows: snapshots, move_protocol: 1,
         viewer_protocol: typeof workspace.getClient === "function" ? 1 : 0,
-        single_raise_protocol: typeof workspace.raiseWindow === "function" && workspace.stackingOrder ? 1 : 0,
+        single_raise_protocol: typeof workspace.raiseWindow === "function" &&
+            workspace.stackingOrder ? 1 : 0,
         single_lower_protocol: typeof workspace.slotWindowLower === "function" &&
             typeof workspace.raiseWindow === "function" && workspace.stackingOrder &&
             typeof workspace.activeWindow !== "undefined" ? 1 : 0,
-        initial_layout_protocol: typeof workspace.raiseWindow === "function" && workspace.stackingOrder &&
-            workspace.currentDesktop && Number.isInteger(Number(workspace.currentDesktop.x11DesktopNumber)) &&
+        initial_layout_protocol: typeof workspace.raiseWindow === "function" &&
+            workspace.stackingOrder &&
+            workspace.currentDesktop &&
+            Number.isInteger(Number(workspace.currentDesktop.x11DesktopNumber)) &&
             typeof workspace.activeWindow !== "undefined" ? 1 : 0
     }));
 }
@@ -445,15 +466,18 @@ reportExistingWindows();
 // validation at the broker BEFORE any geometry is changed. No title matching.
 function managedViewerFromBroker() {
     if (typeof workspace.getClient !== "function") return;
+    // Keep XID/PID/class/UUID checks with the asynchronous claim.
+    // eslint-disable-next-line complexity
     callDBus(BRIDGE, PATH, BRIDGE, "TakeManagedViewer", observerSource, function(payload) {
         if (!payload) return;
         let request;
-        try { request = JSON.parse(payload); } catch (error) { return; }
+        try { request = JSON.parse(payload); } catch (_unusedError) { return; }
         if (request.source !== observerSource || !Array.isArray(request.xids)) return;
         const matches = [];
         for (const xid of request.xids) {
             const win = workspace.getClient(xid);
-            if (!win || win.deleted || !win.normalWindow || Number(win.pid) !== request.pid) continue;
+            if (!win || win.deleted || !win.normalWindow ||
+                Number(win.pid) !== request.pid) continue;
             const cls = String(win.resourceClass || "").toLowerCase();
             if (cls !== "vncviewer") continue;
             const identifier = windowUUID(win);
@@ -465,10 +489,12 @@ function managedViewerFromBroker() {
         }), function(placement) {
             if (!placement) return;
             let r;
-            try { r = JSON.parse(placement); } catch (error) { return; }
-            if (r.source !== observerSource || Date.now() - resolutionStarted >= r.remaining_ms) return;
+            try { r = JSON.parse(placement); } catch (_unusedError) { return; }
+            if (r.source !== observerSource ||
+                Date.now() - resolutionStarted >= r.remaining_ms) return;
             // Re-resolve the same XID and UUID after the async broker round-trip.
-            const selected = matches.find(m => m.uuid.replace(/[{}]/g, "").toLowerCase() === r.window_uuid);
+            const selected = matches.find(
+                m => m.uuid.replace(/[{}]/g, "").toLowerCase() === r.window_uuid);
             const win = selected ? workspace.getClient(selected.xid) : null;
             if (!win || win.deleted || Number(win.pid) !== request.pid ||
                     windowUUID(win).replace(/[{}]/g, "").toLowerCase() !== r.window_uuid) {
@@ -478,7 +504,8 @@ function managedViewerFromBroker() {
         });
     });
 }
-registerShortcut("joetoo_bridge_viewer", "Joetoo verified TigerVNC desktop", "", managedViewerFromBroker);
+registerShortcut("joetoo_bridge_viewer", "Joetoo verified TigerVNC desktop", "",
+    managedViewerFromBroker);
 
 // Initialization-only, positively registered cohort. Never select the active
 // window as an operation target, and never subscribe to later user overrides.
@@ -486,7 +513,10 @@ function initialLayoutFromBroker() {
     // Broker UUIDs are canonical (lowercase, without Qt QUuid braces).
     // Normalize representation only; never substitute a class/title/PID match.
     function layoutUUID(win) {
-        return windowUUID(win).replace(/^\{([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}$/i, "$1").toLowerCase();
+        return windowUUID(win)
+            .replace(
+                /^\{([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}$/i,
+                "$1").toLowerCase();
     }
     const beforeActive = workspace.activeWindow;
     const beforeDesktop = workspace.currentDesktop;
@@ -494,10 +524,12 @@ function initialLayoutFromBroker() {
     const beforeDesktopNumber = Number(beforeDesktop && beforeDesktop.x11DesktopNumber);
     const beforeActiveId = layoutUUID(beforeActive);
     const started = Date.now();
+    // Keep the cohort checks and callback-owned observation state together.
+    // eslint-disable-next-line complexity, max-statements
     callDBus(BRIDGE, PATH, BRIDGE, "TakeInitialLayout", observerSource, function(payload) {
         if (!payload) return;
         let r;
-        try { r = JSON.parse(payload); } catch (err) { return; }
+        try { r = JSON.parse(payload); } catch (_unusedError) { return; }
         if (r.single_lower === true) {
             singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktopNumber, started);
             return;
@@ -505,13 +537,15 @@ function initialLayoutFromBroker() {
         const result = {source: observerSource, order: [], focus_attempted: false,
                         before_active_uuid: beforeActiveId,
                         active_uuid: layoutUUID(workspace.activeWindow),
-                        current_desktop: Number(workspace.currentDesktop && workspace.currentDesktop.x11DesktopNumber),
+                        current_desktop: Number(workspace.currentDesktop &&
+                            workspace.currentDesktop.x11DesktopNumber),
                         geometry_unchanged: false};
         let done = false, timer = null, guardPending = false;
         let focusStarted = null, focusDeadline = null;
         const connections = [];
         function connect(signal, callback) {
-            if (signal && typeof signal.connect === "function" && typeof signal.disconnect === "function") {
+            if (signal && typeof signal.connect === "function" &&
+                typeof signal.disconnect === "function") {
                 signal.connect(callback);
                 connections.push([signal, callback]);
                 return true;
@@ -521,7 +555,11 @@ function initialLayoutFromBroker() {
         function cleanup() {
             if (timer) timer.stop();
             for (const [signal, callback] of connections) {
-                try { signal.disconnect(callback); } catch (err) { /* QObject may already be destroyed. */ }
+                try {
+                    signal.disconnect(callback);
+                } catch (_unusedError) {
+                    /* QObject may already be destroyed. */
+                }
             }
             connections.length = 0;
             if (timer && typeof timer.deleteLater === "function") timer.deleteLater();
@@ -529,11 +567,14 @@ function initialLayoutFromBroker() {
         }
         function contextError() {
             const elapsed = Date.now() - started;
-            if (r.source !== observerSource) return "Observer source replaced during initial layout";
+            if (r.source !== observerSource)
+                return "Observer source replaced during initial layout";
             if (!Number.isFinite(r.remaining_ms) || elapsed < 0 || elapsed >= r.remaining_ms)
                 return "Initial layout transaction expired";
-            if (String(workspace.currentDesktop && workspace.currentDesktop.id) !== beforeDesktopId ||
-                Number(workspace.currentDesktop && workspace.currentDesktop.x11DesktopNumber) !== beforeDesktopNumber)
+            if (String(workspace.currentDesktop && workspace.currentDesktop.id)
+                !== beforeDesktopId ||
+                Number(workspace.currentDesktop &&
+                    workspace.currentDesktop.x11DesktopNumber) !== beforeDesktopNumber)
                 return "Displayed desktop changed during initialization";
             return "";
         }
@@ -546,7 +587,8 @@ function initialLayoutFromBroker() {
                 if (!win) {
                     const listed = typeof workspace.windowList === "function" ?
                         workspace.windowList().some(w => layoutUUID(w) === e.uuid) : "unavailable";
-                    throw new Error("Cohort UUID [" + e.uuid + "]: stackingOrder match=false; windowList match=" + listed);
+                    throw new Error("Cohort UUID [" + e.uuid +
+                        "]: stackingOrder match=false; windowList match=" + listed);
                 }
                 // Do not coerce an unknown Qt enum/property into a normal mode.
                 // Include its JS type: undefined and numeric zero differ here.
@@ -555,52 +597,65 @@ function initialLayoutFromBroker() {
                     ["fullScreen", win.fullScreen, Boolean(win.fullScreen)],
                     ["keepAbove", win.keepAbove, Boolean(win.keepAbove)],
                     ["keepBelow", win.keepBelow, Boolean(win.keepBelow)],
+                    // Both null and undefined denote an absent tile reference.
+                    // eslint-disable-next-line eqeqeq
                     ["tile", win.tile, win.tile != null],
                     ["maximizeMode", win.maximizeMode, win.maximizeMode !== 0]
                 ];
                 const incompatible = checks.find(check => check[2]);
                 if (incompatible) {
-                    throw new Error("Cohort UUID [" + e.uuid + "]: incompatible " + incompatible[0] +
+                    throw new Error("Cohort UUID [" + e.uuid + "]: incompatible " +
+                        incompatible[0] +
                         "=" + String(incompatible[1]) + " (type=" + typeof incompatible[1] + ")");
                 }
                 const g = win.frameGeometry;
                 const desktops = (win.desktops || []).map(d => Number(d.x11DesktopNumber));
                 if (["x", "y", "width", "height"].some(k => g[k] !== e.geometry[k]) ||
                     JSON.stringify(desktops) !== JSON.stringify(e.desktops) ||
-                    Boolean(win.onAllDesktops) !== e.on_all_desktops) throw new Error("Cohort UUID [" + e.uuid + "]: frame/membership changed");
+                    Boolean(win.onAllDesktops) !== e.on_all_desktops)
+                        throw new Error("Cohort UUID [" + e.uuid +
+                            "]: frame/membership changed");
                 return win;
             });
         }
         function readback() {
             // Read back after activation as activation itself may raise a window.
             result.active_uuid = layoutUUID(workspace.activeWindow);
-            result.current_desktop = Number(workspace.currentDesktop && workspace.currentDesktop.x11DesktopNumber);
-            result.order = workspace.stackingOrder.map(layoutUUID).filter(id => r.order.includes(id));
+            result.current_desktop = Number(workspace.currentDesktop &&
+                workspace.currentDesktop.x11DesktopNumber);
+            result.order = workspace.stackingOrder.map(layoutUUID)
+                .filter(id => r.order.includes(id));
             if (r.single_raise === true) {
-                result.raise_order = workspace.stackingOrder.filter(w => !w.deleted && w.normalWindow &&
-                    (w.onAllDesktops || (w.desktops || []).some(d => Number(d.x11DesktopNumber) === r.entries[0].desktop)))
+                result.raise_order = workspace.stackingOrder
+                    .filter(w => !w.deleted && w.normalWindow &&
+                    (w.onAllDesktops || (w.desktops || [])
+                        .some(d => Number(d.x11DesktopNumber) === r.entries[0].desktop)))
                     .map(layoutUUID);
             }
             // Keep geometry and stack evidence even when focus never converges.
             const windows = workspace.stackingOrder;
             result.geometry_unchanged = r.entries.every(e => {
                 const w = windows.find(win => layoutUUID(win) === e.uuid);
-                return w && !w.deleted && ["x", "y", "width", "height"].every(k => w.frameGeometry[k] === e.geometry[k]) &&
-                    JSON.stringify((w.desktops || []).map(d => Number(d.x11DesktopNumber))) === JSON.stringify(e.desktops) &&
+                return w && !w.deleted && ["x", "y", "width", "height"]
+                    .every(k => w.frameGeometry[k] === e.geometry[k]) &&
+                    JSON.stringify((w.desktops || []).map(d => Number(d.x11DesktopNumber)))
+                    === JSON.stringify(e.desktops) &&
                     Boolean(w.onAllDesktops) === e.on_all_desktops;
             });
         }
-        function finish(reason, phase) {
+        function finishInitialLayout(reason, phase) {
             if (done) return;
             done = true; // In-flight DBus replies and queued Qt signals become inert.
             cleanup();
             result.focus_observation = phase;
-            result.focus_elapsed_ms = focusStarted === null ? 0 : Math.max(0, Date.now() - focusStarted);
+            result.focus_elapsed_ms = focusStarted === null
+                ? 0 : Math.max(0, Date.now() - focusStarted);
             try {
                 readback();
                 if (r.single_raise === true && (!result.raise_order.length ||
                     result.raise_order[result.raise_order.length - 1] !== r.order[0]))
-                    reason = reason || "Single-window raise did not verify above existing normal windows";
+                    reason = reason ||
+                        "Single-window raise did not verify above existing normal windows";
             } catch (err) { reason = reason || String(err); }
             const invalid = contextError();
             if (invalid) reason = invalid;
@@ -611,62 +666,76 @@ function initialLayoutFromBroker() {
             if (done) return;
             try {
                 const invalid = contextError();
-                if (invalid) { finish(invalid, "interrupted or expired"); return; }
+                if (invalid) { finishInitialLayout(invalid, "interrupted or expired"); return; }
                 resolveCohort(); // Never retain a vanished/incompatible QObject as a target.
                 const active = layoutUUID(workspace.activeWindow);
                 // An unchanged pre-request window is not evidence of intervention.
                 // A different activation may be a user or client: do not reclaim it.
                 if (active && active !== r.preferred_uuid && active !== beforeActiveId) {
-                    finish("Competing activation observed: UUID [" + active + "]; user/client cause unknown", "interrupted");
+                    finishInitialLayout("Competing activation observed: UUID [" + active +
+                        "]; user/client cause unknown", "interrupted");
                     return;
                 }
                 if (Date.now() >= focusDeadline) {
-                    finish("Focus observation timed out: preferred UUID [" + r.preferred_uuid +
+                    finishInitialLayout("Focus observation timed out: preferred UUID [" +
+                        r.preferred_uuid +
                            "] observed [" + active + "]", "timeout");
                     return;
                 }
                 // Confirm the existing broker lease/source/ownership is still live.
                 // This read-only call never renews the lease or requests activation.
                 if (authorised) {
-                    if (active === r.preferred_uuid) finish("", "delayed");
+                    if (active === r.preferred_uuid) finishInitialLayout("", "delayed");
                 } else if (!guardPending) {
                     guardPending = true;
-                    callDBus(BRIDGE, PATH, BRIDGE, "InitialLayoutStatus", r.id, function(payload) {
+                    callDBus(BRIDGE, PATH, BRIDGE, "InitialLayoutStatus", r.id,
+                        function(statusPayload) {
                         if (done) return;
                         guardPending = false;
                         let status;
-                        try { status = JSON.parse(payload); } catch (err) {
-                            finish("Initial-layout status unavailable during focus observation", "interrupted"); return;
+                        try { status = JSON.parse(statusPayload); } catch (_unusedError) {
+                            finishInitialLayout(
+                                "Initial-layout status unavailable during focus observation",
+                                "interrupted");
+                            return;
                         }
                         if (status.id !== r.id || status.state !== "RUNNING") {
-                            finish("Initial-layout lease/source/ownership no longer valid: " + String(status.state), "interrupted"); return;
+                            finishInitialLayout(
+                                "Initial-layout lease/source/ownership no longer valid: " +
+                                String(status.state), "interrupted");
+                            return;
                         }
                         observe(true);
                     });
                 }
-            } catch (err) { finish(String(err), "interrupted"); }
+            } catch (err) { finishInitialLayout(String(err), "interrupted"); }
         }
         function tick() {
             observe(false);
-            if (!done) timer.start(Math.max(1, Math.min(r.focus_poll_interval_ms, focusDeadline - Date.now(),
+            if (!done) timer.start(Math.max(1, Math.min(r.focus_poll_interval_ms,
+                                                      focusDeadline - Date.now(),
                                                       r.remaining_ms - (Date.now() - started))));
         }
         try {
             const invalid = contextError();
             if (invalid || layoutUUID(workspace.activeWindow) !== beforeActiveId)
-                throw new Error(invalid || "Initial layout stale or user focus changed during claim");
-            if (!Number.isInteger(r.focus_timeout_ms) || r.focus_timeout_ms < 1 || r.focus_timeout_ms > 2000 ||
+                throw new Error(
+                    invalid || "Initial layout stale or user focus changed during claim");
+            if (!Number.isInteger(r.focus_timeout_ms) || r.focus_timeout_ms < 1 ||
+                r.focus_timeout_ms > 2000 ||
                 !Number.isInteger(r.focus_poll_interval_ms) || r.focus_poll_interval_ms < 1 ||
                 r.focus_poll_interval_ms > Math.min(250, r.focus_timeout_ms))
                 throw new Error("Invalid focus observation timing in initial-layout claim");
             const cohort = resolveCohort();
-            if (typeof workspace.raiseWindow !== "function") throw new Error("KWin raiseWindow unavailable");
+            if (typeof workspace.raiseWindow !== "function")
+                throw new Error("KWin raiseWindow unavailable");
             for (const id of r.order) workspace.raiseWindow(cohort.find(w => layoutUUID(w) === id));
             if (!r.preferred_uuid || beforeDesktopNumber !== r.entries[0].desktop) {
-                finish("", "not attempted"); return;
+                finishInitialLayout("", "not attempted"); return;
             }
             const target = cohort.find(w => layoutUUID(w) === r.preferred_uuid);
-            if (!target || !(target.desktops || []).some(d => Number(d.x11DesktopNumber) === beforeDesktopNumber))
+            if (!target || !(target.desktops || [])
+                .some(d => Number(d.x11DesktopNumber) === beforeDesktopNumber))
                 throw new Error("Preferred target is not visible on this desktop");
             focusStarted = Date.now();
             focusDeadline = Math.min(focusStarted + r.focus_timeout_ms, started + r.remaining_ms);
@@ -674,14 +743,17 @@ function initialLayoutFromBroker() {
             workspace.activeWindow = target; // Exactly one activation request.
             result.initial_active_uuid = layoutUUID(workspace.activeWindow);
             if (result.initial_active_uuid === r.preferred_uuid) {
-                finish("", "immediate"); return;
+                finishInitialLayout("", "immediate"); return;
             }
             if (typeof QTimer !== "function") {
-                finish("KWin QTimer unavailable for bounded focus observation", "unsupported"); return;
+                finishInitialLayout(
+                    "KWin QTimer unavailable for bounded focus observation", "unsupported");
+                return;
             }
             timer = new QTimer();
             timer.singleShot = true;
-            if (!connect(timer.timeout, tick)) throw new Error("KWin timer timeout signal unavailable");
+            if (!connect(timer.timeout, tick))
+                throw new Error("KWin timer timeout signal unavailable");
             // Event-driven observations are primary; the configurable timer is
             // also a watchdog for source/lease loss and missed/missing signals.
             connect(workspace.windowActivated, function(win) {
@@ -690,7 +762,8 @@ function initialLayoutFromBroker() {
                 // Unlike unchanged polling, an activation signal is new event
                 // evidence, even if the original active window is reactivated.
                 if (id && id !== r.preferred_uuid) {
-                    finish("Competing activation event: UUID [" + id + "]; user/client cause unknown", "interrupted");
+                    finishInitialLayout("Competing activation event: UUID [" + id +
+                        "]; user/client cause unknown", "interrupted");
                     return;
                 }
                 observe(false);
@@ -698,7 +771,7 @@ function initialLayoutFromBroker() {
             connect(workspace.currentDesktopChanged, function() { observe(false); });
             connect(workspace.windowRemoved, function() { observe(false); });
             tick();
-        } catch (err) { finish(String(err), "interrupted"); }
+        } catch (err) { finishInitialLayout(String(err), "interrupted"); }
     });
 }
 // Step 1.8: one-shot lower of an already positively registered UUID.
@@ -707,10 +780,15 @@ function initialLayoutFromBroker() {
 // layer peers in their existing order; never raise protected or hidden helpers.
 // Keep full raw normal-window evidence, including protected windows, for review.
 // Neither path installs a persistent keep-below rule.
+// Keep the single-lower operation and callback-owned state together.
+// eslint-disable-next-line complexity
 function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktopNumber, started) {
     function uuid(win) {
         const raw = windowUUID(win);
-        return raw.replace(/^\{([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}$/i, "$1").toLowerCase();
+        return raw
+            .replace(
+                /^\{([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}$/i,
+                "$1").toLowerCase();
     }
     const result = {source: observerSource, order: r.order.slice(), focus_attempted: false,
         before_active_uuid: beforeActiveId, active_uuid: uuid(workspace.activeWindow),
@@ -724,13 +802,18 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
     const targetDesktop = r.entries.length === 1 ? r.entries[0].desktop : -1;
     const connections = [];
     function connect(signal, callback) {
-        if (!signal || typeof signal.connect !== "function" || typeof signal.disconnect !== "function") return false;
+        if (!signal || typeof signal.connect !== "function" ||
+            typeof signal.disconnect !== "function") return false;
         signal.connect(callback); connections.push([signal, callback]); return true;
     }
     function stop() {
         if (timer) timer.stop();
         for (const pair of connections) {
-            try { pair[0].disconnect(pair[1]); } catch (_) { /* KWin QObject may have vanished. */ }
+            try {
+                pair[0].disconnect(pair[1]);
+            } catch (_unusedError) {
+                /* KWin QObject may have vanished. */
+            }
         }
         connections.length = 0;
         if (timer && typeof timer.deleteLater === "function") timer.deleteLater();
@@ -751,12 +834,15 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
     }
     function eligible() {
         return workspace.stackingOrder.filter(w => !w.deleted && w.normalWindow &&
-            (w.onAllDesktops || (w.desktops || []).some(d => Number(d.x11DesktopNumber) === targetDesktop)));
+            (w.onAllDesktops || (w.desktops || [])
+                .some(d => Number(d.x11DesktopNumber) === targetDesktop)));
     }
     // In KWin 6.7.6, BelowLayer=1 and NormalLayer=2. A normalWindow
     // can nevertheless be invisible or kept below (e.g. xwaylandvideobridge).
     // Do not use class/title or skipTaskbar as a participation shortcut.
     // All required properties are public Q_PROPERTY values on KWin Window.
+    // Validate visibility, layer and opacity before classifying peers.
+    // eslint-disable-next-line complexity
     function exclusion(w) {
         if (typeof w.minimized !== "boolean" || typeof w.hidden !== "boolean" ||
             typeof w.keepAbove !== "boolean" || typeof w.keepBelow !== "boolean" ||
@@ -780,7 +866,9 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
             exclusion: exclusion(w)};
     }
     function capture() { return eligible().map(details); }
-    function participating(rows) { return rows.filter(row => row.exclusion === null).map(row => row.id); }
+    function participating(rows) {
+        return rows.filter(row => row.exclusion === null).map(row => row.id);
+    }
     function excluded(rows) { return rows.filter(row => row.exclusion !== null).map(row =>
         ({uuid: row.id, reason: row.exclusion})); }
     function unchanged() {
@@ -791,20 +879,27 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
         return start.size === before.length && final.every(x =>
             start.has(x.id) && JSON.stringify(x) === JSON.stringify(start.get(x.id)));
     }
+    // Keep exact target identity, mode, membership and frame checks together.
+    // eslint-disable-next-line complexity
     function checkTarget() {
         const windows = workspace.stackingOrder.filter(w => uuid(w) === targetId);
         if (windows.length !== 1 || !windows[0].normalWindow || windows[0].deleted)
             throw new Error("Original single-lower UUID unavailable or non-normal");
         const w = windows[0], e = r.entries[0], g = w.frameGeometry;
+        // Both null and undefined denote an absent tile reference.
+        // eslint-disable-next-line eqeqeq
         if (w.fullScreen || w.keepAbove || w.keepBelow || w.tile != null || w.maximizeMode !== 0 ||
             exclusion(w) !== null)
             throw new Error("Single-lower target has an incompatible stacking/window mode");
-        if ((w.desktops || []).length !== 1 || Number(w.desktops[0].x11DesktopNumber) !== targetDesktop ||
+        if ((w.desktops || []).length !== 1 ||
+            Number(w.desktops[0].x11DesktopNumber) !== targetDesktop ||
             w.onAllDesktops || ["x", "y", "width", "height"].some(k => g[k] !== e.geometry[k]))
             throw new Error("Single-lower original UUID changed desktop or frame");
         return w;
     }
-    function finish(error) {
+    // Keep one-shot cleanup, readback and final verification together.
+    // eslint-disable-next-line complexity
+    function finishSingleLower(error) {
         if (done) return;
         done = true;
         stop();
@@ -813,12 +908,14 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
             result.active_uuid = uuid(workspace.activeWindow);
             result.current_desktop = current();
             const final = capture();
-            result.lower_order = final.map(row => row.id); // Physical order, including protected surfaces.
+            // Physical order, including protected surfaces.
+            result.lower_order = final.map(row => row.id);
             result.lower_participants_order = participating(final);
             result.geometry_unchanged = unchanged();
             result.lower_peers_intact = result.geometry_unchanged;
             result.lower_settled = !error;
-            result.focus_elapsed_ms = activationStarted == null ? 0 : Math.max(0, Date.now() - activationStarted);
+            result.focus_elapsed_ms = activationStarted === null
+                ? 0 : Math.max(0, Date.now() - activationStarted);
             const beforePeers = result.lower_before.filter(id => id !== targetId);
             const finalPeers = result.lower_order.filter(id => id !== targetId);
             if (!error && (!result.geometry_unchanged ||
@@ -827,8 +924,10 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
                 JSON.stringify(beforePeers) !== JSON.stringify(finalPeers) ||
                 JSON.stringify(result.lower_participants_before.filter(id => id !== targetId)) !==
                     JSON.stringify(result.lower_participants_order.filter(id => id !== targetId))))
-                error = "Single-lower participating stack, peer order or geometry failed verification";
-            if (!error && beforeDesktopNumber !== targetDesktop && result.active_uuid !== beforeActiveId)
+                error =
+                    "Single-lower participating stack, peer order or geometry failed verification";
+            if (!error && beforeDesktopNumber !== targetDesktop &&
+                result.active_uuid !== beforeActiveId)
                 error = "Inactive-desktop lower changed active window";
         } catch (e) { error = error || String(e); }
         if (error) result.error = error;
@@ -836,15 +935,19 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
     }
     function settle() {
         if (done) return;
-        const problem = guard(); if (problem) { finish(problem); return; }
-        try { checkTarget(); } catch (e) { finish(String(e)); return; }
+        const problem = guard(); if (problem) { finishSingleLower(problem); return; }
+        try { checkTarget(); } catch (e) { finishSingleLower(String(e)); return; }
         // The readback is deliberately delayed, to catch focus-driven restacks.
-        finish("");
+        finishSingleLower("");
     }
     function startSettle() {
         // One timer is reused: disconnect focus polling before observing the
         // final stack, or its callback could invoke a second lower.
-        try { timer.timeout.disconnect(poll); } catch (_) { /* No pending focus hook. */ }
+        try {
+            timer.timeout.disconnect(poll);
+        } catch (_unusedError) {
+            /* No pending focus hook. */
+        }
         const index = connections.findIndex(pair => pair[0] === timer.timeout && pair[1] === poll);
         if (index !== -1) connections.splice(index, 1);
         timer.timeout.connect(settle);
@@ -858,18 +961,23 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
             pending = false;
             if (done) return;
             let response;
-            try { response = JSON.parse(payload); } catch (_) { finish("Initial-layout lower lease unavailable"); return; }
-            if (response.id !== r.id || response.state !== "RUNNING") {
-                finish("Initial-layout lower lease no longer running"); return;
+            try {
+                response = JSON.parse(payload);
+            } catch (_unusedError) {
+                finishSingleLower("Initial-layout lower lease unavailable");
+                return;
             }
-            const problem = guard(); if (problem) { finish(problem); return; }
+            if (response.id !== r.id || response.state !== "RUNNING") {
+                finishSingleLower("Initial-layout lower lease no longer running"); return;
+            }
+            const problem = guard(); if (problem) { finishSingleLower(problem); return; }
             callback();
         });
     }
     function applyActiveLower() {
         try {
             if (uuid(workspace.activeWindow) !== targetId) {
-                finish("Active UUID changed before lower slot"); return;
+                finishSingleLower("Active UUID changed before lower slot"); return;
             }
             checkTarget();
             result.lower_verified_active_uuid = targetId;
@@ -878,35 +986,39 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
             result.lower_invoked = true;
             result.lower_method = "active_slot";
             startSettle();
-        } catch (e) { finish(String(e)); }
+        } catch (e) { finishSingleLower(String(e)); }
     }
     function poll() {
         if (done) return;
         try {
-            const problem = guard(); if (problem) { finish(problem); return; }
+            const problem = guard(); if (problem) { finishSingleLower(problem); return; }
             checkTarget();
             const active = uuid(workspace.activeWindow);
             if (active !== targetId && active !== beforeActiveId) {
-                finish("Competing activation before lower (not reclaimed)"); return;
+                finishSingleLower("Competing activation before lower (not reclaimed)"); return;
             }
             stable = active === targetId ? stable + 1 : 0;
             if (stable >= 2) { lease(applyActiveLower); return; }
             if (Date.now() - activationStarted >= r.focus_timeout_ms) {
-                finish("Single-lower activation did not settle before timeout"); return;
+                finishSingleLower("Single-lower activation did not settle before timeout"); return;
             }
             timer.start(r.focus_poll_interval_ms);
-        } catch (e) { finish(String(e)); }
+        } catch (e) { finishSingleLower(String(e)); }
     }
     try {
         const problem = guard(); if (problem) throw new Error(problem);
         if (uuid(workspace.activeWindow) !== beforeActiveId)
             throw new Error("User focus changed before single-lower claim");
-        if (typeof workspace.slotWindowLower !== "function" || typeof workspace.raiseWindow !== "function" ||
-            typeof QTimer !== "function") throw new Error("KWin single-lower capability unavailable");
-        if (!Number.isInteger(r.lower_settle_ms) || r.lower_settle_ms < 100 || r.lower_settle_ms > 1000 ||
+        if (typeof workspace.slotWindowLower !== "function" ||
+            typeof workspace.raiseWindow !== "function" ||
+            typeof QTimer !== "function")
+                throw new Error("KWin single-lower capability unavailable");
+        if (!Number.isInteger(r.lower_settle_ms) || r.lower_settle_ms < 100 ||
+            r.lower_settle_ms > 1000 ||
             !Number.isInteger(r.focus_timeout_ms) || !Number.isInteger(r.focus_poll_interval_ms) ||
             r.focus_timeout_ms < 1 || r.focus_timeout_ms > 2000 ||
-            r.focus_poll_interval_ms < 1 || r.focus_poll_interval_ms > Math.min(250, r.focus_timeout_ms))
+            r.focus_poll_interval_ms < 1 ||
+            r.focus_poll_interval_ms > Math.min(250, r.focus_timeout_ms))
             throw new Error("Invalid single-lower timing");
         target = checkTarget();
         baseline = capture(); result.lower_before = baseline.map(x => x.id);
@@ -923,7 +1035,8 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
                 // resulting relative peer order and all frames are verified.
                 try {
                     checkTarget();
-                    if (!unchanged()) throw new Error("Single-lower peer properties changed before restack");
+                    if (!unchanged())
+                        throw new Error("Single-lower peer properties changed before restack");
                     const participantIds = new Set(result.lower_participants_before);
                     const peers = eligible().filter(w =>
                         participantIds.has(uuid(w)) && uuid(w) !== targetId);
@@ -933,17 +1046,21 @@ function singleLowerFromBroker(r, beforeActiveId, beforeDesktopId, beforeDesktop
                         for (const peer of peers) workspace.raiseWindow(peer);
                     }
                     startSettle();
-                } catch (e) { finish(String(e)); }
+                } catch (e) { finishSingleLower(String(e)); }
                 return;
             }
             activationStarted = Date.now(); result.focus_attempted = true;
-            if (!connect(timer.timeout, poll)) { finish("Single-lower timer unavailable"); return; }
+            if (!connect(timer.timeout, poll)) {
+                finishSingleLower("Single-lower timer unavailable");
+                return;
+            }
             workspace.activeWindow = target; // Exactly one request for original UUID.
             poll();
         });
-    } catch (e) { finish(String(e)); }
+    } catch (e) { finishSingleLower(String(e)); }
 }
-registerShortcut("joetoo_bridge_initial_layout", "Joetoo initial cohort layout", "", initialLayoutFromBroker);
+registerShortcut("joetoo_bridge_initial_layout", "Joetoo initial cohort layout", "",
+    initialLayoutFromBroker);
 
 // Shared CLI completion, deliberately separate from verified layout algorithms.
 // The initial active window is the operator-designated control context; it is
@@ -951,9 +1068,14 @@ registerShortcut("joetoo_bridge_initial_layout", "Joetoo initial cohort layout",
 function controlFocusFromBroker() {
     // Match the existing layout UUID convention: Qt QUuid String() includes
     // braces, while broker-owned UUIDs are canonical lower-case strings.
-    const uuid = win => windowUUID(win).replace(/^\{([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}$/i, "$1").toLowerCase();
+    const uuid = win => windowUUID(win)
+        .replace(
+            /^\{([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}$/i,
+            "$1").toLowerCase();
     const started = Date.now();
     const initial = workspace.activeWindow;
+    // Keep request expiry and capture/restore eligibility checks together.
+    // eslint-disable-next-line complexity
     callDBus(BRIDGE, PATH, BRIDGE, "TakeControlFocus", observerSource, function(payload) {
         if (!payload) return;
         let request;
@@ -985,11 +1107,12 @@ function controlFocusFromBroker() {
             } else return;
             callDBus(BRIDGE, PATH, BRIDGE, "CompleteControlFocus", request.id,
                      JSON.stringify({state: state, window_uuid: id}));
-        } catch (_) {
+        } catch (_unusedError) {
             if (request && request.action === "restore")
                 callDBus(BRIDGE, PATH, BRIDGE, "CompleteControlFocus", request.id,
                     JSON.stringify({state: "unavailable", window_uuid: request.window_uuid}));
         }
     });
 }
-registerShortcut("joetoo_bridge_control_focus", "Joetoo control-window focus", "", controlFocusFromBroker);
+registerShortcut("joetoo_bridge_control_focus", "Joetoo control-window focus", "",
+    controlFocusFromBroker);

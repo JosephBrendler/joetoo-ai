@@ -187,7 +187,38 @@ If offering a standalone patch as an alternative, use a separately complete, tes
 
 ## 6. Recipient workflow: preflight first, then apply within a subshell
 
+### Mandatory conversational delivery of runnable commands
+
+The assistant's delivery response must be operationally self-contained. A download link, description of the verification procedure, or reference to commands in a bundled README is not sufficient.
+
+For every patch delivery, present the complete, copy-and-paste-ready shell command blocks in the conversational response, using actual verified filenames, paths, prerequisite source states, checksums, and expected changed-file paths.
+
+Present the applicable phases separately and in execution order:
+
+1. **Download:** provide the verified artifact link and identify its expected download location.
+2. **Extraction and preflight:** verify archive integrity and checksums, extract into a fresh directory, and run the isolated preflight without modifying the maintainer's checkout.
+3. **Actual application:** explicitly condition this phase on successful preflight. Verify the required working-source state, inspect the patch, perform `git apply --check`, apply with verbose output, reject skipped paths, and verify resulting files and hashes.
+4. **Post-application validation:** provide the applicable syntax, lint, regression, whitespace, file-permission, and working-tree checks as independently repeatable commands.
+5. **Maintainer review:** provide commands for examining the complete changes, including new or untracked files that ordinary `git diff` does not display.
+
+Do not substitute instructions such as "see the bundled README" for any required command block. The bundled README remains necessary as a durable, portable reference, but supplements rather than replaces the conversational instructions.
+
+When local generation of a patch is necessary, explain the limitation, identify the generated patch and checksum filenames, and provide complete commands for both generation/preflight and subsequent application. Never assume that a patch was generated merely because a generator was delivered.
+
+For every runnable command block:
+
+- Use the exact intended working directory.
+- Use explicit, verified filenames rather than wildcard artifact selection.
+- Follow the repository's noninteractive Git and shell-snippet conventions.
+- End with a harmless Bash comment and an additional blank line before the closing code fence.
+- Identify expected successful results and explicit stop conditions.
+- Do not include commit, push, merge, installation, or deployment commands unless specifically authorized.
+
+Before delivery, reconcile every conversational command block with the actual artifact contents and bundled instructions. Treat inconsistent filenames, paths, hashes, or prerequisites as delivery defects.
+
 For a preflight-enabled delivery, give the actual, filled-in preflight command first. **Only after a `PASS` should the recipient apply any patch to the real checkout.** The example below is a template; substitute the real delivered names and paths before publication:
+
+Every prerequisite check that can terminate a recipient command block must emit an explanatory diagnostic on failure. Avoid silent termination caused by a bare test command combined with set -e.
 
 ```bash
 (
