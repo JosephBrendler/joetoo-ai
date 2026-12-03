@@ -8,7 +8,9 @@ If that exact path does not exist, locate the installed skill named `joetoo-sour
 
 **Target files:**
 
-`joetoo-kwin-resident.js`
+`native/managed-close/adapter.cpp`
+`native/managed-close/x11.cpp`
+`native/managed-close/channel.h`
 
 ## Task
 
