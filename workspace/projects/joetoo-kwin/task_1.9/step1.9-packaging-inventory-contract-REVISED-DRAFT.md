@@ -72,7 +72,7 @@ Do not infer a final ebuild `LICENSE` field from this example. The maintained `j
 - Human creates/maintains `joetoo/dev-util/joetoo-kwin/joetoo-kwin-0.1.0.ebuild` plus `Manifest`, `metadata.xml`, and any required `files/` assets. No production ebuild is claimed to exist yet.
 - Follow the established source URI pattern: `https://raw.githubusercontent.com/JosephBrendler/joetoo-upstream/master/${CATEGORY}/${PN}-${PV}.tbz2` (after the archive is published). Set `S="${WORKDIR}/${PN}"`, `EAPI=8`, `inherit joetoo_license` (and applicable KDE/CMake/Python eclasses subject to final ebuild review).
 - Include **`joetoo_license_src_install`** in the ebuild's real `src_install()` **after source unpack** so the image includes root `LICENSE` and every staged SPDX text. The two metadata files are release inputs, not substitutes for installed texts.
-- Build/install the matching native KWin plugin(s) from the source archive, stage all runtime files, global/user service files and docs; preserve Portage config protection for installed `/etc` files.
+- Build/install the matching native KWin plugin(s) and common XCB helper from the source archive using the CMake build contract in Section 3, stage all runtime files, global/user service files and docs; preserve Portage config protection for installed `/etc` files.
 - Keep `DEPEND`, `BDEPEND`, `RDEPEND`, `REQUIRED_USE`, `IUSE`, version/ABI relationships and keywording explicit and accurate. Do not copy `joetoolkit`'s blanket `BDEPEND="${RDEPEND}"` without assessing build-vs-runtime needs for native components.
 - Validate metadata, manifest, `${D}`/`${ED}` installed-file tree, executable modes, native plugin paths, license payload and no HOME writes before maintainer-run `emerge` and native smoke tests. No service, KWin effect, profile or viewer is auto-enabled or started by a package hook.
 
@@ -149,15 +149,45 @@ and may run from SSH or a console, without an active graphics session. Loading
 an effect later requires a running compatible KWin compositor and explicit
 activation; packaging must never auto-load a plugin or start a compositor.
 
+**Source-based native build contract.** The curated source archive must
+provide the complete portable CMake specification and native source files.
+Use applicable CMake/KDE eclass facilities to configure, compile, link and
+stage native components against the selected KWin, Qt and XCB SDKs. Respect
+Portage's compiler, CFLAGS/CXXFLAGS, LDFLAGS, architecture, parallel-build
+settings and install-directory policy; do not hard-code a compiler, distcc
+configuration or development build directory.
+
+Use separate out-of-source build directories for Wayland and optional native
+X11. Require C++20 and generate Qt meta-object code during the build. Build
+and install the common XCB helper once for production, irrespective of the
+optional legacy variant; coordinate the install rules rather than overwrite
+one independently built helper with another. Verify the KDEInstallDirs
+configuration and the actual staged install destinations, including the
+compiled JOETOO_CLOSE_HELPER path. A staged install must use the final target
+prefix plus DESTDIR (the package image), not embed the temporary image path.
+
+Generated Makefiles/Ninja files, CMake caches, compilation databases, Qt moc
+output, objects, binaries and analysis reports are build products, not curated
+upstream sources. Cppcheck and other development analyzers are not production
+runtime dependencies. See the task-local
+[Cppcheck strategy](step1.9-native-cpp-lint-strategy-DRAFT.md) for development
+validation, not an alternative production build contract.
+
 **Current source versus proposed release:**
-`native/managed-close/CMakeLists.txt` still says `find_package(KWin 6.7.6 EXACT
-REQUIRED)` (or `KWinX11 6.7.6 EXACT REQUIRED` in the legacy build). This is the
-accepted 6.7.6 development baseline, **not an approved permanent ebuild pin**.
-KWin effect factory IID includes an exact KWin plugin version identity and the
-C++ API is version-sensitive. Investigate and test compiling the Wayland
-variant against KWin 6.8+ before loosening CMake's `EXACT` requirement.
-The ebuild must compile against installed compatible SDK versions—not choose a
-backend using the current terminal's `DISPLAY` or session type.
+`native/managed-close/CMakeLists.txt` currently requires KWin 6.7.6 EXACT,
+or KWinX11 6.7.6 EXACT for the separate legacy build. This is the accepted
+Version 1 development baseline, not a permanent restriction on future releases.
+Retain exact-version SDK protection. Investigate a CMake configuration
+parameter through which the ebuild supplies the validated version for each
+selected SDK without rewriting upstream build logic for each upgrade.
+
+KWin effect factory identity and native C++ interfaces are version-sensitive.
+Recompilation against a new SDK addresses binary compatibility only if the
+source still compiles against its API. Establish source/API, binary/ABI and
+native behavioral compatibility before authorizing a new SDK version. Select
+the installed SDK via dependencies and build configuration, not the current
+terminal's `DISPLAY` or session type. Actual 6.8 compatibility validation is
+subsequent work, not a new prerequisite for the 6.7.6 release.
 
 **Runtime mismatch diagnosis:** record a plugin's built-against SDK/version,
 compare it with the *running* KWin (e.g. D-Bus
@@ -169,11 +199,18 @@ identity verification** may be affected, rather than implying only XWayland
 close is lost. This does not impair KDE's ordinary window close buttons.
 Check native-X11 build identity only if that variant is actually installed.
 
-**Automatic rebuild is a separate constraint:** building from the current SDK
-when `joetoo-kwin` is emerged does not guarantee that a *later same-subslot
-KWin upgrade* causes Portage automatically to re-emerge it. Determine and test
-a suitable rebuild maintenance hook or workflow. Do not promise a version-
-agnostic binary or pin the entire application to obsolete 6.7.x forever.
+**Automatic rebuild is a separate constraint:** compiling from source against
+the installed SDK does not guarantee Portage will rebuild joetoo-kwin on every
+later KWin upgrade. An effect ABI change may occur without a slot/subslot
+change; a slot-operator dependency alone is not sufficient in that case.
+For 0.1.0, constrain dependencies to the validated SDK/version combination
+and prevent incompatible compositor/plugin combinations. Test an appropriate
+version-aware dependency and rebuild-maintenance policy before broadening
+support. Apply equivalent compatibility constraints to binhost artifacts:
+a joetoo-kwin binary package built against one KWin version must not be
+assumed compatible with another. Distinguish rebuilding from source from
+merging a previously built binpkg. Do not pin the entire application to
+obsolete 6.7.x indefinitely.
 
 **Legacy native X11 status:** Plasma 6.8 retires `kwin_x11`, **not XWayland**.
 The maintainer previously preferred an off-by-default `x11` flag for the
@@ -355,7 +392,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 - **Migrations:** existing `~/.local/bin/joetoo-kwin` may shadow `/usr/bin`; existing account override from the POC may direct OpenRC to user `~/.local/libexec`; user active `joetoo-kwin.conf` may be a regular file and selector refuses to overwrite it. Provide explicit read-only diagnosis and opt-in instructions; never change a user config automatically.
 - **Private state:** preserve existing mode-700 runtime directories, mode-600 snapshots and history across package operations; do not adopt stale UUIDs after a new compositor session.
 - **`eselect` and documentation:** ship complete functional *examples*, short per-role README files, configuration-reference.md and user manual, and the always-installed (user-optional) selector; show exact source vs installed paths. If docs compressed by Portage, avoid broken paths and explain where to read them; optional explicit no-compress policy is a maintainer choice.
-- **Native effect:** install matching binary plugin(s), never auto-load. Confirm exact SDK build, compositor version and namespace, helper binary location and lack of duplicate install conflicts. If incompatible, close commands must fail non-destructively and show an actionable warning when reliable evidence exists.
+- **Native effect:** install matching binary plugin(s), never auto-load. Confirm exact SDK build, compositor version and namespace, configured versus staged installation destinations (Section 3), compiled helper path versus actual installed location, and lack of duplicate install conflicts. If incompatible, close commands must fail non-destructively and show an actionable warning when reliable evidence exists.
 - **QA before any native run:** `tar -tjf`; licensing manifest; ebuild/pkgcheck/Manifest; `${D}`/`${ED}` staged file/mode/path audit; imports plus Bash/Python tests; CMake build for Wayland and (when x11 enabled) X11; inspect `IUSE` permutations and legacy POC interactions.
 - **Native acceptance later, human-run:** minimal Wayland and X11 packaged-path smoke checks: CLI help and safe `-c` with reviewed config; broker `rc-service -U` start/status/stop; KWin resident inventory; disposable managed launch/close and one bounded `-S`/`-r` path, where appropriate. Preserve the existing accepted Step 1.7 evidence; do not rerun the entire historical RDP/VNC suite for packaging-only edits.
 
@@ -371,7 +408,8 @@ SFTP worker, not Dolphin's underlying local-file capability.
 | Runtime clients | **Settled:** default-on `rdp`, `vnc`, `sftp`; subordinate `sdl-freerdp` and `tigervnc` groups; no required OpenH264; optional flags install dependencies but do not remove core validators |
 | Native core | **Settled:** Wayland plugin **and** `joetoo-kwin-close-x11` helper always built for Wayland/XWayland support; never select compiler SDK from a running display |
 | Native legacy X11 | **Still decide:** keep temporary off-by-default `USE=x11` for `kwin_x11` 6.7, or omit it from first production ebuild (neither choice changes XWayland support) |
-| KWin upgrade | **Post-0.1.0 compatibility work:** 0.1.0 may explicitly target accepted KWin 6.7.6. KWin 6.8 rebuild/SDK tests and automatic rebuild policy are subsequent work, **not a new prerequisite** to this 6.7.6 source release. |
+| Native build | **Settled requirement:** source-based CMake build using the Gentoo toolchain, fresh build directories, mandatory C++20, generated moc and one installed helper; installation-directory and build-policy implementation still to validate (Section 3). |
+| KWin upgrade | **0.1.0:** constrain dependencies to the accepted KWin 6.7.6 SDK and prevent incompatible binpkg/plugin combinations; investigate parameterized exact-version selection. Actual 6.8 API/ABI/native validation and broader automatic rebuild policy are subsequent work, **not a new prerequisite** to this 6.7.6 source release. |
 | Licensing | **Source audit needed:** provisional project-root `LICENSES.package`/`COPYRIGHT.exceptions` included in curated transfer, license texts furnished by `tarup` and installed through eclass; review all shipped headers and third-party attributions |
 | Test/source contents | **Settled:** no historical archives/POC installers or test fixtures in the current curated source tarball; none installed in production. New **human maintainability-comment review** covers every shipped executable/interpreted script, even modules installed as data, excluding tests/fixtures. |
 | Version 1 CLI completion | **Accepted and merged 2026-11-23, PR #36 (`67c054c`):** `-s` via broker status, `-i MANAGED_ID` via managed detail, verified one-shot `-L under`; `-L panel` remains Version 2. Include the read-only helper and run real installed-tree QA in Step 1.9. |
@@ -379,7 +417,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 ### Remaining Step 1.9 choices and sequence
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
-2. **Continue Step 1.9:** complete source-versus-installed helper lookups and synchronized OpenRC defaults; perform the requested human maintainability-comment review of every shipped interpreted script, excluding tests/fixtures; run focused regression/static checks.
+2. **Continue Step 1.9:** complete source-versus-installed helper lookups and synchronized OpenRC defaults; complete the remaining native C++ source/header and related CMake commentary audits (24/27 accepted); run focused regression/static checks and resolve approved build-policy dispositions. Exclude tests/fixtures from production audit scope.
 3. Run `joetoo-kwin-stage-upstream --plan` / `--apply` / `--release-check`, review the final curated tree, resolve headers/provenance and stale relative links, then human-run `tarup`; archive inspection precedes ebuild integration.
 4. Decide whether to ship the temporary legacy native-X11 plugin behind default-off `USE=x11` or omit that optional variant. XWayland close requires the **Wayland effect and XCB helper regardless**.
 5. **Defer KWin 6.8 compatibility** until after a working 0.1.0 package targeting the accepted 6.7.6 implementation; do not turn the upgrade into a Step 1.9 release gate.
@@ -398,7 +436,7 @@ Publishing into `joetoo-upstream`, running `tarup`, modifying `joetoo` ebuilds, 
 | `openrc`, `config`, `config-example` | `conf.d/`, `user-conf.d/`, `account-conf.d/`, `user-init.d/`; two `config-examples/{system,user}/defaults.conf` samples |
 | `config-template`, `config-readme`, `selector` | Short and annotated templates, **eight colocated** `README_*_conf.md` companions and `eselect/joetoo-kwin.eselect` |
 | `docs`, `documentation` | `docs/configuration-reference.md`, `docs/joetoo-kwin_user_manual.md`; source `release/README.md` becomes curated root `README.md` |
-| Deliberately uncurated | `archive/`, all `task_*/`, `tests/`/fixtures, `tools/`, `poc-user-conf.d/`, local workspace README/history, scratch artifacts and old transcripts |
+| Deliberately uncurated | `archive/`, all `task_*/`, `tests/`/fixtures, `tools/`, `poc-user-conf.d/`, local workspace README/history, scratch artifacts and old transcripts; generated Makefiles/Ninja files, CMake caches, `compile_commands.json`, Qt moc output, objects, compiled native artifacts and analyzer reports (Section 3) |
 
 A prior `--plan` reported all present except the release README; `release/README.md` was subsequently committed in `24cd67f`. This is **not** evidence of a successful post-commit `--apply`, verified upstream parity, or `tarup` pass. With Step 1.8 accepted and merged, human-run full transfer and `--release-check`, and inspect the entire upstream tree for stale/unlisted files (there is deliberately no `rsync --delete`). Review *all* copyright headers/third-party provenance and the staged `LICENSE`/`LICENSES/*.txt`; `native/managed-close/metadata.json` is an intended header exception, ordinary CMake/scripts/docs are not. `tarup` consumes the whole curated upstream directory, not only whichever files the last staging invocation copied.
 

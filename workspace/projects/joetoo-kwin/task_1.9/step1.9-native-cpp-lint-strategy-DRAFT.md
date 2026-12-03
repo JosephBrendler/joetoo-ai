@@ -2,11 +2,11 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-Status 2026-12-03: proposed workflow, not executed or accepted. Applies to
-#24 adapter.cpp, #25 x11.cpp, #26 channel.h and related CMake commentary.
+Status 2026-12-03: DRAFT, initial Wayland build and partial analyzer workflow
+exercised; complete adapter analysis and native-X11 build/lint pending. Applies
+to #24 adapter.cpp, #25 x11.cpp, #26 channel.h and related CMake commentary.
 Preserve accepted Step 1.6 contracts; no installation, loading, live close,
-service changes or source transfer. The maintainer has Cppcheck installed on
-gmki91; actual version, SDK availability and findings remain to establish.
+service changes or source transfer. See observed baseline below.
 
 ## Baseline and tooling
 
@@ -27,9 +27,14 @@ unrun, not passed. No change to optional native-X11 packaging policy.
 Use Cppcheck's `--project=.../compile_commands.json` with `--file-filter`
 for adapter.cpp/x11.cpp, allowing their included channel.h to be analyzed
 in context. Inspect database entries before linting, including C++20 and
-variant macros. Select installed Qt and POSIX models with `--library=qt`
-and `--library=posix`; do not mistake library models for complete KWin ABI
-knowledge. Run with `--enable=warning,style,performance,portability,information`
+variant macros. Explicitly select `--std=c++20` for analysis (GCC 16 defaults
+to GNU C++20 and CMake may omit an explicit standard flag). Use POSIX model
+`--library=posix` for both files and Qt model `--library=qt` for adapter.cpp.
+Do not mistake library models for complete KWin ABI knowledge. Use
+`--check-level=exhaustive` for these small translation units and
+`--checkers-report=...` when investigating coverage; report active checker
+counts as coverage information, not scores. Run with
+`--enable=warning,style,performance,portability,information`
 `--inline-suppr` and `--error-exitcode=2`; retain complete output, rule IDs,
 source locations, exit status, missing-include/configuration diagnostics.
 Use the installed version's help to verify flags. Do not equate exit zero
@@ -46,12 +51,81 @@ Use `--inconclusive` as a separate optional investigative pass.
 References: https://cppcheck.sourceforge.io/manual.html and
 https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html.
 
+## Production build and packaging constraints
+
+Use the upstream CMake specification that the Gentoo ebuild will exercise.
+Follow Section 3 of the
+[packaging contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
+for native build, SDK/ABI compatibility, compiler selection, installation paths,
+version-aware rebuild policy and binpkg compatibility. Do not duplicate that
+contract here. Record CMake configuration warnings and compiler diagnostics
+separately from Cppcheck findings. Changes affecting build targets, language
+requirements, SDK selection or installation paths are explicit build-policy
+changes, not comment-only edits. Keep analyzer definitions/workarounds outside
+production compiler settings; do not modify generated Qt code or weaken ABI
+checks to satisfy analysis. Retain generated databases and reports in external
+build directories, not the curated release inventory.
+
+## Observed gmki91 baseline and current findings (2026-12-03)
+
+The maintainer reported the following development results before the handoff
+record commit `1ce72e8` (which changed only task documents):
+
+- Cppcheck 2.20.0; CMake 4.3.4; GNU Make 4.4.1; GCC Hardened 16.2.1
+  (compiler selected through `/usr/lib/distcc/bin/c++`); XCB 1.17.0;
+  Qt 6.11.3; installed KWin and KWinX11 6.7.6. The demonstration reported
+  `arrayIndexOutOfBounds` with exit 0 by default; use explicit error exit code.
+- Wayland out-of-source configure, compilation database generation, AUTOMOC,
+  compilation and link succeeded; output helper 29 KiB and effect 385 KiB.
+  Local preprocessing/linking used gmki91; distcc compiled adapter.cpp and its
+  generated effect moc unit on gmki92, helper units locally. No install/load.
+- CMake emitted KDEInstallDirs warnings because GNUInstallDirs variables were
+  already set. The compile database used GCC's default C++20 dialect without
+  explicit `-std=`. Compiled helper path: `/usr/libexec/joetoo-kwin-close-x11`.
+- Initial combined Cppcheck: `normalCheckLevelMaxBranches` and
+  `constVariablePointer` (x11.cpp:136); generated adapter.moc
+  `preprocessorErrorDirective`; analysis exit 2 and critical checker summary.
+- Installed `/usr/include/qt6/QtCore/qtmetamacros.h` and generated adapter.moc
+  both require `Q_MOC_OUTPUT_REVISION=69` (Qt 6.11.3). Adding this definition
+  to Cppcheck only resolved its moc preprocessing check: `--check-config`
+  returned 0. Normal exhaustive adapter analysis nevertheless stopped at
+  `unknownMacro` for `KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED` (adapter.cpp:323),
+  exit 2 and critical checker summary. A complete adapter inventory is not yet
+  established; inspect the installed SDK macro before modeling it. Do not
+  omit the support/default-enable logic silently or alter production code.
+- Exhaustive helper-only analysis with `--std=c++20 --library=posix`
+  completed: one `constVariablePointer` style finding, no reported branch
+  limit, active checkers 172/186 (not a score), exit 2. Header is included in
+  this translation unit; full adapter/header analysis remains pending.
+- `python3 -m unittest discover -s tests -p 'test_managed_close*.py'`
+  ran 65 tests in 2.786 s, OK. No skips reported. No new live or packaged QA.
+
+The maintainer agreed with the following proposed dispositions on 2026-12-03;
+this is approval of the directions, not a claim that patches have been applied
+or that proposed CMake implementation choices have been verified.
+
+| ID | Track | Disposition and status |
+| --- | --- | --- |
+| V1 | Verification | Verified analyzer-only moc revision 69 for this Qt environment; derive/check against actual SDK for future runs. |
+| V2 | Verification | Use exhaustive analysis for these small native files; helper branch-limit report eliminated. |
+| M1 | Mechanical | Proposed const pointee at x11.cpp:136; approved direction, not yet changed; compile/test with final docket. |
+| V3 | Verification | New unknown KWin factory macro; open. Inspect actual definition/import/expansion and model precisely or document limited coverage; no blanket suppression. |
+| B1 | Build policy | Investigate KDEInstallDirs-before-Qt ordering; compare install variables, helper path and isolated staged destinations before accepting change. |
+| B2 | Build policy | Propose CMAKE_CXX_STANDARD_REQUIRED ON, preserve GNU extension compatibility; verify builds. |
+| B3 | Build policy | Investigate configurable exact SDK version (default 6.7.6); no relaxation of exact compatibility or new 6.8 release gate. |
+| B4 | Build policy | Coordinate one common helper install with separate compositor build directories; final ebuild implementation pending. |
+
+C++ lint results are not acceptance of audits #24–#26. Exact source hashes,
+complete adapter diagnostics, native-X11 configure/build/lint, and final
+approved remediation and commentary verification remain to establish.
+
 ## Remediation docket and decision rules
 
 Keep raw compiler diagnostics and Cppcheck findings distinct, deduplicate
 by ID/location/context across translation units and variants, and identify
 all header-origin findings. Categorize findings as M (mechanical), J
-(judgment), V (verification/model/configuration), F (functional concern).
+(judgment), V (verification/model/configuration), F (functional concern),
+and B (build policy: CMake/SDK/install/ebuild-related disposition).
 For each, inspect actual code, callers, relevant SDK/protocol and tests;
 propose exact correction or reason to preserve, expected behavior/ABI impact,
 and focused validation. Require maintainer disposition before consolidated
@@ -101,10 +175,13 @@ packaged-path QA remain separate maintainer-controlled actions.
 
 ## Ordered next actions
 
-1. Maintainer runs read-only baseline discovery and isolated CMake/Cppcheck
-   commands; sends exact diagnostics and build results.
-2. Cloud collaborator prepares consolidated C++ finding docket and proposed
-   per-finding dispositions; maintainer approves; verified patch only then.
+1. Retain successful Wayland build and 65-test baseline; establish native
+   source hashes/modes. Reconcile adapter factory macro analysis (V3), capture
+   complete diagnostics and configure/build/analyze the available native-X11
+   SDK variant. Keep exact SDK version protection.
+2. Consolidate remaining findings with approved preliminary M/V/B dispositions;
+   obtain any additional maintainer decisions before executable or CMake changes.
+   Use verified patch delivery, separate build-policy validation and focused tests.
 3. Complete Doxygen/inline reviews #24, #25, #26 and related CMake comments;
    validate and obtain separate per-file maintainer acceptance. Record evidence.
 4. Finalize reusable C++ lint skill if the workflow proves useful; continue
