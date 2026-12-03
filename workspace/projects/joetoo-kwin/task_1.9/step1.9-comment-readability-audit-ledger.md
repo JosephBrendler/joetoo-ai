@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-03 (baseline `ab8a669`).** Source scope
+**Recorded 2026-11-27; updated 2026-12-03 (baseline `d17a2d7`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -39,14 +39,14 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 20 | `libexec/joetoo_kwin_sftp_target.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; URI grammar, redaction and normalization; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 21 | `libexec/joetoo_kwin_sftp_advisory.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; nonvetoing NSS/TCP advisory; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 22 | `libexec/joetoo_kwin_sftp_capability.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; worker metadata, mmap ownership and explicit query argument; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
-| 23 | `joetoo-kwin-resident.js` | KWin JavaScript | PENDING | **NEXT:** Audit observer, callbacks, KWin APIs and identity |
-| 24 | `native/managed-close/adapter.cpp` | C++ | PENDING | Audit native effect and lifetime/ABI assumptions |
+| 23 | `joetoo-kwin-resident.js` | KWin JavaScript | **ACCEPTED** | Maintainer signed/pushed `5cfd04c` lint and `c144cfd` readability, 2026-12-03; exact final tokens/AST, ESLint 0 unsuppressed, 180/180 JS; [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md) |
+| 24 | `native/managed-close/adapter.cpp` | C++ | PENDING | **NEXT:** establish Cppcheck/build baseline; audit native effect and lifetime/ABI assumptions |
 | 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Audit X11/XWayland helper and protocol behavior |
 | 26 | `native/managed-close/channel.h` | C++ header | PENDING | Audit shared native declarations and contracts |
 | 27 | `libexec/joetoo_python.py` | Python shared library | **ACCEPTED** | Maintainer signed/pushed `1349e43`; pylint 10.00/10, 51 exact predicates in 12 consumers, 4/4 helper tests and 1,129 Python preflight; installed development check subsequently passed; [evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) |
 
-**Scope accounting:** 23 accepted of 27 production code files; 4 remain
-without recorded maintainer acceptance (#23–#26). `native/managed-close/CMakeLists.txt`
+**Scope accounting:** 24 accepted of 27 production code files; 3 remain
+without recorded maintainer acceptance (#24–#26). `native/managed-close/CMakeLists.txt`
 needs related build/installation commentary review alongside the C++ files;
 `native/managed-close/metadata.json` gets separate accuracy/provenance review.
 Test fixtures, archived POCs and unshipped tools are not counted as production
@@ -179,6 +179,18 @@ final development regression. The installer update, service restart and final
 reported checks succeeded; no fresh native SFTP or packaged-path QA is inferred.
 See [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md).
 
+## Resident JavaScript acceptance #23
+
+The maintainer accepted #23 on 2026-12-03 after personal review and final
+verification of signed/pushed `c144cfd`, following ESLint remediation `5cfd04c`.
+All 93 findings were dispositioned (79 corrections/naming changes, 14
+justified findings retained under 13 localized directives). Final executable
+tokens and AST match the lint-remediated baseline exactly; suppression
+rationales and targets are unchanged. Node syntax, ESLint 10.16.0 (zero
+unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
+and committed whitespace checks passed. No new live native or packaged QA
+is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
+
 ## Separate functional issue / policy notes
 
 - SFTP architecture documentation incorrectly groups capability preflight
@@ -208,17 +220,18 @@ See [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-202
 
 ## Next operator sequence
 
-1. **Next #23:** audit `joetoo-kwin-resident.js` using the
-   [updated maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-   at `ab8a669` and source-maintainability skill. Retain exact baseline;
-   inspect broker/KWin contracts and tests; preserve executable behavior;
-   use JSDoc, adjacent commentary, syntax/structural and focused regression
-   checks. Then #24–#26 C++/header and related CMake commentary. Obtain
-   explicit acceptance per file. Do not repeat the twenty-three accepted audits.
+1. **Next #24–#26:** establish the Cppcheck/build baseline for the native
+   effect, helper and header (with related CMake commentary); see the
+   [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). Review findings with the maintainer before
+   remediation, then use Doxygen/adjacent tutorial comments, executable
+   structural checks, available builds and focused managed-close tests.
+   Follow the [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+   and source-maintainability skill. Obtain explicit acceptance per file.
+   Do not repeat the twenty-four accepted audits.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.
    Final VNC lint evidence is complete. Remaining unrelated lint checks
-   do not gate #23 or reopen readability acceptance.
+   do not gate the C++ audit or reopen readability acceptance.
 3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.

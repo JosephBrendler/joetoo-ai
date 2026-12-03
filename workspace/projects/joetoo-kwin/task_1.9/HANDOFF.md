@@ -7,7 +7,7 @@ audit in progress; Gentoo release packaging remains open.** This is the
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at
 `main` `67c054c`; the archive/Step 1.9 transition was subsequently merged
 through PR #37 (`b61655a`). Do not repeat native Step 1.8 acceptance solely
-for administrative closure. Twenty-three production files are now maintainer-accepted
+for administrative closure. Twenty-four production files are now maintainer-accepted
 for readability; see [the ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Source, scope, evidence and authority
@@ -17,16 +17,17 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `954276970fdf4bcec15a495874104d66ae40022c`
-  (2026-12-03, signed SFTP readability acceptance); remediation `b2950df`.
-  Latest pushed task checkpoint: `ab8a6694c6949520698afe2a195f29a0f2ae0fa4`
-  (resident JavaScript audit prompt). VNC acceptance records `44432e5`
+  source checkpoint: `c144cfd317f8c6fa5f2126f899ba671d752c1d02`
+  (2026-12-03, signed resident readability acceptance); ESLint remediation `5cfd04c`.
+  Latest pushed task checkpoint: `d17a2d7450daad0de29e122d40b19afce2930974`
+  (updated C++ audit prompt for #24–#26). VNC acceptance records `44432e5`
   and final lint evidence `dae0cb6` are pushed; RDP records `fc05be7`.
   Signed maintainer acceptances: #27 `1349e43`, #14 readability
   `0225234`, #14 targeted correctness and tests `865751c`,
   #15/#16 RDP readability and bounded corrections `07c59de`;
   #17–#19 VNC readability and bounded corrections `6ed577d`;
-  #20–#22 SFTP remediation `b2950df` and readability `9542769`.
+  #20–#22 SFTP remediation `b2950df` and readability `9542769`;
+  #23 ESLint remediation `5cfd04c` and readability `c144cfd`.
   Earlier accepted source checkpoints remain recorded in the audit ledger
   and task README; recovery F1–F3 at `319cc46` and #13 at `797f908`
   remain closed for their accepted scope. Intermediate broker remediation
@@ -53,7 +54,7 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Source readability audit and broker/resource evidence (2026-12-03)
 
-- **ACCEPTED production files (23/27):** `joetoo-kwin` and
+- **ACCEPTED production files (24/27):** `joetoo-kwin` and
   `libexec/joetoo-kwin-plan-functions` (`f4e9ba92`, 2026-11-25);
   `libexec/joetoo-kwin-launch-functions` and
   `libexec/joetoo-kwin-session.bashrc` (`98ce0d4`, 2026-11-27);
@@ -72,9 +73,10 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `libexec/joetoo_kwin_vnc_launch.py`, `libexec/joetoo_kwin_vnc_target.py` and
   `libexec/joetoo_kwin_vnc_identity.py` (`6ed577d`, 2026-12-03);
   `libexec/joetoo_kwin_sftp_target.py`, `libexec/joetoo_kwin_sftp_advisory.py`
-  and `libexec/joetoo_kwin_sftp_capability.py` (`9542769`, 2026-12-03); and
+  and `libexec/joetoo_kwin_sftp_capability.py` (`9542769`, 2026-12-03);
+  `joetoo-kwin-resident.js` (`5cfd04c`, `c144cfd`, 2026-12-03); and
   `libexec/joetoo_python.py` (`1349e43`, 2026-12-02).
-  **4 production files remain without acceptance (#23–#26).** `tools/joetoo-kwin-stage-upstream`
+  **3 production files remain without acceptance (#24–#26).** `tools/joetoo-kwin-stage-upstream`
   is an accepted development/reference tool outside the release inventory.
 - **Authoritative ordered review checklist:**
   [step1.9-comment-readability-audit-ledger.md](step1.9-comment-readability-audit-ledger.md).
@@ -209,6 +211,16 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   reported checks succeeded; no fresh native SFTP or packaged-path QA is inferred.
   See [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md).
   No repeat audit is required.
+- **Resident JavaScript #23 acceptance:**
+  The maintainer accepted #23 on 2026-12-03 after personal review and final
+  verification of signed/pushed `c144cfd`, following ESLint remediation `5cfd04c`.
+  All 93 findings were dispositioned (79 corrections/naming changes, 14
+  justified findings retained under 13 localized directives). Final executable
+  tokens and AST match the lint-remediated baseline exactly; suppression
+  rationales and targets are unchanged. Node syntax, ESLint 10.16.0 (zero
+  unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
+  and committed whitespace checks passed. No new live native or packaged QA
+  is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
 - **Separate SFTP documentation/integration follow-up:** reconcile
   `ARCHITECTURE.md` (capability uncertainty stops preflight; advisory does not);
   the 16-file POC installer includes the SFTP target but omits advisory and
@@ -221,27 +233,26 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer reviews/applies these acceptance records; then cloud
-collaborator, on maintainer direction.** SFTP remediation `b2950df`, source
-acceptance `9542769` and next audit prompt `ab8a669` are pushed. Audit **#23**,
-`joetoo-kwin-resident.js`, using the maintainer's
-[updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-and `.agents/skills/joetoo-source-maintainability/SKILL.md`.
+**Next actor: maintainer applies/reviews these acceptance records and runs
+the proposed C++ baseline; then cloud collaborator reviews the findings.**
+Audit #23 is accepted; do not reopen it. Next ordered files are **#24**
+`native/managed-close/adapter.cpp`, #25 `x11.cpp` and #26 `channel.h`,
+with related `CMakeLists.txt` commentary. Follow the
+[maintainer audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+at `d17a2d7` and the source-maintainability and patch-delivery skills.
 
-Establish the exact committed/working source, modes and hash; retain a verified
-baseline. Inspect the complete resident script, broker IPC callers/callees,
-KWin 6.7.6 APIs and existing JavaScript tests. Use JSDoc and adjacent tutorial-
-level commentary for callbacks, asynchronous ordering, identity/ownership,
-event handling, layout transactions and cleanup. Preserve executable behavior;
-verify JavaScript syntax and structural equivalence (ignore comments/source
-positions only), run the existing focused JavaScript and relevant integration
-regressions, and obtain explicit maintainer acceptance. Keep discovered
-functional issues separate; seek authorization before changing behavior.
-Follow the patch-delivery skill; no automatic commit, push or deployment.
-Then audit #24 `native/managed-close/adapter.cpp`, #25 `x11.cpp`, #26 `channel.h`
-and related `CMakeLists.txt` commentary; metadata/provenance remain separate.
-Do not reopen the 23 accepted source audits. Native and packaged-path tests
-remain separate maintainer-operated gates.
+Establish exact source identity, installed compiler/Cppcheck and SDK
+versions, CMake compilation database and build results; see the
+[draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). Use the actual C++20/Qt/KWin 6.7.6 build context
+for static analysis, including the separate native-X11 variant when
+its exact SDK is available. Capture all diagnostics and review the
+M/J/V/F disposition docket before changing executable source.
+Then complete Doxygen contracts and adjacent tutorial commentary;
+preserve executable behavior, ABI, protocol and resource ownership.
+Run applicable isolated builds and managed-close regressions; record
+unavailable checks and obtain per-file maintainer acceptance.
+Metadata/provenance, live native operations and packaged-path QA remain
+separate; no automatic commit, push, install or effect load.
 
 The following separate Step 1.9 obligations remain open:
 
@@ -256,10 +267,10 @@ The following separate Step 1.9 obligations remain open:
    recovery/launch dependencies; repair installed lookup and both
    OpenRC `JOETOO_KWIND_EXEC` defaults. See [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
 2. **Human maintainability and provenance review:** follow the ordered
-   audit ledger for pending JS/**C++** production files, with
+   audit ledger for pending **C++** production files, with
    related CMake commentary; track licensing and third-party provenance
    separately. Record focused validation and explicit maintainer acceptance.
-   Do not repeat the twenty-three accepted audits; record any functional changes
+   Do not repeat the twenty-four accepted audits; record any functional changes
    separately from comment/readability acceptance.
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,

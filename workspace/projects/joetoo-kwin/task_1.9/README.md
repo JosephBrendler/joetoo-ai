@@ -5,8 +5,8 @@ progress.** Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted **twenty-three of 27** production source readability audits, most recently
-SFTP target, advisory and capability (#20–#22, `9542769`, 2026-12-03). Shared Python #27 and persistence #14 remain
+accepted **twenty-four of 27** production source readability audits, most recently
+resident JavaScript (#23, `c144cfd`, 2026-12-03). Shared Python #27 and persistence #14 remain
 accepted (`1349e43`, `0225234`, `865751c`).
 The prior broker pylint remediation was accepted and pushed
 in `e44ec95` (2026-11-29). The earlier
@@ -69,7 +69,7 @@ The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **27 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Twenty-three production files are ACCEPTED:**
+build commentary with the C++ files. **Twenty-four production files are ACCEPTED:**
 the original four (`f4e9ba92`, `98ce0d4`), then
 `eselect/joetoo-kwin.eselect` (`fe35801`),
 `user-init.d/joetoo-kwind` (`875d8ca`),
@@ -86,8 +86,9 @@ the original four (`f4e9ba92`, `98ce0d4`), then
 `libexec/joetoo_kwin_vnc_target.py` and `libexec/joetoo_kwin_vnc_identity.py`
 (`6ed577d`), `libexec/joetoo_kwin_sftp_target.py`,
 `libexec/joetoo_kwin_sftp_advisory.py`, `libexec/joetoo_kwin_sftp_capability.py`
-(`9542769`), and `libexec/joetoo_python.py` (`1349e43`).
-**4 remain without acceptance (#23–#26).** The
+(`9542769`), `joetoo-kwin-resident.js` (`5cfd04c`, `c144cfd`),
+and `libexec/joetoo_python.py` (`1349e43`).
+**3 remain without acceptance (#24–#26).** The
 accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
 curated production file. Do not repeat any accepted audit.
 
@@ -235,6 +236,17 @@ The architecture description of capability versus advisory gating and the
 POC installer omission of advisory/capability remain separate integration
 follow-ups, not source acceptance blockers.
 
+**Resident JavaScript acceptance #23 (2026-12-03):**
+The maintainer accepted #23 on 2026-12-03 after personal review and final
+verification of signed/pushed `c144cfd`, following ESLint remediation `5cfd04c`.
+All 93 findings were dispositioned (79 corrections/naming changes, 14
+justified findings retained under 13 localized directives). Final executable
+tokens and AST match the lint-remediated baseline exactly; suppression
+rationales and targets are unchanged. Node syntax, ESLint 10.16.0 (zero
+unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
+and committed whitespace checks passed. No new live native or packaged QA
+is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
+
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
 `~/.config/joetoo-kwin/joetoo-kwin.conf -> configs/NAME.conf` (subject to
@@ -277,12 +289,12 @@ This is development/native evidence, not packaged-path acceptance.
    [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
 3. **Human source maintainability/comment audit of every curated production
    code file, excluding test fixtures.** Follow the ledger for remaining
-   Python, JS and C++ files, including native header contracts
+   C++ files, including native header contracts
    and related CMake commentary. Explain nontrivial implementation blocks,
    interfaces and failure paths; validate comment-only edits without changing
-   functional behavior. The twenty-three accepted production files need no repeat
-   audit. Audit #23 resident JavaScript is next, followed by #24–#26
-   native C++/header and related CMake commentary.
+   functional behavior. The twenty-four accepted production files need no repeat
+   audit. Next are #24–#26 native C++/header and related CMake commentary;
+   see the [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md).
    Track functional/default changes separately from readability acceptance.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
@@ -319,17 +331,20 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
-`ab8a669` (resident JavaScript audit prompt following signed SFTP source
-acceptance `9542769` and remediation `b2950df`). Audits #20–#22 are formally
+`d17a2d7` (updated C++ audit prompt), following resident JavaScript
+readability acceptance `c144cfd` and ESLint remediation `5cfd04c`). Audits #20–#22 are formally
 accepted; see [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md). VNC final lint evidence `dae0cb6` is pushed. Audits #17–#19
 are formally accepted; see [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). Audits #15/#16
 are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md). Audits #14 and #27 remain accepted;
 see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and
 [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
-The **next ordered source audit is #23**, `joetoo-kwin-resident.js`, using
-[the updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-at `ab8a669` and the source-maintainability skill. Follow with #24–#26 and
-related CMake commentary per the [ledger](step1.9-comment-readability-audit-ledger.md).
+Audit #23 is accepted; see [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
+The **next ordered source audit is #24**, `native/managed-close/adapter.cpp`,
+then #25 `x11.cpp`, #26 `channel.h` and related CMake commentary. Establish
+Cppcheck/build findings using the [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md), then follow
+[the audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+and the source-maintainability skill. Obtain maintainer dispositions before
+executable lint remediation; keep comment-only edits separate.
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
