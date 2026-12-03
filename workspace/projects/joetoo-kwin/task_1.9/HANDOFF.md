@@ -7,7 +7,7 @@ audit in progress; Gentoo release packaging remains open.** This is the
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at
 `main` `67c054c`; the archive/Step 1.9 transition was subsequently merged
 through PR #37 (`b61655a`). Do not repeat native Step 1.8 acceptance solely
-for administrative closure. Fifteen production files are now maintainer-accepted
+for administrative closure. Seventeen production files are now maintainer-accepted
 for readability; see [the ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Source, scope, evidence and authority
@@ -17,10 +17,11 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
   Active stabilization branch:
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `fa997763b52131244fa507e8fddb6f7534a5366b`
-  (2026-12-02, updated audit prompt for the two RDP modules).
+  source checkpoint: `07c59de40d01b5f963287ee59e5a9ef4ae3893e6`
+  (2026-12-02, signed RDP acceptance and next VNC audit prompt).
   Signed maintainer acceptances: #27 `1349e43`, #14 readability
-  `0225234`, #14 targeted correctness and tests `865751c`.
+  `0225234`, #14 targeted correctness and tests `865751c`,
+  #15/#16 RDP readability and bounded corrections `07c59de`.
   Earlier accepted source checkpoints remain recorded in the audit ledger
   and task README; recovery F1–F3 at `319cc46` and #13 at `797f908`
   remain closed for their accepted scope. Intermediate broker remediation
@@ -47,7 +48,7 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Source readability audit and broker/resource evidence (2026-12-02)
 
-- **ACCEPTED production files (15/27):** `joetoo-kwin` and
+- **ACCEPTED production files (17/27):** `joetoo-kwin` and
   `libexec/joetoo-kwin-plan-functions` (`f4e9ba92`, 2026-11-25);
   `libexec/joetoo-kwin-launch-functions` and
   `libexec/joetoo-kwin-session.bashrc` (`98ce0d4`, 2026-11-27);
@@ -61,8 +62,9 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `libexec/joetoo_kwin_managed_close.py` (`701421c`, 2026-11-30);
   `libexec/joetoo_kwin_recovery.py` (`797f908`, 2026-12-01);
   `libexec/joetoo_kwin_persistence.py` (`0225234`, `865751c`, 2026-12-02);
-  and `libexec/joetoo_python.py` (`1349e43`, 2026-12-02).
-  **12 production files remain without acceptance.** `tools/joetoo-kwin-stage-upstream`
+  `libexec/joetoo_kwin_rdp_launch.py` and `libexec/joetoo_kwin_rdp_target.py`
+  (`07c59de`, 2026-12-02); and `libexec/joetoo_python.py` (`1349e43`, 2026-12-02).
+  **10 production files remain without acceptance (#17–#26).** `tools/joetoo-kwin-stage-upstream`
   is an accepted development/reference tool outside the release inventory.
 - **Authoritative ordered review checklist:**
   [step1.9-comment-readability-audit-ledger.md](step1.9-comment-readability-audit-ledger.md).
@@ -158,6 +160,16 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   Version 2 decomposition remains deferred, and production-package QA
   remains open. Do not repeat accepted source reviews or native tests merely
   to close these records.
+- **RDP acceptance #15/#16 (2026-12-02):** explicitly accepted, signed
+  and pushed in `07c59de`. Both modules at pylint 10.00/10 (Ok);
+  reconstructed pre-commentary source and complete AST parity excluding
+  docstrings; four bounded descriptor regression methods, including the
+  separately validated final `main()` correction. Final focused tests
+  **223/223**, full **1,139 Python / 180 JS**; 16-file development update
+  and broker restart passed. Native mixed SSH/RDP layout 5/5 and recovery
+  of all six managed windows after restart passed; no remote authentication
+  or packaged-path acceptance is inferred. See [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md).
+  No repeat audit or new RDP correctness task is required.
 - **Separate configuration-documentation follow-up:** `plan_defaults()`
   now uses local RDP initial client `1024x768` and remote `1024x768`;
   `joetoo-kwin-template.conf` and `docs/configuration-reference.md`
@@ -166,22 +178,31 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: cloud collaborator, on maintainer direction.** Following
-maintainer review/application of these acceptance records, audit **#15 and
-#16** using the maintainer's
-updated [audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-at `fa99776` and `.agents/skills/joetoo-source-maintainability/SKILL.md`.
-The target files are `libexec/joetoo_kwin_rdp_launch.py` and
-`libexec/joetoo_kwin_rdp_target.py`. Inspect their complete source, actual
-callers/callees and existing tests; explain supervision, identity, deadlines,
-resource ownership, target parsing/security and significant failure paths.
-Keep executable behavior unchanged in the comment audit; identify functional
-findings separately and obtain approval for any remediation. Deliver a
-reviewable patch using `.agents/skills/joetoo-patch-delivery/SKILL.md`,
-verify syntax/lint, AST equivalence excluding docstrings and focused RDP
-regressions, and obtain explicit maintainer acceptance for each file.
-Then continue the ordered ledger (#17–#26); no new work on accepted #14/#27
-is required for audit progression. The prior recovery F1–F3 work remains closed.
+**Next actor: maintainer reviews/applies these documentation records; then
+cloud collaborator, on maintainer direction.** The signed source acceptance
+`07c59de` is already pushed; the evidence/ledger/README/HANDOFF update is a
+separate documentation-only candidate for human application. Audit **#17–#19**
+using the maintainer's [updated VNC audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+at `07c59de` and `.agents/skills/joetoo-source-maintainability/SKILL.md`:
+
+- `libexec/joetoo_kwin_vnc_launch.py`
+- `libexec/joetoo_kwin_vnc_target.py`
+- `libexec/joetoo_kwin_vnc_identity.py`
+
+Inspect complete files, actual callers/callees and tests; assess supervision,
+SSH tunnel/viewer lifecycle, resource ownership, target/security validation,
+identity evidence and failure paths. Cover every nontrivial block as well as
+docstrings, retaining deliberate policy and ordering. Establish exact source
+and lint/test baselines; preserve a byte-verified pre-commentary reference
+before personal edits. If lint or functional fixes are needed, distinguish
+them from commentary, account for each finding and obtain approval for
+behavior changes. Probe comparable descriptor-wrapper failure patterns early
+and only within a bounded authorized scope; do not presume a VNC defect.
+Use the patch-delivery and pylint-remediation skills, actual per-file lint,
+complete AST comparison excluding docstrings and focused VNC regression;
+record findings separately and obtain maintainer acceptance for each file.
+Then #20–#22 SFTP, #23 resident JS, #24–#26 C++/header plus CMake commentary.
+No repeat RDP, persistence, shared-helper or recovery F1–F3 audit is required.
 
 The following separate Step 1.9 obligations remain open:
 
@@ -199,7 +220,7 @@ The following separate Step 1.9 obligations remain open:
    audit ledger for pending Python/JS/**C++** production files, with
    related CMake commentary; track licensing and third-party provenance
    separately. Record focused validation and explicit maintainer acceptance.
-   Do not repeat the fifteen accepted audits; record any functional changes
+   Do not repeat the seventeen accepted audits; record any functional changes
    separately from comment/readability acceptance.
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,

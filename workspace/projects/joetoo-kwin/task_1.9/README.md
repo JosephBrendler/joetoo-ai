@@ -5,9 +5,10 @@ progress.** Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted **fifteen of 27** production source readability audits, most recently
-`libexec/joetoo_python.py` (`1349e43`) and `libexec/joetoo_kwin_persistence.py`
-(`0225234`, final cleanup acceptance `865751c`, 2026-12-02).
+accepted **seventeen of 27** production source readability audits, most recently
+`libexec/joetoo_kwin_rdp_launch.py` and `libexec/joetoo_kwin_rdp_target.py`
+(`07c59de`, 2026-12-02). Shared Python #27 and persistence #14 remain
+accepted (`1349e43`, `0225234`, `865751c`).
 The prior broker pylint remediation was accepted and pushed
 in `e44ec95` (2026-11-29). The earlier
 resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
@@ -69,7 +70,7 @@ The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **27 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Fifteen production files are ACCEPTED:**
+build commentary with the C++ files. **Seventeen production files are ACCEPTED:**
 the original four (`f4e9ba92`, `98ce0d4`), then
 `eselect/joetoo-kwin.eselect` (`fe35801`),
 `user-init.d/joetoo-kwind` (`875d8ca`),
@@ -80,9 +81,10 @@ the original four (`f4e9ba92`, `98ce0d4`), then
 `libexec/joetoo_kwin_readonly.py` (`3cef660`), and
 `libexec/joetoo_kwin_managed_close.py` (`701421c`),
 `libexec/joetoo_kwin_recovery.py` (`797f908`),
-`libexec/joetoo_kwin_persistence.py` (`0225234`, `865751c`), and
-`libexec/joetoo_python.py` (`1349e43`).
-**12 remain without acceptance.** The
+`libexec/joetoo_kwin_persistence.py` (`0225234`, `865751c`),
+`libexec/joetoo_kwin_rdp_launch.py` and `libexec/joetoo_kwin_rdp_target.py`
+(`07c59de`), and `libexec/joetoo_python.py` (`1349e43`).
+**10 remain without acceptance (#17–#26).** The
 accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
 curated production file. Do not repeat any accepted audit.
 
@@ -179,6 +181,24 @@ for the full scope, timing, hashes and limits. No repeat of recovery F1–F3
 or new persistence refactoring is required for audit progression; the
 Version 2 decompositions in ARCHITECTURE §12 remain deferred.
 
+**RDP audits #15/#16 (`07c59de`, 2026-12-02):** the maintainer
+completed and explicitly accepted both block-level comment/docstring audits
+and separately validated the bounded pylint and descriptor corrections.
+The original 219 focused tests became 222 after three regression methods;
+complete pre-commentary AST parity (excluding docstrings) was established
+for both fully commented modules by reconstructing the exact patch baseline.
+A fourth descriptor test reproduced the pre-existing CLI job-wrapper leak
+and passed after the separately authorized `main()` correction. Final
+pylint **10.00/10 (Ok)** for both; **223/223** focused RDP tests and
+**1,139/1,139 Python (163.904s), 180/180 JavaScript** after the final fix.
+The native configured four-SSH-panel/under-layer SDL RDP launch completed
+5/5 before that final correction; six registered windows survived the
+subsequent 16-file development update and broker restart, with synchronized
+observation, recovery ready, no pending/uncertain requests and no uncertain
+viewer cleanup. See [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md) for hashes, failure injection,
+chronology, validation boundaries and deferred integration issues.
+The RDP audits are closed; these are not packaged-path or remote-auth tests.
+
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
 `~/.config/joetoo-kwin/joetoo-kwin.conf -> configs/NAME.conf` (subject to
@@ -224,8 +244,8 @@ This is development/native evidence, not packaged-path acceptance.
    Python, JS and C++ files, including native header contracts
    and related CMake commentary. Explain nontrivial implementation blocks,
    interfaces and failure paths; validate comment-only edits without changing
-   functional behavior. The fifteen accepted production files need no repeat
-   audit. Audits #15 and #16 (RDP launch and target) are next.
+   functional behavior. The seventeen accepted production files need no repeat
+   audit. Audits #17–#19 (VNC launch, target and identity) are next.
    Track functional/default changes separately from readability acceptance.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
@@ -262,12 +282,13 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
-`fa99776` (RDP audit prompt). Audit #14 and #27 are formally accepted;
+`07c59de` (signed RDP acceptance and VNC audit prompt). Audits #15/#16
+are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md). Audits #14 and #27 remain accepted;
 see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and
 [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
-The **next ordered source audits are #15/#16**,
-`libexec/joetoo_kwin_rdp_launch.py` and `libexec/joetoo_kwin_rdp_target.py`,
-using [the updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+The **next ordered source audits are #17–#19**,
+`libexec/joetoo_kwin_vnc_launch.py`, `libexec/joetoo_kwin_vnc_target.py` and
+`libexec/joetoo_kwin_vnc_identity.py`, using [the updated audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
 and the source-maintainability skill. The remaining Python, KWin JavaScript
 and C++ sources follow the [ledger](step1.9-comment-readability-audit-ledger.md).
 Complete source/installed-path reconciliation, packaging-contract review,
