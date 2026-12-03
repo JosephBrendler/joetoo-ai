@@ -207,10 +207,10 @@ four authorized ownership corrections added five regression methods,
 with six expected baseline assertion failures (two F2 subtests) and
 55/55 corrected focused passes. Hash-verified pre-commentary sources
 were retained; all three accepted sources match reconstructed committed
-blobs and executable ASTs excluding docstrings. Target/identity final
-lint 10.00/10; launcher 9.97/10 for the documentation-expanded module
-length only, then a documented C0302 waiver was committed (no final
-post-waiver launcher lint transcript supplied). Final focused 55/55 and
+blobs and executable ASTs excluding docstrings. Final actual lint for all
+three modules is **10.00/10 (Ok)** on gmki91; the launcher improved from
+9.97/10 after its documented C0302 waiver. The final per-file follow-up
+was supplied on 2026-12-03. Final focused 55/55 and
 **1,144/1,144 Python (163.063s), 180/180 JS (225.404639ms)** passed, as did
 the development installer update/check and broker restart on gmki91.
 See [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) for chronology, hashes, parser-gate correction,
@@ -300,7 +300,8 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
-`6ed577d` (signed VNC acceptance and SFTP audit prompt). Audits #17–#19
+`44432e5` (VNC acceptance records following signed source acceptance and
+SFTP audit prompt at `6ed577d`). Audits #17–#19
 are formally accepted; see [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). Audits #15/#16
 are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md). Audits #14 and #27 remain accepted;
 see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and

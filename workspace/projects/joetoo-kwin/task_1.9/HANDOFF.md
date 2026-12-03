@@ -19,7 +19,8 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
   source checkpoint: `6ed577d4e9844e248e990bca1e47d5ff3ece1d39`
   (2026-12-03, signed VNC acceptance and next SFTP audit prompt).
-  RDP acceptance records were committed as `fc05be7`.
+  VNC acceptance records were committed and pushed as `44432e5`
+  (2026-12-03); RDP acceptance records were committed as `fc05be7`.
   Signed maintainer acceptances: #27 `1349e43`, #14 readability
   `0225234`, #14 targeted correctness and tests `865751c`,
   #15/#16 RDP readability and bounded corrections `07c59de`;
@@ -183,15 +184,15 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   55/55 after correctness remediation; five negative controls reproduced
   six expected failures. All three readability patches passed executable
   AST comparison; accepted source blobs were reconstructed and rechecked
-  against the retained corrected baseline. Target and identity final lint
-  10.00/10; launcher readability lint 9.97/10 solely for C0302, followed
-  by the maintainer's documented module-length waiver. A post-waiver
-  launcher lint run is not shown (the supplied final lint is persistence).
+  against the retained corrected baseline. Final actual lint for all three
+  modules: **10.00/10, Ok**; the launcher improved from 9.97/10 after the
+  documented C0302 module-length waiver. The maintainer supplied all three
+  post-acceptance per-file checks on gmki91 (2026-12-03).
   Final focused 55/55, full **1,144 Python / 180 JS**, development update,
   restart and installer check passed. No new native VNC launch, live
   recovery snapshot or packaged-path QA is claimed. See [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md).
-  #17–#19 are closed for maintainer source acceptance; capture the missing
-  launcher lint result as a separate evidence follow-up, not a repeat audit.
+  #17–#19 are closed for maintainer source acceptance; final lint evidence
+  is complete. No repeat audit is required.
 - **Separate configuration-documentation follow-up:** `plan_defaults()`
   now uses local RDP initial client `1024x768` and remote `1024x768`;
   `joetoo-kwin-template.conf` and `docs/configuration-reference.md`
@@ -200,10 +201,10 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer reviews/applies these documentation records; then
-cloud collaborator, on maintainer direction.** Signed VNC source acceptance
-`6ed577d` is already pushed. The evidence/ledger/README/HANDOFF update is a
-separate documentation-only candidate. Audit **#20–#22** using the maintainer's
+**Next actor: maintainer reviews/applies the final lint evidence follow-up;
+then cloud collaborator, on maintainer direction.** Signed VNC source
+acceptance `6ed577d` and acceptance records `44432e5` are already pushed.
+Audit **#20–#22** using the maintainer's
 [updated SFTP audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
 at `6ed577d` and `.agents/skills/joetoo-source-maintainability/SKILL.md`:
 
@@ -224,8 +225,8 @@ actual per-file lint, retain corrected hash-verified sources before commentary,
 then complete executable AST comparison and focused tests. Obtain explicit
 maintainer acceptance per file. Then #23 resident JS, #24–#26 C++/header plus
 CMake commentary. No repeat VNC, RDP, persistence, shared-helper or recovery
-F1–F3 audit is required. Capture missing post-waiver VNC launcher lint when
-convenient; record native/package validation only when actually performed.
+F1–F3 audit is required. Record native/package validation only when
+actually performed.
 
 The following separate Step 1.9 obligations remain open:
 

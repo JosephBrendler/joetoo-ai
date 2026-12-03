@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-03 (baseline `6ed577d`).** Source scope
+**Recorded 2026-11-27; updated 2026-12-03 (baseline `44432e5`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -33,7 +33,7 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 14 | `libexec/joetoo_kwin_persistence.py` | Python | **ACCEPTED** | Maintainer signed/pushed `0225234` and `865751c`, 2026-12-02; final pylint 10.00/10, executable AST parity for comments, 71/71 cleanup preflight, 1,135 Python / 180 JS development regression; [evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) |
 | 15 | `libexec/joetoo_kwin_rdp_launch.py` | Python | **ACCEPTED** | Maintainer signed/pushed `07c59de`, 2026-12-02; pylint 10.00/10, pre-final-correction AST parity, four descriptor regressions, 223/223 focused, 1,139 Python / 180 JS, native placement/recovery; [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md) |
 | 16 | `libexec/joetoo_kwin_rdp_target.py` | Python | **ACCEPTED** | Maintainer signed/pushed `07c59de`, 2026-12-02; pylint 10.00/10, complete AST parity, 18/18 target and shared regression; [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md) |
-| 17 | `libexec/joetoo_kwin_vnc_launch.py` | Python | **ACCEPTED** | Maintainer signed/pushed `6ed577d`, 2026-12-03; four new launch tests, final 33/33; C0302 waiver committed, post-waiver lint not captured; [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) |
+| 17 | `libexec/joetoo_kwin_vnc_launch.py` | Python | **ACCEPTED** | Maintainer signed/pushed `6ed577d`, 2026-12-03; four new launch tests, final 33/33; final lint 10.00/10 (Ok) after documented C0302 waiver; [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) |
 | 18 | `libexec/joetoo_kwin_vnc_target.py` | Python | **ACCEPTED** | Maintainer signed/pushed `6ed577d`, 2026-12-03; final lint 10.00/10, AST parity and 33/33 launch suite; [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) |
 | 19 | `libexec/joetoo_kwin_vnc_identity.py` | Python | **ACCEPTED** | Maintainer signed/pushed `6ed577d`, 2026-12-03; final lint 10.00/10, AST parity and 8/8 identity / 14/14 broker; [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) |
 | 20 | `libexec/joetoo_kwin_sftp_target.py` | Python | PENDING | **NEXT:** Audit SFTP target parsing |
@@ -157,9 +157,10 @@ and correctness preflight stages reached actual 10.00/10 for all modules;
 50/50 then 55/55 focused tests passed. Four ownership corrections and five
 regression methods were separately approved; all six expected baseline
 assertion failures reproduced. Three accepted source blobs and normalized
-executable ASTs match the reconstructed corrected baseline. Final target
-and identity lint 10.00/10; launcher 9.97/10 solely C0302 after commentary,
-then documented module-length waiver committed; post-waiver lint not shown.
+executable ASTs match the reconstructed corrected baseline. Final actual
+lint for all three modules 10.00/10 (Ok); launcher 9.97/10 solely C0302
+after commentary improved to 10.00/10 after its documented waiver. The
+maintainer supplied the final three per-file checks on 2026-12-03.
 Final focused 55/55, 1,144 Python and 180 JS, development update/restart/check
 passed. See [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). No new native VNC launch or packaged-path
 acceptance is inferred. No repeat audit required.
@@ -199,7 +200,7 @@ acceptance is inferred. No repeat audit required.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.
-   Also capture VNC launcher post-waiver lint when convenient; these checks
+   Final VNC lint evidence is complete. Remaining unrelated lint checks
    do not gate #20–#22 or reopen readability acceptance.
 3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.

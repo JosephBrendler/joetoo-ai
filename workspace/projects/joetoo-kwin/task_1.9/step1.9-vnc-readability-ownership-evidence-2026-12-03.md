@@ -126,11 +126,36 @@ maintainer reviewed and applied them in the order target, identity, launcher.
   Actual lint after commentary reported 9.97/10, only C0302 (1477/1000 lines).
   Maintainer added the documented module-wide `too-many-lines` waiver for
   novice-maintainer explanations and deferred structural decomposition to V2.
-  Pinned accepted blob confirms the exact waiver. The supplied subsequent
-  lint transcript names `joetoo_kwin_persistence.py` twice, both 10.00/10;
-  **no actual post-waiver launcher lint output is present**. Capture that
-  single per-file check separately when convenient; do not claim an observed
-  final launcher 10.00/10 or reopen personal acceptance on this basis.
+  Pinned accepted blob confirms the exact waiver. The first subsequent
+  lint transcript named persistence twice, so the original acceptance
+  records explicitly left the final launcher lint evidence outstanding.
+  The maintainer has now supplied the actual post-waiver check for all
+  three VNC files; the missing evidence is closed below.
+
+### Final per-file lint follow-up (gmki91, 2026-12-03)
+
+The maintainer ran `validate_scripts -l` separately for each VNC module
+from the project directory, using validate_scripts 1.0.22, after source
+acceptance `6ed577d`. Each transcript identifies the actual target and
+checking line; all three reported **10.00/10, Ok**, with no reported
+Pylint diagnostics. The launcher score improved by 0.03 after the
+documented C0302 waiver; the other two scores were unchanged.
+
+| Module | Previous score | Final score | Real / user / sys (s) | Total elapsed (s) | Result |
+| --- | ---: | ---: | --- | ---: | --- |
+| `joetoo_kwin_vnc_launch.py` | 9.97 | 10.00 | 1.314 / 1.292 / 0.020 | 1.395 | Ok |
+| `joetoo_kwin_vnc_target.py` | 10.00 | 10.00 | 0.514 / 0.497 / 0.014 | 0.596 | Ok |
+| `joetoo_kwin_vnc_identity.py` | 10.00 | 10.00 | 0.738 / 0.720 / 0.017 | 0.815 | Ok |
+
+The supplied transcript then shows the four-document acceptance-records
+patch staged, signed off/signed and pushed as `44432e5` (full
+`44432e5d215e9fecbb985a055e80bec5f6bbd5d4`; 495 insertions, 63 deletions).
+This follow-up records the measured lint results without changing accepted
+source or test files. The 55/55 focused and 1,144 Python / 180 JavaScript
+results below remain the earlier measured regression evidence; no new
+regression or native VNC exercise is implied by this lint-only follow-up.
+All three final source lint results are now recorded; no repeat VNC
+readability audit is required.
 
 ### Full development regression and installer evidence (gmki91)
 
