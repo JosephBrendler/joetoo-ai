@@ -2,7 +2,10 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-03 (accepted baseline `6b972b9`).** Source scope
+**CLOSED — 27/27 accepted and merged on 2026-12-03 (PR #38).**
+Final source audit checkpoint `6b972b9`; merge baseline
+`abcbbc606de83236b508162b8eaf1c84ece8e480`.
+See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md). Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -251,14 +254,12 @@ No new live or packaged-path QA is claimed.
 
 ## Next operator sequence
 
-1. **Close the audit records; then native build integration:**
-   Review and commit these administrative closure records on
-   `task/joetoo-kwin-step1.9-packaging-integration`; maintainer opens/reviews
-   and merges the audit PR to `main` (regular merge preferred to retain signed
-   acceptance history). Merge is not yet evidenced. After synchronization with
-   `origin/main`, the proposed next branch is
-   `task/joetoo-kwin-step1.9-native-build-integration`; retain `task_1.9/` as
-   the active task directory.
+1. **Audit closed and merged; native build integration is next.**
+   [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) merged the
+   accepted audit and closure records. The new active branch is
+   `task/joetoo-kwin-step1.9-native-build-integration`, starting at the merge
+   commit. See [HANDOFF.md](HANDOFF.md) for live dispatch; this ledger is
+   retained as the closed source-review record.
    Resolve B1–B4 with separate build and staged-install verification: KDEInstallDirs
    ordering and destination parity (B1), mandatory C++20 (B2), configurable exact
    KWin SDK selection preserving the 6.7.6 baseline (B3), and one common-helper

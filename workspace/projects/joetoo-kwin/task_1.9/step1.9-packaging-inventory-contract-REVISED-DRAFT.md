@@ -1,8 +1,11 @@
 # Step 1.9 — joetoo-kwin 0.1.0 source-release and Gentoo packaging contract
 
-**REVISED DRAFT — release and installed-image verification remain open (2026-11-23).**
-**Accepted development baseline:** `JosephBrendler/joetoo-ai`, `main` at
-`67c054c` ([Step 1.8 PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36)).
+**REVISED DRAFT — release and installed-image verification remain open (status updated 2026-12-03).**
+**Accepted development baseline:** `JosephBrendler/joetoo-ai`, PR #38 merge
+`abcbbc606de83236b508162b8eaf1c84ece8e480` (27/27 source readability
+reviews accepted). The active native-build-integration branch starts there;
+[HANDOFF.md](HANDOFF.md) dispatches B1–B4. This status update does not change
+any settled packaging choices or approve the open ones.
 **Intended first Portage package:** `dev-util/joetoo-kwin-0.1.0`.
 
 This contract retains the maintainer's earlier Step 1.9 release decisions
@@ -417,7 +420,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 ### Remaining Step 1.9 choices and sequence
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
-2. **Continue Step 1.9:** complete source-versus-installed helper lookups and synchronized OpenRC defaults; complete the remaining native C++ source/header and related CMake commentary audits (24/27 accepted); run focused regression/static checks and resolve approved build-policy dispositions. Exclude tests/fixtures from production audit scope.
+2. **Continue Step 1.9:** the 27/27 production source audits and CMake commentary review are accepted and merged. Resolve native build-policy findings B1–B4 first, including both builds and staged-install verification; then reconcile source-versus-installed helper lookups, synchronized OpenRC defaults and final documentation/provenance. Run focused regression/static checks for the changes actually made. Tests/fixtures remain excluded from production audit scope.
 3. Run `joetoo-kwin-stage-upstream --plan` / `--apply` / `--release-check`, review the final curated tree, resolve headers/provenance and stale relative links, then human-run `tarup`; archive inspection precedes ebuild integration.
 4. Decide whether to ship the temporary legacy native-X11 plugin behind default-off `USE=x11` or omit that optional variant. XWayland close requires the **Wayland effect and XCB helper regardless**.
 5. **Defer KWin 6.8 compatibility** until after a working 0.1.0 package targeting the accepted 6.7.6 implementation; do not turn the upgrade into a Step 1.9 release gate.

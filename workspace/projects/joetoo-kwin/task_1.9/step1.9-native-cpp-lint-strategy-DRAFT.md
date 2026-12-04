@@ -4,7 +4,9 @@
 
 Status 2026-12-03: lint/F1 accepted at `c5388fc`; initial commentary and
 workflow validated at `3d6106a`; all three native source audits accepted
-at `6b972b9`. CMake B1–B4 remain open. No install/load/live close or transfer.
+at `6b972b9` and merged with the full audit through PR #38. CMake B1–B4
+are the current engineering objective on the new native-build-integration
+branch. No install/load/live close or transfer is claimed.
 See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) and the
 [prior native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
 
@@ -188,8 +190,8 @@ invalidate the suppression. Validate both modes and reject unmatched directives.
 
 ## Ordered next actions
 
-1. Close the administrative records; maintainer PR/review/merge, then start
-   the proposed native-build-integration branch from synchronized `main`.
+1. Audit administrative closure and PR #38 merge are complete. See
+   [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and [HANDOFF.md](HANDOFF.md).
 2. Resolve B1–B4, verify both builds and staged install, then reconcile
    the native README with actual SDK/build policy, variant availability,
    common-helper ownership, paths, links and provenance.

@@ -1,39 +1,31 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-03): ACTIVE — 27/27 production-source readability audits
-accepted; administrative closure/PR merge pending; Step 1.9 packaging open.**
-This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 CLI completion (`-s`,
-`-i MANAGED_ID`, one-shot `-L under`) was accepted/merged through
-[PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at
-`main` `67c054c`; the archive/Step 1.9 transition was subsequently merged
-through PR #37 (`b61655a`). Do not repeat native Step 1.8 acceptance solely
-for administrative closure. All 27 production files are maintainer-accepted
-for readability; see [the ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
+**Status (2026-12-03): ACTIVE — Phase 1 native build integration (B1–B4).
+The 27/27 production-source readability audit is accepted and merged; Step 1.9
+and Version 1 release packaging remain open.**
+This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
+through PR #36 (`67c054c`); the archive transition was merged in PR #37
+(`b61655a`). The source-readability audit and its closure records were merged
+through [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38).
+See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
+[closed audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Source, scope, evidence and authority
 
 - **Repository:** `JosephBrendler/joetoo-ai`;
-  `workspace/projects/joetoo-kwin/`. Accepted Step 1.8 baseline was
-  `main` `67c054c`; PR #37 merged the archive transition as `b61655a`.
-  Active stabilization branch:
-  `task/joetoo-kwin-step1.9-packaging-integration`. Latest **pushed**
-  source checkpoint: `6b972b9a90fc87ddfada3474d15620e911f4e713`
-  (signed #24–#26 acceptance); metadata/native README accepted at `49fe2f6`.
-  Earlier CMake commentary/workflow `3d6106a` and lint/F1 `c5388fc`,
-  resident readability `c144cfd` and ESLint remediation `5cfd04c` remain
-  accepted. Closure records are proposed on the same branch; the packaging
-  contract `ad76ab0` is retained. VNC acceptance records `44432e5`
-  and final lint evidence `dae0cb6` are pushed; RDP records `fc05be7`.
-  Signed maintainer acceptances: #27 `1349e43`, #14 readability
-  `0225234`, #14 targeted correctness and tests `865751c`,
-  #15/#16 RDP readability and bounded corrections `07c59de`;
-  #17–#19 VNC readability and bounded corrections `6ed577d`;
-  #20–#22 SFTP remediation `b2950df` and readability `9542769`;
-  #23 ESLint remediation `5cfd04c` and readability `c144cfd`.
-  Earlier accepted source checkpoints remain recorded in the audit ledger
-  and task README; recovery F1–F3 at `319cc46` and #13 at `797f908`
-  remain closed for their accepted scope. Intermediate broker remediation
-  and patch-delivery skill commits: `ace4e4a` and `cfc7672`.
+  `workspace/projects/joetoo-kwin/`.
+- **Active branch:** `task/joetoo-kwin-step1.9-native-build-integration`.
+  Accepted starting commit (PR #38 merge, `main` and new remote branch
+  independently verified): `abcbbc606de83236b508162b8eaf1c84ece8e480`.
+  The prior audit branch was retired by the maintainer. Final source audit
+  checkpoint `6b972b9` and all earlier signed acceptances remain historical
+  evidence; see the [task README](README.md) and [ledger](step1.9-comment-readability-audit-ledger.md).
+- **Current objective:** resolve the four documented native build-policy
+  findings without changing accepted C++/D-Bus behavior. Candidate review
+  begins with `native/managed-close/CMakeLists.txt`; inspect dependent
+  development tools/tests and the native README. Build-policy decisions and
+  candidate edits are subject to maintainer review; this record does not
+  authorize broader implementation or publication.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
   [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
@@ -54,7 +46,7 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
   HANDOFF nor the archive permits an agent to modify protected repos or
   administer hosts.
 
-## Source readability audit and broker/resource evidence (2026-12-03)
+## Historical source readability audit and broker/resource evidence (2026-12-03; merged in PR #38)
 
 - **ACCEPTED production files (27/27):** `joetoo-kwin` and
   `libexec/joetoo-kwin-plan-functions` (`f4e9ba92`, 2026-11-25);
@@ -265,28 +257,28 @@ for readability; see [the ordered audit ledger](step1.9-comment-readability-audi
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer reviews/applies the administrative closure records,
-then signs, commits, pushes and performs the audit PR/merge.**
-Review and commit these administrative closure records on
-`task/joetoo-kwin-step1.9-packaging-integration`; maintainer opens/reviews
-and merges the audit PR to `main` (regular merge preferred to retain signed
-acceptance history). Merge is not yet evidenced. After synchronization with
-`origin/main`, the proposed next branch is
-`task/joetoo-kwin-step1.9-native-build-integration`; retain `task_1.9/` as
-the active task directory.
+**Next actor: cloud collaborator — inspect and present the B1–B4
+build-policy dispositions for maintainer review.** The audit PR is merged;
+branch creation is complete. This documentation transition is a proposed
+reviewable update, not authorization to commit or execute native operations.
 
-**Next engineering work after merge (separate maintainer authorization):**
-Resolve B1–B4 with separate build and staged-install verification: KDEInstallDirs
-ordering and destination parity (B1), mandatory C++20 (B2), configurable exact
-KWin SDK selection preserving the 6.7.6 baseline (B3), and one common-helper
-build/install (B4). Then reconcile `native/managed-close/README.md` with actual
-SDK policy, variant availability, paths, common-helper ownership, broker
-contracts, links, installed documentation destination and provenance. The
-README remains in MANIFEST; the exact historical archive does not.
+| ID | Current engineering objective |
+| --- | --- |
+| B1 | Correct KDEInstallDirs ordering; verify configured and staged destinations. |
+| B2 | Require C++20 compiler support (no standard fallback). |
+| B3 | Parameterize exact-version KWin/KWinX11 SDK selection; retain the accepted 6.7.6 release baseline. |
+| B4 | Coordinate one common XCB helper build/install, independent of optional legacy native-X11 plugin policy. |
+
 Use the verified `tools/joetoo-kwin-cppcheck` and
-[the native strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). No repeat source-readability audit is required.
-Live native operations and packaged-path QA remain separate; no automatic
-commit, push, install or effect load.
+[the native strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). After
+maintainer review of the dispositions, prepare a bounded candidate patch;
+verify both compositor builds against the available exact SDKs and inspect
+isolated staged-install images. Reconcile `native/managed-close/README.md`
+with the resulting policy, paths, common-helper ownership, SDK availability,
+broker contracts, documentation destination, links and provenance. Keep
+its curated MANIFEST entry. No repeat source-readability audit is required.
+Live native operations, packaged-path QA, commit and publication remain
+maintainer-controlled.
 
 The following separate Step 1.9 obligations remain open:
 
@@ -300,12 +292,11 @@ The following separate Step 1.9 obligations remain open:
    Include the accepted readonly helper and all SFTP/RDP/VNC/close/
    recovery/launch dependencies; repair installed lookup and both
    OpenRC `JOETOO_KWIND_EXEC` defaults. See [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
-2. **Provenance and native build policy:** 27/27 production readability
-   reviews are closed; resolve B1–B4 and verify staged paths separately.
-   Reconcile final copyright/SPDX, third-party provenance and header
-   exceptions (including the now-attributed `metadata.json`), without
-   reopening accepted source comments. Record intentional functional or
-   dependency changes separately.
+2. **Provenance and documentation:** after native build integration,
+   reconcile final copyright/SPDX, third-party provenance and header
+   exceptions (including the now-attributed `metadata.json`), plus the
+   SFTP/RDP documentation gaps noted above. Do not reopen accepted source
+   comments; record intentional functional or dependency changes separately.
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,
    review the source archive and run `tarup` only when ready.
