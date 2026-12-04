@@ -2,11 +2,11 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-Status 2026-12-03: lint/F1 accepted at `c5388fc`; the reusable workflow,
-#24–#26 commentary and separate CMake commentary are validated at `3d6106a`;
-maintainer personal acceptance remains pending. No install/load/live close or transfer.
-See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md)
-and the task ledger for status.
+Status 2026-12-03: lint/F1 accepted at `c5388fc`; initial commentary and
+workflow validated at `3d6106a`; all three native source audits accepted
+at `6b972b9`. CMake B1–B4 remain open. No install/load/live close or transfer.
+See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) and the
+[prior native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
 
 ## Baseline and tooling
 
@@ -170,16 +170,27 @@ without suppressions, zero unexplained project findings with them,
 31/11 external SDK findings unchanged, and 65 focused tests passed.
 The related CMake comment-only patch also passed both builds, pinned
 report comparison, 65 regressions and source checksum verification.
-The workflow and commentary are committed at signed `3d6106a`;
-personal review of #24–#26 is still in progress; no new live or
-packaged-path QA is claimed.
+The workflow and initial commentary were committed at signed `3d6106a`.
+
+The maintainer completed personal review of #24–#26, signed/pushed
+`6b972b9` (2026-12-03), and supplied final SHA-256 values and a clean diff
+check. Both native variants configured/built; moc revision 69; four expected
+raw project diagnostics, zero after approved suppressions, zero helper
+findings, unchanged 31/11 external SDK findings and 65/65 focused regressions
+(`cppcheck-ha_noiw9`). Initial metadata/native README review was accepted
+at `49fe2f6`. See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) for the
+chronology, exact source identities, suppression correction and review limits.
+No new live or packaged-path QA is claimed.
+
+Keep suppression rationale, directive and diagnostic target together when
+wrapping code; a token-equivalent change can move the diagnostic line and
+invalidate the suppression. Validate both modes and reject unmatched directives.
 
 ## Ordered next actions
 
-1. Review revised README and archived predecessor; review `metadata.json`.
-2. Personally review and accept #24 adapter.cpp, #25 x11.cpp, #26 channel.h;
-   retain the validated commentary and CMake commentary evidence.
-3. Resolve B1–B4, verify build and staged install, then perform final review
-   of `native/managed-close/README.md` against actual build/install policy,
-   SDK compatibility, common-helper ownership, links and provenance.
-4. Continue Step 1.9 integration without reopening the 24 accepted audits.
+1. Close the administrative records; maintainer PR/review/merge, then start
+   the proposed native-build-integration branch from synchronized `main`.
+2. Resolve B1–B4, verify both builds and staged install, then reconcile
+   the native README with actual SDK/build policy, variant availability,
+   common-helper ownership, paths, links and provenance.
+3. Continue Step 1.9 integration without reopening the 27 accepted audits.

@@ -1,13 +1,14 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-03): ACTIVE — Step 1.9 stabilization and source audit in
-progress.** Step 1.8 was accepted/merged through
+**Status (2026-12-03): ACTIVE — 27/27 source readability audits accepted;
+administrative closure/PR merge pending; release packaging remains open.**
+Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
-accepted **twenty-four of 27** production source readability audits, most recently
-resident JavaScript (#23, `c144cfd`, 2026-12-03). Shared Python #27 and persistence #14 remain
-accepted (`1349e43`, `0225234`, `865751c`).
+accepted **all 27** production source readability audits, most recently
+native C++ #24–#26 (`6b972b9`, 2026-12-03). Shared Python #27 and persistence
+#14 remain accepted (`1349e43`, `0225234`, `865751c`).
 The prior broker pylint remediation was accepted and pushed
 in `e44ec95` (2026-11-29). The earlier
 resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
@@ -63,13 +64,13 @@ source-tree validation.
   verification. The native Wayland KWin effect and XWayland XCB helper remain
   core, separate from the optional legacy native-X11 effect.
 
-## Source readability audit progress — 2026-12-03
+## Source readability audit acceptance — 2026-12-03
 
 The maintainability skill requires a per-file ledger. The
 [ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
 was created from `MANIFEST`: **27 production files**, including shell,
 OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
-build commentary with the C++ files. **Twenty-four production files are ACCEPTED:**
+build commentary with the C++ files. **All 27 production files are ACCEPTED:**
 the original four (`f4e9ba92`, `98ce0d4`), then
 `eselect/joetoo-kwin.eselect` (`fe35801`),
 `user-init.d/joetoo-kwind` (`875d8ca`),
@@ -87,9 +88,9 @@ the original four (`f4e9ba92`, `98ce0d4`), then
 (`6ed577d`), `libexec/joetoo_kwin_sftp_target.py`,
 `libexec/joetoo_kwin_sftp_advisory.py`, `libexec/joetoo_kwin_sftp_capability.py`
 (`9542769`), `joetoo-kwin-resident.js` (`5cfd04c`, `c144cfd`),
-and `libexec/joetoo_python.py` (`1349e43`).
-**3 remain without acceptance (#24–#26).** The
-accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
+`libexec/joetoo_python.py` (`1349e43`); and `native/managed-close/adapter.cpp`,
+`x11.cpp`, `channel.h` (`6b972b9`). **No production readability review remains.**
+The accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
 curated production file. Do not repeat any accepted audit.
 
 The maintainer accepted/pushed `libexec/joetoo-kwind` in `6847113` and
@@ -265,9 +266,18 @@ without suppressions, zero unexplained project findings with them,
 31/11 external SDK findings unchanged, and 65 focused tests passed.
 The related CMake comment-only patch also passed both builds, pinned
 report comparison, 65 regressions and source checksum verification.
-The workflow and commentary are committed at signed `3d6106a`;
-personal review of #24–#26 is still in progress; no new live or
-packaged-path QA is claimed.
+The workflow and initial commentary were committed at signed `3d6106a`.
+
+**Final native source acceptance #24–#26 (2026-12-03):**
+The maintainer completed personal review of #24–#26, signed/pushed
+`6b972b9` (2026-12-03), and supplied final SHA-256 values and a clean diff
+check. Both native variants configured/built; moc revision 69; four expected
+raw project diagnostics, zero after approved suppressions, zero helper
+findings, unchanged 31/11 external SDK findings and 65/65 focused regressions
+(`cppcheck-ha_noiw9`). Initial metadata/native README review was accepted
+at `49fe2f6`. See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) for the
+chronology, exact source identities, suppression correction and review limits.
+No new live or packaged-path QA is claimed.
 
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
@@ -309,16 +319,14 @@ This is development/native evidence, not packaged-path acceptance.
    and user-service broker executable defaults. Retain no automatic
    user-home initialization or service start. See
    [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
-3. **Human source maintainability/comment audit of every curated production
-   code file, excluding test fixtures.** Follow the ledger for remaining
-   C++ files, including native header contracts
-   and related CMake commentary. Explain nontrivial implementation blocks,
-   interfaces and failure paths; validate comment-only edits without changing
-   functional behavior. The twenty-four accepted production files need no repeat
-   audit. Native C++/header and CMake commentary are validated; #24–#26
-   await personal acceptance, and CMake B1–B4 remain open;
-   see the [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md).
-   Track functional/default changes separately from readability acceptance.
+3. **Native build integration and source readability closure.** The ordered
+   27-file production audit is accepted; no repeat audit is required.
+   Complete the administrative PR/merge and separately resolve CMake B1–B4;
+   verify both variants and staged installation. See the
+   [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md)
+   and [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md).
+   Track functional/default/dependency changes separately from readability
+   acceptance.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
    README; run human `--plan` → `--apply` → `--release-check` and inspect
@@ -353,8 +361,8 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
-`task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
-`3d6106a` (validated workflow and native/CMake commentary), following
+`task/joetoo-kwin-step1.9-packaging-integration`, through accepted source
+checkpoint `6b972b9` (all 27 production files accepted), following
 native lint/F1 `c5388fc` and packaging contract
 `ad76ab0`, resident readability `c144cfd` and ESLint remediation `5cfd04c`. Audits #20–#22 are formally
 accepted; see [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md). VNC final lint evidence `dae0cb6` is pushed. Audits #17–#19
@@ -363,20 +371,24 @@ are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-des
 see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and
 [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
 Audit #23 is accepted; see [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
-The three native source audits #24–#26 are validated, not yet accepted.
-Review the revised native README and its exact archived predecessor first;
-then the maintainer reviews `metadata.json` (accuracy/provenance), followed
-by personal review and explicit acceptance of #24 adapter.cpp, #25
-x11.cpp and #26 channel.h. CMake commentary is validated separately.
-Resolve B1–B4 with separate build and staged-install verification.
-Finally review `native/managed-close/README.md` against the resulting
-CMake policy, SDK selection, variant availability, common-helper layout,
-actual installation paths, broker contracts and documentation links;
-settle installed documentation destination and provenance before source
-staging/tarup. The README remains in MANIFEST; the archive does not.
-Follow the [audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-and source-maintainability skill; preserve executable tokens and
-suppression targets.
+The native audits #24–#26 are accepted; see [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md).
+The original audit prompt is a completed historical task, not a new dispatch.
+
+Review and commit these administrative closure records on
+`task/joetoo-kwin-step1.9-packaging-integration`; maintainer opens/reviews
+and merges the audit PR to `main` (regular merge preferred to retain signed
+acceptance history). Merge is not yet evidenced. After synchronization with
+`origin/main`, the proposed next branch is
+`task/joetoo-kwin-step1.9-native-build-integration`; retain `task_1.9/` as
+the active task directory.
+
+Resolve B1–B4 with separate build and staged-install verification: KDEInstallDirs
+ordering and destination parity (B1), mandatory C++20 (B2), configurable exact
+KWin SDK selection preserving the 6.7.6 baseline (B3), and one common-helper
+build/install (B4). Then reconcile `native/managed-close/README.md` with actual
+SDK policy, variant availability, paths, common-helper ownership, broker
+contracts, links, installed documentation destination and provenance. The
+README remains in MANIFEST; the exact historical archive does not.
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.

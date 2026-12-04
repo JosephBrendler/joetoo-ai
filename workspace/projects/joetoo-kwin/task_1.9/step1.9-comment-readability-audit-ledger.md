@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-03 (baseline `3d6106a`).** Source scope
+**Recorded 2026-11-27; updated 2026-12-03 (accepted baseline `6b972b9`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -40,17 +40,18 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 21 | `libexec/joetoo_kwin_sftp_advisory.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; nonvetoing NSS/TCP advisory; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 22 | `libexec/joetoo_kwin_sftp_capability.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; worker metadata, mmap ownership and explicit query argument; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 23 | `joetoo-kwin-resident.js` | KWin JavaScript | **ACCEPTED** | Maintainer signed/pushed `5cfd04c` lint and `c144cfd` readability, 2026-12-03; exact final tokens/AST, ESLint 0 unsuppressed, 180/180 JS; [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md) |
-| 24 | `native/managed-close/adapter.cpp` | C++ | VALIDATED | Lint accepted `c5388fc`; comments validated, maintainer review pending |
-| 25 | `native/managed-close/x11.cpp` | C++ | VALIDATED | Lint accepted `c5388fc`; comments validated, maintainer review pending |
-| 26 | `native/managed-close/channel.h` | C++ header | VALIDATED | Lint/F1 accepted `c5388fc`; comments validated, maintainer review pending |
+| 24 | `native/managed-close/adapter.cpp` | C++ | **ACCEPTED** | Maintainer reviewed, signed/pushed `6b972b9` (2026-12-03); both builds, four expected raw findings/zero residual, 65 focused regressions; [evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) |
+| 25 | `native/managed-close/x11.cpp` | C++ | **ACCEPTED** | Maintainer reviewed, signed/pushed `6b972b9` (2026-12-03); both builds, four expected raw findings/zero residual, 65 focused regressions; [evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) |
+| 26 | `native/managed-close/channel.h` | C++ header | **ACCEPTED** | Maintainer reviewed, signed/pushed `6b972b9` (2026-12-03); both builds, four expected raw findings/zero residual, 65 focused regressions; [evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) |
 | 27 | `libexec/joetoo_python.py` | Python shared library | **ACCEPTED** | Maintainer signed/pushed `1349e43`; pylint 10.00/10, 51 exact predicates in 12 consumers, 4/4 helper tests and 1,129 Python preflight; installed development check subsequently passed; [evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) |
 
-**Scope accounting:** 24 accepted of 27 production code files; 3 remain
-without recorded maintainer acceptance (#24–#26). `native/managed-close/CMakeLists.txt`
-has validated commentary; B1–B4 build policy remains open;
-`native/managed-close/metadata.json` gets separate accuracy/provenance review.
+**Scope accounting: 27/27 production code files accepted.** The maintainer's
+personal review, final validation and signed/pushed `6b972b9` close #24–#26.
+`native/managed-close/CMakeLists.txt` has validated commentary; B1–B4 remain
+open. Metadata and initial native README review accepted at `49fe2f6`;
+final release provenance and README build-policy reconciliation remain open.
 Test fixtures, archived POCs and unshipped tools are not counted as production
-source. Do not infer audit completion from a prior regression pass.
+source. This is source readability acceptance, not installed-package QA.
 
 **Additional reference tool (outside the curated release):**
 `tools/joetoo-kwin-stage-upstream` was included with the first three
@@ -191,7 +192,7 @@ unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
 and committed whitespace checks passed. No new live native or packaged QA
 is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
 
-## Native C++ remediation and commentary verification, #24–#26
+## Native C++ remediation, commentary and final acceptance, #24–#26
 
 Native C++ remediation and separate F1 alignment accepted at signed/pushed
 `c5388fc` (2026-12-03), following packaging/strategy `ad76ab0`. Both
@@ -209,9 +210,17 @@ without suppressions, zero unexplained project findings with them,
 31/11 external SDK findings unchanged, and 65 focused tests passed.
 The related CMake comment-only patch also passed both builds, pinned
 report comparison, 65 regressions and source checksum verification.
-The workflow and commentary are committed at signed `3d6106a`;
-personal review of #24–#26 is still in progress; no new live or
-packaged-path QA is claimed.
+The workflow and initial commentary were committed at signed `3d6106a`.
+
+The maintainer completed personal review of #24–#26, signed/pushed
+`6b972b9` (2026-12-03), and supplied final SHA-256 values and a clean diff
+check. Both native variants configured/built; moc revision 69; four expected
+raw project diagnostics, zero after approved suppressions, zero helper
+findings, unchanged 31/11 external SDK findings and 65/65 focused regressions
+(`cppcheck-ha_noiw9`). Initial metadata/native README review was accepted
+at `49fe2f6`. See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) for the
+chronology, exact source identities, suppression correction and review limits.
+No new live or packaged-path QA is claimed.
 
 ## Separate functional issue / policy notes
 
@@ -242,22 +251,26 @@ packaged-path QA is claimed.
 
 ## Next operator sequence
 
-1. **Next native review:**
-   Review the revised native README and its exact archived predecessor first;
-   then the maintainer reviews `metadata.json` (accuracy/provenance), followed
-   by personal review and explicit acceptance of #24 adapter.cpp, #25
-   x11.cpp and #26 channel.h. CMake commentary is validated separately.
-   Resolve B1–B4 with separate build and staged-install verification.
-   Finally review `native/managed-close/README.md` against the resulting
-   CMake policy, SDK selection, variant availability, common-helper layout,
-   actual installation paths, broker contracts and documentation links;
-   settle installed documentation destination and provenance before source
-   staging/tarup. The README remains in MANIFEST; the archive does not.
-   No repeat of the twenty-four accepted audits.
+1. **Close the audit records; then native build integration:**
+   Review and commit these administrative closure records on
+   `task/joetoo-kwin-step1.9-packaging-integration`; maintainer opens/reviews
+   and merges the audit PR to `main` (regular merge preferred to retain signed
+   acceptance history). Merge is not yet evidenced. After synchronization with
+   `origin/main`, the proposed next branch is
+   `task/joetoo-kwin-step1.9-native-build-integration`; retain `task_1.9/` as
+   the active task directory.
+   Resolve B1–B4 with separate build and staged-install verification: KDEInstallDirs
+   ordering and destination parity (B1), mandatory C++20 (B2), configurable exact
+   KWin SDK selection preserving the 6.7.6 baseline (B3), and one common-helper
+   build/install (B4). Then reconcile `native/managed-close/README.md` with actual
+   SDK policy, variant availability, paths, common-helper ownership, broker
+   contracts, links, installed documentation destination and provenance. The
+   README remains in MANIFEST; the exact historical archive does not.
+   All 27 source reviews are closed; do not repeat them.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.
    Final VNC lint evidence is complete. Remaining unrelated lint checks
-   do not gate the C++ audit or reopen readability acceptance.
+   do not reopen the completed C++ audit or readability acceptance.
 3. Separately reconcile runtime installed paths, provenance, packaging
    contract, upstream staging, tarup, ebuild and packaged-path QA.

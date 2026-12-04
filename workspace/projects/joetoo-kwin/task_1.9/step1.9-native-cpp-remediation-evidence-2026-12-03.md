@@ -11,7 +11,9 @@ Baseline before native patches: `1ce72e85e9d68c5002436db0f9ca4ab03bb60eb5`.
 Final source commit: `c5388fcc3e817cbb6fbcaa7ff65c003c43fa308c`.
 Tree: `dc85cffb95fb2f16c1411bb2cc77399be7b1438c`.
 This records maintainer-provided terminal evidence, not a new live test or
-installation. The comment/readability count remains **24/27**, #24–#26 open.
+installation. At this historical checkpoint the comment/readability count
+was **24/27**, #24–#26 open. The later final acceptance is recorded in
+[native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md).
 
 | File (mode 644) | Final SHA-256 | Git blob |
 | --- | --- | --- |
@@ -105,6 +107,8 @@ The reusable project wrapper `../tools/joetoo-kwin-cppcheck` and repository
 skill `joetoo-cppcheck-remediation-procedure` derive from this procedure;
 new wrapper validation is a separate gate, not implied by the old runs.
 
-Next: commentary-only #24 adapter.cpp, #25 x11.cpp, #26 channel.h, individual
-maintainer acceptance. B1–B4 remain a separate build-policy increment;
-source transfer, ebuild and packaged-path native acceptance remain pending.
+At the remediation checkpoint the next action was #24–#26 commentary and
+individual maintainer acceptance; this was subsequently completed at
+`6b972b9`. See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md).
+B1–B4 remain a separate build-policy increment; source transfer, ebuild
+and packaged-path native acceptance remain pending.

@@ -1,5 +1,10 @@
 # Joetoo source maintainability and metadata audit
 
+**Completed historical task (2026-12-03).** All 27 production source reviews
+are accepted; native #24–#26 were signed/pushed at `6b972b9`. See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md)
+and [HANDOFF.md](HANDOFF.md) for current dispatch. The original instructions
+below are retained as historical method, not authority to repeat the audit.
+
 Use the repository skill:
 
 `.agents/skills/joetoo-source-maintainability/SKILL.md`
@@ -219,6 +224,6 @@ validated as appropriate, and **accepted by the maintainer**. Do not recommend
 `ACCEPTED` merely because function metadata, syntax/lint, or tests pass. This
 is an existing acceptance criterion, not a new stage or authorization gate.
 
-**Proceed with the audit of the specified targets. Do not expand the requested file scope without explaining the dependency and obtaining approval.**
+**Original dispatch (completed):** Proceed with the audit of the specified targets. Do not expand the requested file scope without explaining the dependency and obtaining approval.
 
-**use ~/joetoo-ai/.agents/skills/joetoo-patch-delivery/SKILL.md and provide a complete, verified patch covering all required file changes, along with instructions on how to download, unzip if applicable, and apply it**
+**Original delivery instruction (historical):** use ~/joetoo-ai/.agents/skills/joetoo-patch-delivery/SKILL.md and provide a complete, verified patch covering all required file changes, along with instructions on how to download, unzip if applicable, and apply it.
