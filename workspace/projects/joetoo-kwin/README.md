@@ -6,7 +6,7 @@ in `joetoo-ai`, not yet the packaged version 1 application. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for accepted and proposed product contracts,
 including managed-operation requirements.
 
-## Current status — December 3, 2026
+## Current status — December 4, 2026
 
 **Step 1.5 is accepted and archived** (RDP [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29),
 `-L` and `-l` [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30),
@@ -45,13 +45,18 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — Phase 1 native build integration.** The production
-source readability audit (27/27 files) and closure records were accepted
-and merged through [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38)
-on 2026-12-03 (EST), at `abcbbc6`. The new native-build-integration task
-branch starts from that baseline. B1–B4, runtime inventory/path integration,
-provenance, upstream transfer and `tarup` remain open; Phase 2 Gentoo ebuild
-and installed-package QA have not been accepted. See the
+**Now active: Step 1.9 — Phase 1 source stabilization.** The original 27/27
+production-source audit and closure records were accepted and merged through
+[PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
+on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
+Cppcheck wrapper review are accepted and signed/pushed at `34f353e`
+(2026-12-04); administrative PR closure remains pending. Both SDKs 6.7.6
+compiled and staged, one common helper installed in the staging image,
+exact Cppcheck report equivalence passed, Python 1,156 and JS 180 tests
+passed, and live native-X11 provenance matched. See
+[native build integration evidence](task_1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
+Runtime inventory/path integration, provenance, upstream transfer and `tarup`
+remain open; Phase 2 ebuild and installed-package QA are not complete. See
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),
 [architecture](ARCHITECTURE.md) and

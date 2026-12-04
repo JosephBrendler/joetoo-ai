@@ -70,13 +70,15 @@ Generated CMake files, Qt moc output, object files and compiled artifacts are
 build outputs, not maintained release inputs.
 ## Build dependencies and SDK compatibility
 
-**Current verified baseline; build and installation instructions are provisional
-until the release build policy is finalized.**
+**Verified development and staged-install baseline (2026-12-04).** The
+native build policy is validated on Gentoo with both 6.7.6 SDKs; ebuild
+integration and live packaged-path acceptance remain separate work.
 
 The native source has been built against KWin **6.7.6**, kwin-x11 **6.7.6**,
 Qt **6.11.3** and libxcb **1.17.0**. These are verified versions, not a claim
 of compatibility with later SDKs. The `CMakeLists.txt` requires C++20,
-requires CMake 3.25 or newer, uses ECM and Qt6 Core/DBus/Widgets, and discovers
+CMake 3.25 or newer and ECM 6 (select Qt6 before KDE install-directory
+initialization); uses Qt6 Core/DBus/Widgets, and discovers
 XCB through pkg-config. Qt AUTOMOC generates the required meta-object code.
 The build uses the configured C++ compiler and linker; no KWin patch is needed.
 
@@ -124,6 +126,12 @@ kwin-x11 compositor. Do not mix variants or namespaces. The helper's absolute
 runtime path is compiled into the effect from KDE's full libexec directory;
 package staging must preserve the final runtime path rather than embedding a
 temporary staging root. The final ebuild determines the installed file layout.
+On the verified amd64 Gentoo host, with `/usr` prefix, the staged native
+helper is `/usr/lib64/libexec/joetoo-kwin-close-x11` and both effect modules
+are under `/usr/lib64/qt6/plugins/` in their respective namespaces. The two
+compiled helper paths agree with the one staged helper; native-X11 adds only
+its effect and provenance record. These are observed destinations, not
+hard-coded requirements for other architectures or eclass overrides.
 
 Each configuration generates a JSON record with the selected SDK, version,
 compositor and full Gentoo CPV. CMake installs it under

@@ -1,11 +1,11 @@
 # Step 1.9 — joetoo-kwin 0.1.0 source-release and Gentoo packaging contract
 
-**REVISED DRAFT — release and installed-image verification remain open (status updated 2026-12-03).**
-**Accepted development baseline:** `JosephBrendler/joetoo-ai`, PR #38 merge
-`abcbbc606de83236b508162b8eaf1c84ece8e480` (27/27 source readability
-reviews accepted). The active native-build-integration branch starts there;
-[HANDOFF.md](HANDOFF.md) dispatches B1–B4. This status update does not change
-any settled packaging choices or approve the open ones.
+**REVISED DRAFT — release and installed-image verification remain open (status updated 2026-12-04).**
+PR #38 merged the original 27/27 production-source audit at `abcbbc6`.
+Native build integration B1–B4 is validated and signed/pushed at `34f353e`;
+see [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md) and [HANDOFF.md](HANDOFF.md) for PR closure and next actions.
+This records approved policy and observed development/staging results, not
+Portage installed-image acceptance.
 **Intended first Portage package:** `dev-util/joetoo-kwin-0.1.0`.
 
 This contract retains the maintainer's earlier Step 1.9 release decisions
@@ -110,11 +110,13 @@ This fragment intentionally omits unresolved license/ABI/dependency details and 
 | `libexec/joetoo-kwin-plan-functions`, `joetoo-kwin-launch-functions`, `joetoo-kwin-session.bashrc` | Trusted plan geometry, launch and original interactive Bash | `L/`, readable 0644 |
 | `libexec/joetoo-kwind` | User-session D-Bus broker | `L/joetoo-kwind`, 0755 |
 | `libexec/joetoo_python.py` | Incubating shared Python primitives; mandatory sibling dependency of exact-integer validators | `L/joetoo_python.py`, 0644 |
+| `libexec/joetoo_kwin_build_info.py` | Shared build/runtime provenance comparison; CLI and OpenRC start | `L/joetoo_kwin_build_info.py`, 0644 |
 | `libexec/joetoo_kwin_registry.py`, `joetoo_kwin_managed_close.py`, `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py`, `joetoo_kwin_readonly.py` | Managed registry, authenticated close, recovery, last-good history and Step 1.8 read-only broker/status formatting | `L/`, 0644 |
 | `libexec/joetoo_kwin_rdp_{launch,target}.py`, `joetoo_kwin_vnc_{launch,target,identity}.py` | RDP/VNC validation, launch and identity correlation | `L/`, 0644 |
 | `libexec/joetoo_kwin_sftp_{target,advisory,capability}.py`, `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | SFTP preflight, desktop resources and visibility | `L/`, 0644 |
 | `joetoo-kwin-resident.js` | KWin resident placement/observation | `/usr/share/joetoo-kwin/`, 0644 |
 | `native/managed-close/` sources | Build Wayland KWin effect plus XWayland XCB close helper, optional separate native-X11 effect | Compiled plugin(s) under respective KWin effect directories; helper under KDE libexec; no auto-load; see §3 |
+| Generated per-variant JSON | Actual SDK/version, compositor and full CPV; not curated source or configuration | `/usr/share/joetoo-kwin/build-info/kwin-wayland.json` and optional `kwin-x11.json`, 0644 |
 | `user-init.d/joetoo-kwind` | OpenRC **user** service | `/etc/user/init.d/joetoo-kwind`, 0755 |
 | `conf.d/joetoo-kwind` | Global OpenRC service config | `/etc/conf.d/joetoo-kwind`, 0644, config protected |
 | `user-conf.d/joetoo-kwind`, `account-conf.d/joetoo-kwind` | Optional administrator and account service overrides | Install as *inactive examples only*; never create `/etc/user/conf.d/` or account active file automatically |
@@ -176,7 +178,12 @@ runtime dependencies. See the task-local
 [Cppcheck strategy](step1.9-native-cpp-lint-strategy-DRAFT.md) for development
 validation, not an alternative production build contract.
 
-**Approved native build policy (candidate, native validation pending):**
+**Approved native build policy (validated development/staged image at `34f353e`):**
+See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md). Both actual SDK builds and staged image passed; the native helper
+resolved to `/usr/lib64/libexec/joetoo-kwin-close-x11` on gmki91, with both
+plugin namespaces under `/usr/lib64/qt6/plugins/`. The helper path comes from
+KDE install policy, not the private Python `L/` directory. Live native-X11
+provenance matched; Wayland runtime and Portage image QA remain open.
 The accepted development baseline is 6.7.6. Default to automatic installed SDK
 selection, with one exact-version override for reproducible tests. Record
 actual SDK version and full Gentoo CPV per plugin, from the build dependency
@@ -213,10 +220,12 @@ the installed SDK does not guarantee Portage will rebuild joetoo-kwin on every
 later KWin upgrade. An effect ABI change may occur without a slot/subslot
 change; a slot-operator dependency alone is not sufficient in that case.
 Prefer minimum-version dependencies for 0.1.0; determine exact dependency
-atoms in Phase 2. Re-emerge from source following KWin upgrades; do not
-reuse a stale binpkg. Build records must travel with the compiled plugin, not
-be regenerated at installation/startup. A more automated rebuild policy is
-subsequent work; same-CPV changes are not fully detectable.
+atoms in Phase 2. The maintainer requires source-built delivery, not reuse
+of precompiled joetoo-kwin binpkgs. Verify the applicable Portage restriction
+(including behavior of binpkg selection and generation options) in Phase 2;
+re-emerge from source after KWin upgrades. Build records must travel with the
+compiled plugin, not be regenerated at installation/startup. More automated
+rebuild policy is subsequent work; same-CPV changes are not fully detectable.
 
 **Legacy native X11 status:** Plasma 6.8 retires `kwin_x11`, **not XWayland**.
 The maintainer approved default-on `+x11` for Version 1, with optional native-X11
@@ -413,7 +422,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 | Runtime clients | **Settled:** default-on `rdp`, `vnc`, `sftp`; subordinate `sdl-freerdp` and `tigervnc` groups; no required OpenH264; optional flags install dependencies but do not remove core validators |
 | Native core | **Settled:** Wayland plugin **and** `joetoo-kwin-close-x11` helper always built for Wayland/XWayland support; never select compiler SDK from a running display |
 | Native legacy X11 | **Settled:** Version 1 default-on `+x11`; optional production effect, required development coverage. XWayland support is unconditional. |
-| Native build | **Settled requirement:** source-based CMake build using the Gentoo toolchain, fresh build directories, mandatory C++20, generated moc and one installed helper; installation-directory and build-policy implementation still to validate (Section 3). |
+| Native build | **Validated development/staged image:** source-based CMake, ECM 6, mandatory C++20, moc, single helper ownership and two provenance records; Portage eclass/dependency/installed-image QA pending (Section 3). |
 | KWin upgrade | **0.1.0:** AUTO installed SDK, exact test override, build/runtime checks and source rebuilds. Prefer minimum-version dependencies; 6.8 qualification and automated rebuild policy are subsequent work. |
 | Licensing | **Source audit needed:** provisional project-root `LICENSES.package`/`COPYRIGHT.exceptions` included in curated transfer, license texts furnished by `tarup` and installed through eclass; review all shipped headers and third-party attributions |
 | Test/source contents | **Settled:** no historical archives/POC installers or test fixtures in the current curated source tarball; none installed in production. New **human maintainability-comment review** covers every shipped executable/interpreted script, even modules installed as data, excluding tests/fixtures. |
@@ -422,7 +431,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 ### Remaining Step 1.9 choices and sequence
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
-2. **Continue Step 1.9:** the 27/27 production source audits and CMake commentary review are accepted and merged. Resolve native build-policy findings B1–B4 first, including both builds and staged-install verification; then reconcile source-versus-installed helper lookups, synchronized OpenRC defaults and final documentation/provenance. Run focused regression/static checks for the changes actually made. Tests/fixtures remain excluded from production audit scope.
+2. **Continue Step 1.9:** original 27/27 audits merged, B1–B4 validated at `34f353e`; finish administrative PR closure, then reconcile source-versus-installed helper lookups, synchronized OpenRC defaults, runtime inventory and final documentation/provenance. Run focused regression/static checks for changes actually made. Tests/fixtures remain excluded from production audit scope.
 3. Run `joetoo-kwin-stage-upstream --plan` / `--apply` / `--release-check`, review the final curated tree, resolve headers/provenance and stale relative links, then human-run `tarup`; archive inspection precedes ebuild integration.
 4. Implement Version 1 `+x11` in the ebuild; XWayland close requires the **Wayland effect and XCB helper regardless**.
 5. **Defer KWin 6.8 compatibility** until after a working 0.1.0 package targeting the accepted 6.7.6 implementation; do not turn the upgrade into a Step 1.9 release gate.

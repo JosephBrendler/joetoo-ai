@@ -1,8 +1,9 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-03): ACTIVE — Phase 1 native build integration (B1–B4).
-The 27/27 production-source readability audit is accepted and merged; Step 1.9
-and Version 1 release packaging remain open.**
+**Status (2026-12-04): ACTIVE — B1–B4 native build integration validated,
+accepted and signed/pushed; administrative PR closure pending.** The original
+27/27 production-source audit remains merged. Phase 1 source stabilization
+and Version 1 release packaging remain open.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
 (`b61655a`). The source-readability audit and its closure records were merged
@@ -20,18 +21,19 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   The prior audit branch was retired by the maintainer. Final source audit
   checkpoint `6b972b9` and all earlier signed acceptances remain historical
   evidence; see the [task README](README.md) and [ledger](step1.9-comment-readability-audit-ledger.md).
-- **Current objective:** resolve the four documented native build-policy
-  findings without changing accepted C++/D-Bus behavior. Candidate review
-  begins with `native/managed-close/CMakeLists.txt`; inspect dependent
-  development tools/tests and the native README. Build-policy decisions and
-  candidate edits are subject to maintainer review; this record does not
-  authorize broader implementation or publication.
+- **Current accepted engineering baseline:** [`34f353e`](https://github.com/JosephBrendler/joetoo-ai/commit/34f353ee891f7e14330fee1245ba0f93bd03911b),
+  signed/pushed 2026-12-04, verified on the remote active branch. B1–B4 and
+  supplemental Cppcheck wrapper readability acceptance are complete; see
+  [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md). No accepted C++/D-Bus code was changed.
+- **Current objective:** close this increment administratively through PR/merge,
+  then reconcile source/POC/production runtime paths and dependency closure.
+  Do not repeat accepted audits or native builds solely for documentation.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
   [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
   [revised packaging inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
-  The latter remains a **revised draft** until outstanding installed-image,
-  optional native-X11 plugin and ebuild choices are verified/settled.
+  The latter remains a **revised draft** until outstanding installed-image
+  and ebuild verification. Version 1 default-on `+x11` is already decided.
   Source-to-source selection is the project-root [`MANIFEST`](../MANIFEST);
   the human-run staging/checking tool is
   [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream).
@@ -247,8 +249,9 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   No new live or packaged-path QA is claimed.
 - **Separate SFTP documentation/integration follow-up:** reconcile
   `ARCHITECTURE.md` (capability uncertainty stops preflight; advisory does not);
-  the 16-file POC installer includes the SFTP target but omits advisory and
-  capability. Review source/installed CLI lookup and package coverage separately.
+  the now-17-file POC installer includes the SFTP target and build-info
+  checker but omits advisory and capability. Review source/installed CLI
+  lookup and package coverage separately.
 - **Separate configuration-documentation follow-up:** `plan_defaults()`
   now uses local RDP initial client `1024x768` and remote `1024x768`;
   `joetoo-kwin-template.conf` and `docs/configuration-reference.md`
@@ -257,28 +260,30 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — review the B1–B4 candidate and run native build,
-staged-image and runtime-check validation.** Administrative transition
-`123859b` is accepted. B1–B4 dispositions are approved; the candidate is not
-native acceptance. See the native README for build and check procedures.
+**Next actor: maintainer — review/apply this evidence and handoff update,
+sign and push the administrative commit, then open/review/merge the native
+build integration PR.** Engineering commit `34f353e` is already signed and
+pushed. The commit message's "phase 1 admin closure" refers to this increment,
+not completion of all Phase 1 source-release obligations.
 
-| ID | Current engineering objective |
+| ID | Disposition (gmki91, 2026-12-04) |
 | --- | --- |
-| B1 | Correct KDEInstallDirs ordering; verify configured and staged destinations. |
-| B2 | Require C++20 compiler support (no standard fallback). |
-| B3 | AUTO installed SDK; exact override; per-variant CPV/SDK build records; startup and CLI checks. |
-| B4 | Mandatory Wayland helper; native-X11 production effect-only and explicit development helper override; Version 1 `+x11`. |
+| B1 | PASS: ECM 6/Qt6 configuration, ordering warning absent per driver, staged destinations and compiled helper path verified. |
+| B2 | PASS: both actual SDK builds with mandatory C++20. |
+| B3 | PASS: AUTO KWin/KWinX11 6.7.6, exact mismatch rejection, both CPV records; live native-X11 match severity 0. |
+| B4 | PASS: Wayland owns common helper, supplemental X11 adds only effect and record; both development variants tested. Version 1 `+x11`. |
 
-Use the verified `tools/joetoo-kwin-cppcheck` and
-[the native strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). Verify both
-compositor builds against the installed SDKs (exact 6.7.6 for reproduction)
-and inspect
-isolated staged-install images. Reconcile `native/managed-close/README.md`
-with the resulting policy, paths, common-helper ownership, SDK availability,
-broker contracts, documentation destination, links and provenance. Keep
-its curated MANIFEST entry. No repeat source-readability audit is required.
-Live native operations, packaged-path QA, commit and publication remain
-maintainer-controlled.
+Supplemental `tools/joetoo-kwin-cppcheck` personal review ACCEPTED; Pylint
+10.00/10, four self-tests and exact native report comparison PASS. Final
+Python 1,156/1,156 (169.329 s), JavaScript 180/180, live five-window launch
+5/5. New build-info helper lint 10.00/10 and eight tests passed. See
+[native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md) for the full chronology, exact hashes, logs, test-fixture correction and limits.
+Live provenance exercised native X11 only; actual package installation,
+Wayland runtime provenance and loaded-effect identity remain packaged QA.
+
+**After PR merge:** start the installed-path/runtime-inventory increment
+from the verified new main baseline on a fresh task branch. No live install,
+protected-repository write or publication is authorized by these records.
 
 The following separate Step 1.9 obligations remain open:
 
@@ -300,9 +305,11 @@ The following separate Step 1.9 obligations remain open:
 3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
    `--verify`/`--release-check`, inspect stale/unlisted files and links,
    review the source archive and run `tarup` only when ready.
-4. **Create and validate the production ebuild:** inspect `${ED}` against
-   the source-to-installed contract in an isolated fixture, including an
-   SFTP restore intent; decide the optional legacy native-X11 effect policy,
+4. **Create and validate the production ebuild (Phase 2):** implement the
+   settled Version 1 `+x11` policy, minimum SDK dependency direction and
+   source-only delivery requirement; verify Portage binpkg restrictions and
+   dependency-root CPV queries. Inspect `${ED}` against the installed contract
+   including SFTP restore intent, generated records and native helper path;
    then run maintainer-operated installed-path native Wayland/X11 smoke QA.
 
 ## Completion and stop boundary
