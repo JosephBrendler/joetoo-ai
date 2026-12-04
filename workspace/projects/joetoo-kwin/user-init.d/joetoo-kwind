@@ -74,5 +74,12 @@ start_pre() {
             return 1
         fi
     fi
+    # Packaged checks read the system build records; POC checks may use an
+    # explicit development record directory without writing system files.
+    case $command in
+        "$HOME/.local/libexec/joetoo-kwind")
+            python3 "${command%/*}/joetoo_kwin_build_info.py" --development || return 1 ;;
+        *) python3 "${command%/*}/joetoo_kwin_build_info.py" || return 1 ;;
+    esac
     checkpath -d -m 0700 "$XDG_RUNTIME_DIR/joetoo-kwin" || return 1
 }

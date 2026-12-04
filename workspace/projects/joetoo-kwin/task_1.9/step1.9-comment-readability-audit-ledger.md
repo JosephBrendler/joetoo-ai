@@ -2,7 +2,10 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-03 (accepted baseline `6b972b9`).** Source scope
+**CLOSED — 27/27 accepted and merged on 2026-12-03 (PR #38).**
+Final source audit checkpoint `6b972b9`; merge baseline
+`abcbbc606de83236b508162b8eaf1c84ece8e480`.
+See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md). Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -47,11 +50,23 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 
 **Scope accounting: 27/27 production code files accepted.** The maintainer's
 personal review, final validation and signed/pushed `6b972b9` close #24–#26.
-`native/managed-close/CMakeLists.txt` has validated commentary; B1–B4 remain
-open. Metadata and initial native README review accepted at `49fe2f6`;
-final release provenance and README build-policy reconciliation remain open.
-Test fixtures, archived POCs and unshipped tools are not counted as production
-source. This is source readability acceptance, not installed-package QA.
+`native/managed-close/CMakeLists.txt` has validated commentary and B1–B4
+build integration at `34f353e`. Metadata and initial native README review
+were accepted at `49fe2f6`; native README build policy is reconciled. Final
+release provenance remains open. Test fixtures, archived POCs and unshipped
+tools are not counted as production source. This is source readability
+acceptance, not installed-package QA.
+
+**Supplemental after PR #38 (2026-12-04; outside original 27-file count):**
+
+| Source | Role | Status | Evidence |
+| --- | --- | --- | --- |
+| `tools/joetoo-kwin-cppcheck` | Development-only native build/lint validator | **ACCEPTED** | Explicit personal maintainer review; signed/pushed `34f353e`; Pylint 10.00/10, 4/4 self-tests, exact native report equivalence, 65/65 regressions. |
+| `libexec/joetoo_kwin_build_info.py` | New curated runtime module, introduced by B3 | **VALIDATED** | Signed integration commit `34f353e`, Pylint 10.00/10, 8/8 focused tests, live native-X11 match. Separate personal readability acceptance not explicitly recorded. |
+
+See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md). The historical 27/27 acceptance is unchanged; the new module's
+bounded source-review/provenance check belongs with the remaining release
+inventory work, not a repeat of the original audit.
 
 **Additional reference tool (outside the curated release):**
 `tools/joetoo-kwin-stage-upstream` was included with the first three
@@ -251,22 +266,11 @@ No new live or packaged-path QA is claimed.
 
 ## Next operator sequence
 
-1. **Close the audit records; then native build integration:**
-   Review and commit these administrative closure records on
-   `task/joetoo-kwin-step1.9-packaging-integration`; maintainer opens/reviews
-   and merges the audit PR to `main` (regular merge preferred to retain signed
-   acceptance history). Merge is not yet evidenced. After synchronization with
-   `origin/main`, the proposed next branch is
-   `task/joetoo-kwin-step1.9-native-build-integration`; retain `task_1.9/` as
-   the active task directory.
-   Resolve B1–B4 with separate build and staged-install verification: KDEInstallDirs
-   ordering and destination parity (B1), mandatory C++20 (B2), configurable exact
-   KWin SDK selection preserving the 6.7.6 baseline (B3), and one common-helper
-   build/install (B4). Then reconcile `native/managed-close/README.md` with actual
-   SDK policy, variant availability, paths, common-helper ownership, broker
-   contracts, links, installed documentation destination and provenance. The
-   README remains in MANIFEST; the exact historical archive does not.
-   All 27 source reviews are closed; do not repeat them.
+1. **Audit closed and merged; B1–B4 validated.** PR #38 merged all 27
+   original source reviews. The subsequent B1–B4 engineering commit and
+   supplemental development-tool review were signed/pushed in `34f353e`.
+   See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md) and [HANDOFF.md](HANDOFF.md) for administrative PR closure and
+   the next runtime-inventory/path increment. Do not repeat accepted reviews.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.

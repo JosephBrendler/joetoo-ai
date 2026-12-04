@@ -70,22 +70,27 @@ Generated CMake files, Qt moc output, object files and compiled artifacts are
 build outputs, not maintained release inputs.
 ## Build dependencies and SDK compatibility
 
-**Current verified baseline; build and installation instructions are provisional
-until the release build policy is finalized.**
+**Verified development and staged-install baseline (2026-12-04).** The
+native build policy is validated on Gentoo with both 6.7.6 SDKs; ebuild
+integration and live packaged-path acceptance remain separate work.
 
 The native source has been built against KWin **6.7.6**, kwin-x11 **6.7.6**,
 Qt **6.11.3** and libxcb **1.17.0**. These are verified versions, not a claim
-of compatibility with later SDKs. The current `CMakeLists.txt` requests C++20,
-requires CMake 3.25 or newer, uses ECM and Qt6 Core/DBus/Widgets, and discovers
+of compatibility with later SDKs. The `CMakeLists.txt` requires C++20,
+CMake 3.25 or newer and ECM 6 (select Qt6 before KDE install-directory
+initialization); uses Qt6 Core/DBus/Widgets, and discovers
 XCB through pkg-config. Qt AUTOMOC generates the required meta-object code.
 The build uses the configured C++ compiler and linker; no KWin patch is needed.
 
-The current build specification requires the selected KWin or KWinX11 SDK
-version 6.7.6 exactly. The KWin effect factory IID includes the exact KWin
-version, and the normal loader rejects incompatible versions. The factory also
-refuses a mismatched compositor executable before constructing native window
-code. A compositor upgrade requires a reviewed source rebuild against the
-matching SDK; changing the version check alone is not compatibility evidence.
+The installed SDK is selected automatically (`JOETOO_KWIN_SDK_VERSION=AUTO`).
+An explicit numeric version retains exact-version selection for reproducing
+6.7.6 or other controlled tests. The KWin effect factory IID remains
+version-specific; the factory still rejects mismatched compositor executables.
+Rebuild from source after a KWin upgrade and restart the graphical session;
+a newer SDK may require source changes if its API changes. 6.8 qualification
+is not a prerequisite for Version 1. The native Gentoo build queries `qlist`
+for the full CPV; an ebuild can pass `JOETOO_KWIN_PACKAGE` from the correct
+dependency root. Its upstream version must agree with the actual SDK.
 
 ## Building the compositor variants
 
@@ -99,16 +104,18 @@ cmake -S native/managed-close -B /tmp/joetoo-close-wayland \
     -DJOETOO_KWIN_X11=OFF
 cmake --build /tmp/joetoo-close-wayland --parallel 2
 cmake -S native/managed-close -B /tmp/joetoo-close-x11 \
-    -DJOETOO_KWIN_X11=ON
+    -DJOETOO_KWIN_X11=ON -DJOETOO_KWIN_X11_BUILD_HELPER=ON
 cmake --build /tmp/joetoo-close-x11 --parallel 2
 # End of commands
 
 ```
 
-Each build currently produces its own `joetoo_managed_close.so` and builds the
-common `joetoo-kwin-close-x11` helper. The packaging build is responsible for
-coordinating one installed helper and the selected effect modules; the final
-packaging implementation must be checked against the resulting CMake rules.
+Use fresh build directories after SDK/package upgrades. Both development
+variants must be built and tested; `tools/joetoo-kwin-cppcheck` explicitly
+includes the helper in both configurations. For production, leave
+`JOETOO_KWIN_X11_BUILD_HELPER=OFF`: the mandatory Wayland configuration owns
+the common helper and the optional X11 configuration supplies only its effect
+and build record. Version 1 intends default-on `USE=x11` in the future ebuild.
 
 ## Installation and runtime activation
 
@@ -119,6 +126,31 @@ kwin-x11 compositor. Do not mix variants or namespaces. The helper's absolute
 runtime path is compiled into the effect from KDE's full libexec directory;
 package staging must preserve the final runtime path rather than embedding a
 temporary staging root. The final ebuild determines the installed file layout.
+On the verified amd64 Gentoo host, with `/usr` prefix, the staged native
+helper is `/usr/lib64/libexec/joetoo-kwin-close-x11` and both effect modules
+are under `/usr/lib64/qt6/plugins/` in their respective namespaces. The two
+compiled helper paths agree with the one staged helper; native-X11 adds only
+its effect and provenance record. These are observed destinations, not
+hard-coded requirements for other architectures or eclass overrides.
+
+Each configuration generates a JSON record with the selected SDK, version,
+compositor and full Gentoo CPV. CMake installs it under
+`${KDE_INSTALL_DATADIR}/joetoo-kwin/build-info/` as `kwin-wayland.json` or
+`kwin-x11.json`. With the production `/usr` prefix these are package-owned
+files under `/usr/share/joetoo-kwin/build-info/`, not editable config. The
+resident likewise belongs in `/usr/share/joetoo-kwin/` for all users.
+The shared `joetoo_kwin_build_info.py` checker is called at OpenRC start and
+before CLI graphical mutations. It compares the active compositor's record,
+installed CPV and running KWin version; revision-only drift warns, upstream
+mismatch or stale running executable errors. Read-only/dry-run/help operations
+remain available. KWin's loader and broker identity gates remain authoritative.
+A source/POC invocation may set `JOETOO_KWIN_BUILD_INFO_DIR` to an absolute
+staged build-info directory (for OpenRC, export it in the POC user override);
+without an override or system build records it warns and permits development.
+A match is not a proof of ABI, e.g. same-version rebuilds may be invisible.
+No generated record belongs in the source tarball. The packaged CLI expects the
+checker under `/usr/libexec/joetoo-kwin/`; installed-path integration remains
+part of Step 1.9.
 
 The effect is disabled by default. Installation and normal explicit KWin effect
 loading (`org.kde.kwin.Effects.loadEffect("joetoo_managed_close")`) are separate

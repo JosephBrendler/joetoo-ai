@@ -241,6 +241,8 @@ test_multi_launch() { mission_stub; }
         (self.folder/'libexec').mkdir()
         (self.folder/'libexec/joetoo-kwin-launch-functions').write_text(':\n')
         self.client = self.folder/'joetoo-kwin'; self.client.write_text(source)
+        # Isolate focus tests from the installed package DB and live KWin.
+        (self.folder/'libexec/joetoo_kwin_build_info.py').write_text('raise SystemExit(0)\n')
 
     def run_cli(self, args, rc=0, **values):
         self.trace.unlink(missing_ok=True)

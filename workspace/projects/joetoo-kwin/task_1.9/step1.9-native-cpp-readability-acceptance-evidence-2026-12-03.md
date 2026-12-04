@@ -198,14 +198,14 @@ Date:   Thu Dec 3 21:35:32 2026 -0500
   Re-audit the exception and curated attribution with the real tarup gate;
   the metadata review and copyright grep alone do not establish tarball QA.
 
-## Next action and boundary
+## Subsequent merge closure and next-action boundary
 
-Review and commit the administrative closure records on the current branch,
-then maintainer PR/review/merge to `main` (regular merge preferred to preserve
-individual signed acceptance commits). No merge has yet been claimed.
-After merge and synchronization with `origin/main`, start the proposed
-`task/joetoo-kwin-step1.9-native-build-integration` branch for the separately
-reviewed B1–B4 build-policy work. Keep `task_1.9/` as the active task.
+The administrative closure records and accepted source audit were subsequently
+merged through PR #38 on 2026-12-03 (EST). The new native-build-integration
+branch starts at `abcbbc606de83236b508162b8eaf1c84ece8e480`.
+See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and
+[HANDOFF.md](HANDOFF.md) for current dispatch. This addendum does not change
+any previously recorded native evidence or claim new tests.
 
 B1 KDEInstallDirs ordering and path comparison; B2 mandatory C++20;
 B3 configurable exact SDK selection retaining the validated KWin 6.7.6

@@ -41,6 +41,8 @@ class PlannerHarness:
         self.addCleanup(self.tmp.cleanup)
         self.folder = Path(self.tmp.name)
         (self.folder / 'libexec').mkdir()
+        # Pure CLI fixtures do not contact the live session or installed package DB.
+        (self.folder / 'libexec/joetoo_kwin_build_info.py').write_text('raise SystemExit(0)\n')
         shutil.copyfile(ROOT / 'libexec/joetoo-kwin-exposure.py', self.folder / 'libexec/joetoo-kwin-exposure.py')
         for helper in ('joetoo_python.py', 'joetoo_kwin_persistence.py', 'joetoo_kwin_sftp_target.py', 'joetoo_kwin_sftp_capability.py', 'joetoo_kwin_sftp_advisory.py', 'joetoo_kwin_vnc_target.py'):
             shutil.copyfile(ROOT / 'libexec' / helper, self.folder / 'libexec' / helper)
@@ -123,6 +125,11 @@ class PlannerHarness:
 
 
 class PlannerTests(PlannerHarness, unittest.TestCase):
+    def test_native_build_mismatch_blocks_mutation_not_dry_run(self):
+        checker = self.folder / 'libexec/joetoo_kwin_build_info.py'
+        checker.write_text('raise SystemExit(2)\n')
+        self.run_cli('-m', '2', expected=2)
+        self.plan()
     def test_default_budget_and_effective_config_before_plan(self):
         output = self.plan('-v')
         self.assertLess(output.index('CONFIG'), output.index('DRY RUN'))

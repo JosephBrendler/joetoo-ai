@@ -2,9 +2,12 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-Status 2026-12-03: lint/F1 accepted at `c5388fc`; initial commentary and
-workflow validated at `3d6106a`; all three native source audits accepted
-at `6b972b9`. CMake B1–B4 remain open. No install/load/live close or transfer.
+Status 2026-12-04: lint/F1 accepted at `c5388fc`; initial commentary and
+workflow validated at `3d6106a`; three native source audits accepted at
+`6b972b9` and merged through PR #38. B1–B4 passed actual native builds,
+staged installation and development Cppcheck; the wrapper's supplemental
+readability review was personally accepted and signed/pushed at `34f353e`.
+See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md). No packaged install/load/live close or upstream transfer is claimed.
 See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) and the
 [prior native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
 
@@ -12,17 +15,20 @@ See [native readability acceptance evidence](step1.9-native-cpp-readability-acce
 
 Pin branch, HEAD, working bytes, SHA-256 and index modes for the three files
 and CMakeLists.txt. Record Cppcheck, compiler, CMake and SDK versions.
-The CMake project uses C++20, AUTOMOC, exact KWin 6.7.6 or KWinX11 6.7.6,
-Qt6 Core/DBus/Widgets and XCB. Build configurations differ in compositor
-library, plugin namespace and compile definitions. Do not substitute guessed
-include paths or compile the effect as a standalone generic C++ file.
+The CMake project requires C++20, ECM 6, AUTOMOC, installed KWin or KWinX11
+SDK (AUTO; exact 6.7.6 override for reproduction), Qt6 Core/DBus/Widgets
+and XCB. Configurations differ in compositor library, plugin namespace and
+compile definitions. Do not substitute guessed include paths or compile the
+effect as a standalone generic C++ file.
 
 Use a fresh out-of-tree CMake build with a Makefiles or Ninja generator and
 `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`; build without installing to generate
 moc output and establish compiler acceptance. Start with Wayland (includes
-XWayland helper). If the exact separate native-X11 SDK is available, also
-configure/build the `-DJOETOO_KWIN_X11=ON` variant; otherwise record it as
-unrun, not passed. No change to optional native-X11 packaging policy.
+XWayland helper). Native-X11 development coverage is also mandatory: use
+`-DJOETOO_KWIN_X11=ON -DJOETOO_KWIN_X11_BUILD_HELPER=ON`. If the SDK is
+unavailable, record that required development coverage as unrun, not passed.
+Production native-X11 delivery is optional and default-on for Version 1;
+production Wayland owns the single common helper.
 
 Use Cppcheck's `--project=.../compile_commands.json` with `--file-filter`
 for adapter.cpp/x11.cpp, allowing their included channel.h to be analyzed
@@ -86,9 +92,9 @@ M1–M3 and J1 corrected; J2–J5 retain three directives for four findings.
 F1 alignment separately approved and validated. No further executable
 remediation is authorized by this record.
 
-B1–B4 remain open: compare KDEInstallDirs ordering/installed destinations,
-require C++20, consider configurable exact SDK selection, and coordinate
-one common helper installation. Do not add a KWin 6.8 release gate.
+B1–B4 passed actual 6.7.6 build/stage and exact mismatch rejection on gmki91.
+The accepted wrapper has Pylint 10.00/10 and exact diagnostic report parity
+across both development variants. Do not add a KWin 6.8 release gate.
 
 ## Repeatable project validation
 
@@ -188,9 +194,9 @@ invalidate the suppression. Validate both modes and reject unmatched directives.
 
 ## Ordered next actions
 
-1. Close the administrative records; maintainer PR/review/merge, then start
-   the proposed native-build-integration branch from synchronized `main`.
-2. Resolve B1–B4, verify both builds and staged install, then reconcile
-   the native README with actual SDK/build policy, variant availability,
-   common-helper ownership, paths, links and provenance.
-3. Continue Step 1.9 integration without reopening the 27 accepted audits.
+1. Audit administrative closure and PR #38 merge are complete. See
+   [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and [HANDOFF.md](HANDOFF.md).
+2. B1–B4 and supplemental wrapper acceptance are recorded at `34f353e`;
+   complete administrative PR closure using the linked evidence.
+3. Continue installed-path/runtime-inventory reconciliation and release
+   provenance without reopening the 27 accepted audits.

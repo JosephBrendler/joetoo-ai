@@ -202,11 +202,14 @@ C++ effect and accepts authenticated broker requests.
 
 **SDK ABI and transition:** KWin effect factories carry version-specific
 loader identity, so a plugin built against one KWin release may be rejected
-by another. The source currently specifies `KWin 6.7.6 EXACT` and, for the
-legacy variant, `KWinX11 6.7.6 EXACT`. These describe the *accepted development
-baseline*, not a permanent production dependency. Step 1.9 must test building
-against newer installed SDKs, record each plugin's compiled-against version,
-and warn if it differs from the running compositor. Unavailable native identity
+by another. The accepted development baseline is 6.7.6; select the installed
+SDK automatically, with one optional exact-version override for controlled
+tests. Persist each effect's SDK version and Gentoo package revision as
+package-owned build data. Check installed and running KWin at service start
+and CLI graphical mutations; revision drift warns, incompatible or stale
+runtime versions require remediation. Rebuild from source following KWin
+upgrades. Native qualification of 6.8 is deferred beyond Version 1.
+Unavailable native identity
 and close functionality must fail closed; ordinary KWin title-bar close buttons
 are unaffected. A warning limited to XWayland would be misleading because
 native Wayland managed close and recovery identity also depend on the effect.
@@ -768,7 +771,7 @@ accepted decisions refine older scope outlines without rewriting history.
 | **1.6** | Managed `-d MANAGED_ID` and `-x` graceful close/retirement | **ACCEPTED, CLOSED AND MERGED (2026-11-18, [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32), `a6999e2`)**; authenticated close, progressive retirement, retained failed/unresolved records and no force killing; [archived X11/Wayland evidence](archive/task_step1.6/README.md). |
 | **1.7 (includes former 1.8)** | Private same-session checkpoint/reconciliation plus durable `.conf` last-good snapshot, `-S` and `-r` | **ACCEPTED, CLOSED AND MERGED (2026-11-19, [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33), `df118da`)**; verified recovery, private snapshot/history and fresh-instance restore; [archived X11/Wayland evidence](archive/task_step1.7/README.md). |
 | **1.8 (new CLI completion)** | Read-only `-s` broker status, `-i MANAGED_ID` detail and verified one-shot `-L ... under`; `-L ... panel` remains Version 2 | **ACCEPTED, CLOSED AND MERGED (2026-11-23, [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36), `67c054c`)**; native X11/Wayland and regression evidence, accepted Version 1 controller-return focus policy and deferred competing-activation limitation; [archive](archive/task_step1.8/README.md). |
-| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACTIVE AGAIN after Step 1.8 merge (2026-11-23)**; source `MANIFEST`, staging utility, configuration READMEs/examples and release README prepared in `joetoo-ai`. Runtime installed helper/path integration, comment and provenance review, archive and ebuild/installed-image QA remain; [Step 1.9 HANDOFF](task_1.9/HANDOFF.md). |
+| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACTIVE — Phase 1 native build integration (2026-12-03)**; 27/27 production-source reviews accepted and merged in PR #38. Native build policy, installed helper/path integration, provenance, source transfer/archive and Phase 2 ebuild/installed-image QA remain; [Step 1.9 HANDOFF](task_1.9/HANDOFF.md). |
 
 ### Accepted remote-resource contract (Step 1.5; historical detail archived)
 
