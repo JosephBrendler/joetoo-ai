@@ -181,8 +181,8 @@ placement and remote usability remain separate.
 | `rdp_remote_width` | 1024 | 64..8192 remote pixels |
 | `rdp_remote_height` | 768 | 64..8192 remote pixels |
 | `RDP_SMART_SIZING` | `$TRUE` | `$TRUE`/`$FALSE`; SDL scaling policy |
-| `rdp_initial_client_width` | 800 | 64..8192 initial client pixels |
-| `rdp_initial_client_height` | 600 | 64..8192 initial client pixels |
+| `rdp_initial_client_width` | 1024 | 64..8192 initial client pixels |
+| `rdp_initial_client_height` | 768 | 64..8192 initial client pixels |
 | `rdp_windowing_backend` | `auto` | `auto`, `wayland`, `x11`; positive runtime KWin/backend evidence required |
 | `rdp_security_protocol` | `nla` | `nla` -> `/sec:nla`; `negotiate` -> no `/sec:` argument |
 | `rdp_certificate_policy` | `strict` | `strict` -> `/cert:deny`; `prompt` -> no `/cert:` argument |
@@ -469,11 +469,11 @@ failure without closing it or releasing its reservation.
 `-L under` requires `single_lower_protocol=1`; an older or mismatched pair is
 rejected before confirmation. The existing `-o` protocol remains compatible.
 Live-desktop reflow is deferred; the earlier
-[source review](../archive/task_step1.5/step1.5d-managed-inventory-and-live-layout-review.md)
+[source review](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-managed-inventory-and-live-layout-review.md)
 is historical, not an active implementation requirement. See the
-[historical headless candidate and native matrix](../archive/task_step1.5/step1.5d-single-recipe-headless-candidate.md),
-[accepted native X11/Wayland record](../archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md)
-and [post-fix regression evidence](../archive/task_step1.5/step1.5d-xcb-evidence-addendum.md).
+[historical headless candidate and native matrix](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-single-recipe-headless-candidate.md),
+[accepted native X11/Wayland record](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md)
+and [post-fix regression evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-xcb-evidence-addendum.md).
 Step 1.5d is accepted and merged through PR #30. Step 1.6 managed operations
 are the next milestone; detailed scope and implementation are not yet approved.
 

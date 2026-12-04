@@ -3,14 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check packaged native effect provenance against the current KWin session."""
 
-import argparse
-import json
-import os
-from pathlib import Path
-import re
-import subprocess
-import sys
+import argparse  # select the explicitly permitted development mode
+import json  # bounded build records are data, never executable config
+import os  # local UID, procfs link and child environment
+from pathlib import Path  # build record directories and compositor basename
+import re  # strict CPV/version and KWin supportInformation field matching
+import subprocess  # bounded installed-package query
+import sys  # stderr diagnostics and process exit status
 
+# Package-owned provenance is shared by all accounts, separate from config.
 BUILD_INFO = Path('/usr/share/joetoo-kwin/build-info')
 VARIANTS = {'kwin_wayland': ('KWin', 'kde-plasma/kwin', 'kwin-wayland.json'),
             'kwin_x11': ('KWinX11', 'kde-plasma/kwin-x11', 'kwin-x11.json')}
@@ -31,6 +32,7 @@ def installed(package):
     result = subprocess.run(['qlist', '-IveC', '--root', '/', package],
                             capture_output=True, text=True, timeout=3, check=False,
                             env=dict(os.environ, LC_ALL='C'))
+    # One exact CPV is required; related names or multiple lines fail upstream().
     value = result.stdout.strip()
     if result.returncode:
         raise ValueError('cannot query installed package: ' + package)
@@ -43,6 +45,7 @@ def record(directory, compositor):
     sdk, package, filename = VARIANTS[compositor]
     with (directory / filename).open('rb') as stream:
         raw = stream.read(4097)
+    # Read at most one byte beyond the limit before parsing untrusted JSON.
     if len(raw) > 4096:
         raise ValueError('build record exceeds size limit')
     data = json.loads(raw)
@@ -78,11 +81,13 @@ def running():
         daemon = dbus.Interface(bus.get_object('org.freedesktop.DBus',
                                 '/org/freedesktop/DBus', introspect=False),
                                 'org.freedesktop.DBus')
+        # Bind the version request to this unique owner, not a moving bus name.
         owner = daemon.GetNameOwner('org.kde.KWin', timeout=2)
         pid = int(daemon.GetConnectionUnixProcessID(owner, timeout=2))
         if pid <= 0 or int(daemon.GetConnectionUnixUser(owner, timeout=2)) != os.getuid():
             raise ValueError('KWin owner is not a local graphical user process')
         executable = os.readlink(f'/proc/{pid}/exe')
+        # A running executable replaced by emerge may retain the old inode.
         replaced = executable.endswith(' (deleted)')
         compositor = Path(executable.removesuffix(' (deleted)')).name
         if compositor not in VARIANTS:
@@ -102,6 +107,7 @@ def compare(data, current, version, replaced=False):
     package = VARIANTS[data['compositor']][1]
     current_version = upstream(package, current)
     identity = f"built={data['package']}; installed={current}; running={version}"
+    # Upstream version drift requires a rebuild; revision-only drift warns.
     if current_version != data['sdk_version']:
         return 2, f'KWin SDK mismatch ({identity}). {REBUILD}; restart graphical session.'
     if version != current_version or replaced:
@@ -127,6 +133,7 @@ def main():
                         help='use a development record directory; warn if none installed')
     args = parser.parse_args()
     directory = BUILD_INFO
+    # Only the development caller may override or omit the package records.
     if args.development:
         override = os.environ.get('JOETOO_KWIN_BUILD_INFO_DIR')
         if override:

@@ -111,7 +111,7 @@ cmake --build /tmp/joetoo-close-x11 --parallel 2
 ```
 
 Use fresh build directories after SDK/package upgrades. Both development
-variants must be built and tested; `tools/joetoo-kwin-cppcheck` explicitly
+variants must be built and tested; [the development Cppcheck wrapper](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/tools/joetoo-kwin-cppcheck) explicitly
 includes the helper in both configurations. For production, leave
 `JOETOO_KWIN_X11_BUILD_HELPER=OFF`: the mandatory Wayland configuration owns
 the common helper and the optional X11 configuration supplies only its effect
@@ -149,7 +149,7 @@ staged build-info directory (for OpenRC, export it in the POC user override);
 without an override or system build records it warns and permits development.
 A match is not a proof of ABI, e.g. same-version rebuilds may be invisible.
 No generated record belongs in the source tarball. The packaged CLI expects the
-checker under `/usr/libexec/joetoo-kwin/`; installed-path integration remains
+checker under `/usr/libexec/joetoo-kwin/`; installed-package validation remains
 part of Step 1.9.
 
 The effect is disabled by default. Installation and normal explicit KWin effect

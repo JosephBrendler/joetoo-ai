@@ -1,21 +1,17 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-04): ACTIVE — B1–B4 validated, accepted and signed/pushed
-at `34f353e`; administrative PR closure pending.** Original 27/27 production
-source audits remain merged through PR #38. See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-The maintainer also accepted the supplemental development Cppcheck wrapper
-review: Pylint 10.00/10, 4/4 self-tests, identical native diagnostic reports
-for both SDKs, 65/65 native regressions. Final Python 1,156/1,156 and JS
-180/180; live native-X11 provenance severity 0 and five-window launch 5/5.
-No installed-package acceptance or completion of all Phase 1 is implied.
+**Status (2026-12-04): ACTIVE — Phase 1 runtime integration.** PR #39 merged
+B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
+production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
+[native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
+R1/R2 census complete; path/installer/documentation candidate pending validation.
 Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) merged the audit
 and its administrative closure into `main` at
 `abcbbc606de83236b508162b8eaf1c84ece8e480` on December 3 (EST).
-The active branch `task/joetoo-kwin-step1.9-native-build-integration` started
-at that commit. See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md).
+The active branch `task/joetoo-kwin-step1.9-runtime-integration` starts at `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
 The maintainer accepted all 27 production files, most recently
 native C++ #24–#26 (`6b972b9`, 2026-12-03). Shared Python #27 and persistence
 #14 remain accepted (`1349e43`, `0225234`, `865751c`).
@@ -317,8 +313,7 @@ This is development/native evidence, not packaged-path acceptance.
    KWin/KWinX11 6.7.6. Live native-X11 provenance matched; the source-only
    rebuild and Version 1 `+x11` policy are settled. The native README was
    reconciled with CMake. See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-   Close the administrative records and PR before the next increment; do not
-   reopen the merged 27-file audit or the accepted supplemental wrapper.
+   PR #39 merged. Do not reopen the merged 27-file audit or wrapper review.
 2. **Use the accepted Step 1.8 CLI baseline.** Preserve its
    `-s`, `-i` and `-L under` behavior and include `joetoo_kwin_readonly.py`
    in both the curated transfer and the installed libexec inventory.
@@ -326,16 +321,13 @@ This is development/native evidence, not packaged-path acceptance.
    `-o` contracts, with the bounded F1–F3 recovery/retirement revision. Run
    focused regression when implementation changes warrant it, including the
    separate panel exposure-check behavior if changed further.
-3. **Reconcile packaged paths and the POC installer inventory.**
-   `tools/joetoo-kwind-install-poc --check` covers its declared
-   17 files but does not prove that the installed CLI resolves
-   `joetoo_kwin_readonly.py` or its other source-relative helpers.
-   Align the source checkout with installed `/usr/bin` and
-   `/usr/libexec/joetoo-kwin/` paths; review the complete runtime
-   dependency closure and synchronize both global OpenRC
-   and user-service broker executable defaults. Retain no automatic
-   user-home initialization or service start. See
-   [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
+3. **Reconcile packaged paths and the POC installer inventory.** R1/R2 found
+   169 tracked files, 53 curated sources and 116 deliberate exclusions; local
+   census found only ignored Python caches. [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md).
+   Candidate adds eight omitted private files (25 POC components), unifies
+   source/POC/production paths and both OpenRC defaults, and corrects docs.
+   Validate the installed-layout tests, POC lifecycle, lint and full regressions;
+   retain no automatic HOME initialization or service start by Portage.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
    README; run human `--plan` → `--apply` → `--release-check` and inspect
@@ -373,14 +365,9 @@ The 27/27 source-readability reviews and administrative closure are merged
 through PR #38. The original audit prompt and prior per-file candidate
 records are historical, not a new dispatch; the closed audit ledger records
 final acceptance. See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md).
-Step 1.9 remains active in `task_1.9/` on
-`task/joetoo-kwin-step1.9-native-build-integration`, starting from the merged
-baseline `abcbbc606de83236b508162b8eaf1c84ece8e480`.
-
-B1–B4 are validated and committed at `34f353e`; the native README remains
-in MANIFEST. See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-After administrative PR closure, proceed to the installed-path/runtime
-inventory increment on a fresh branch from the verified merged baseline.
+Step 1.9 remains active on `task/joetoo-kwin-step1.9-runtime-integration` from PR #39 merge `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
+B1–B4 and its evidence are merged. Current R1/R2 inventory and implementation
+candidate: [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md). Follow HANDOFF for actual acceptance and next actions.
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.

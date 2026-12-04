@@ -3,11 +3,11 @@
 This is the project-specific design record for `joetoo-ai/workspace/projects/joetoo-kwin/`.
 It distinguishes accepted requirements, implemented and accepted contracts, proposed
 future capabilities, and open design questions. The [project README](README.md)
-records current implementation status. The [accepted Step 1.6 archive](archive/task_step1.6/README.md)
-and [Step 1.7 archive](archive/task_step1.7/README.md), plus the
-[Step 1.8 archive](archive/task_step1.8/README.md), preserve their merged
-results and evidence. The [active Step 1.9 HANDOFF](task_1.9/HANDOFF.md)
-tracks version 1 packaging/integration; [Step 1.5c.4 native closure](archive/task_step1.5/step1.5c4-native-acceptance.md)
+records current implementation status. The [accepted Step 1.6 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md)
+and [Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md), plus the
+[Step 1.8 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md), preserve their merged
+results and evidence. The [active Step 1.9 HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md)
+tracks version 1 packaging/integration; [Step 1.5c.4 native closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c4-native-acceptance.md)
 and other task evidence retain the earlier acceptance history.
 
 Repository-root, workspace and project `AGENTS.md` instructions govern AI collaboration.
@@ -63,7 +63,7 @@ These helpers do not grant ownership of an existing window merely from a
 class, caption or PID. The broker and KWin-side verification retain their
 separate authority. Source-checkout and installed private-helper lookup must
 both work; the required install destinations and installed-image checks are
-specified in the [active Step 1.9 packaging contract](task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
+specified in the [active Step 1.9 packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
 
 ### Python runtime modules and their boundaries
 
@@ -83,7 +83,7 @@ file an independently started daemon.
 | `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | Validate local paths and provision desktops within the launch contract; predict rectangle exposure, not actual compositor hit testing. |
 | `joetoo_kwin_rdp_target.py`, `joetoo_kwin_rdp_launch.py` | Offline RDP endpoint/sizing/security validation; client-specific SDL FreeRDP launch, readiness and correlation. Placement does not prove remote login. |
 | `joetoo_kwin_vnc_target.py`, `joetoo_kwin_vnc_launch.py`, `joetoo_kwin_vnc_identity.py` | Offline VNC-over-SSH validation; owned tunnel/viewer supervision and positive X11/XWayland viewer-role observation. Neither an authentication popup nor class matching alone proves identity. |
-| `joetoo_kwin_sftp_target.py`, `joetoo_kwin_sftp_advisory.py`, `joetoo_kwin_sftp_capability.py` | Offline SFTP URL normalization; optional post-confirmation endpoint advisories; local KIO worker capability discovery. Neither advisories nor local capability prove authenticated SFTP usability or veto a valid launch. |
+| `joetoo_kwin_sftp_target.py`, `joetoo_kwin_sftp_advisory.py`, `joetoo_kwin_sftp_capability.py` | Offline SFTP URL normalization; optional post-confirmation endpoint advisories; local KIO worker capability discovery. Advisory findings do not veto a launch; missing or uncertain local SFTP capability stops preflight. Neither proves authenticated SFTP usability. |
 
 The broker owns D-Bus transaction authority, registration and the distinction
 between **observed**, **positively managed**, and **currently verified** windows.
@@ -125,7 +125,7 @@ user launch profile; it does not start the broker or authorize changing a live
 window. No package installation may create/overwrite HOME configuration,
 select a profile automatically or start/enable a user service. The effective
 layering, inactive examples and installation locations are defined by the
-[Step 1.9 configuration and packaging contract](task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
+[Step 1.9 configuration and packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
 and the [configuration reference](docs/configuration-reference.md).
 
 ### Principal control and evidence paths
@@ -583,9 +583,9 @@ connection and window management remain independent.
 `df118da`).** The maintainer combined the formerly separate Steps 1.7 and 1.8
 into one delivered recovery/snapshot milestone. The two responsibilities retain
 **distinct data representations, trust and verification contracts**. See the
-[Step 1.7 archive](archive/task_step1.7/README.md),
-[formal acceptance](archive/task_step1.7/step1.7-maintainer-acceptance-2026-11-19.md)
-and [PR #33 merge closure](archive/task_step1.7/step1.7-pr33-merge-closure-2026-11-19.md).
+[Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md),
+[formal acceptance](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/step1.7-maintainer-acceptance-2026-11-19.md)
+and [PR #33 merge closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/step1.7-pr33-merge-closure-2026-11-19.md).
 
 ### 8.1 Private same-session checkpoint and reconciliation
 
@@ -649,7 +649,7 @@ an unchanged session and complete managed launch recipes for new-instance
 restore. It refuses incomplete snapshots and occupied desktop/slot restores;
 manual frame adjustments are not promised by `-r`. The accepted native X11 and
 Wayland tests, including failed-save preservation and retained missing-record
-history, are documented in the [Step 1.7 archive](archive/task_step1.7/README.md).
+history, are documented in the [Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md).
 A fresh KWin session must never inherit destructive authority over old UUIDs.
 
 Step 1.9 packaging is the next distinct version 1 workstream; these accepted
@@ -686,7 +686,7 @@ still defaults to `over`; both explicit `over` and the Step 1.8 one-shot
 remains unsupported for `-L`, with refusal before launch. Configured `-o`
 retains its `under`/`panel`/`over` classifications and implicit `panel`
 default. Step 1.8 was merged through [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36);
-see its [archived acceptance record](archive/task_step1.8/README.md).
+see its [archived acceptance record](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md).
 
 `-L` launches **one** new window, using the existing program/mode/target
 validators, graphical-region geometry, confirmation, broker reservation,
@@ -756,22 +756,22 @@ accepted decisions refine older scope outlines without rewriting history.
 
 | Gate | Deliverable | Acceptance / status |
 | --- | --- | --- |
-| **1.1–1.4d** | Architecture, OpenRC user service, resident KWin observation, UUID correlation, managed registry/queries, multiwindow placement | **ACCEPTED, CLOSED AND MERGED (through 2026-10-28, PRs [#19](https://github.com/JosephBrendler/joetoo-ai/pull/19)–[#22](https://github.com/JosephBrendler/joetoo-ai/pull/22))**; native X11/Wayland validation and [Step 1.4 closure](archive/step1.4/HANDOFF.md). Earlier Steps 1.1–1.3 are included in the accepted baseline. |
+| **1.1–1.4d** | Architecture, OpenRC user service, resident KWin observation, UUID correlation, managed registry/queries, multiwindow placement | **ACCEPTED, CLOSED AND MERGED (through 2026-10-28, PRs [#19](https://github.com/JosephBrendler/joetoo-ai/pull/19)–[#22](https://github.com/JosephBrendler/joetoo-ai/pull/22))**; native X11/Wayland validation and [Step 1.4 closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/step1.4/HANDOFF.md). Earlier Steps 1.1–1.3 are included in the accepted baseline. |
 | **1.5a** | Configuration precedence, shared planner, colorized `-c`, initial `-f`, `-v` and `-q` | **ACCEPTED, CLOSED AND MERGED (2026-10-29, [PR #23](https://github.com/JosephBrendler/joetoo-ai/pull/23))**; grouped/repeated verbosity modifiers and CLI parsing foundation established. |
-| **1.5b** | All six interactive `-m` forms, independent preservation of omitted desktop/position/size values, shared left/right geometry | **ACCEPTED, CLOSED AND MERGED (2026-10-29, [PR #24](https://github.com/JosephBrendler/joetoo-ai/pull/24))**; all six forms verified on native X11 and Wayland, including preservation of the legacy five-integer form and native `-v`/`-q` behavior; [acceptance evidence](archive/task_step1.5/step1.5b-native-validation.md). |
+| **1.5b** | All six interactive `-m` forms, independent preservation of omitted desktop/position/size values, shared left/right geometry | **ACCEPTED, CLOSED AND MERGED (2026-10-29, [PR #24](https://github.com/JosephBrendler/joetoo-ai/pull/24))**; all six forms verified on native X11 and Wayland, including preservation of the legacy five-integer form and native `-v`/`-q` behavior; [acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5b-native-validation.md). |
 | **1.5c.1** | Configured `-o` preflight, validated launch plan, confirmation and invalid-plan refusal | **ACCEPTED, CLOSED AND MERGED (2026-10-31, [PR #25](https://github.com/JosephBrendler/joetoo-ai/pull/25))**; first configured-launch increment. |
 | **1.5c.2** | Sequential managed launches, positive UUID registration, geometry and duplicate-slot safety | **ACCEPTED, CLOSED AND MERGED (2026-10-31, [PR #25](https://github.com/JosephBrendler/joetoo-ai/pull/25))**; confirmed registration and placement with retained identity safeguards. |
 | **1.5c.3** | Original local Bash, `ssh_wrapper` and unavailable-SSH placeholders | **ACCEPTED, CLOSED AND MERGED (2026-10-31, [PR #25](https://github.com/JosephBrendler/joetoo-ai/pull/25))**; original interactive-shell behavior and transport/placement separation preserved. |
-| **1.5c.4** | Desktop capacity, Dolphin local launches, XDG discovery, application-independent `under/panel/over`, grouped launches, bounded initial stack/focus | **ACCEPTED, CLOSED AND MERGED (2026-11-01, [PR #26](https://github.com/JosephBrendler/joetoo-ai/pull/26))**; native X11/Wayland closure; [acceptance evidence](archive/task_step1.5/step1.5c4-native-acceptance.md). |
+| **1.5c.4** | Desktop capacity, Dolphin local launches, XDG discovery, application-independent `under/panel/over`, grouped launches, bounded initial stack/focus | **ACCEPTED, CLOSED AND MERGED (2026-11-01, [PR #26](https://github.com/JosephBrendler/joetoo-ai/pull/26))**; native X11/Wayland closure; [acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c4-native-acceptance.md). |
 | **1.5c.5a** | Dolphin SFTP integration | **ACCEPTED, CLOSED AND MERGED (2026-11-02 merge, [PR #27](https://github.com/JosephBrendler/joetoo-ai/pull/27))**; managed X11/Wayland SFTP launches and remote browsing demonstrated; optional NSS/TCP advisories remain non-enforcing diagnostics. |
 | **1.5c.5b** | TigerVNC viewer over authenticated SSH | **ACCEPTED, CLOSED AND MERGED (2026-11-02 merge, [PR #27](https://github.com/JosephBrendler/joetoo-ai/pull/27))**; native X11 and Wayland/XWayland viewer identity, placement, owned SSH tunnel and teardown verified. |
 | **1.5c.5c** | Comparative RDP feasibility and implementation decision | **ACCEPTED, CLOSED AND MERGED (2026-11-05, [PR #28](https://github.com/JosephBrendler/joetoo-ai/pull/28))**; affirmative feasibility; SDL3 FreeRDP selected as the first RDP implementation, not as the preferred/default client. |
-| **1.5c.5d** | Managed SDL FreeRDP under configured `-o`; layered configuration and profile selection | **ACCEPTED, CLOSED AND MERGED (2026-11-11, [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29))**; exact UUID/placement/lifecycle on native X11/Wayland, layered configuration, bounded clean-failure continuation, strict `/sec:nla /cert:deny` defaults, successful trusted GDM connection and invalid-certificate refusal with verified cleanup; [final acceptance evidence](archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md). |
-| **1.5d** | Single-recipe `-L` launch (`over` only, no reflow), read-only `-l` inventory and integrated native regression | **ACCEPTED, CLOSED AND MERGED (2026-11-12, [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30))**; safe unused-slot reservation, exact-UUID placement, verified one-shot raise, existing-window preservation and accepted `-o` semantics; [native acceptance evidence](archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md). |
-| **1.6** | Managed `-d MANAGED_ID` and `-x` graceful close/retirement | **ACCEPTED, CLOSED AND MERGED (2026-11-18, [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32), `a6999e2`)**; authenticated close, progressive retirement, retained failed/unresolved records and no force killing; [archived X11/Wayland evidence](archive/task_step1.6/README.md). |
-| **1.7 (includes former 1.8)** | Private same-session checkpoint/reconciliation plus durable `.conf` last-good snapshot, `-S` and `-r` | **ACCEPTED, CLOSED AND MERGED (2026-11-19, [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33), `df118da`)**; verified recovery, private snapshot/history and fresh-instance restore; [archived X11/Wayland evidence](archive/task_step1.7/README.md). |
-| **1.8 (new CLI completion)** | Read-only `-s` broker status, `-i MANAGED_ID` detail and verified one-shot `-L ... under`; `-L ... panel` remains Version 2 | **ACCEPTED, CLOSED AND MERGED (2026-11-23, [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36), `67c054c`)**; native X11/Wayland and regression evidence, accepted Version 1 controller-return focus policy and deferred competing-activation limitation; [archive](archive/task_step1.8/README.md). |
-| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACTIVE — Phase 1 native build integration (2026-12-03)**; 27/27 production-source reviews accepted and merged in PR #38. Native build policy, installed helper/path integration, provenance, source transfer/archive and Phase 2 ebuild/installed-image QA remain; [Step 1.9 HANDOFF](task_1.9/HANDOFF.md). |
+| **1.5c.5d** | Managed SDL FreeRDP under configured `-o`; layered configuration and profile selection | **ACCEPTED, CLOSED AND MERGED (2026-11-11, [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29))**; exact UUID/placement/lifecycle on native X11/Wayland, layered configuration, bounded clean-failure continuation, strict `/sec:nla /cert:deny` defaults, successful trusted GDM connection and invalid-certificate refusal with verified cleanup; [final acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md). |
+| **1.5d** | Single-recipe `-L` launch (`over` only, no reflow), read-only `-l` inventory and integrated native regression | **ACCEPTED, CLOSED AND MERGED (2026-11-12, [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30))**; safe unused-slot reservation, exact-UUID placement, verified one-shot raise, existing-window preservation and accepted `-o` semantics; [native acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md). |
+| **1.6** | Managed `-d MANAGED_ID` and `-x` graceful close/retirement | **ACCEPTED, CLOSED AND MERGED (2026-11-18, [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32), `a6999e2`)**; authenticated close, progressive retirement, retained failed/unresolved records and no force killing; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md). |
+| **1.7 (includes former 1.8)** | Private same-session checkpoint/reconciliation plus durable `.conf` last-good snapshot, `-S` and `-r` | **ACCEPTED, CLOSED AND MERGED (2026-11-19, [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33), `df118da`)**; verified recovery, private snapshot/history and fresh-instance restore; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md). |
+| **1.8 (new CLI completion)** | Read-only `-s` broker status, `-i MANAGED_ID` detail and verified one-shot `-L ... under`; `-L ... panel` remains Version 2 | **ACCEPTED, CLOSED AND MERGED (2026-11-23, [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36), `67c054c`)**; native X11/Wayland and regression evidence, accepted Version 1 controller-return focus policy and deferred competing-activation limitation; [archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md). |
+| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACTIVE — Phase 1 runtime integration (2026-12-04)**; production-source review and native build integration merged in PRs #38/#39. Installed helper/path integration, provenance, source transfer/archive and Phase 2 ebuild/installed-image QA remain; [Step 1.9 HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md). |
 
 ### Accepted remote-resource contract (Step 1.5; historical detail archived)
 
@@ -811,8 +811,8 @@ recipes fail before confirmation and network/application side effects.
   default. Registration and local geometry never prove remote login or trust.
 
 The accepted detailed requirements and their chronological decisions are
-preserved in [Step 1.5 archive](archive/task_step1.5/README.md),
-[final managed RDP acceptance](archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md),
+preserved in [Step 1.5 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/README.md),
+[final managed RDP acceptance](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md),
 and the current [configuration reference](docs/configuration-reference.md).
 No superseded Option C/diagnostic-gate text is an active requirement.
 
@@ -824,7 +824,7 @@ uncertain targets without force kill or false rollback. The original
 Step 1.6 evidence documents its historical retention behavior. The native
 adapter and X11 fence are
 specified in [native managed-close](native/managed-close/README.md); evidence
-and qualifications are in [the archived Step 1.6 task](archive/task_step1.6/README.md).
+and qualifications are in [the archived Step 1.6 task](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md).
 
 ## 12. Version 2 Considerations
 
@@ -1005,7 +1005,7 @@ not from previously explored but superseded design alternatives.
 The development checkout contains runtime source, tests, diagnostic helpers,
 legacy proofs of concept and release-preparation tools. They serve different
 purposes and are not interchangeable with an installed Gentoo package.
-The [project README](README.md#development-files-and-checks) lists practical
+The [project README](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/README.md#development-files-and-checks) lists practical
 checks and current validation platforms; task archives preserve dated results.
 This section records durable verification **boundaries**, not test counts,
 host-specific commands or an additional curated-file inventory.
@@ -1041,14 +1041,14 @@ separately authorized tests, not automatic headless checks.
 and checker, not the production source archive or an ebuild installed-image
 completeness test. Session restart/diagnostic tools likewise are not proof of
 safe package installation and can affect a real graphical session. The
-[project README](README.md#development-files-and-checks) is the appropriate
+[project README](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/README.md#development-files-and-checks) is the appropriate
 place for runnable commands and current harness entry points.
 
 ### Source transfer, archive and package acceptance
 
 1. The project-root [`MANIFEST`](MANIFEST) is the sole explicit curated
    **source-to-source** allowlist. Human-operated
-   [`tools/joetoo-kwin-stage-upstream`](tools/joetoo-kwin-stage-upstream)
+   [`tools/joetoo-kwin-stage-upstream`](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/tools/joetoo-kwin-stage-upstream)
    separates default planning from deliberate transfer, byte/mode verification
    and release checks. It does not create the tarball or certify installation.
 2. The maintainer audits curated source, links, modes, comments, copyright,
@@ -1066,8 +1066,8 @@ place for runnable commands and current harness entry points.
    substitute for this final gate.
 
 The detailed current install inventory, stage gates and remaining Step 1.9
-obligations are in the [revised packaging contract](task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
-and [active HANDOFF](task_1.9/HANDOFF.md). `joetoo-upstream` and `joetoo`
+obligations are in the [revised packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
+and [active HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md). `joetoo-upstream` and `joetoo`
 retain their separate repository policies and human-maintainer integration
 boundaries. Development tools and test fixtures are not included in the
 release merely because they exist in `joetoo-ai`.

@@ -272,7 +272,9 @@ class RegistryInstallerContractTests(TestCase):
         script = installer.read_text()
         self.assertIn('registry_source=$root/libexec/joetoo_kwin_registry.py', script)
         self.assertIn('registry_dest=$HOME/.local/libexec/joetoo_kwin_registry.py', script)
-        self.assertRegex(script, r'for mapping in [^;\n]*\bregistry\b[^;\n]*; do')
+        # Shell line continuations do not change the component inventory.
+        self.assertRegex(script.replace('\\\n', ''),
+                         r'for mapping in [^;\n]*\bregistry\b[^;\n]*; do')
         self.assertIn('registry) src=$registry_source; dest=$registry_dest ;;', script)
         self.assertIn('install -D -m 0644 -- "$registry_source" "$registry_dest"', script)
         self.assertEqual(script.count('"$daemon_dest" "$registry_dest"'), 2)

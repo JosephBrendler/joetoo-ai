@@ -9,7 +9,7 @@ examples were not executed to write this manual. Replace `.example` endpoints
 with destinations you are authorized to contact. Never put passwords in recipes.
 
 [Configuration reference](configuration-reference.md) · [Architecture](../ARCHITECTURE.md)
-· [Step 1.7 results](../archive/task_step1.7/README.md) · [Broker source](../libexec/joetoo-kwind)
+· [Step 1.7 results](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md) · [Broker source](../libexec/joetoo-kwind)
 
 ## Part A — Concepts, installation and ordinary CLI use
 
@@ -47,15 +47,34 @@ TigerVNC or SDL FreeRDP integration. Private recovery/close operations require
 D-Bus ProcessFD support. Configuration must provide screen dimensions; the CLI
 does not autodetect monitor layout or decoration offsets.
 
-Official Gentoo packaging is separate work. The checked-in
-[development installer](../tools/joetoo-kwind-install-poc) has `--install`,
-`--update`, `--check` and `--preview-legacy-backups`; these are development
-integration tools, not permission to overwrite a live deployment. Install/update
-changes user-owned files and OpenRC configuration but does not start the service.
-Check validates its explicit inventory, not every possible host prerequisite.
-Use the reviewed deployment setup for the CLI and its colocated planner/helpers;
-copying just the Bash executable is insufficient. No package should populate
-users' HOME launch configs automatically.
+For production, use the package's installed CLI, private helper directory and
+system-wide resident. The [development installer](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/tools/joetoo-kwind-install-poc)
+is available in the separate development checkout, not the source release or
+installed package. Its `--install`, `--update`, `--check` and
+`--preview-legacy-backups` modes manage user-owned POC files only. Neither
+Portage nor a production service may populate users' HOME launch configs.
+
+#### OpenRC user environment setup
+
+As the ordinary graphical user, inspect `${XDG_CONFIG_HOME:-$HOME/.config}/rc/rc.conf`.
+Create its parent directory and file if absent; do not edit `/etc/rc.conf`
+for this account-specific setup. Preserve all existing allowlist names and
+other settings. With no existing `rc_env_allow`, the literal assignment is:
+
+```bash
+rc_env_allow="DBUS_SESSION_BUS_ADDRESS JOETOO_KWIND_EXEC DISPLAY XAUTHORITY"
+# End of commands
+
+```
+
+If an assignment already exists, add only missing names to the same quoted
+list, without dropping other services' entries or writing duplicate assignments.
+This is configuration data for OpenRC, not a shell command to evaluate or a
+place to save the values of session variables. Do not replace it with a shell
+`case` block or persist credentials. `XAUTHORITY` may legitimately be unset.
+Start the user service explicitly from the graphical account's session with
+`rc-service -U joetoo-kwind start` after completing the setup. The service can
+also use the existing `$XDG_RUNTIME_DIR/bus` socket if no address is inherited.
 
 The native effect must match the running KWin/kwin-x11 SDK/ABI and be explicitly
 loaded through supported KWin mechanisms. Follow the
@@ -436,7 +455,7 @@ close, recovery and snapshot paths have their additional explicit checks below.
 No method table is advice to forge inventory, callbacks or UUID claims. Source
 contracts remain authoritative: [broker](../libexec/joetoo-kwind),
 [resident](../joetoo-kwin-resident.js),
-[SDL interface](../archive/task_step1.5/step1.5c5d-sdl-interface-contract.md),
+[SDL interface](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c5d-sdl-interface-contract.md),
 [native close protocol](../native/managed-close/README.md).
 
 ### Complete exposed `org.joetoo.KWinBridge` method reference

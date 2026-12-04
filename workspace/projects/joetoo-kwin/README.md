@@ -50,12 +50,13 @@ production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
 Cppcheck wrapper review are accepted and signed/pushed at `34f353e`
-(2026-12-04); administrative PR closure remains pending. Both SDKs 6.7.6
+(2026-12-04); merged through [PR #39](https://github.com/JosephBrendler/joetoo-ai/pull/39) at `fd6b0e0`. Both SDKs 6.7.6
 compiled and staged, one common helper installed in the staging image,
 exact Cppcheck report equivalence passed, Python 1,156 and JS 180 tests
 passed, and live native-X11 provenance matched. See
 [native build integration evidence](task_1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
-Runtime inventory/path integration, provenance, upstream transfer and `tarup`
+Runtime inventory/path integration is active; see [R1/R2 evidence](task_1.9/step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md).
+Final provenance, upstream transfer and `tarup`
 remain open; Phase 2 ebuild and installed-package QA are not complete. See
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),

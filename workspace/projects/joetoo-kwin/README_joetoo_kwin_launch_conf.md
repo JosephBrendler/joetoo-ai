@@ -30,5 +30,5 @@ Use `joetoo-kwin -c -f FILE` to validate and plan, then `-o -f FILE` only
 after review and the application's explicit confirmation.
 
 Neither the package nor the selector should overwrite a regular user plan.
-For multiple plans, read [`eselect/README_eselect_profiles_conf.md`](eselect/README_eselect_profiles_conf.md).
+For multiple plans, read [`eselect/README_eselect_configs_conf.md`](eselect/README_eselect_configs_conf.md).
 Full policy and recipes: [`docs/configuration-reference.md`](docs/configuration-reference.md).

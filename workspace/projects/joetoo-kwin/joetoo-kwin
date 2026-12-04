@@ -317,13 +317,44 @@ report_action() # Keep the operation result separate from the presentation bitma
 # @note Bit 0 reports action failure; higher bits indicate reporting faults.
 # @rule Do not replace the original action failure with a reporting bitmask.
 
+# Resolve the actual executable, including a symlink to an installed CLI.
+# Persistence must validate its generated plan with this same CLI, not PATH.
+runtime_cli_path() # Print the canonical pathname of this executable
+{
+    readlink -f -- "${BASH_SOURCE[0]}"
+}
+# @usage runtime_cli_path
+# @ret Canonical CLI pathname on stdout; nonzero on resolution failure.
+# @deps readlink (coreutils)
+
+# Select one installation by CLI location, never by individual file existence.
+# A missing production helper is a packaging error, not permission to load an
+# older user-owned POC module. Development copies use their own sibling tree.
+runtime_libexec_dir() # Print the private directory of the selected installation
+{
+    local _rl_cli _rl_dir
+    _rl_cli=$(runtime_cli_path) || return 1
+    _rl_dir=${_rl_cli%/*}
+    if [[ $_rl_dir == /usr/bin ]]; then
+        printf '%s\n' /usr/libexec/joetoo-kwin
+    elif [[ -n ${HOME:-} && $_rl_dir -ef $HOME/.local/bin ]]; then
+        printf '%s\n' "$HOME/.local/libexec"
+    else
+        printf '%s\n' "$_rl_dir/libexec"
+    fi
+}
+# @usage runtime_libexec_dir
+# @ret Selected absolute helper directory; nonzero on CLI resolution failure.
+# @rule No per-file fallback; do not combine production and development code.
+# @note Callers report missing files or propagate source/Python errors.
+
 check_plan() # Load effective policy, validate and render a dry-run or launch plan
 {
     local _cp_script_dir _cp_layer _cp_single_slot _cp_record
-    _cp_script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-    # Current lookup is source-tree-relative; packaged-path integration is separate.
+    _cp_script_dir=$(runtime_libexec_dir) || return 1
+    # Source, POC and packaged paths share the private-directory resolver.
     # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-    source "${_cp_script_dir}/libexec/joetoo-kwin-plan-functions" || return 1
+    source "${_cp_script_dir}/joetoo-kwin-plan-functions" || return 1
     plan_defaults
     prepare_config_sources || return $?
     # This is executable, trusted Bash, as in the legacy tool. It is not a sandbox.
@@ -585,10 +616,10 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
         bad_args 'desktop must be between 1 and the available desktop count'; return 2
     fi
     if [[ $_mw_side ]]; then
-        _mw_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-        # Current lookup is source-tree-relative; packaged-path integration is separate.
+        _mw_dir=$(runtime_libexec_dir) || return 1
+        # Source, POC and packaged paths share the private-directory resolver.
         # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-        source "${_mw_dir}/libexec/joetoo-kwin-plan-functions" || return 1
+        source "${_mw_dir}/joetoo-kwin-plan-functions" || return 1
         plan_defaults
         prepare_config_sources || return $?
         # Trusted Bash config; CLI verbosity takes precedence after sourcing.
@@ -948,10 +979,9 @@ readonly_managed_query() # Render validated broker status or one retained manage
     if ! command -v qdbus6 >/dev/null || ! command -v python3 >/dev/null; then
         j_msg "-${err}" -p 'Read-only management queries require qdbus6 and python3'; return 2
     fi
-    _rq_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 2
-    _rq_helper=$_rq_dir/libexec/joetoo_kwin_readonly.py
-    # Step 1.9 will consolidate packaged helper lookup for other CLI commands.
-    [[ -f $_rq_helper ]] || _rq_helper=/usr/libexec/joetoo-kwin/joetoo_kwin_readonly.py
+    _rq_dir=$(runtime_libexec_dir) || return 2
+    _rq_helper=$_rq_dir/joetoo_kwin_readonly.py
+    # Missing files are errors within the selected installation; no fallback.
     if [[ ! -f $_rq_helper ]]; then
         j_msg "-${err}" -p 'Read-only query helper unavailable: joetoo_kwin_readonly.py'; return 2
     fi
@@ -975,8 +1005,7 @@ readonly_managed_query() # Render validated broker status or one retained manage
 # @append check.
 # @deps qdbus6, python3, joetoo_kwin_readonly.py, j_msg
 # @vars Reads bus, path, iface and err.
-# @note Current helper lookup tries the source-tree location before the
-# @append packaged libexec fallback; installed-path policy remains Step 1.9 work.
+# @note Helper lookup uses the selected installation's private directory.
 # @rule Queries confer neither ownership nor proof of remote authentication.
 
 #-----[ main script ]----------------------------------------------------------------------------------
@@ -987,13 +1016,11 @@ readonly_managed_query() # Render validated broker status or one retained manage
 # It does not supervise applications; accepted work/results belong to broker.
 close_managed_windows() # Confirm a broker-owned graceful close or progressive clean sweep
 {
-    local _mc_scope=all _mc_id=${2:-} _mc_dir _mc_settings _mc_preview _mc_result _mc_pid _mc_read _mc_write _mc_rc _mc_original_read _mc_original_write _mc_helper_dir _mc_defaults _mc_key
+    local _mc_scope=all _mc_id=${2:-} _mc_settings _mc_preview _mc_result _mc_pid _mc_read _mc_write _mc_rc _mc_original_read _mc_original_write _mc_helper_dir _mc_defaults _mc_key
     [[ $1 != -d ]] || _mc_scope=one
-    _mc_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-    # The POC installer deploys Python modules in ~/.local/libexec. Source-tree
-    # use remains colocated. No launch/geometry helper is needed for closure.
-    _mc_helper_dir=$_mc_dir/libexec
-    [[ -f $_mc_helper_dir/joetoo_kwin_managed_close.py ]] || _mc_helper_dir=$HOME/.local/libexec
+    # All installation modes use the same private-directory resolver.
+    # No launch/geometry helper is needed for closure.
+    _mc_helper_dir=$(runtime_libexec_dir) || return 1
     _mc_defaults=$(python3 "$_mc_helper_dir/joetoo_kwin_managed_close.py" --defaults) || return 2
     for _mc_key in managed_close_timeout_ms managed_close_total_timeout_ms managed_close_prepare_timeout_ms \
         managed_close_x11_grab_ms managed_close_poll_ms managed_close_dbus_timeout_ms; do
@@ -1091,13 +1118,14 @@ close_managed_windows() # Confirm a broker-owned graceful close or progressive c
 # Snapshots are generated data, not copies of arbitrary executable config files.
 save_managed_snapshot() # Export and publish the complete verified launch intent privately
 {
-    local _ss_dir _ss_text _ss_layer _ss_result
-    _ss_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
+    local _ss_dir _ss_cli _ss_text _ss_layer _ss_result
+    _ss_dir=$(runtime_libexec_dir) || return 1
+    _ss_cli=$(runtime_cli_path) || return 1
     # Retention is current operator configuration, independent of launch intent
     # and of which authenticated managed windows belong to the complete save.
-    # Current lookup is source-tree-relative; packaged-path integration is separate.
+    # Source, POC and packaged paths share the private-directory resolver.
     # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-    source "$_ss_dir/libexec/joetoo-kwin-plan-functions" || return 1
+    source "$_ss_dir/joetoo-kwin-plan-functions" || return 1
     plan_defaults
     prepare_config_sources optional || return $?
     for _ss_layer in "${config_sources[@]}"; do
@@ -1109,7 +1137,7 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
     _ss_text=$(qdbus6 "$bus" "$path" "$iface.ExportManagedSnapshot") || return 1
     # The pipeline status is Python's: it validates the exported generated
     # configuration with this CLI's -c path before publishing a history entry.
-    _ss_result=$(printf '%s\n' "$_ss_text" | python3 "$_ss_dir/libexec/joetoo_kwin_persistence.py" --save "$_ss_dir/joetoo-kwin" "$snapshot_history_depth") || return $?
+    _ss_result=$(printf '%s\n' "$_ss_text" | python3 "$_ss_dir/joetoo_kwin_persistence.py" --save "$_ss_cli" "$snapshot_history_depth") || return $?
     j_msg "-${notice}" -p "Last-good managed recipes saved privately [$(jq -r '.snapshot' <<< "$_ss_result")]; manual geometry and remote authentication are not saved"
     if jq -e '.migrated_legacy' <<< "$_ss_result" >/dev/null; then
         j_msg "-${notice}" -p "Prior regular last-good migrated to history; retention depth [$snapshot_history_depth] applies (depth 1 retains only the newest save)"
@@ -1136,7 +1164,7 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
 restore_managed_snapshot() # Validate last-good recipes and launch new instances via open_plan
 {
     local _rs_dir _rs_file _rs_rc
-    _rs_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
+    _rs_dir=$(runtime_libexec_dir) || return 1
     _rs_file=$(mktemp "${XDG_RUNTIME_DIR:?}/joetoo-restore.XXXXXXXX.conf") || return 1
     # Single quotes defer file/status expansion until EXIT, while these
     # function-local names are still available. Save status before rm changes it.
@@ -1145,7 +1173,7 @@ restore_managed_snapshot() # Validate last-good recipes and launch new instances
     trap '_rs_exit_rc=$?; rm -f -- "$_rs_file"; control_focus_on_exit "$_rs_exit_rc"' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
-    if ! python3 "$_rs_dir/libexec/joetoo_kwin_persistence.py" --restore > "$_rs_file"; then
+    if ! python3 "$_rs_dir/joetoo_kwin_persistence.py" --restore > "$_rs_file"; then
         rm -f -- "$_rs_file"; trap - EXIT INT TERM HUP; return 2
     fi
     # Only generated/validated recipe assignments become executable config;
@@ -1153,9 +1181,9 @@ restore_managed_snapshot() # Validate last-good recipes and launch new instances
     config=$_rs_file; CONFIG_SELECTED=$TRUE
     # Same configured launcher: lock, complete preflight, confirmation, new
     # children/identities and one shared initial-layout cohort per desktop.
-    # Current lookup is source-tree-relative; packaged-path integration is separate.
+    # Source, POC and packaged paths share the private-directory resolver.
     # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
-    source "$_rs_dir/libexec/joetoo-kwin-launch-functions" || { rm -f -- "$_rs_file"; trap - EXIT INT TERM HUP; return 1; }
+    source "$_rs_dir/joetoo-kwin-launch-functions" || { rm -f -- "$_rs_file"; trap - EXIT INT TERM HUP; return 1; }
     if open_plan; then _rs_rc=0; else _rs_rc=$?; fi
     rm -f -- "$_rs_file"
     trap - EXIT INT TERM HUP
@@ -1259,15 +1287,12 @@ control_focus_on_exit() # Preserve exit status while completing ordinary control
 
 check_native_build_info() # Check provenance before a graphical mutation
 {
-    local _bi_dir _bi_helper
-    _bi_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-    if [[ $_bi_dir == "$HOME/.local/bin" ]]; then
-        python3 "$HOME/.local/libexec/joetoo_kwin_build_info.py" --development
-    elif [[ -d $_bi_dir/libexec ]]; then
-        python3 "$_bi_dir/libexec/joetoo_kwin_build_info.py" --development
+    local _bi_dir
+    _bi_dir=$(runtime_libexec_dir) || return 1
+    if [[ $_bi_dir == /usr/libexec/joetoo-kwin ]]; then
+        python3 "$_bi_dir/joetoo_kwin_build_info.py"
     else
-        _bi_helper=/usr/libexec/joetoo-kwin/joetoo_kwin_build_info.py
-        python3 "$_bi_helper"
+        python3 "$_bi_dir/joetoo_kwin_build_info.py" --development
     fi
 }
 # @usage check_native_build_info
@@ -1307,15 +1332,16 @@ case ${1:-} in
         test_multi_launch ;;
     -h|--help) usage ;;
     -o) action="open";   # open multiple windows
-        launch_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
-        # Current lookup is source-tree-relative; packaged-path integration is separate.
-        # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-        source "$launch_dir/libexec/joetoo-kwin-launch-functions" || exit 1
+        launch_dir=$(runtime_libexec_dir) || exit 1
+        # Source, POC and packaged paths share the private-directory resolver.
+        # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
+        source "$launch_dir/joetoo-kwin-launch-functions" || exit 1
         open_plan ;;
     -L) action="launch";
         shift
         # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
-        source "$(dirname -- "${BASH_SOURCE[0]}")/libexec/joetoo-kwin-launch-functions" || exit 1
+        launch_dir=$(runtime_libexec_dir) || exit 1
+        source "$launch_dir/joetoo-kwin-launch-functions" || exit 1
         open_plan "$@" ;;
     -d|-x)
         close_managed_windows "${1}" "${2:-}" ;;

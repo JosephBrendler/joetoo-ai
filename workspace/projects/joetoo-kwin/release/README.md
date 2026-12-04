@@ -17,8 +17,9 @@ the software, configure a user account, start the broker, or load a KWin effect.
 
 Version **0.1.0** is being prepared from the implementation accepted against
 **KWin 6.7.6**. The native effect is particularly version-sensitive: its CMake
-configuration currently requires the **6.7.6 SDK exactly**, and the KWin
-effect loader checks version-specific plugin identity. Rebuild native effects
+configuration automatically selects the installed SDK, with an explicit exact
+version override for reproduction; the KWin effect loader checks
+version-specific plugin identity. Rebuild native effects
 against their matching installed SDK; do not reuse an incompatible `.so`.
 
 - **Wayland session:** the native Wayland effect supports managed inspection,
@@ -30,8 +31,8 @@ against their matching installed SDK; do not reuse an incompatible `.so`.
   `KWinX11` SDK.
 - **Legacy native-X11 session:** a distinct build of the same
   `adapter.cpp` source targets `kwin_x11` and installs to a different
-  KWin plugin namespace. Whether this optional legacy variant is packaged
-  is an ebuild policy decision, not an XWayland requirement.
+  KWin plugin namespace. Version 1 uses default-on `+x11`; the optional
+  native-X11 effect is not an XWayland requirement.
 
 Compatibility with KWin 6.8 and later has **not** been established by the
 initial 6.7.6 acceptance work. This source archive does not contain a
@@ -133,7 +134,9 @@ The native C++ build is defined in
 It uses installed Qt6, KWin/KWinX11, KDE/ECM, and XCB development files.
 **Compiling requires no running graphical session**; installing and loading
 the resulting native effect are separate, explicit operator activities.
-See the native README for the two independent compositor builds.
+See the native README for the two independent compositor builds. Production
+installs one common XCB helper and the selected per-variant build records.
+The user manual describes the manual OpenRC user environment setup.
 
 The intended ebuild installs the CLI under `/usr/bin/`, private runtime
 helpers under `/usr/libexec/joetoo-kwin/`, and the broker's OpenRC user
