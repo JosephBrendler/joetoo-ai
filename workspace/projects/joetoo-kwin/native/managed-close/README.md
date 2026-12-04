@@ -25,9 +25,49 @@ relative to the source tree.
 | `CMakeLists.txt` | Native build dependencies, targets and installation rules |
 | `metadata.json` | Effect plugin metadata |
 
+### Native effect plugin metadata
+
+`metadata.json` is a maintained build-time input, not a generated file or
+an administrator/user runtime configuration file.
+
+The `KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED` declaration in `adapter.cpp`
+references this file. The KWin SDK macro uses Qt's `Q_PLUGIN_METADATA`
+mechanism; CMake AUTOMOC invokes the Qt meta-object compiler to incorporate
+the metadata into the compiled effect module. KWin subsequently reads the
+embedded metadata through the Qt/KDE plugin infrastructure.
+
+The `KPlugin` object contains the following standard metadata fields:
+
+| Field | Purpose |
+| --- | --- |
+| `Name` | Human-readable effect name |
+| `Description` | Summary of the effect's responsibilities |
+| `Copyright` | Copyright attribution and applicable year |
+| `License` | Declared software license, consistent with the source SPDX headers |
+| `EnabledByDefault` | Default plugin enablement policy |
+
+The top-level `X-Joetoo-Purpose` property is a Joetoo-specific explanatory
+extension, represented as an ordered array of strings for source readability.
+It documents the purpose and consumer of this file without introducing
+nonstandard JSON syntax. It is descriptive metadata, not an operational
+configuration setting.
+
+`EnabledByDefault` remains false, consistent with the factory's
+`enabledByDefault()` implementation. Default enablement is distinct from
+compositor compatibility, explicit effect loading and D-Bus authorization.
+
+Preserve `metadata.json` in the curated source distribution. Its metadata
+is embedded in `joetoo_managed_close.so`; no separate runtime installation
+of the JSON file is required by the current build specification. Changes
+to the metadata require rebuilding the effect.
+
+Standard JSON does not support comments. Use supported metadata fields
+for copyright and licensing information, and namespaced descriptive
+properties where permitted by the consumer. Maintain more extensive
+explanatory documentation here.
+
 Generated CMake files, Qt moc output, object files and compiled artifacts are
 build outputs, not maintained release inputs.
-
 ## Build dependencies and SDK compatibility
 
 **Current verified baseline; build and installation instructions are provisional
