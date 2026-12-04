@@ -6,10 +6,10 @@
 /// used by the KWin adapter and disposable XCB helper; requires Linux
 /// SCM_CREDENTIALS/SO_PASSCRED and a private packet-oriented Unix socket;
 /// no KWin ABI or Qt types are needed in this shared implementation
-#pragma once
-#include <sys/socket.h>
-#include <unistd.h>
-#include <cstring>
+#pragma once                // prevent repeated inclusion in one translation unit
+#include <sys/socket.h>     // recvmsg(), socket structures and credential macros
+#include <unistd.h>         // geteuid() for sender UID verification
+#include <cstring>          // memcpy() for copying ancillary credential data
 
 // Per-message kernel credentials, not SO_PEERCRED's pre-fork socket creator.
 // Unix sockets cannot be reopened as byte streams through /proc/PID/fd, unlike
@@ -47,9 +47,15 @@ inline bool receiveOwnedPacket(int fd, pid_t expectedPid, void *buffer, size_t s
     for (auto *header = CMSG_FIRSTHDR(&msg); header; header = CMSG_NXTHDR(&msg, header)) {
         // accept only a kernel socket-credential record of the exact
         // expected structure size; inspect no payload before this check
+        // maintainer c++ educational comment:
+        // note that -> accesses a member of a structure through a pointer,
+        // whereas . accesses a member of a structure directly
+        //   header->cmsg_len   <is equivalent to>   (*header).cmsg_len
+        // * dereferences the pointer, providing access to the structure
+        // -> is shorthand for "dereference and access"
         if (header->cmsg_level == SOL_SOCKET && header->cmsg_type == SCM_CREDENTIALS &&
             header->cmsg_len == CMSG_LEN(sizeof(ucred))) {
-            ucred peer{};
+            ucred peer{};   // create a zero-initialized credential structure
             // CMSG_DATA may expand to C-style casts in system headers;
             // copy bytes without directly dereferencing the payload
             // cppcheck-suppress[cstyleCast,dangerousTypeCast]
