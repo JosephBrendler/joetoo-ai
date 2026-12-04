@@ -4,7 +4,7 @@
 
 This is documentation, not a sourced defaults file. It describes the current
 implementation, including layered CLI defaults and the optional user-owned
-profile selector. Accepted Increment 4 Stage 3 behavior is unchanged. The short
+config selector. Accepted Increment 4 Stage 3 behavior is unchanged. The short
 `joetoo-kwin-per-run-template.conf` at the project root is the copyable starting
 point. In an installed package, use the resource path in the packaging section.
 
@@ -24,8 +24,8 @@ The implemented precedence, lowest to highest, is:
 1. Built-in `plan_defaults()`.
 2. Optional `/etc/joetoo-kwin/defaults.conf`.
 3. Optional `${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/defaults.conf`.
-4. One selected per-run plan: explicit `-f FILE`, otherwise the XDG user
-   `joetoo-kwin/joetoo-kwin.conf`, with `/etc/joetoo-kwin/joetoo-kwin.conf`
+4. One selected per-run plan: explicit `-f FILE`, otherwise
+   `${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/joetoo-kwin.conf`, with `/etc/joetoo-kwin/joetoo-kwin.conf`
    as fallback only when the user plan is absent.
 5. Supported explicit CLI overrides (`-v`/`-q` verbosity adjustments).
 
@@ -52,8 +52,8 @@ ownership, fail-closed cleanup and other safety invariants are not configurable
 toggles. Derived slots, managed IDs, UUIDs and internal transaction constants
 are not plan settings.
 
-Profile selection is optional: a regular existing user plan remains valid,
-and explicit `-f` works independently of the selected profile. The selector
+Config selection is optional: a regular existing user plan remains valid,
+and explicit `-f` works independently of the selected config. The selector
 never changes system defaults or daemon configuration.
 
 ## Recovery and last-good snapshot controls
@@ -103,19 +103,19 @@ Use those values for the two Boolean settings, not literal `true`/`false`.
 | `screen_width` | empty; required | 1..32768 pixels; intended display width, not autodetected |
 | `screen_height` | empty; required | 1..32768 pixels; intended display height |
 | `desktop_session_list` | empty array; required for `-c`/`-o` | Nonempty indexed Bash array of recipes; at most 256 entries per desktop |
-| `desktop_limit` | 20 | 1..256; each recipe desktop must be 1..this limit |
+| `desktop_limit` | 24 | 1..256; each recipe desktop must be 1..this limit |
 | `dt_win_limit` | 4 | 1..256; caps implicit-layer entries per desktop; explicit layers may exceed it with a warning |
 | `min_window_exposure_px` | 32 | 1..32768 pixels; exposure-warning threshold |
-| `terminal_width_percent` | 87 | 1..100%; **total** panel region width, not per-window width |
-| `terminal_gap_percent` | 2 | 0..100%; horizontal panel gutter |
-| `terminal_height_percent` | 85 | 1..100%; panel height budget |
-| `terminal_left_percent` | 1 | 0..100%; panel region left offset |
-| `terminal_top_percent` | 5 | 0..100%; panel region top offset |
-| `terminal_row_gap_percent` | 3 | 0..100%; panel row gutter |
-| `graphical_left_percent` | 5 | 0..100%; under/over region left offset |
-| `graphical_top_percent` | 3 | 0..100%; under/over region top offset |
-| `graphical_width_percent` | 94 | 1..100%; under/over region width |
-| `graphical_height_percent` | 90 | 1..100%; under/over region height |
+| `terminal_width_percent` | 90 | 1..100%; **total** panel region width, not per-window width |
+| `terminal_gap_percent` | 1 | 0..100%; horizontal panel gutter |
+| `terminal_height_percent` | 92 | 1..100%; panel height budget |
+| `terminal_left_percent` | 2 | 0..100%; panel region left offset |
+| `terminal_top_percent` | 2 | 0..100%; panel region top offset |
+| `terminal_row_gap_percent` | 1 | 0..100%; panel row gutter |
+| `graphical_left_percent` | 1 | 0..100%; shared under/over region left offset |
+| `graphical_top_percent` | 1 | 0..100%; shared under/over region top offset |
+| `graphical_width_percent` | 98 | 1..100%; shared under/over region width |
+| `graphical_height_percent` | 94 | 1..100%; shared under/over region height |
 | `verbosity` | header value; `notice` (5) if empty | 0..7; explicit CLI `-v`/`-q` adjustments apply after sourcing |
 
 Left + width and top + height must each be <=100 for both regions. Calculated
@@ -124,6 +124,15 @@ panel entries per desktop regardless of `dt_win_limit`. Exposure is a frame
 prediction, not proof of compositor visibility. The shared planner owns outer
 frame geometry; remote pixel and initial client sizes below do not replace it.
 
+The percentage values above describe the current built-ins in `plan_defaults()`
+(`libexec/joetoo-kwin-plan-functions`), not an immutable product requirement.
+On a 1920x1080 configured display, the graphical base rectangle is
+`(19,10) 1881x1015`. `under` and `over` use this same rectangle; their
+one-shot stacking order is separate. The four-panel 2x2 layout uses the
+`terminal_*` budget independently. Neither region automatically excludes a
+KDE taskbar, compositor work area or widget area; verify visual fit on each
+host and override these values in trusted configuration as appropriate.
+
 ## Initial cohort and SFTP
 
 | Name | Default | Bounds / purpose |
@@ -131,7 +140,7 @@ frame geometry; remote pixel and initial client sizes below do not replace it.
 | `initial_focus_timeout_ms` | 500 | 1..2000 ms; bounded observation after one focus request |
 | `initial_focus_poll_interval_ms` | 25 | 1..250 ms and <= focus timeout; current Bash spelling accepts at most two digits, so use 1..99 through the CLI |
 | `sftp_capability_timeout_ms` | 2000 | 1..10000 ms; local capability check |
-| `sftp_advisory_enabled` | `$TRUE` | `$TRUE`/`$FALSE`; optional post-confirmation NSS/TCP advisory |
+| `SFTP_ADVISORY_ENABLED` | `$TRUE` | `$TRUE`/`$FALSE`; optional post-confirmation NSS/TCP advisory |
 | `sftp_advisory_timeout_ms` | 2000 | 1..10000 ms per advisory stage |
 | `sftp_advisory_ssh_port` | 22 | 1..65535; advisory fallback port, explicit SFTP URI port takes precedence |
 
@@ -260,7 +269,7 @@ rdp_remote_height=1080
 rdp_windowing_backend=wayland
 rdp_registration_timeout_ms=600000
 RDP_SMART_SIZING=$FALSE
-sftp_advisory_enabled=$FALSE
+SFTP_ADVISORY_ENABLED=$FALSE
 # End of example
 
 ```
@@ -269,77 +278,92 @@ This example requires an appropriate native Wayland host for actual launch.
 Use `-c` to inspect a copied, edited plan. A successful dry run is not native
 backend, endpoint, authentication or placement acceptance.
 
-## User-owned profiles and migration
+## User-owned configs and default selection
 
-The optional `eselect joetoo-kwin` module uses the same XDG directory as the CLI.
-It does not bootstrap configuration/profile directories or populate HOME with
-plans. Users create their profiles explicitly. A requested `set` creates only
-its private lock, temporary publication directory and selection link. As the intended **non-root** user, after package installation:
+`eselect joetoo-kwin` selects which per-run configuration the ordinary
+`joetoo-kwin -o` command loads when `-f FILE` is absent. Both the selectable
+configs and the active symlink are in the **user's** XDG configuration directory;
+the selector never scans, creates or changes links under `/etc`.
+
+The selector reads only regular `.conf` files under
+`${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/configs/` (a relative
+`XDG_CONFIG_HOME` falls back to `$HOME/.config`). `set NAME` creates or changes
+`${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/joetoo-kwin.conf` as a symlink
+to `configs/NAME`. For example:
+
+```text
+~/.config/joetoo-kwin/
+├── configs/
+│   ├── joetoo-kwin.conf
+│   └── joetoo-kwin2.conf
+└── joetoo-kwin.conf -> configs/joetoo-kwin.conf
+```
+
+Neither Portage nor `eselect list/show` creates user configs. As the intended
+**non-root** user, create and review the files explicitly:
 
 ```bash
 config_root=${XDG_CONFIG_HOME:-$HOME/.config}
 case $config_root in /*) ;; *) config_root=$HOME/.config ;; esac
 config_dir=$config_root/joetoo-kwin
-install -d -m 0700 -- "$config_dir/profiles"
-cp -n -- /usr/share/joetoo-kwin/joetoo-kwin-per-run-template.conf "$config_dir/profiles/work.conf"
-# Inspect/edit work.conf for the display, desired recipes and overrides first.
+install -d -m 0700 -- "$config_dir/configs"
+cp -n -- /usr/share/joetoo-kwin/joetoo-kwin-per-run-template.conf "$config_dir/configs/joetoo-kwin.conf"
+chmod 600 -- "$config_dir/configs/joetoo-kwin.conf"
+# Edit/review the copied configuration before executing trusted Bash:
+joetoo-kwin -c -f "$config_dir/configs/joetoo-kwin.conf"
 eselect joetoo-kwin list
-eselect joetoo-kwin set work.conf && joetoo-kwin -c
+eselect joetoo-kwin set joetoo-kwin.conf
 eselect joetoo-kwin show
+joetoo-kwin -c  # Verify what the selected default would launch.
 # End of commands
-
 ```
 
-`list` gives names/numbers; `set` accepts a safe basename such as `work.conf`
-or its current list number. Prefer names for stable scripts. `show` reports
-the selected name, an unchanged regular configuration, or no user selection.
-The resulting user-plan symlink is `joetoo-kwin.conf -> profiles/work.conf`.
-The CLI sources that plan normally; the selector itself never executes profiles.
-Validate another plan with `joetoo-kwin -c -f FILE` without changing the selection.
-Use confirmed `-o` only after reviewing the effective plan and runtime preflight.
+`list` shows names/numbers from `configs/*.conf`; `set` accepts a listed
+basename or number, and `show` reports the selected config. The default link
+above is `joetoo-kwin.conf -> configs/joetoo-kwin.conf`. `joetoo-kwin -o`
+loads that file after the normal optional defaults layers. `-f FILE` selects
+another per-run plan without changing the symlink or suppressing defaults.
+The CLI's `/etc/joetoo-kwin/joetoo-kwin.conf` fallback remains independent:
+`eselect` does not manage it, and the fallback is used only if no user plan exists.
 
-Profile names must start with an ASCII letter/digit, contain only ASCII letters,
-digits, underscore, dot or hyphen, and end in `.conf`. The module accepts only
-readable regular user-owned files with one link and valid Bash syntax, not
-symlink/hardlink profiles, arbitrary absolute paths or directory traversal.
-Configuration/profile directories must be user-owned, non-symlink directories
-without group/other write permission; the XDG base must also be owned and not
-writable by others. An existing symlinked XDG base can resolve to a safe owned
-directory, but the `joetoo-kwin` and `profiles` subdirectories cannot be symlinks.
-The CLI's pre-existing trusted-file behavior remains broader: the optional
-selector does not prohibit an existing manually managed plan or explicit `-f`.
+Config basenames must start with an ASCII letter/digit, contain only ASCII
+letters, digits, underscore, dot or hyphen, and end in `.conf`. The selector
+accepts only readable, user-owned regular files with one hard link and valid
+Bash syntax, never symlink configs, arbitrary absolute paths or traversal.
+The `joetoo-kwin` and `configs` directories must be user-owned, non-symlink
+directories without group/other write permission. The XDG base must also be
+owned and not group/other writable; an existing symlinked XDG base may resolve
+to a safe owned directory. The CLI's `-f` policy is independent and remains
+broader. All selected files are **trusted executable Bash** when loaded by
+the CLI; `eselect` checks syntax but never sources them.
 
-The selector refuses to replace a regular file, foreign/dangling active symlink
-or unexpected object. Existing valid relative or canonical absolute profile
-symlinks may be switched. A retained private lock serializes selector actions;
-Busy selection fails without waiting indefinitely. First publication uses no-clobber rename. Switching uses GNU
-`mv --exchange --no-copy`: the displaced object is preserved and checked before cleanup, so a
-concurrently substituted regular file is restored rather than discarded. Target
-rechecks roll back a switch if the target disappears. If interference prevents
-restoration, the displaced object is retained in a reported private temporary
-directory for manual recovery; success is never claimed.
-Do not concurrently rewrite/remove profiles or the active plan outside the
-selector: the advisory lock coordinates selector invocations, not arbitrary
-editors. Revalidate after manually editing a selected trusted Bash file.
+`set` refuses to replace a regular active config, a dangling/foreign symlink,
+or an unexpected object. It can switch an existing valid `configs/NAME` link
+(relative or canonical absolute). Its retained private lock serializes selector
+invocations; the legacy lock filename is retained for compatibility with older
+module versions. First selection uses no-clobber rename; later switches use
+GNU `mv --exchange --no-copy`, preserving and verifying the displaced link.
+An unsupported filesystem or an unsafe race fails without claiming success.
+Do not concurrently rewrite/remove configs or the active link outside `eselect`;
+its advisory lock does not coordinate arbitrary editors.
 
-For an existing **regular** user plan, first preserve it deliberately. Do not
-run these migration steps blindly, and choose an unused backup filename:
+If `joetoo-kwin.conf` is an existing **regular file**, preserve it before asking
+`eselect` to create its link. Inspect paths/backups first; do not run blindly:
 
 ```bash
 # config_dir is the user configuration directory resolved above.
-cp -n -- "$config_dir/joetoo-kwin.conf" "$config_dir/profiles/migrated.conf"
-cmp -s -- "$config_dir/joetoo-kwin.conf" "$config_dir/profiles/migrated.conf" &&
+cp -n -- "$config_dir/joetoo-kwin.conf" "$config_dir/configs/migrated.conf"
+cmp -s -- "$config_dir/joetoo-kwin.conf" "$config_dir/configs/migrated.conf" &&
     mv -n -- "$config_dir/joetoo-kwin.conf" "$config_dir/joetoo-kwin.conf.backup"
 eselect joetoo-kwin set migrated.conf && joetoo-kwin -c
 # End of commands
-
 ```
 
-If a backup already exists, inspect it and choose another name. A non-moved
-regular plan makes `set` refuse safely. Invalid/dangling/foreign links require
-manual inspection and preservation before removal; the module does not repair
-or migrate them automatically. Deleting a selected profile later makes the CLI
-fail on the dangling selection instead of using the system plan.
+If a backup already exists, select a different name. Existing links into the
+old `profiles/` directory are **not** automatically converted; migrate their
+files and links deliberately. The selector leaves invalid links untouched.
+Deleting a selected config makes the CLI fail on its dangling selection rather
+than silently using the `/etc` fallback.
 
 ## Packaging integration — maintainer actions
 
@@ -405,11 +429,12 @@ TLS/connection state, target or private log path is inferred or printed.
 
 ## Single managed launch (`-L`)
 
-`joetoo-kwin [-v|-q ...] [-f FILE] -L DESKTOP PROGRAM MODE TARGET [over]`
+`joetoo-kwin [-v|-q ...] [-f FILE] -L DESKTOP PROGRAM MODE TARGET [over|under]`
 accepts separate shell arguments, not a pipe-delimited string or raw application
-argv. Omitted layer means **over for `-L` only**. Explicit `over` is supported;
-`panel`, `under` and unknown/blank explicit layers are rejected before launch.
-Configured `-o` retains its implicit/blank **panel** default and all three layers.
+argv. Omitted layer means **over for `-L` only**. Explicit `over` and
+one-shot `under` are supported. `panel` and unknown/blank explicit layers are
+rejected before launch. Configured `-o` retains its implicit/blank **panel**
+default and all three layers.
 
 The ordinary configuration layers still supply screen dimensions, security,
 backend, geometry and mechanical limits. The selected per-run file's recipe
@@ -428,20 +453,22 @@ positively register and place only the new UUID; state/slot checks repeat before
 submission and the broker independently guards reservation. A newly conflicting
 slot is rejected, not silently changed after confirmation.
 
-A one-entry initial-layout transaction raises only that UUID once and verifies it
-above the other observed normal application windows on the requested desktop.
-It also verifies unchanged existing-peer geometry and membership. No persistent
-keep-above flag or existing-window move is used. Special shell/dock layers are
-not ordinary application stacking; an existing normal keep-above window can
-prevent successful verification, which is reported as failure rather than forced
-through. An inactive desktop is not switched automatically; focus follows the
-existing initial-layout policy. Placement, one-shot stack/focus and remote login
-remain separate outcomes; an incomplete raise may leave a valid placed viewer
-and returns failure without closing it or releasing its reservation.
+A one-entry initial-layout transaction verifies the requested one-shot
+stacking: `over` raises only the new exact UUID, while `under` lowers it
+beneath participating normal-layer peers. Existing peer geometry and
+membership are preserved. There is no permanent keep-above/below flag,
+existing-window move or live reflow. Special shell/dock layers are not
+ordinary application stacking, and unsupported peer state can prevent
+successful verification rather than triggering a forced change. An inactive
+desktop is not switched automatically; focus follows the initial-layout
+policy. Placement, one-shot stacking/focus and remote login remain separate
+outcomes; a stacking failure can leave a valid placed window and return
+failure without closing it or releasing its reservation.
 
-`-L` requires a matching broker/resident advertising `single_raise_protocol=1`;
-an older pair is rejected before confirmation. The existing `-o` protocol remains
-compatible. Live-desktop reflow is withdrawn from Step 1.5d; the earlier
+`-L over` requires the broker/resident `single_raise_protocol=1`, and
+`-L under` requires `single_lower_protocol=1`; an older or mismatched pair is
+rejected before confirmation. The existing `-o` protocol remains compatible.
+Live-desktop reflow is deferred; the earlier
 [source review](../archive/task_step1.5/step1.5d-managed-inventory-and-live-layout-review.md)
 is historical, not an active implementation requirement. See the
 [historical headless candidate and native matrix](../archive/task_step1.5/step1.5d-single-recipe-headless-candidate.md),
@@ -469,9 +496,10 @@ must be installed/loaded separately by the maintainer; absence fails closed.
 | `managed_close_poll_ms` | 100 | 10..1000 ms status polling |
 | `managed_close_dbus_timeout_ms` | 3000 | 100..10000 ms individual native/frontend IPC |
 
-Closing retains registration, intended desktop/slot reservation and placement
-history. It neither retires a record nor saves/restores a snapshot. Only native
-KWin-authenticated disappearance proves closure. Dispatch, refusal/timeout,
+Both confirmed close scopes retire verified absent registrations and release
+their desktop/slot reservations. Unverified or failed targets remain retained.
+Neither operation saves or restores a snapshot. Only authenticated native
+KWin disappearance proves closure. Dispatch, refusal/timeout,
 source loss and unresolved helper cleanup are reported independently. A lost
 frontend does not cancel accepted bulk work; retained results can be queried
 using broker `ManagedCloseStatus(REQUEST_ID)` from another console. Results

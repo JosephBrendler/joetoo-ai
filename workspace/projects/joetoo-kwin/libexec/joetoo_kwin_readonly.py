@@ -1,10 +1,27 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Validate and render bounded read-only joetoo-kwind query replies.
+"""validate and display read-only joetoo-kwind broker query replies
 
-The Bash CLI owns the D-Bus call and passes its reply on descriptor 3.
-No config sourcing, D-Bus calls, registry changes, or window operations here.
+the Bash joetoo-kwin CLI handles `-s` (registry status) and `-i MANAGED_ID`
+(one managed record); it makes the D-Bus call and passes the broker's JSON
+reply to this helper on file descriptor 3; this helper makes no D-Bus calls
+
+arguments: argv[1] selects 'status' or 'info'; argv[2] is the requested
+    managed ID for 'info', or normally an empty string for 'status'
+input: descriptor 3 supplies the RegistryStatus or GetManaged JSON reply;
+    duplicate object keys and inconsistent field types are rejected
+output: validated, selected fields go to stdout; failures go to stderr
+    without echoing arbitrary broker data, captions, targets, private
+    recipes, or potentially sensitive diagnostic text
+exit: 0 for valid status or a positively found managed record;
+    1 when the broker explicitly reports an UNKNOWN managed ID;
+    2 for invalid arguments, missing input, or malformed broker data
+
+the broker's reported observations are retained snapshots, not independent
+proof of a live KWin window, authorization, or remote connection health
+this helper does not source configuration, modify the registry, launch
+applications, change placement, or close windows
 """
 import json
 import os
@@ -12,42 +29,154 @@ import re
 import sys
 import uuid
 
+from joetoo_python import is_exact_int  # shared strict numerical type validation
+
 
 def unique_keys(pairs):
-    obj = {}
+    """construct a dictionary while rejecting duplicate JSON object keys
+
+    called by json.load() through its object_pairs_hook argument;
+    Python supplies the key/value pairs for each JSON object, including
+    nested objects, in their original order
+
+    ordinary JSON decoding silently accepts duplicate keys, retaining
+    the last value; rejecting them prevents ambiguous broker responses
+
+    Args:
+        pairs: ordered sequence of (key, value) pairs from the decoder
+
+    Returns:
+        dictionary containing the supplied unique keys and values
+
+    Raises:
+        ValueError: if any key appears more than once
+    """
+    result = {}
     for key, value in pairs:
-        if key in obj:
+        if key in result:
             raise ValueError('duplicate key')
-        obj[key] = value
-    return obj
+        result[key] = value
+    return result
 
 
 def obj(value):
+    """require a JSON object represented by a Python dictionary
+
+    verify the value's type without modifying or copying its contents;
+    required fields and their individual types are checked by callers
+
+    Args:
+        value: decoded JSON value to inspect
+
+    Returns:
+        the original dictionary, unchanged
+
+    Raises:
+        ValueError: if the value is not a dictionary
+    """
     if not isinstance(value, dict):
         raise ValueError('expected object')
     return value
 
 
 def integer(value, minimum=0, maximum=1000000000):
-    if type(value) is not int or not minimum <= value <= maximum:
+    """require a bounded built-in Python integer without conversion
+
+    decoded JSON integers must satisfy the caller's inclusive bounds;
+    reject booleans even though Python defines bool as a subclass of int
+
+    Args:
+        value: decoded JSON value to validate
+        minimum: lowest permitted integer, inclusive
+        maximum: highest permitted integer, inclusive
+
+    Returns:
+        the original integer, unchanged
+
+    Raises:
+        ValueError: if the value is not an integer or is out of range
+    """
+    # use the shared exact-integer predicate; isinstance(True, int) would be True
+    # do not convert strings, floats, or booleans into integers
+    if not is_exact_int(value) or not minimum <= value <= maximum:
         raise ValueError('invalid integer')
     return value
 
 
 def boolean(value):
+    """require an actual JSON boolean without conversion
+
+    accept only the built-in Python bool type produced from JSON true
+    or false; do not treat integers or other truthy values as booleans
+
+    Args:
+        value: decoded JSON value to validate
+
+    Returns:
+        the original True or False value
+
+    Raises:
+        ValueError: if the value is not a boolean
+    """
+    # exact type checking rejects integers and non-boolean truthy values
+    # pylint: disable-next=unidiomatic-typecheck
     if type(value) is not bool:
         raise ValueError('invalid boolean')
     return value
 
 
 def token(value, pattern=r'[a-z_]{1,48}'):
+    """require a string matching the caller's complete token pattern
+
+    the default pattern permits 1 to 48 lowercase letters or underscores;
+    callers may supply a different regular expression for other fields
+
+    Args:
+        value: decoded JSON value to validate
+        pattern: regular expression defining the entire permitted token
+
+    Returns:
+        the original validated string, unchanged
+
+    Raises:
+        ValueError: if the value is not a string or fails the pattern
+    """
+    # fullmatch requires the entire string to satisfy the pattern;
+    # matching only a permitted substring would be insufficient
     if not isinstance(value, str) or not re.fullmatch(pattern, value):
         raise ValueError('invalid token')
     return value
 
 
+# keep cross-field validation, concern classification and approved output
+# together; do not split this security-sensitive protocol for lint counts alone
+# pylint: disable-next=too-many-locals,too-many-branches,too-many-statements
 def validate_status(data):
+    """validate and format the broker's RegistryStatus reply
+
+    Args:
+        data: decoded JSON object returned by the broker's RegistryStatus
+            D-Bus method
+
+    Returns:
+        list of human-readable status lines; includes an Attention line
+        when the reported snapshot contains conditions of concern
+
+    Raises:
+        ValueError: invalid field types, ranges, categories or relationships
+        KeyError: a required JSON field is missing
+
+    the broker reports retained registry and transaction state, not
+    independent proof of current window presence or remote connectivity
+
+    main() catches validation failures and reports a generic error;
+    no partially validated status information is displayed
+    """
     data = obj(data)
+
+    # validate the managed-window totals against their component counts
+    # set(presence) returns the dictionary's keys; exact equality rejects
+    # missing or unexpected categories, independent of key order
     managed = integer(data['managed_count'])
     presence = obj(data['presence_counts'])
     if set(presence) != {'present', 'missing', 'uncertain'}:
@@ -56,42 +185,74 @@ def validate_status(data):
         integer(presence[key])
     if sum(presence.values()) != managed:
         raise ValueError('presence total')
+
+    # each launch request belongs to exactly one reported request category
+    # validate every count before checking the aggregate against the total
     requests = integer(data['request_count'])
     states = obj(data['request_counts'])
-    if set(states) != {'pending', 'running', 'succeeded', 'failed', 'timeout', 'ambiguous'}:
+    if set(states) != {
+        'pending', 'running', 'succeeded', 'failed', 'timeout', 'ambiguous'
+    }:
         raise ValueError('request fields')
     for key in states:
         integer(states[key])
     if sum(states.values()) != requests:
         raise ValueError('request total')
+
+    # validate the latest placement transaction's reported state
+    # the broker retains the last completed result (OK/ERROR);
+    # PENDING/RUNNING/VERIFYING describe transactions still in progress
     transaction = obj(data['placement_transaction'])
     state = token(transaction['state'], r'[A-Z_]{1,32}')
-    # The broker retains the latest completed placement, including OK/ERROR.
-    # Only PENDING/RUNNING/VERIFYING are in-flight transactions.
-    if state not in ('IDLE', 'PENDING', 'RUNNING', 'VERIFYING', 'OK', 'ERROR'):
+    if state not in (
+        'IDLE', 'PENDING', 'RUNNING', 'VERIFYING', 'OK', 'ERROR'
+    ):
         raise ValueError('unknown placement transaction state')
+
+    # IDLE has no associated request; all other states, including
+    # completed OK/ERROR results, require a bounded request identifier
     request_id = transaction['id']
     if state == 'IDLE':
         if request_id is not None:
             raise ValueError('idle transaction id')
     elif not isinstance(request_id, str) or not 1 <= len(request_id) <= 128:
         raise ValueError('non-idle transaction id')
+
+    # observation metadata describes the broker's reported KWin inventory
+    # an unsynchronized observer may have no source or revision -1;
+    # synchronization requires an identified source and valid revision
     observation = obj(data['observation'])
     synchronized = boolean(observation['synchronized'])
     source = observation['source']
-    if source is not None and (not isinstance(source, str) or not 1 <= len(source) <= 256):
+    if source is not None and (
+        not isinstance(source, str) or not 1 <= len(source) <= 256
+    ):
         raise ValueError('observation source')
     revision = integer(observation['revision'], -1)
     if synchronized and (source is None or revision < 0):
         raise ValueError('synchronized source/revision missing')
     observed_count = integer(observation['observed_count'])
+
+    # validate recovery state and operation flags as protocol values;
+    # an arbitrary truthy value is not an acceptable JSON boolean
     recovery = token(data['recovery'])
     close_active = boolean(data['managed_close_active'])
     layout_active = boolean(data['initial_layout_active'])
     cleanup_uncertain = boolean(data['viewer_cleanup_uncertain'])
-    for key in ('managed_close_protocol', 'recovery_snapshot_protocol',
-                'viewer_protocol', 'initial_layout_protocol', 'single_raise_protocol'):
+
+    # protocol versions are advertised capabilities, not evidence
+    # that the corresponding operations are currently available or healthy
+    for key in (
+        'managed_close_protocol',
+        'recovery_snapshot_protocol',
+        'viewer_protocol',
+        'initial_layout_protocol',
+        'single_raise_protocol'
+    ):
         integer(data[key], 0, 1024)
+
+    # collect advisory concerns without changing state or rejecting
+    # otherwise valid snapshots; multiple conditions may coexist
     concerns = []
     if not synchronized:
         concerns.append('observer unsynchronized')
@@ -109,48 +270,134 @@ def validate_status(data):
         concerns.append('viewer cleanup uncertain')
     if recovery not in ('inactive', 'ready'):
         concerns.append('recovery not ready')
+
+    # render only selected validated values;
+    # adjacent f-strings form one string without adding separators
+    # a lack of reported concerns is not proof of remote connection health
     lines = [
         'Broker registry status (snapshot; not remote connection health)',
-        'State: ' + ('Busy/uncertain' if concerns else 'No reported Busy/uncertain flags'),
-        f'Managed windows: {managed} (present={presence["present"]}, missing={presence["missing"]}, uncertain={presence["uncertain"]})',
-        f'Launch requests: {requests} (pending={states["pending"]}, running={states["running"]}, succeeded={states["succeeded"]}, failed={states["failed"]}, timeout={states["timeout"]}, ambiguous={states["ambiguous"]})',
-        f'Observation: {"synchronized" if synchronized else "unsynchronized"}; observed={observed_count}; revision={observation["revision"]}',
+        'State: ' + (
+            'Busy/uncertain' if concerns else 'No reported Busy/uncertain flags'
+        ),
+        (
+            f'Managed windows: {managed} '
+            f'(present={presence["present"]}, '
+            f'missing={presence["missing"]}, '
+            f'uncertain={presence["uncertain"]})'
+        ),
+        (
+            f'Launch requests: {requests} '
+            f'(pending={states["pending"]}, '
+            f'running={states["running"]}, '
+            f'succeeded={states["succeeded"]}, '
+            f'failed={states["failed"]}, '
+            f'timeout={states["timeout"]}, '
+            f'ambiguous={states["ambiguous"]})'
+        ),
+        (
+            f'Observation: '
+            f'{"synchronized" if synchronized else "unsynchronized"}; '
+            f'observed={observed_count}; revision={observation["revision"]}'
+        ),
         f'Placement transaction: {state}',
         f'Recovery: {recovery}',
-        f'Capabilities: managed_close={data["managed_close_protocol"]}, snapshot={data["recovery_snapshot_protocol"]}, viewer={data["viewer_protocol"]}, initial_layout={data["initial_layout_protocol"]}, single_raise={data["single_raise_protocol"]}',
+        (
+            f'Capabilities: managed_close={data["managed_close_protocol"]}, '
+            f'snapshot={data["recovery_snapshot_protocol"]}, '
+            f'viewer={data["viewer_protocol"]}, '
+            f'initial_layout={data["initial_layout_protocol"]}, '
+            f'single_raise={data["single_raise_protocol"]}'
+        ),
     ]
+
+    # include all concerns in a single final line, preserving their order
     if concerns:
         lines.append('Attention: ' + ', '.join(concerns))
     return lines
 
 
+# this control flow separates UNKNOWN/FOUND and gates optional metadata;
+# preserve its explicit fail-closed checks rather than splitting for lint
+# pylint: disable-next=too-many-branches
 def validate_info(data, requested):
+    """validate and format one GetManaged broker record for joetoo-kwin -i
+
+    Args:
+        data: decoded JSON reply from the broker's GetManaged D-Bus method
+        requested: managed ID supplied by the CLI for this lookup
+
+    Returns:
+        None when the broker explicitly reports UNKNOWN;
+        list of human-readable lines when a matching FOUND record is valid
+
+    Raises:
+        ValueError: invalid record state, identity, type, range or format
+        KeyError: a required field is missing
+        TypeError: a nested value cannot satisfy a required operation
+
+    the record describes broker-maintained information, including
+    intended placement and last-known observations; it does not prove
+    that the window still exists or that its remote connection is healthy
+
+    main() converts validation failures to a generic error rather than
+    displaying partially validated or potentially sensitive broker data
+    """
     data = obj(data)
     state = data['state']
+
+    # UNKNOWN must contain only the state field; the broker has not
+    # positively identified a managed window for this requested ID
+    # None tells main() to report UNKNOWN rather than display a record
     if state == 'UNKNOWN':
-        # Never treat a guessed or absent identifier as a managed window.
         if set(data) != {'state'}:
             raise ValueError('unknown record shape')
         return None
+
+    # require the positive FOUND result before examining window details;
+    # unexpected states cannot establish a managed-window identity
     if state != 'FOUND':
         raise ValueError('invalid record state')
+
     record = obj(data['window'])
+
+    # bind the returned record to the requested managed ID;
+    # a different record is not a valid answer to this lookup
     if record['managed_id'] != requested:
         raise ValueError('managed ID mismatch')
+
+    # uuid.UUID parses the supplied UUID; converting it back to str
+    # produces its canonical lowercase, hyphenated representation
+    # comparing the result with the original rejects noncanonical forms;
+    # an invalid UUID raises ValueError during parsing
     uid = record['window_uuid']
     if not isinstance(uid, str) or str(uuid.UUID(uid)) != uid:
         raise ValueError('noncanonical UUID')
+
+    # intended placement is a recorded desktop/slot reservation,
+    # not independent evidence that the window currently occupies it
     intended = obj(record['intended'])
     desktop = integer(intended['desktop'], 1, 256)
     slot = integer(intended['slot'], 1, 256)
+
+    # require recognized registry states without substituting guesses;
+    # presence and placement describe different aspects of the record
     presence = token(record['presence'])
     placement = token(record['placement'])
     if presence not in ('present', 'missing', 'uncertain') or placement not in (
             'not_requested', 'pending', 'succeeded', 'failed'):
         raise ValueError('invalid record state')
+
+    # the observation may be empty; even a populated observation
+    # represents retained information, not a fresh KWin verification
     observation = obj(record['observation'])
+
+    # display selected, validated fields only; avoid echoing the
+    # broker's complete record or private launch/connection details
     lines = [
-        'Managed window information (broker record; not remote connection health)',
+        (
+            'Managed window information '
+            '(broker record; not remote connection health)'
+        ),
         f'MANAGED_ID: {requested}',
         f'WINDOW_UUID: {uid}',
         f'DESKTOP: {desktop}',
@@ -158,47 +405,135 @@ def validate_info(data, requested):
         f'PRESENCE: {presence}',
         f'PLACEMENT: {placement}',
     ]
+
     if observation:
-        lines.append('OBSERVATION: last-known (not independently verified live)')
+        lines.append(
+            'OBSERVATION: last-known (not independently verified live)'
+        )
+
+        # PID is optional; if supplied, its type and range must be valid
+        # integer() rejects booleans and values outside its bounds
         if 'pid' in observation:
             lines.append(f'PID: {integer(observation["pid"], 0)}')
+
+        # resource_class may originate from observed window metadata;
+        # display only a bounded string of permitted characters
+        # invalid or unexpected class values are silently omitted
         if 'resource_class' in observation:
             cls = observation['resource_class']
-            # Do not echo captions, targets, private recipes or arbitrary
-            # window-supplied text; a simple class token is safe to display.
-            if isinstance(cls, str) and re.fullmatch(r'[A-Za-z0-9_.-]{1,80}', cls):
+            if isinstance(cls, str) and re.fullmatch(
+                    r'[A-Za-z0-9_.-]{1,80}', cls):
                 lines.append('RESOURCE_CLASS: ' + cls)
+
+        # geometry is optional and may be incomplete;
+        # the set superset test requires x/y/width/height but permits
+        # additional metadata fields, which are not displayed
         if 'geometry' in observation:
             g = obj(observation['geometry'])
             if set(g) >= {'x', 'y', 'width', 'height'}:
-                values = [g[k] for k in ('x', 'y', 'width', 'height')]
-                if all(type(v) in (int, float) and abs(v) <= 1000000 for v in values):
-                    lines.append('LAST_KNOWN_FRAME: ' + ' '.join(str(v) for v in values))
+                # preserve x/y/width/height order for the displayed frame;
+                # reject booleans, nonnumeric values and magnitudes
+                # exceeding the display bound
+                values = [
+                    g[k] for k in ('x', 'y', 'width', 'height')
+                ]
+                if all(
+                        type(v) in (int, float) and abs(v) <= 1000000
+                        for v in values):
+                    # join() converts the validated values into one
+                    # space-separated field without adding newlines
+                    lines.append(
+                        'LAST_KNOWN_FRAME: ' +
+                        ' '.join(str(v) for v in values)
+                    )
+
     return lines
 
 
-
 def main():
+    """validate a read-only broker reply and display permitted information
+
+    called by the Bash joetoo-kwin CLI after obtaining a D-Bus reply;
+    accepts exactly two command-line arguments following the script name
+
+    Args:
+        sys.argv[1]: query mode; 'status' or 'info'
+        sys.argv[2]: requested managed ID for 'info'; normally an
+            empty string for 'status', where this argument is unused
+
+    Input:
+        file descriptor 3: JSON reply supplied by the Bash caller;
+            the descriptor is closed after the response is read
+
+    Output:
+        stdout: formatted, validated status or managed-record lines
+        stderr: generic diagnostic on invalid input or unknown record
+
+    Returns:
+        0: valid response successfully formatted and printed
+        1: valid UNKNOWN response for a requested managed ID
+        2: invalid arguments or malformed/inconsistent broker response
+
+    no broker content is displayed before successful validation;
+    this helper performs no D-Bus calls or registry/window operations
+    """
+    # require the exact command-line interface expected by the Bash caller
+    # sys.argv includes the program name at index 0; both modes require
+    # a second argument, even though 'status' does not use its value
     if len(sys.argv) != 3 or sys.argv[1] not in ('status', 'info'):
         print('Invalid read-only query arguments', file=sys.stderr)
         return 2
+
     try:
+        # Bash passes the broker's JSON reply on file descriptor 3,
+        # keeping it separate from ordinary stdin and CLI arguments
+        # fdopen() wraps that existing descriptor as a Python stream;
+        # the with statement closes it when the block finishes
+        #
+        # object_pairs_hook calls unique_keys() for every JSON object;
+        # reject duplicate keys rather than silently accepting the
+        # decoder's normal last-value-wins behavior
         with os.fdopen(3) as stream:
             data = json.load(stream, object_pairs_hook=unique_keys)
+
+        # unpack the two arguments into query mode and requested ID;
+        # the validators return formatted lines, not raw broker objects
         mode, identifier = sys.argv[1:3]
         if mode == 'status':
             lines = validate_status(data)
         elif mode == 'info':
             lines = validate_info(data, identifier)
         else:
+            # defensive fallback; the initial argument check already
+            # rejects unsupported modes
             raise ValueError('unknown query mode')
+
+    # malformed JSON, invalid protocol values, missing fields, or
+    # input/decoder failures must not expose raw broker content
+    # catch expected validation and input exceptions; print only
+    # a fixed diagnostic without including exception details
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError,
             RecursionError, OSError):
-        print('Malformed or inconsistent read-only broker response; no details displayed', file=sys.stderr)
+        print(
+            'Malformed or inconsistent read-only broker response; '
+            'no details displayed',
+            file=sys.stderr
+        )
         return 2
+
+    # validate_info() returns None only for a valid UNKNOWN response;
+    # distinguish this from malformed data, which returned status 2
+    # above; no managed-window information is printed for UNKNOWN
     if lines is None:
-        print('Managed window UNKNOWN: no positively registered record for requested ID', file=sys.stderr)
+        print(
+            'Managed window UNKNOWN: '
+            'no positively registered record for requested ID',
+            file=sys.stderr
+        )
         return 1
+
+    # validation and formatting have completed before output begins;
+    # print one selected, human-readable line at a time
     for line in lines:
         print(line)
     return 0

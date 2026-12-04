@@ -1,16 +1,23 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-11-23): ACTIVE, resumed after Step 1.8 acceptance and
-merge.** The intervening CLI-completion task was reviewed and merged through
-[PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36), making
-`67c054c` the accepted `joetoo-ai/main` source baseline. Its
-[archived evidence](../archive/task_step1.8/README.md) and
-[merge closure](../archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md)
-are historical; Step 1.9 does not rerun the whole native CLI validation
-matrix solely because of packaging. No production ebuild, published tarball,
-installed-path checks or native packaged-path acceptance is yet claimed.
-The [active dispatcher](HANDOFF.md) identifies the next actor and reserved
-authorizations; this README records scope and history.
+**Status (2026-12-03): ACTIVE — 27/27 source readability audits accepted;
+administrative closure/PR merge pending; release packaging remains open.**
+Step 1.8 was accepted/merged through
+[PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
+then the archive/Step 1.9 transition through PR #37 at `b61655a`.
+On `task/joetoo-kwin-step1.9-packaging-integration`, the maintainer has
+accepted **all 27** production source readability audits, most recently
+native C++ #24–#26 (`6b972b9`, 2026-12-03). Shared Python #27 and persistence
+#14 remain accepted (`1349e43`, `0225234`, `865751c`).
+The prior broker pylint remediation was accepted and pushed
+in `e44ec95` (2026-11-29). The earlier
+resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
+was committed in `0dd2ba3`; selector and user-service comment
+audits were accepted in `fe35801` and `875d8ca`, respectively.
+No accepted source tarball, production ebuild, installed-image QA or
+packaged-path native
+acceptance is claimed. [HANDOFF.md](HANDOFF.md) remains the active dispatcher;
+see the [ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Objective and release boundary
 
@@ -57,27 +64,269 @@ source-tree validation.
   verification. The native Wayland KWin effect and XWayland XCB helper remain
   core, separate from the optional legacy native-X11 effect.
 
+## Source readability audit acceptance — 2026-12-03
+
+The maintainability skill requires a per-file ledger. The
+[ordered source audit ledger](step1.9-comment-readability-audit-ledger.md)
+was created from `MANIFEST`: **27 production files**, including shell,
+OpenRC, eselect, Python, KWin JavaScript, and three C++ files; review CMake
+build commentary with the C++ files. **All 27 production files are ACCEPTED:**
+the original four (`f4e9ba92`, `98ce0d4`), then
+`eselect/joetoo-kwin.eselect` (`fe35801`),
+`user-init.d/joetoo-kwind` (`875d8ca`),
+`libexec/joetoo-kwin-exposure.py` (`a8bb924`),
+`libexec/joetoo-kwind` (`6847113`),
+`libexec/joetoo_kwin_launch_resources.py` (`fbce73f`), and
+`libexec/joetoo_kwin_registry.py` (`872c59d`),
+`libexec/joetoo_kwin_readonly.py` (`3cef660`), and
+`libexec/joetoo_kwin_managed_close.py` (`701421c`),
+`libexec/joetoo_kwin_recovery.py` (`797f908`),
+`libexec/joetoo_kwin_persistence.py` (`0225234`, `865751c`),
+`libexec/joetoo_kwin_rdp_launch.py` and `libexec/joetoo_kwin_rdp_target.py`
+(`07c59de`), `libexec/joetoo_kwin_vnc_launch.py`,
+`libexec/joetoo_kwin_vnc_target.py` and `libexec/joetoo_kwin_vnc_identity.py`
+(`6ed577d`), `libexec/joetoo_kwin_sftp_target.py`,
+`libexec/joetoo_kwin_sftp_advisory.py`, `libexec/joetoo_kwin_sftp_capability.py`
+(`9542769`), `joetoo-kwin-resident.js` (`5cfd04c`, `c144cfd`),
+`libexec/joetoo_python.py` (`1349e43`); and `native/managed-close/adapter.cpp`,
+`x11.cpp`, `channel.h` (`6b972b9`). **No production readability review remains.**
+The accepted development/reference `tools/joetoo-kwin-stage-upstream` is not a
+curated production file. Do not repeat any accepted audit.
+
+The maintainer accepted/pushed `libexec/joetoo-kwind` in `6847113` and
+reported passing source-tree regressions (1,117 Python; 180 JavaScript)
+with successful broker and native-close D-Bus introspection. This does not
+constitute package-installed QA. The maintainer accepted the
+`libexec/joetoo_kwin_launch_resources.py` comment audit in `fbce73f`,
+including the [resource audit evidence](step1.9-launch-resources-readability-evidence-2026-11-28.md).
+File #10 `libexec/joetoo_kwin_registry.py` was partially accepted in
+`461c33a`, then accepted and pushed in `872c59d` after focused pylint
+refactoring and documented local suppressions; see
+[registry audit evidence](step1.9-registry-readability-evidence-2026-11-29.md).
+The maintainer's `validate_scripts-1.0.22 -l` run on `gmki91` completed
+with pylint **10.00/10** and `Ok`. This is source lint evidence, not
+installed-package or full regression-test evidence.
+
+**Broker pylint remediation completion (`e44ec95`, 2026-11-29):**
+After the previously accepted comment audit (`6847113`), the
+maintainer accepted and pushed the final broker lint work.
+`validate_scripts-1.0.22 -l` on `gmki91` reported **10.00/10**,
+**no unsuppressed findings**, and **Ok**. The development
+`restart_joetoo-kwind test` run passed **1,117/1,117 Python**
+and **180/180 JavaScript** tests, the installed development-file
+check, and broker/native-close D-Bus introspection. All of this is
+**source/development validation, not packaged-path acceptance**.
+The independent suppression inventory reported **113 lines with
+`pylint: disable`**, **189 actually suppressed messages**, and
+**zero useless suppressions**. The **142** in the commit message
+refers to findings attributed to suppressions during the later
+292-warning remediation baseline; it is not the present total.
+The deliberate complexity and safety-related suppressions remain
+visible to maintainers and are not equivalent to eliminated
+underlying complexity. No additional broker pylint phase is open.
+
+**Readonly-helper audit #11 (`3cef660`, 2026-11-29):** The
+maintainer accepted the complete read-only `-s`/`-i` helper
+comment/docstring review, then the narrow pylint cleanup.
+`validate_scripts-1.0.22 -l` improved from **9.55/10** (seven
+findings) to **10.00/10**, **Ok**; the focused CLI/response
+regression `test_step1_8_readonly_cli.py` passed **9/9** after
+the lint patch. The earlier 1,117 Python / 180 JavaScript full
+development run preceded that final cleanup. See
+[the readonly acceptance evidence](step1.9-readonly-readability-evidence-2026-11-29.md)
+for detailed scope, limitations and separate installation findings.
+
+**Managed-close audit #12 (`701421c`, 2026-11-30):** The maintainer
+accepted and pushed the comment/docstring review. After local editing,
+`restart_joetoo-kwind test` on `gmki91` reinstalled the development
+modules, restarted the broker, passed **1,117/1,117 Python** and
+**180/180 JavaScript** tests, passed installer `--check` and confirmed
+both KWinBridge and KWinCloseNative D-Bus interfaces. A standalone
+`validate_scripts` invocation was shown, but its brief log does not
+report a pylint score. Source audit acceptance does not establish
+installed-package closure or packaged-path native acceptance.
+
+**Recovery acceptance #13 / F1–F3 (2026-12-01):** The integrated
+functional revision was pushed at `319cc46`, following `72f9c1c`.
+Both preflight and applied-source focused regression passed 100/100.
+Native X11 and Wayland retirement/recovery passed, including absence
+while the broker was stopped, survivor identity, reusable slots and
+both targets of a Wayland `-x`. The initial full Wayland run passed
+180/180 JavaScript but had two obsolete historical-observation test
+expectations. After the test-only correction, the maintainer reported
+21/21 focused and **1,125/1,125 full Python** tests passing. Plain and
+context-aware CLI ShellCheck both reported Ok. The maintainer completed
+personal block-level recovery review and final pylint **10.00/10, Ok**
+with the documented `too-many-lines` waiver, signed and pushed
+`797f908`. Regression results precede the final documentation edits;
+see [December 1 recovery evidence](step1.9-recovery-pylint-f1-f3-evidence-2026-12-01.md) for the validation boundary and review findings.
+Audit #13 is **ACCEPTED**. No installed-package acceptance is implied.
+
+**Joetoo Python audit #27 (`1349e43`, 2026-12-02):** the maintainer
+accepted the reusable exact-integer helper and its bounded 51-predicate
+migration across 12 consumers. The incubation preflight passed all four
+helper tests, 1,129 full Python tests, 28-path application and byte checks;
+final helper lint and the five previously accepted consumers remained at
+10.00/10. The development installer includes the shared helper (16 files).
+See [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md).
+
+**Persistence audit #14 (`0225234`, `865751c`, 2026-12-02):** the
+maintainer completed and signed the readability review, including the
+justified module-line-limit waiver; complete executable AST parity against
+the pylint-remediated candidate and 65/65 focused tests passed. Six added
+failure-injection tests reproduced descriptor/temporary-entry/cleanup
+failures and passed after a bounded correctness patch to three functions.
+The cleanup preflight passed 71/71 focused tests and exact patch-output
+parity; applied-source pylint was 10.00/10. The maintainer signed/pushed
+`865751c`, completing the cleanup task. On gmki91 the post-application
+pre-commit development restart passed **1,135/1,135 Python (163.422s)**,
+**180/180 JavaScript**, the 16-file installer update/check, broker restart
+and both D-Bus readiness/introspection checks. See [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md)
+for the full scope, timing, hashes and limits. No repeat of recovery F1–F3
+or new persistence refactoring is required for audit progression; the
+Version 2 decompositions in ARCHITECTURE §12 remain deferred.
+
+**RDP audits #15/#16 (`07c59de`, 2026-12-02):** the maintainer
+completed and explicitly accepted both block-level comment/docstring audits
+and separately validated the bounded pylint and descriptor corrections.
+The original 219 focused tests became 222 after three regression methods;
+complete pre-commentary AST parity (excluding docstrings) was established
+for both fully commented modules by reconstructing the exact patch baseline.
+A fourth descriptor test reproduced the pre-existing CLI job-wrapper leak
+and passed after the separately authorized `main()` correction. Final
+pylint **10.00/10 (Ok)** for both; **223/223** focused RDP tests and
+**1,139/1,139 Python (163.904s), 180/180 JavaScript** after the final fix.
+The native configured four-SSH-panel/under-layer SDL RDP launch completed
+5/5 before that final correction; six registered windows survived the
+subsequent 16-file development update and broker restart, with synchronized
+observation, recovery ready, no pending/uncertain requests and no uncertain
+viewer cleanup. See [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md) for hashes, failure injection,
+chronology, validation boundaries and deferred integration issues.
+The RDP audits are closed; these are not packaged-path or remote-auth tests.
+
+**VNC audits #17–#19 (`6ed577d`, 2026-12-03):** the maintainer
+completed personal review and signed/pushed all three modules. The 230
+original pylint findings were resolved in the isolated A/B preflight;
+four authorized ownership corrections added five regression methods,
+with six expected baseline assertion failures (two F2 subtests) and
+55/55 corrected focused passes. Hash-verified pre-commentary sources
+were retained; all three accepted sources match reconstructed committed
+blobs and executable ASTs excluding docstrings. Final actual lint for all
+three modules is **10.00/10 (Ok)** on gmki91; the launcher improved from
+9.97/10 after its documented C0302 waiver. The final per-file follow-up
+was supplied on 2026-12-03. Final focused 55/55 and
+**1,144/1,144 Python (163.063s), 180/180 JS (225.404639ms)** passed, as did
+the development installer update/check and broker restart on gmki91.
+See [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md) for chronology, hashes, parser-gate correction,
+validation boundaries and deferred observations. Source acceptance is
+closed; no fresh native VNC launch/recovery or packaged-path QA is claimed.
+
+**SFTP acceptance #20–#22 (2026-12-03):**
+The maintainer approved 33 pylint dispositions (29 corrections,
+four localized suppressions), retained the existing mmap ownership protection,
+and approved explicit tool-path argument passing. Three contract-preservation
+regression methods passed on original and remediated code; no comparable
+ownership defect was reproduced. Signed/pushed remediation `b2950df` and
+readability acceptance `9542769` (2026-12-03). Final pylint for all three modules:
+**10.00/10 (Ok)**, complete executable AST parity excluding genuine docstrings,
+28/28 focused tests in readability preflight, **1,147 Python / 180 JS** in
+final development regression. The installer update, service restart and final
+reported checks succeeded; no fresh native SFTP or packaged-path QA is inferred.
+See [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md).
+The architecture description of capability versus advisory gating and the
+POC installer omission of advisory/capability remain separate integration
+follow-ups, not source acceptance blockers.
+
+**Resident JavaScript acceptance #23 (2026-12-03):**
+The maintainer accepted #23 on 2026-12-03 after personal review and final
+verification of signed/pushed `c144cfd`, following ESLint remediation `5cfd04c`.
+All 93 findings were dispositioned (79 corrections/naming changes, 14
+justified findings retained under 13 localized directives). Final executable
+tokens and AST match the lint-remediated baseline exactly; suppression
+rationales and targets are unchanged. Node syntax, ESLint 10.16.0 (zero
+unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
+and committed whitespace checks passed. No new live native or packaged QA
+is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
+
+**Native remediation (2026-12-03):**
+Native C++ remediation and separate F1 alignment accepted at signed/pushed
+`c5388fc` (2026-12-03), following packaging/strategy `ad76ab0`. Both
+KWin 6.7.6 variants build; exhaustive Cppcheck controls detect four
+approved suppressed findings, zero unexplained project diagnostics,
+31/11 retained SDK findings and 172/186 active checkers. Both independent
+65-test regression runs passed without skips. See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
+This is remediation acceptance, not commentary or live/packaged QA.
+
+**Native commentary/workflow verification (2026-12-03):**
+The maintainer-operated Cppcheck workflow and commentary checks passed on
+2026-12-03: all original C++ lines preserved, 279 comment lines added;
+eight normalized compiler-preprocessed translation units identical;
+both variants built and the same four approved findings were detected
+without suppressions, zero unexplained project findings with them,
+31/11 external SDK findings unchanged, and 65 focused tests passed.
+The related CMake comment-only patch also passed both builds, pinned
+report comparison, 65 regressions and source checksum verification.
+The workflow and initial commentary were committed at signed `3d6106a`.
+
+**Final native source acceptance #24–#26 (2026-12-03):**
+The maintainer completed personal review of #24–#26, signed/pushed
+`6b972b9` (2026-12-03), and supplied final SHA-256 values and a clean diff
+check. Both native variants configured/built; moc revision 69; four expected
+raw project diagnostics, zero after approved suppressions, zero helper
+findings, unchanged 31/11 external SDK findings and 65/65 focused regressions
+(`cppcheck-ha_noiw9`). Initial metadata/native README review was accepted
+at `49fe2f6`. See [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md) for the
+chronology, exact source identities, suppression correction and review limits.
+No new live or packaged-path QA is claimed.
+
+The user-only `eselect joetoo-kwin` selection convention is now
+`~/.config/joetoo-kwin/configs/*.conf` with
+`~/.config/joetoo-kwin/joetoo-kwin.conf -> configs/NAME.conf` (subject to
+`XDG_CONFIG_HOME`). The corrected patch was applied to the maintainer's
+working tree, passed ShellCheck and **18/18** focused selector tests,
+and was committed/pushed in `0dd2ba3`; details are in
+[selector evidence](step1.9-eselect-configs-evidence-2026-11-27.md).
+Its separate source-comment audit was accepted in `fe35801`.
+`tools/joetoo-kwind-install-poc` does not manage those per-run files.
+The revised packaging contract was synchronized to `configs/` in
+`4d7220f`; older evidence may still describe the original migration.
+
+Exposure-helper readability was accepted in `a8bb924`, together with a
+separate functional change that now checks panel-window exposure.
+The maintainer's `gmki91` `-o -f` test predicted insufficient exposure
+for two panels fully covered by an `over` RDP window; after a managed
+clean sweep, the plan completed **3/3**. The warnings were produced
+before confirmation and did not block launch. See
+[exposure evidence](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md).
+This is development/native evidence, not packaged-path acceptance.
+
 ## Remaining Step 1.9 stabilization work — resumed
 
 1. **Use the accepted Step 1.8 CLI baseline.** Preserve its
    `-s`, `-i` and `-L under` behavior and include `joetoo_kwin_readonly.py`
    in both the curated transfer and the installed libexec inventory.
-   `-L panel` remains unsupported; do not reopen the Step 1.7 snapshot/
-   recovery or serial `-o` contracts. Run focused regression only when
-   implementation changes warrant it.
-2. **Repair packaged paths only where needed.** Use a consistent safe resolver
-   for source-checkout and installed `/usr/bin`/`/usr/libexec/joetoo-kwin/`
-   layouts. Synchronize both global OpenRC and user-service broker executable
-   defaults; retain no automatic user-home initialization or service start.
-3. **Human maintainability-comment audit of EVERY shipped script, excluding
-   test fixtures.** Inspect Bash CLI and sourced helpers, the OpenRC user
-   service, eselect module, all curated Python broker/launcher modules and
-   KWin JavaScript, even when installed as non-executable data. Fix misleading
-   comments, clarify argument/return/status contracts, security-sensitive
-   assumptions and non-obvious command options. Keep behavior-changing
-   edits separately identifiable and run syntax/lint plus focused tests.
-   Compiled native C++ gets its own source/header review; this specific
-   interpreted-script audit does not imply a C++ redesign.
+   `-L panel` remains unsupported; preserve the Step 1.7 snapshot and serial
+   `-o` contracts, with the bounded F1–F3 recovery/retirement revision. Run focused regression when
+   implementation changes warrant it, including the separate panel
+   exposure-check behavior if changed further.
+2. **Reconcile packaged paths and the POC installer inventory.**
+   `tools/joetoo-kwind-install-poc --check` covers its declared
+   16 files but does not prove that the installed CLI resolves
+   `joetoo_kwin_readonly.py` or its other source-relative helpers.
+   Align the source checkout with installed `/usr/bin` and
+   `/usr/libexec/joetoo-kwin/` paths; review the complete runtime
+   dependency closure and synchronize both global OpenRC
+   and user-service broker executable defaults. Retain no automatic
+   user-home initialization or service start. See
+   [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
+3. **Native build integration and source readability closure.** The ordered
+   27-file production audit is accepted; no repeat audit is required.
+   Complete the administrative PR/merge and separately resolve CMake B1–B4;
+   verify both variants and staged installation. See the
+   [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md)
+   and [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md).
+   Track functional/default/dependency changes separately from readability
+   acceptance.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
    README; run human `--plan` → `--apply` → `--release-check` and inspect
@@ -99,7 +348,7 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
   native plugin and XCB close helper, explicit OpenRC user-service lifecycle;
   optional native-X11 plugin policy remains a bounded ebuild decision.
 - Correct protected global configuration and inert override examples;
-  selector module installed but never run automatically; user profiles,
+  selector module installed but never run automatically; user configs,
   snapshots, and HOME configuration never rewritten by Portage.
 - Human-reviewed script comments, final source provenance, tarball file listing,
   package/ebuild QA, and native **packaged-path** acceptance against the chosen
@@ -110,11 +359,37 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 
 ## Current next transition
 
-Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md).
-After the documentation-only archive/transition PR is reviewed, the
-maintainer starts the Step 1.9 source-stabilization implementation branch
-from updated `main`, using [HANDOFF](HANDOFF.md) as the only active
-dispatcher. Next concrete work is the source-versus-installed helper inventory,
-including the read-only helper, plus installed path and OpenRC defaults
-before a source release or ebuild is claimed. Protected repositories, native
-operations and publication remain maintainer-controlled.
+Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
+and Step 1.9 is underway on
+`task/joetoo-kwin-step1.9-packaging-integration`, through accepted source
+checkpoint `6b972b9` (all 27 production files accepted), following
+native lint/F1 `c5388fc` and packaging contract
+`ad76ab0`, resident readability `c144cfd` and ESLint remediation `5cfd04c`. Audits #20–#22 are formally
+accepted; see [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md). VNC final lint evidence `dae0cb6` is pushed. Audits #17–#19
+are formally accepted; see [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). Audits #15/#16
+are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-descriptor-evidence-2026-12-02.md). Audits #14 and #27 remain accepted;
+see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and
+[Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
+Audit #23 is accepted; see [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
+The native audits #24–#26 are accepted; see [native readability acceptance evidence](step1.9-native-cpp-readability-acceptance-evidence-2026-12-03.md).
+The original audit prompt is a completed historical task, not a new dispatch.
+
+Review and commit these administrative closure records on
+`task/joetoo-kwin-step1.9-packaging-integration`; maintainer opens/reviews
+and merges the audit PR to `main` (regular merge preferred to retain signed
+acceptance history). Merge is not yet evidenced. After synchronization with
+`origin/main`, the proposed next branch is
+`task/joetoo-kwin-step1.9-native-build-integration`; retain `task_1.9/` as
+the active task directory.
+
+Resolve B1–B4 with separate build and staged-install verification: KDEInstallDirs
+ordering and destination parity (B1), mandatory C++20 (B2), configurable exact
+KWin SDK selection preserving the 6.7.6 baseline (B3), and one common-helper
+build/install (B4). Then reconcile `native/managed-close/README.md` with actual
+SDK policy, variant availability, paths, common-helper ownership, broker
+contracts, links, installed documentation destination and provenance. The
+README remains in MANIFEST; the exact historical archive does not.
+Complete source/installed-path reconciliation, packaging-contract review,
+source provenance, source staging, tarup, ebuild and packaged-path smoke QA
+as **separate** gates.
+The maintainer retains control of native operations, commits and publication.

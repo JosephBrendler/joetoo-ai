@@ -14,14 +14,16 @@ archive transition [PR #31](https://github.com/JosephBrendler/joetoo-ai/pull/31)
 
 **Step 1.6 was ACCEPTED and MERGED on 2026-11-18** through
 [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32) at `a6999e2`.
-`-d MANAGED_ID` gracefully closes only the authenticated managed window and
-**retains** its registration/slot; confirmed `-x` **progressively retires**
+The original `-d MANAGED_ID` gracefully closed only the authenticated window and
+**retained** its registration/slot; confirmed `-x` **progressively retired**
 authenticated missing windows and verified graceful closes, without force
 killing or restarting the broker. Native evidence: q552u01 Wayland/XWayland
 9/9 retired, slim2 X11 16/16 retired and empty `-l`, real refusal/timeouts
 without forced close, declined operations unchanged, 1,016 Python and 163
 JavaScript tests passing on each tested host. The maintainer accepted with
 explicitly documented, nonblocking live-edge coverage limits.
+The Step 1.9 recovery/retirement revision supersedes the historical `-d`
+retention rule: see ARCHITECTURE.md §8.1 and §9.
 
 **Step 1.7 (including former Step 1.8) was FORMALLY ACCEPTED and MERGED on
 2026-11-19** through [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33)
@@ -53,7 +55,7 @@ and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.m
 | Configured planning and launches | Shared geometry, confirmation, original local Bash/SSH placeholders, Dolphin local/SFTP and one-shot group layout; [Step 1.5 history](archive/task_step1.5/README.md) |
 | TigerVNC over SSH | Positive viewer identity, owned forwarding lifecycle and verified placement on X11 and Wayland/XWayland; retained as a supported peer |
 | SDL FreeRDP | Configured serial `-o`, native X11/Wayland registration and exact-UUID placement, finite readiness and verified clean-failure continuation; [final acceptance](archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md) |
-| Configuration | Layered defaults/per-run settings, optional user-owned `eselect` profiles and severity-sensitive display; [configuration acceptance](archive/task_step1.5/step1.5c5d-increment4-stage4-native-acceptance-2026-11-11.md) |
+| Configuration | Layered defaults/per-run settings, optional user-owned `eselect` configs and severity-sensitive display; [configuration acceptance](archive/task_step1.5/step1.5c5d-increment4-stage4-native-acceptance-2026-11-11.md) |
 | Single-window launch and inventory | `-L DESKTOP PROGRAM MODE TARGET [LAYER]` supports verified one-shot `over` and `under` (default `over`); `panel` is unsupported. `-l`, `-s` and `-i MANAGED_ID` are read-only; [Step 1.5d over](archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md) and [Step 1.8 under/status/detail](archive/task_step1.8/README.md) |
 | Recovery and restorable layout | Private same-session checkpoint and historical identity/observations; `-S` protocol-2 last-good snapshots and depth-limited history; `-r` creates newly registered windows after confirmation; [Step 1.7 X11/Wayland evidence](archive/task_step1.7/README.md) |
 

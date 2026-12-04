@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+# Copyright 2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Build and analyze native managed-close sources; never install or load them."""
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import unittest
+
+NATIVE = Path('native/managed-close')
+SOURCES = ('adapter.cpp', 'x11.cpp', 'channel.h')
+OPTIONS = ['--std=c++20', '--check-level=exhaustive',
+           '--enable=warning,style,performance,portability,information',
+           '--error-exitcode=2']
+DIAG = re.compile(r'^(.+?):(\d+):(\d+): (\w+): (.*) \[([^\]]+)\]$', re.M)
+DIRECTIVE = re.compile(r'^\s*// cppcheck-suppress(?:\s+([\w]+)|\[([\w, ]+)\])\s*$')
+VARIANTS = {'wayland': ('kwin', 'kwin_wayland', 'OFF'),
+            'x11': ('kwin-x11', 'kwin_x11', 'ON')}
+ENV = dict(os.environ, LC_ALL='C', GIT_PAGER='cat', PAGER='cat',
+           PYTHONDONTWRITEBYTECODE='1')
+ENV.pop('DISTCC_VERBOSE', None)
+
+
+def require(condition, message):
+    """Reject ambiguous inputs or incomplete analysis instead of claiming PASS."""
+    if not condition:
+        raise RuntimeError(message)
+
+
+def digest(path):
+    """Return full-file SHA-256 for the evidence record."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def run(args, cwd, log, env, allowed=(0,)):
+    """Announce, execute, and retain combined output including failed runs."""
+    print(f'=== {log.name}: {shlex.join(list(map(str, args)))} ===', flush=True)
+    result = subprocess.run(list(map(str, args)), cwd=cwd, env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, errors='replace', check=False)
+    log.write_text(result.stdout, encoding='utf-8')
+    print(f'Exit {result.returncode}; log: {log}', flush=True)
+    if result.returncode not in allowed:
+        print(result.stdout, flush=True)
+        raise RuntimeError(f'command failed: {args[0]} (see {log})')
+    return result
+
+
+def derive(build, project, variant):
+    """Copy the database, reclassify only the selected adapter SDK include.
+
+    Return the derived path, actual SDK directory, and Qt macro header.
+    Preserve the original command spelling (including escaped definitions).
+    Reject unfamiliar database forms rather than guess compiler arguments.
+    """
+    namespace, compositor, _ = VARIANTS[variant]
+    source = build / 'compile_commands.json'
+    original = source.read_bytes()
+    entries = json.loads(original)
+    matches = [e for e in entries if Path(e['file']).resolve() ==
+               project / NATIVE / 'adapter.cpp']
+    require(len(matches) == 1, 'expected exactly one actual adapter.cpp entry')
+    entry = matches[0]
+    command = entry['command']
+    args = shlex.split(command)
+    require(f'-DJOETOO_COMPOSITOR_BINARY="{compositor}"' in args,
+            'unexpected compositor definition')
+    includes = []
+    system = []
+    for i, arg in enumerate(args):
+        if arg in ('-I', '-isystem'):
+            require(i+1 < len(args), f'missing argument to {arg}')
+            path = Path(args[i+1])
+            if arg == '-isystem':
+                system.append(path)
+            includes.append(path)
+        elif arg.startswith('-I') and len(arg) > 2:
+            includes.append(Path(arg[2:]))
+    candidates = [p for p in system if p.name == namespace and
+                  (p/'effect/effect.h').is_file()]
+    require(len(candidates) == 1, 'expected one matching SDK system include')
+    sdk = candidates[0].resolve()
+    old = f'-isystem {candidates[0]} '
+    require(command.count(old) == 1, 'unsupported SDK argument spelling')
+    entry['command'] = command.replace(old, f'-I{candidates[0]} ', 1)
+    # Qt's include directory is obtained from the real compiler command
+    headers = {p.resolve() for d in includes for p in
+               (d/'qtmetamacros.h', d/'QtCore/qtmetamacros.h') if p.is_file()}
+    require(len(headers) == 1, 'expected one actual Qt macro header')
+    target = build/'compile_commands-cppcheck.json'
+    target.write_text(json.dumps(entries, indent=4)+'\n', encoding='utf-8')
+    require(source.read_bytes() == original, 'original database changed')
+    print(f'Original database SHA256: {digest(source)}; derived: {digest(target)}')
+    print(f'Analysis SDK: {sdk}; Qt header: {next(iter(headers))}')
+    return target, sdk, next(iter(headers))
+
+
+def revision(build, header):
+    """Require exact agreement between installed Qt and generated moc guard."""
+    moc = build/'joetoo_managed_close_autogen/include/adapter.moc'
+    a = re.findall(r'^\s*#\s*define\s+Q_MOC_OUTPUT_REVISION\s+(\d+)\s*$',
+                   header.read_text(), re.M)
+    b = re.findall(r'^\s*#\s*elif\s+Q_MOC_OUTPUT_REVISION\s*!=\s*(\d+)\s*$',
+                   moc.read_text(), re.M)
+    require(len(a) == len(b) == 1 and a == b, 'Qt/moc revision mismatch')
+    print(f'Verified Qt moc revision: {a[0]}')
+    return a[0]
+
+
+def factory_check(output, sdk, compositor):
+    """Check the actual factory expansion, not merely analyzer exit status."""
+    compact = re.sub(r'\s+', '', output)
+    require(str(sdk/'effect/effect.h') in output, 'SDK header not visible')
+    require('KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED' not in output,
+            'factory remains unexpanded')
+    required = ('boolisSupported()constoverride{returneffects&&'
+                'QDBusConnection::sessionBus().isConnected()&&'
+                'QFileInfo(QCoreApplication::applicationFilePath()).fileName()'
+                f'==QLatin1StringView("{compositor}");}}',
+                'boolenabledByDefault()constoverride{returnfalse;}',
+                'createEffect()constoverride{returnnewManagedClose();}')
+    require(all(x in compact for x in required), 'factory contract not visible')
+
+
+def suppression_inventory(project):
+    """Discover narrow, adjacent single-line directives and their targets.
+
+    Require a preceding rationale; refuse unsupported/broad directives.
+    A multi-ID directive has one target and several independent findings.
+    """
+    approved = Counter()
+    for name in SOURCES:
+        lines = (project/NATIVE/name).read_text().splitlines()
+        for i, line in enumerate(lines):
+            if 'cppcheck-suppress' not in line:
+                continue
+            match = DIRECTIVE.fullmatch(line)
+            require(match and i > 0 and i+1 < len(lines),
+                    f'unsupported suppression: {name}:{i+1}')
+            rationale = lines[i-1].strip()
+            require(rationale.startswith('//') and len(rationale[2:].strip()) > 0
+                    and 'cppcheck-suppress' not in rationale,
+                    f'missing rationale: {name}:{i+1}')
+            target = lines[i+1].strip()
+            require(target and not target.startswith(('//', '/*', '#')),
+                    f'nonadjacent suppression: {name}:{i+1}')
+            ids = [match[1]] if match[1] else match[2].replace(' ', '').split(',')
+            require(len(ids) == len(set(ids)) and all(ids), 'duplicate/empty ID')
+            for rule in ids:
+                approved[(name, i+2, rule)] += 1
+    return approved
+
+
+def rows(counter):
+    """Stable JSON inventory with explicit counts rather than tuple keys."""
+    return [dict(file=k[0], line=k[1], rule=k[2], count=v)
+            for k, v in sorted(counter.items())]
+
+
+def inspect(result, project, sdk):
+    """Separate project, external SDK and incomplete/unclassified findings.
+
+    Only noncritical findings located in the actual selected SDK are external.
+    Unknown macros, missing includes, unmatched suppressions and errors fail.
+    """
+    own, external, other, reports = Counter(), Counter(), [], []
+    for filename, line, _, severity, message, rule in DIAG.findall(result.stdout):
+        path = Path(filename).resolve()
+        if filename == 'nofile' and rule == 'checkersReport':
+            reports.append(message)
+        elif path.parent == project/NATIVE and path.name in SOURCES:
+            own[(path.name, int(line), rule)] += 1
+            if severity in ('error', 'information') or rule == 'unmatchedSuppression':
+                other.append((filename, line, severity, message, rule))
+        elif sdk and path.is_relative_to(sdk) and severity in (
+                'warning', 'style', 'performance', 'portability'):
+            external[(str(path.relative_to(sdk)), int(line), rule)] += 1
+        else:
+            other.append((filename, line, severity, message, rule))
+    good_report = len(reports) == 1 and re.fullmatch(
+        r'Active checkers: \d+/\d+(?: \(use --checkers-report=<filename> to see details\))?',
+        reports[0])
+    require(good_report and not other, f'incomplete/unclassified analysis: {reports}, {other}')
+    require(not (own or external) or result.returncode == 2, 'unexpected analyzer status')
+    print(f'Project diagnostics: {rows(own)}\nExternal SDK diagnostics: {rows(external)}')
+    return own, external, reports[0]
+
+
+def analyze(project, build, variant, approved, env):
+    """Run both translation units; prove suppression efficacy by comparison."""
+    db, sdk, header = derive(build, project, variant)
+    rev = revision(build, header)
+    common = ['cppcheck', f'--project={db}', '--file-filter=*adapter.cpp',
+              '--library=qt', '--library=posix', f'-DQ_MOC_OUTPUT_REVISION={rev}']
+    factory_check(run(common+['--std=c++20', '-E'], project,
+                      build/'adapter.preprocessed.txt', env).stdout,
+                  sdk, VARIANTS[variant][1])
+    cfg = run(common+['--std=c++20', '--check-config', '--error-exitcode=2'],
+              project, build/'adapter-config.log', env)
+    require(not DIAG.findall(cfg.stdout), 'configuration diagnostic')
+    profiles = {'adapter': common, 'helper': ['cppcheck',
+                f'--project={build}/compile_commands.json', '--file-filter=*x11.cpp',
+                '--library=posix']}
+    seen = Counter()
+    report = {'moc_revision': rev, 'profiles': {}}
+    for label, base in profiles.items():
+        def invocation(suffix, extra):
+            name = f'{label}-{suffix}'
+            result = run(base+OPTIONS+extra+[f'--checkers-report={build}/{name}-checkers.txt'],
+                         project, build/f'{name}.log', env, allowed=(0, 2))
+            unit = 'adapter.cpp' if label == 'adapter' else 'x11.cpp'
+            require(f'Checking {project/NATIVE/unit}' in result.stdout,
+                    f'no evidence of analysis of {unit}')
+            return inspect(result, project, sdk if label == 'adapter' else None)
+        raw, external, checkers = invocation('unsuppressed', [])
+        expected = raw & approved
+        # A shared header may trigger in one translation unit but not another
+        # when no target is active, retain the raw check without suppressions
+        if label == 'adapter' or expected:
+            clean, ext2, checkers2 = invocation('lint', ['--inline-suppr'])
+            require(ext2 == external and checkers2 == checkers,
+                    'suppression run changed external inventory or checker report')
+            require(clean == raw-expected, 'unexpected suppression effect')
+        else:
+            clean = raw
+        seen |= expected
+        report['profiles'][label] = dict(raw=rows(raw), remaining=rows(clean),
+                                         external=rows(external), checkers=checkers)
+        require(not clean, f'unexplained project findings in {label}')
+    return report, seen
+
+
+def main():
+    """Configure selected variants, retain evidence, and compare if requested."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--project', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--variant', choices=('wayland', 'x11', 'both'), default='both')
+    parser.add_argument('--jobs', type=int, default=2)
+    parser.add_argument('--scratch', type=Path,
+                        default=Path.home()/'scratch'/'joetoo-kwin-cpp-audit')
+    parser.add_argument('--expect-report', type=Path,
+                        help='compare exact diagnostic profiles and regression count to prior report')
+    parser.add_argument('--allow-distcc', action='store_true',
+                        help='preserve inherited distcc host selection (default local-only)')
+    parser.add_argument('--self-test', action='store_true', help='offline synthetic unit tests')
+    args = parser.parse_args()
+    if args.self_test:
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(SelfTest)
+        return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+    project = args.project.resolve()
+    require(args.jobs > 0, '--jobs must be positive')
+    require((project/NATIVE/'CMakeLists.txt').is_file(), 'wrong project directory')
+    scratch = args.scratch.resolve()
+    require(not scratch.is_relative_to(project), 'scratch must be outside project')
+    scratch.mkdir(parents=True, exist_ok=True)
+    logs = Path(tempfile.mkdtemp(prefix='cppcheck-', dir=scratch))
+    print(f'Validation logs retained at {logs}', flush=True)
+    env = dict(ENV)
+    if not args.allow_distcc:
+        env['DISTCC_HOSTS'] = f'localhost/{args.jobs}'
+    paths = [project/NATIVE/name for name in (*SOURCES, 'CMakeLists.txt', 'metadata.json')]
+    original = {str(p.relative_to(project)): digest(p) for p in paths}
+    report = {'sources': original, 'variants': {}}
+    try:
+        for tool, cmd in [('cppcheck', ['cppcheck', '--version']),
+                          ('cmake', ['cmake', '--version']),
+                          ('compiler', ['c++', '--version']),
+                          ('xcb', ['pkg-config', '--modversion', 'xcb'])]:
+            report[tool] = run(cmd, project, logs/f'{tool}-version.log', env).stdout.strip()
+        approved = suppression_inventory(project)
+        report['suppressions'] = rows(approved)
+        seen = Counter()
+        selected = VARIANTS if args.variant == 'both' else [args.variant]
+        for variant in selected:
+            build = logs/variant
+            run(['cmake', '-S', project/NATIVE, '-B', build, '-G', 'Unix Makefiles',
+                 '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON',
+                 f'-DJOETOO_KWIN_X11={VARIANTS[variant][2]}'], project,
+                logs/f'{variant}-configure.log', env)
+            run(['cmake', '--build', build, '--parallel', args.jobs], project,
+                logs/f'{variant}-build.log', env)
+            require(all((build/name).is_file() for name in
+                        ('joetoo-kwin-close-x11', 'joetoo_managed_close.so')),
+                    'missing native build artifact')
+            report['variants'][variant], used = analyze(project, build, variant, approved, env)
+            seen |= used
+        require(seen == approved, f'unproved suppression targets: {rows(approved-seen)}')
+        result = run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
+                      '-p', 'test_managed_close*.py', '-v'], project, logs/'regressions.log', env)
+        counts = re.findall(r'^Ran (\d+) tests? in ', result.stdout, re.M)
+        require(len(counts) == 1 and int(counts[0]) > 0 and
+                re.search(r'^OK\s*$', result.stdout, re.M), 'missing tests or skips')
+        report['regressions'] = int(counts[0])
+        if args.expect_report:
+            prior = json.loads(args.expect_report.read_text())
+            require(prior.get('status') == 'PASS', 'expected report was not passing')
+            for key in ('cppcheck', 'variants', 'suppressions', 'regressions'):
+                require(report[key] == prior[key], f'pinned report mismatch: {key}')
+        require(original == {str(p.relative_to(project)): digest(p) for p in paths},
+                'source changed during validation')
+        report['status'] = 'PASS'
+        print(f"PASS: {', '.join(selected)}; {report['regressions']} regressions; logs {logs}")
+        return 0
+    finally:
+        report.setdefault('status', 'INCOMPLETE')
+        (logs/'report.json').write_text(json.dumps(report, indent=2)+'\n')
+
+
+class SelfTest(unittest.TestCase):
+    """Offline tests for the new wrapper's fail-closed accounting."""
+
+    def test_directives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            native = project/NATIVE
+            native.mkdir(parents=True)
+            for name in SOURCES:
+                (native/name).write_text('')
+            path = native/'channel.h'
+            path.write_text('// rationale\n// cppcheck-suppress[cstyleCast,dangerousTypeCast]\nf();\n')
+            self.assertEqual(suppression_inventory(project), Counter({
+                ('channel.h', 3, 'cstyleCast'): 1, ('channel.h', 3, 'dangerousTypeCast'): 1}))
+            path.write_text('// cppcheck-suppress-file cstyleCast\nf();\n')
+            with self.assertRaises(RuntimeError):
+                suppression_inventory(project)
+
+    def test_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            sdk = project/'sdk'
+            summary = 'nofile:0:0: information: Active checkers: 172/186 [checkersReport]\n'
+            output = f'{project/NATIVE}/adapter.cpp:3:1: style: test [functionStatic]\n'
+            output += f'{sdk}/effect.h:2:1: style: external [noExplicitConstructor]\n'
+            raw, external, _ = inspect(subprocess.CompletedProcess([], 2, output+summary), project, sdk)
+            self.assertEqual(raw, Counter({('adapter.cpp', 3, 'functionStatic'): 1}))
+            self.assertEqual(external, Counter({('effect.h', 2, 'noExplicitConstructor'): 1}))
+            for bad in ('nofile:0:0: information: Active checkers: There was critical errors [checkersReport]\n',
+                        f'{sdk}/effect.h:1:1: error: bad [unknownMacro]\n'+summary):
+                with self.assertRaises(RuntimeError):
+                    inspect(subprocess.CompletedProcess([], 2, bad), project, sdk)
+
+    def test_factory(self):
+        sdk = Path('/fake/kwin')
+        text = (str(sdk/'effect/effect.h')+'\n'
+                'bool isSupported () const override {return effects && '
+                'QDBusConnection::sessionBus().isConnected() && '
+                'QFileInfo(QCoreApplication::applicationFilePath()).fileName() == '
+                'QLatin1StringView("kwin_wayland");} '
+                'bool enabledByDefault() const override {return false;} '
+                'Effect *createEffect() const override {return new ManagedClose();}')
+        factory_check(text, sdk, 'kwin_wayland')
+        with self.assertRaises(RuntimeError):
+            factory_check(text, sdk, 'kwin_x11')
+        with self.assertRaises(RuntimeError):
+            factory_check(text+' KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED', sdk, 'kwin_wayland')
+
+    def test_database_and_revision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project, build = root/'project', root/'build'
+            build.mkdir()
+            sdk, qt = root/'kwin', root/'qt'
+            (sdk/'effect').mkdir(parents=True)
+            (sdk/'effect/effect.h').touch()
+            qt.mkdir()
+            header = qt/'qtmetamacros.h'
+            header.write_text('#define Q_MOC_OUTPUT_REVISION 77\n')
+            moc = build/'joetoo_managed_close_autogen/include/adapter.moc'
+            moc.parent.mkdir(parents=True)
+            moc.write_text('#elif Q_MOC_OUTPUT_REVISION != 77\n')
+            source = build/'compile_commands.json'
+            source.write_text(json.dumps([{'file': str(project/NATIVE/'adapter.cpp'),
+                'command': f'c++ -DJOETOO_COMPOSITOR_BINARY=\\"kwin_wayland\\" -isystem {sdk} -isystem {qt} -c adapter.cpp'}]))
+            before = source.read_bytes()
+            derived, actual, qt_header = derive(build, project, 'wayland')
+            self.assertEqual(actual, sdk)
+            self.assertEqual(qt_header, header)
+            self.assertIn(f'-I{sdk}', derived.read_text())
+            self.assertEqual(before, source.read_bytes())
+            self.assertEqual(revision(build, header), '77')
+            moc.write_text('#elif Q_MOC_OUTPUT_REVISION != 78\n')
+            with self.assertRaises(RuntimeError):
+                revision(build, header)
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        sys.exit(f'STOP: {exc}')

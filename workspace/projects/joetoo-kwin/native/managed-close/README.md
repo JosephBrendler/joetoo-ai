@@ -1,48 +1,134 @@
-# Step 1.6 native managed-close adapter — accepted contract
+# joetoo-kwin native managed-close components
 
-The maintainer **accepted Step 1.6 on 2026-11-18** after
-native KWin Wayland/XWayland and X11 use; see
-[Wayland evidence](../../task_step1.6/step1.6-progressive-sweep-implementation-native-evidence-2026-11-16.md)
-and [slim2 X11 evidence](../../task_step1.6/step1.6-slim2-native-x11-evidence-2026-11-18.md).
-This adapter provides the small native boundary missing from KWin scripting. The broker
-retains authority and transaction state; the effect does no placement, rendering,
-recipe selection, application supervision or generic process-tree termination.
+## Purpose and architectural responsibilities
 
-## Build and load boundary
+The native managed-close components provide the window-identity and graceful-close
+operations required by joetoo-kwin that cannot be implemented safely through KWin
+scripting alone. The Python broker retains transaction authority, managed-window
+registration, confirmation and result handling. The native KWin effect supplies
+authenticated window inspection and exact-target close dispatch; a disposable XCB
+helper supplies bounded X11/XWayland close operations.
 
-The inspected SDK/release sources are KWin **6.7.6**, kwin-x11 **6.7.6**, Qt
-**6.11.3** and libxcb **1.17.0**. Both effect variants compile locally. Build
-against the actual host SDK: the KWin effect factory IID includes the exact
-KWin version, and the normal loader rejects incompatible versions. The factory
-also refuses a mismatched compositor executable before constructing native
-window code; the Wayland/X11 namespaces must still be installed correctly. A compositor
-upgrade requires rebuilding/reviewing the adapter. No KWin patch is involved.
+These components do not perform window placement, rendering, recipe selection,
+application supervision or generic process-tree termination. See the project
+[architecture](../../ARCHITECTURE.md) for component ownership and the
+[user manual](../../docs/joetoo-kwin_user_manual.md) for CLI use. These links are
+relative to the source tree.
 
-For review builds only:
+## Component inventory
+
+| Maintained input | Responsibility |
+| --- | --- |
+| `adapter.cpp` | KWin effect, D-Bus slots, exact identity and close transaction boundary |
+| `x11.cpp` | Disposable XCB helper and bounded graceful-close protocol |
+| `channel.h` | Shared authenticated Unix socket packet reception |
+| `CMakeLists.txt` | Native build dependencies, targets and installation rules |
+| `metadata.json` | Effect plugin metadata |
+
+### Native effect plugin metadata
+
+`metadata.json` is a maintained build-time input, not a generated file or
+an administrator/user runtime configuration file.
+
+The `KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED` declaration in `adapter.cpp`
+references this file. The KWin SDK macro uses Qt's `Q_PLUGIN_METADATA`
+mechanism; CMake AUTOMOC invokes the Qt meta-object compiler to incorporate
+the metadata into the compiled effect module. KWin subsequently reads the
+embedded metadata through the Qt/KDE plugin infrastructure.
+
+The `KPlugin` object contains the following standard metadata fields:
+
+| Field | Purpose |
+| --- | --- |
+| `Name` | Human-readable effect name |
+| `Description` | Summary of the effect's responsibilities |
+| `Copyright` | Copyright attribution and applicable year |
+| `License` | Declared software license, consistent with the source SPDX headers |
+| `EnabledByDefault` | Default plugin enablement policy |
+
+The top-level `X-Joetoo-Purpose` property is a Joetoo-specific explanatory
+extension, represented as an ordered array of strings for source readability.
+It documents the purpose and consumer of this file without introducing
+nonstandard JSON syntax. It is descriptive metadata, not an operational
+configuration setting.
+
+`EnabledByDefault` remains false, consistent with the factory's
+`enabledByDefault()` implementation. Default enablement is distinct from
+compositor compatibility, explicit effect loading and D-Bus authorization.
+
+Preserve `metadata.json` in the curated source distribution. Its metadata
+is embedded in `joetoo_managed_close.so`; no separate runtime installation
+of the JSON file is required by the current build specification. Changes
+to the metadata require rebuilding the effect.
+
+Standard JSON does not support comments. Use supported metadata fields
+for copyright and licensing information, and namespaced descriptive
+properties where permitted by the consumer. Maintain more extensive
+explanatory documentation here.
+
+Generated CMake files, Qt moc output, object files and compiled artifacts are
+build outputs, not maintained release inputs.
+## Build dependencies and SDK compatibility
+
+**Current verified baseline; build and installation instructions are provisional
+until the release build policy is finalized.**
+
+The native source has been built against KWin **6.7.6**, kwin-x11 **6.7.6**,
+Qt **6.11.3** and libxcb **1.17.0**. These are verified versions, not a claim
+of compatibility with later SDKs. The current `CMakeLists.txt` requests C++20,
+requires CMake 3.25 or newer, uses ECM and Qt6 Core/DBus/Widgets, and discovers
+XCB through pkg-config. Qt AUTOMOC generates the required meta-object code.
+The build uses the configured C++ compiler and linker; no KWin patch is needed.
+
+The current build specification requires the selected KWin or KWinX11 SDK
+version 6.7.6 exactly. The KWin effect factory IID includes the exact KWin
+version, and the normal loader rejects incompatible versions. The factory also
+refuses a mismatched compositor executable before constructing native window
+code. A compositor upgrade requires a reviewed source rebuild against the
+matching SDK; changing the version check alone is not compatibility evidence.
+
+## Building the compositor variants
+
+From the source tree root, use separate out-of-source directories for the two
+variants. The Wayland variant includes the XWayland close path; native X11 is a
+separate optional build against the separate KWinX11 SDK. These commands build
+only, and assume the respective matching SDKs are installed:
 
 ```bash
-cmake -S native/managed-close -B /tmp/joetoo-close-wayland
-cmake --build /tmp/joetoo-close-wayland -j2
-cmake -S native/managed-close -B /tmp/joetoo-close-x11 -DJOETOO_KWIN_X11=ON
-cmake --build /tmp/joetoo-close-x11 -j2
+cmake -S native/managed-close -B /tmp/joetoo-close-wayland \
+    -DJOETOO_KWIN_X11=OFF
+cmake --build /tmp/joetoo-close-wayland --parallel 2
+cmake -S native/managed-close -B /tmp/joetoo-close-x11 \
+    -DJOETOO_KWIN_X11=ON
+cmake --build /tmp/joetoo-close-x11 --parallel 2
 # End of commands
 
 ```
 
-CMake prepares install rules for the appropriate Qt plugin directory:
-`kwin/effects/plugins/` for KWin, **`kwin-x11/effects/plugins/` for kwin-x11**,
-and the fixed helper in KDE's libexec directory. Do not mix variants/namespaces.
-The effect is disabled by default. Installation and an explicit normal KWin
-`org.kde.kwin.Effects.loadEffect("joetoo_managed_close")` are maintainer actions,
-not steps executed by this candidate. Verify the installed compositor/SDK version,
-plugin metadata/path, helper executable, and native service ownership first.
-The POC user installer adds only the broker's new Python module; it does not
-install or load native code. No package/HOME setup or service restart happens
-as a side effect of compilation.
+Each build currently produces its own `joetoo_managed_close.so` and builds the
+common `joetoo-kwin-close-x11` helper. The packaging build is responsible for
+coordinating one installed helper and the selected effect modules; the final
+packaging implementation must be checked against the resulting CMake rules.
 
-## Minimal interfaces and ownership
+## Installation and runtime activation
 
-Public broker interface remains `org.joetoo.KWinBridge`, with three additions:
+CMake declares install rules under the configured Qt/KDE plugin and libexec
+directories. Relative to the plugin directory, the effect belongs in
+`kwin/effects/plugins/` for KWin, or `kwin-x11/effects/plugins/` for the separate
+kwin-x11 compositor. Do not mix variants or namespaces. The helper's absolute
+runtime path is compiled into the effect from KDE's full libexec directory;
+package staging must preserve the final runtime path rather than embedding a
+temporary staging root. The final ebuild determines the installed file layout.
+
+The effect is disabled by default. Installation and normal explicit KWin effect
+loading (`org.kde.kwin.Effects.loadEffect("joetoo_managed_close")`) are separate
+operations from compilation. Verify the compositor/SDK version, plugin metadata
+and path, helper executable, and native service ownership before use. Compiling
+does not install, load, initialize user configuration or restart any service.
+
+## Broker and native D-Bus interfaces
+
+The public broker interface `org.joetoo.KWinBridge` exposes these managed-close methods:
 
 - `PrepareManagedClose(s JSON) -> s JSON` (asynchronous): exact keys
   `protocol:1`, `scope:"one"|"all"`, `managed_id:"win-NNN"|""`, `settings:{...}`;
@@ -93,8 +179,8 @@ credentials are not mistaken for child identity. The helper is non-dumpable befo
 requesting the nonce. The supported Qt pre-exec hook duplicates only this socket to stdin; other
 compositor descriptors are closed on exec. It runs no KWin/XCB code in the forked
 child. Signal reset/unblocking makes the helper watchdog independent of inherited
-compositor signal handling. It must not become available to an
-X11 client before the grab, since a pre-grab forged marker could bypass the fence. This is not a
+compositor signal handling. The nonce must not become available to an X11 client before the grab,
+since a pre-grab forged marker could bypass the fence. The mailbox is not a
 window observer. Wrong DISPLAY/server/authorization cannot yield the matching
 marker on that connection, so it cannot produce GO.
 
@@ -110,7 +196,9 @@ resource while the helper owns the grab.
 The helper checks bounded `WM_PROTOCOLS` with exact type ATOM, format 32 and
 no trailing data, requiring `WM_DELETE_WINDOW`. It sends exactly that protocol
 message, checks server processing, ungrabs and disconnects. Missing capability,
-BadWindow, wrong type, incomplete data, expired lease or absent GO sends no close.
+BadWindow during property lookup, wrong type, incomplete data, expiry before
+dispatch or absent GO prevent the close request. Failure after sending does not
+prove that the request was not delivered.
 It never invokes KWin X11 `closeWindow()`, `killWindow()`, XKillClient,
 DestroyWindow on an application, or a process signal against an application.
 
@@ -122,16 +210,18 @@ need an X round trip while processing a preceding destruction; then the helper
 times out/releases the server and **does not close anything**. OS scheduling and
 kernel uninterruptible states are not hard real-time guarantees.
 
-A native Wayland target uses ordinary `EffectWindow::closeWindow()` only after
-positive Wayland/X11 discrimination. Applications may refuse or show unsaved-work
-UI. Existing KWin unresponsive-client UI is not automatic joetoo force-killing.
-
 Source grounding: installed `effect/effect{,handler,window}.h`, `window.h`,
 `x11eventfilter.h`, and retained release `src/effect/effectloader.cpp`,
 `src/x11eventfilter.cpp`, `src/events.cpp`, `src/dbusinterface.cpp`; Qt's
 `src/plugins/platforms/xcb/qxcbconnection.cpp`; kwin-x11's `KWIN_PLUGINDIR`
-is `kwin-x11`. These sources establish the candidate mechanism; live compositor
-ordering/load behavior still requires the native acceptance below.
+is `kwin-x11`. These interfaces and release sources establish the mechanism for the
+verified SDK baseline; changes to them require review and native validation.
+
+## Native Wayland dispatch
+
+A native Wayland target uses ordinary `EffectWindow::closeWindow()` only after
+positive Wayland/X11 discrimination. Applications may refuse or show unsaved-work
+UI. Existing KWin unresponsive-client UI is not automatic joetoo force-killing.
 
 ## Transaction/result semantics
 
@@ -146,8 +236,18 @@ entries. Previews never retire records; uncertain identities stay reserved.
 Per-target refusal/no disappearance times out without a resend or
 force escalation; known-reaped attempts can proceed to the next fixed target.
 
+For an X11 `dispatch_failed` outcome after the helper has reaped, the retained
+per-target result includes `helper_exit_code` (integer), `helper_exit_status`
+(`normal` or `crash`) and `helper_receipt_ok` (whether stdout was exactly
+`dispatched\n`). These diagnostics distinguish the helper's finite failure
+stages without exposing raw stdout, stderr or credentials. They provide no
+window-close authority and do not permit automatic retries. An older or
+unavailable native effect may omit the diagnostic fields.
+
 Legacy `ObserveWindow`/`SyncInventory` messages do not authenticate destruction.
-Only the native effect's original-window closed signal proves completion.
+Completion of a dispatched close requires the native effect's original-window
+closed signal and corroborating disappearance (no live managed window for the
+UUID); a helper receipt alone does not prove completion.
 `-d` completion updates presence to missing and preserves identity, slot and
 placement history. `-x` immediately retires each independently verified absent or
 closed record from both registry indexes, without alias recycling or rollback.
@@ -162,11 +262,14 @@ block conflicting work. Deterministic failures with known reaped helpers allow
 other safe targets to proceed, retaining only the failed entries. A terminal
 result cannot conceal owned resources; prior retirements remain retired.
 
+## Failure handling and operational limitations
+
 The effect never blocks unload indefinitely waiting for a helper: an unreaped
 Qt process object is detached for Qt-only reaping after the bounded wait; service
 loss makes the broker result uncertain. A conservative uncertain transaction
 stays blocked for maintainer investigation; no automatic ownership reset is
-provided. Broker restart has no recovery/continuation promise.
+provided. Broker restart has no recovery/continuation promise for a managed-close
+transaction; this is distinct from recovery of session placement recipes.
 
 An already-issued application close cannot be recalled. A delayed application
 response can remove the window after timeout; that does not turn the old request
@@ -174,49 +277,24 @@ successful or authorize another close. No claim of atomic bulk close/rollback is
 made. Window disappearance, local SSH termination and remote tmux persistence
 remain independent outcomes. RDP/VNC workers keep their existing cleanup roles.
 
-## Native acceptance and future regression checklist
+## Troubleshooting and validation
 
-Maintainer acceptance used q552u01 Wayland/XWayland and slim2 X11.
-The live stale-XID/unsupported-`WM_DELETE_WINDOW` fixture, mid-sweep
-self-terminal disappearance and independent remote-worker checks were not
-all demonstrated; their absence was explicitly accepted as a recorded
-evidence limitation, not a passing result. The checklist below is retained
-for future regression/defect reproduction, **not** as a new acceptance gate.
-Use disposable windows/unsaved work, never irreplaceable sessions.
+- An unloaded or incompatible adapter must fail before dispatch. Check that the
+  correct compositor variant, plugin namespace and helper path match the running
+  environment, and that the native service and `org.kde.KWin` have the same
+  authenticated unique D-Bus owner.
+- A missing capability, ambiguous window identity or expired authorization is
+  not permission to force a close. Inspect retained broker status and helper
+  result facts; do not reset ownership or restart services to bypass uncertainty.
+- Use disposable managed windows when validating a new build or investigating a
+  defect. Check native Wayland and XWayland separately and native X11 if shipped;
+  confirmation refusal must not dispatch, and missing/closed records must follow
+  the documented retention policy. Never use irreplaceable sessions for testing.
 
-1. Verify matching SDK/compositor, native effect namespace/version and service
-   owner equality with org.kde.KWin. An unloaded/mismatched adapter must fail
-   before any close. Start with `-l`; retain managed IDs, UUIDs, desktops/slots
-   and placement. An observed but unmanaged window is never eligible.
-2. Confirm `-d` on a disposable managed Konsole/Dolphin. Decline once first:
-   nothing closes. Then confirm: only the original UUID disappears; `-l` retains
-   the missing record, same slot and placement. A second close does not adopt
-   another window. Existing unmanaged windows remain untouched.
-3. Exercise native Wayland and XWayland separately, then native X11. On X11,
-   a client without WM_DELETE must not be killed. Exercise teardown/replacement
-   around the fence; stale/reused XIDs must fail without closing a replacement.
-   Confirm the normal event-loop fence ordering on each actual compositor.
-4. Exercise a normal refusal/unsaved-work dialog: dispatch is not success; timeout
-   neither kills the application nor dismisses its dialog. Refusal in a bulk set
-   permits only the remaining previously confirmed, still eligible targets.
-5. Run `-x` with multiple registered clients and an unrelated unmanaged window.
-   Verify one snapshot, one confirmation and progressive retirement of already
-   missing and verified-closed entries. Full success must leave empty `-l` without
-   broker restart; refusal retains only failed entries and reports partial results.
-   No unrelated window is closed. Close the invoking terminal only in a
-   disposable managed-member test: warning only with positive proof; broker work
-   and `ManagedCloseStatus(REQUEST_ID)` remain available from another console.
-6. Verify an ordinary managed Konsole/SSH close terminates its local foreground
-   SSH process while a deliberately persistent remote tmux session remains.
-   Verify RDP/VNC ordinary close lets their existing workers clean owned resources.
-7. Recheck `-L`, `-l`, a representative mixed `-o`, strict RDP NLA/certificate
-   defaults and service/application separation. Do not change certificates or
-   restart services merely to bypass Busy/uncertainty.
-
-Headless tests cover real broker/registry/CallerIdentity and CLI code with fake
-D-Bus/native callbacks, and the compiled helper/libxcb wire ABI over socketpairs. Where the sandbox denies
-`SO_PASSCRED`, wire tests explicitly interpose a synthetic credential seam and a
-separate availability test skips real kernel credentials. An unconfined run uses
-the real credential transport automatically; production builds contain no shim.
-They cannot establish native loading, Qt/KWin ordering, actual application close,
-SSH/tmux or client-worker cleanup. No native operations were run by Codex.
+Headless development tests exercise broker/registry/caller authentication, CLI
+logic and compiled helper/libxcb wire behavior over isolated sockets. A sandbox
+without `SO_PASSCRED` can exercise a synthetic credential seam, but that is not
+proof of kernel credential delivery. Production builds contain no test shim.
+Builds and offline tests do not establish effect loading, actual event-loop
+ordering, application closure, SSH/tmux persistence or remote-worker cleanup.
+Those require appropriate live testing of the installed configuration.

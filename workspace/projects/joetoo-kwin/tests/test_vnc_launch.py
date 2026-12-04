@@ -61,6 +61,44 @@ class VncTargetTests(unittest.TestCase):
         self.assertNotIn('DO_NOT_LOG',str(raised.exception))
 
 
+class DescriptorOwnershipTests(unittest.TestCase):
+    def test_status_fdopen_failure_releases_raw_descriptor(self):
+        """A failed wrapper must release its acquired fd without publishing status."""
+        import errno
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            status = folder / 'status'
+            status.write_text('previous status')
+            acquired = []
+            real_open = os.open
+            failure = OSError('injected status wrapper failure')
+
+            def track_open(*args, **kwargs):
+                fd = real_open(*args, **kwargs)
+                acquired.append(fd)
+                return fd
+
+            try:
+                with patch.object(m.os, 'open', side_effect=track_open), \
+                     patch.object(m.os, 'fdopen', side_effect=failure):
+                    with self.assertRaises(OSError) as raised:
+                        m.write_status(folder, {'state': 'completed'})
+                self.assertIs(raised.exception, failure)
+                self.assertEqual(len(acquired), 1)
+                with self.assertRaises(OSError, msg='status descriptor remained open') as closed:
+                    os.fstat(acquired[0])
+                self.assertEqual(closed.exception.errno, errno.EBADF)
+                self.assertEqual(status.read_text(), 'previous status')
+            finally:
+                # close a leaked fd in the negative control; do not leak the test resource
+                for fd in acquired:
+                    try:
+                        os.close(fd)
+                    except OSError as exc:
+                        if exc.errno != errno.EBADF:
+                            raise
+
+
 class SupervisorTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
@@ -108,6 +146,51 @@ class SupervisorTests(unittest.TestCase):
         argv=launch.call_args.args[0]
         self.assertEqual(argv[argv.index('-via')+1], '')
         self.assertEqual(launch.call_count,1)  # No viewer-owned forwarding command is launched here.
+
+    def test_terminal_publication_failure_retains_and_supervises_registered_viewer(self):
+        """An enrolled viewer survives reporting failure until its ordinary exit."""
+        real_write = m.write_status
+        failure = OSError('injected terminal publication failure')
+
+        def publish(folder, payload):
+            if payload['state'] == 'completed':
+                raise failure
+            real_write(folder, payload)
+
+        # record wait/stop ordering; do not start or signal any live application
+        order = []
+        self.viewer.wait.side_effect = lambda **kw: order.append('viewer exit') or 0
+        import errno
+        fd = os.open(os.devnull, os.O_RDONLY)
+        self.worker.parent_fd = fd
+        try:
+            with patch.object(m.subprocess, 'Popen', return_value=self.viewer), \
+                 patch.object(m.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)), \
+                 patch.object(m, 'write_status', side_effect=publish), \
+                 patch.object(m, 'stop_owned',
+                              side_effect=lambda *a: order.append('tunnel stop')) as stop:
+                with self.assertRaises(OSError) as raised:
+                    self.worker.run()
+            self.assertIs(raised.exception, failure)
+            self.assertTrue(self.worker.registered)
+            self.assertEqual(order, ['viewer exit', 'tunnel stop'],
+                             'registered viewer supervision was bypassed')
+            stop.assert_called_once_with(self.ssh, 2.)
+            with self.assertRaises(OSError) as closed:
+                os.fstat(fd)
+            self.assertEqual(closed.exception.errno, errno.EBADF)
+            self.assertIsNone(self.worker.parent_fd)
+            self.assertNotIn(('CancelManagedViewerLaunch', ('reg',)), self.calls)
+            self.assertEqual(json.loads((self.folder/'status').read_text())['state'], 'pending')
+            self.assertFalse((self.folder/'worker-exited').exists())
+        finally:
+            # the negative control must also release the real parent descriptor
+            try:
+                os.close(fd)
+            except OSError as exc:
+                if exc.errno != errno.EBADF:
+                    raise
+
 
     def test_ssh_failure_cancels_registration_and_cleans_owned_resources(self):
         def fail_after_spawn():
@@ -289,6 +372,53 @@ class FrontendTests(unittest.TestCase):
              patch.object(m.time,'sleep',side_effect=KeyboardInterrupt if cancel else None):
             result=m.launch(self.job)
         return result,json.loads(output.getvalue()),spawn,worker
+
+    def _check_job_pipe_failure(self, operation):
+        """Request cancellation and report uncertainty after a failed job transfer."""
+        import io
+        worker = MagicMock()
+        worker.stdin.closed = False
+        failure = OSError('injected job pipe failure')
+        cancellation_seen = []
+
+        def close_pipe():
+            folder = next(self.runtime.iterdir())
+            cancellation_seen.append((folder/'cancel').exists())
+            if operation == 'close' and len(cancellation_seen) == 1:
+                raise failure
+            worker.stdin.closed = True
+
+        if operation == 'write':
+            worker.stdin.write.side_effect = failure
+        worker.stdin.close.side_effect = close_pipe
+        # a retained worker may not exit within the bound; never force it to exit
+        worker.wait.side_effect = subprocess.TimeoutExpired('owned worker', 7.)
+        output = io.StringIO()
+        with patch.dict(os.environ, {'XDG_RUNTIME_DIR': str(self.runtime)}), \
+             patch.object(m, 'preflight'), \
+             patch.object(m.subprocess, 'Popen', return_value=worker), \
+             patch.object(m.signal, 'signal'), \
+             patch.object(m.sys, 'stdout', output):
+            try:
+                code = m.launch(self.job)
+            except OSError:
+                self.fail('job transfer failure bypassed cancellation and cleanup')
+        self.assertEqual(code, 2)
+        result = json.loads(output.getvalue())
+        self.assertEqual(result['state'], 'unresolved')
+        self.assertIs(result['continuation_eligible'], False)
+        self.assertTrue((next(self.runtime.iterdir())/'cancel').exists())
+        self.assertEqual(cancellation_seen, [True] if operation == 'write' else [False, True])
+        self.assertTrue(worker.stdin.closed)
+        worker.wait.assert_called_once_with(timeout=7.)
+        worker.terminate.assert_not_called()
+        worker.kill.assert_not_called()
+
+    def test_job_pipe_write_failure_requests_cancellation(self):
+        self._check_job_pipe_failure('write')
+
+    def test_job_pipe_close_failure_requests_cancellation(self):
+        self._check_job_pipe_failure('close')
 
     def test_detached_worker_closes_inherited_fds_and_success_returns(self):
         result,outcome,spawn,worker=self.execute()

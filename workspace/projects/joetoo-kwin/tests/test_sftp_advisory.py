@@ -73,6 +73,28 @@ class AdvisoryTests(unittest.TestCase):
             runner = MagicMock(side_effect=subprocess.TimeoutExpired('nc', .1))
             self.assertEqual(module.probe_tcp(['192.0.2.1'], 22, 100, runner), 'timeout')
 
+    def test_cli_unexpected_failure_is_redacted_and_nonvetoing(self):
+        import io
+        for kind in (RuntimeError, ValueError, OSError):
+            with self.subTest(exception=kind.__name__):
+                output = io.StringIO()
+                with patch.object(module.sys, 'stdin', io.StringIO('sftp://host')), \
+                     patch.object(module.sys, 'argv', ['advisory', '100', '22']), \
+                     patch.object(module.sys, 'stdout', output), \
+                     patch.object(module, 'advisory', side_effect=kind('PRIVATE')):
+                    self.assertEqual(module.main(), 0)
+                self.assertEqual(json.loads(output.getvalue()), {
+                    'warning': 'SFTP advisory: check inconclusive; launching Dolphin anyway.',
+                    'resolution': 'uncertain', 'tcp': 'skipped'})
+                self.assertNotIn('PRIVATE', output.getvalue())
+        for kind in (KeyboardInterrupt, SystemExit):
+            with self.subTest(exception=kind.__name__):
+                with patch.object(module.sys, 'stdin', io.StringIO('sftp://host')), \
+                     patch.object(module.sys, 'argv', ['advisory', '100', '22']), \
+                     patch.object(module, 'advisory', side_effect=kind):
+                    with self.assertRaises(kind):
+                        module.main()
+
 
 class AdvisoryLaunchTests(_Launch):
     def test_warning_does_not_change_uri_counts_or_following_entries(self):
@@ -102,7 +124,7 @@ class AdvisoryLaunchTests(_Launch):
             trace = self.calls.read_text(); self.assertNotIn('resolver:', trace); self.assertIn('tcp:2200', trace)
 
     def test_disabled_and_unavailable_helper_never_block_launch(self):
-        self.write_config(['4|dolphin|sftp|sftp://host'], extra='sftp_advisory_enabled=$FALSE')
+        self.write_config(['4|dolphin|sftp|sftp://host'], extra='SFTP_ADVISORY_ENABLED=$FALSE')
         self.assertEqual(self.run_client().returncode, 0)
         self.assertNotIn('resolver:', self.calls.read_text()); self.assertNotIn('tcp:', self.calls.read_text())
         self.write_config(['5|dolphin|sftp|sftp://host'])
@@ -116,7 +138,7 @@ class AdvisoryLaunchTests(_Launch):
 
     def test_invalid_settings_reject_before_any_advisory(self):
         for extra in ['sftp_advisory_timeout_ms=0', 'sftp_advisory_timeout_ms=10001',
-                      'sftp_advisory_ssh_port=65536', 'sftp_advisory_enabled=yes']:
+                      'sftp_advisory_ssh_port=65536', 'SFTP_ADVISORY_ENABLED=yes']:
             self.write_config(['4|dolphin|sftp|sftp://host'], extra=extra)
             self.assertNotEqual(self.run_client().returncode, 0)
             self.assertNotIn('resolver:', self.calls.read_text() if self.calls.exists() else '')

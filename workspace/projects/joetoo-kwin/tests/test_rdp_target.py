@@ -15,7 +15,8 @@ from test_step1_5a_plan import PlannerHarness, ROOT
 
 spec = importlib.util.spec_from_file_location('rdp_target_test', ROOT / 'libexec/joetoo_kwin_rdp_target.py')
 rdp = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(rdp)
+with patch.object(sys, 'path', [str(ROOT / 'libexec'), *sys.path]):
+    spec.loader.exec_module(rdp)
 
 
 class TargetTests(unittest.TestCase):
@@ -183,7 +184,7 @@ class RdpPlannerTests(PlannerHarness, unittest.TestCase):
         output = self.plan('-v')
         self.assertIn('sdl-freerdp', output)
         for field in ('rdp_remote_width=1024', 'rdp_remote_height=768', 'RDP_SMART_SIZING=True',
-                      'rdp_initial_client_width=800', 'rdp_initial_client_height=600', 'rdp_windowing_backend=auto'):
+                      'rdp_initial_client_width=1024', 'rdp_initial_client_height=768', 'rdp_windowing_backend=auto'):
             self.assertIn(field, output)
         self.assertEqual(self.rows(output)[0][:2], ['1', '1'])
 

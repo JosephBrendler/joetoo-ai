@@ -55,7 +55,7 @@ changes user-owned files and OpenRC configuration but does not start the service
 Check validates its explicit inventory, not every possible host prerequisite.
 Use the reviewed deployment setup for the CLI and its colocated planner/helpers;
 copying just the Bash executable is insufficient. No package should populate
-users' HOME profiles automatically.
+users' HOME launch configs automatically.
 
 The native effect must match the running KWin/kwin-x11 SDK/ABI and be explicitly
 loaded through supported KWin mechanisms. Follow the
@@ -85,7 +85,7 @@ compatibility help form; use `-h` with ordinary short-option parsing.
 | --- | --- |
 | `-c [-f FILE]` | Source/validate configuration and print the dry-run plan; no broker launch or network/client execution. Trusted Bash itself can have side effects. |
 | `-o [-f FILE]` | Preflight the whole configured plan, confirm, then serially launch, register, place and finalize each desktop cohort. |
-| `-L DESKTOP PROGRAM MODE TARGET [over]` | One new managed window; omitted layer is `over`; explicit `over` works. `panel` and `under` are rejected. TARGET must still be supplied, including `""` for Dolphin home. There is no SLOT or geometry operand. |
+| `-L DESKTOP PROGRAM MODE TARGET [over|under]` | One new managed window; omitted layer is `over`; explicit `over` and one-shot `under` work. `panel` remains unsupported. TARGET must still be supplied, including `""` for Dolphin home. There is no SLOT or geometry operand. |
 | `-l` | Read-only fixed-column managed inventory, including retained missing/uncertain records and full UUIDs. No executable plan is sourced. |
 | `-s` | Read-only `RegistryStatus` snapshot: counts, synchronization, Busy/uncertainty and capabilities. No remote-session health claim or plan sourcing. |
 | `-i MANAGED_ID` | Read-only `GetManaged` detail for exactly one canonical managed ID. Last-known observation is not current authenticated-window proof. UNKNOWN is distinct from broker unavailability. |
@@ -189,7 +189,14 @@ Known-clean owned pending failures may allow serial continuation with an overall
 incomplete/nonzero outcome. Busy, source/owner loss or uncertain cleanup stops
 unsafe continuation.
 
-### Configuration and profiles
+### Configuration and config selection
+
+The built-in panel and graphical regions are defined in `plan_defaults()`;
+their current percentages are tabulated in the configuration reference.
+On a configured 1920x1080 display, the current graphical under/over base frame
+is `(19,10) 1881x1015`; panel entries use a separate 2x2 allocator. These
+percentages do not automatically deduct the KDE work area or taskbar. Verify
+visual fit and use a trusted configuration override when appropriate.
 
 Precedence is built-ins, optional `/etc/joetoo-kwin/defaults.conf`, optional
 `${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/defaults.conf`, selected per-run plan,
@@ -205,35 +212,43 @@ location is `/usr/share/joetoo-kwin/joetoo-kwin-per-run-template.conf` when inst
 by reviewed packaging; the source checkout carries that file at its root.
 No geometry autodetection is implied by the example screen dimensions.
 
-An installed optional `eselect joetoo-kwin` module uses the user's
-`joetoo-kwin/profiles/` directory and default-plan symlink. Switching needs no
-root and never sources a profile. Choose an unused filename and edit it first:
+The optional `eselect joetoo-kwin` module selects a user-owned config under
+`${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/configs/`, linking the chosen
+file at `joetoo-kwin/joetoo-kwin.conf`. It never searches or manages `/etc`.
+For example, `joetoo-kwin.conf -> configs/joetoo-kwin.conf` is the default
+loaded by `joetoo-kwin -o` unless `-f FILE` selects another plan.
+
+As the ordinary non-root user, create and inspect a config before selecting it:
 
 ```bash
 cfg_base=${XDG_CONFIG_HOME:-$HOME/.config}
 [[ $cfg_base == /* ]] || cfg_base=$HOME/.config
 cfg=$cfg_base/joetoo-kwin
-mkdir -p -- "$cfg/profiles"
-cp -n -- /usr/share/joetoo-kwin/joetoo-kwin-per-run-template.conf "$cfg/profiles/work.conf"
-chmod 600 -- "$cfg/profiles/work.conf"
-# Edit work.conf for this host, then inspect without launching:
-joetoo-kwin -c -f "$cfg/profiles/work.conf"
+install -d -m 0700 -- "$cfg/configs"
+cp -n -- /usr/share/joetoo-kwin/joetoo-kwin-per-run-template.conf "$cfg/configs/joetoo-kwin.conf"
+chmod 600 -- "$cfg/configs/joetoo-kwin.conf"
+# Review/edit the file, then validate without launching:
+joetoo-kwin -c -f "$cfg/configs/joetoo-kwin.conf"
 eselect joetoo-kwin list
-eselect joetoo-kwin set work.conf
+eselect joetoo-kwin set joetoo-kwin.conf
 eselect joetoo-kwin show
+joetoo-kwin -c
 # End of commands
 
 ```
 
-The list marks the selected valid profile with `*`; numeric selection also works.
-A preexisting regular default configuration is not a named selection and is not
-silently overwritten by `set`. Do not bypass ownership/containment/symlink checks.
-Explicit `-f` does not change profile selection. A relative XDG value is ignored
-by the application; set an absolute value before using the example shell `cfg`.
+`list` shows valid files under `configs/`, marking the selected config with
+`*`; `set` accepts a filename or listed number. `set` refuses to overwrite an
+existing regular default config; preserve and migrate it deliberately first.
+A symlink into the former `profiles/` directory also requires manual migration.
+Neither the selector nor package installation creates user configs automatically.
+Explicit `-f` does not change the selected symlink. A relative XDG value falls
+back to `$HOME/.config` when resolved by the application.
 
 ### Close, recover and restore: different operations
 
-`-d` asks an application to close normally and retains the registration/slot.
+`-d` asks an application to close normally or verifies its existing absence;
+only a verified removal retires the registration and releases its slot.
 Unsaved-work dialogs and refusal are respected; there is no automatic force kill.
 `-x` confirms a fixed snapshot of registrations: already-missing records require
 fresh authenticated absence, present records require exact graceful close and
@@ -669,8 +684,10 @@ qdbus6 "$bus" "$path" "$bus.RegistryStatus" | jq .
 
 ```
 
-A missing record keeps its reservation after `-d` or titlebar closure. Its
-observation is historical. `GetManaged` may omit optional fields from an older
+A titlebar closure triggers native absence verification. Verified absence
+retires the record and releases its slot; incomplete or conflicting evidence
+retains the candidate. A missing observation alone is historical.
+`GetManaged` may omit optional fields from an older
 checkpoint; absent geometry/caption is unknown, not a zero rectangle/empty title.
 An empty healthy registry prints `No managed windows (no retained managed
 reservations).` An unavailable/malformed broker/checkpoint is not empty success.
@@ -722,7 +739,7 @@ against occupied restored slots is a new conflict, not an idempotent adoption.
 | Broker unavailable/introspection fails | Check session-bus environment and user service status; use the same graphical user. Do not start a separate D-Bus daemon or switch to root. |
 | Recovery waiting/uncertain/invalid checkpoint | Inspect RegistryStatus, source/owner and native-effect availability. Preserve the private file for review; do not delete it to manufacture free slots. A different KWin/bus session is not same-session recovery. |
 | Busy or cleanup uncertain | An active/unresolved owned transaction is not permission to submit another. Inspect retained request status; do not restart merely to bypass guards. |
-| Slot reserved, window missing | Logical history persists. `-d` retains it; only eligible confirmed `-x` retires it in this version. |
+| Slot reserved, window missing | Native absence is unverified or retirement is blocked. Inspect `-l`/`-s`; eligible confirmed `-d` or `-x` can verify and retire it. |
 | `-S` refused | Check all managed entries, placement, exact native identity, intended desktop and complete export metadata. Different effective policies are not silently merged. Old last-good/history stays intact. |
 | Snapshot unsafe path/permissions or concurrent save | Resolve ownership/private-mode/link issue, or let the active writer finish. Do not chmod globally or point latest outside its private directory. |
 | Snapshot published with warning | Read the specific durability/pruning warning. Publication already happened; no false rollback is promised. Extra old files may remain. |

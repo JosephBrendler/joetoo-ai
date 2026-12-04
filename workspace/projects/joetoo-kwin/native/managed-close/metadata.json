@@ -1,7 +1,14 @@
 {
+    "X-Joetoo-Purpose": [
+        "Maintained build-time metadata consumed by the Qt meta-object",
+        "compiler through KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED in adapter.cpp;",
+        "embedded in joetoo_managed_close.so for discovery and identification by",
+        "the KWin effect loader"
+    ],
     "KPlugin": {
         "Name": "joetoo authenticated managed close",
         "Description": "Broker-authorized exact-window graceful close; no visual effect",
+        "Copyright": "Copyright 2026 Joseph Brendler",
         "License": "GPL-3.0-or-later",
         "EnabledByDefault": false
     }

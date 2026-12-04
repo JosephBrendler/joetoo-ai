@@ -206,12 +206,82 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(b.registry.get_window('win-001').presence, 'uncertain')
         self.bus.windows.clear()
         b, recovery = self.fresh(); self.sync(b, windows=[])
-        self.assertEqual(b.registry.get_window('win-001').presence, 'missing')
-        self.assertEqual(b.registry.get_window('win-001').recipe['slot'], 1)
-    def test_missing_checkpoint_record_does_not_regain_live_authority(self):
-        self.r.presence = 'missing'; self.recovery.changed()
-        b, recovery = self.fresh(); self.sync(b)
-        self.assertEqual(b.registry.get_window('win-001').presence, 'uncertain')
+        self.assertNotIn(WINDOW_ID, b.registry.managed_windows)
+        self.assertNotIn('win-001', b.registry.uuid_by_managed_id)
+        self.assertEqual(json.loads(read_private(self.path))['records'], [])
+        again, _ = self.fresh()
+        self.assertEqual(again.registry.managed_windows, {})
+        self.assertEqual(again.registry._next_managed_number, 2)
+
+    def test_historical_missing_or_uncertain_can_regain_verified_presence(self):
+        for presence in ('missing', 'uncertain'):
+            self.r.presence = presence
+            self.recovery.changed()
+            b, _ = self.fresh()
+            self.sync(b)
+            self.assertEqual(b.registry.get_window('win-001').presence, 'present')
+
+    def test_request_reconstruction_failure_does_not_publish_present(self):
+        b, _ = self.fresh()
+        with patch('joetoo_kwin_recovery.LaunchRequest',
+                   side_effect=ValueError('construction failed')):
+            self.sync(b)
+        record = b.registry.get_window('win-001')
+        self.assertEqual(record.presence, 'uncertain')
+        self.assertNotIn(record.request_id, b.registry.requests)
+
+    def remove_event(self, sender=None):
+        message = dict(source=self.b.observation_source,
+                       revision=self.b.observation_revision + 1,
+                       event='removed', window=self.base.window())
+        self.b.ObserveWindow(json.dumps(message), sender=sender or self.bus.owner)
+
+    def test_manual_removal_verifies_and_retires_without_relaunch(self):
+        saved = self.folder / 'last-session.conf'
+        text = snapshot_text(dict(protocol=1, entries=[recipe()]))
+        atomic_private(saved, text)
+        self.bus.windows.pop(WINDOW_ID)
+        self.remove_event()
+        self.assertNotIn(WINDOW_ID, self.b.registry.managed_windows)
+        self.assertNotIn('win-001', self.b.registry.uuid_by_managed_id)
+        self.assertEqual(json.loads(read_private(self.path))['records'], [])
+        self.assertEqual(read_private(saved), text)
+        self.assertTrue(all(method == 'Inspect' for method, _ in self.bus.operations))
+        again, _ = self.fresh()
+        self.assertEqual(again.registry.managed_windows, {})
+        self.assertEqual(again.registry._next_managed_number, 2)
+
+    def test_manual_removal_without_native_absence_retains_candidate(self):
+        self.remove_event()  # native still reports present
+        self.assertEqual(self.r.presence, 'uncertain')
+        self.assertIn(WINDOW_ID, self.b.registry.managed_windows)
+
+    def test_untrusted_manual_removal_does_not_retire(self):
+        self.bus.windows.pop(WINDOW_ID)
+        self.remove_event(':1.foreign')
+        self.assertEqual(self.r.presence, 'present')
+        self.assertIn(WINDOW_ID, self.b.registry.managed_windows)
+
+    def test_manual_removal_defers_while_close_is_active(self):
+        self.bus.windows.pop(WINDOW_ID)
+        with patch.object(self.b._managed_close, 'busy', return_value=True):
+            self.remove_event()
+            self.assertIn(WINDOW_ID, self.b.registry.managed_windows)
+        self.timers[-1]()
+        self.assertNotIn(WINDOW_ID, self.b.registry.managed_windows)
+
+    def test_late_manual_absence_cannot_retire_new_inventory(self):
+        self.bus.windows.pop(WINDOW_ID)
+        self.bus.hold = True
+        self.remove_event()
+        old, raw = self.bus.pending[-1]
+        self.bus.hold = False
+        self.bus.windows[WINDOW_ID] = dict(
+            state='present', uuid=WINDOW_ID, pid=42,
+            **{'class': 'konsole'}, backend='wayland')
+        self.sync(self.b)
+        old(raw)
+        self.assertEqual(self.r.presence, 'present')
     def test_delayed_native_reply_after_deadline_cannot_revive_identity(self):
         self.bus.hold = True
         b, recovery = self.fresh(); self.sync(b)

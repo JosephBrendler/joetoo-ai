@@ -78,6 +78,7 @@ file an independently started daemon.
 | `joetoo_kwin_registry.py` | Managed window/request state model and validated transitions. It does not observe KWin or grant adoption/close authority. |
 | `joetoo_kwin_readonly.py` | Validate and render bounded `-s`/`-i` broker replies; no D-Bus calls, config sourcing or registry/window mutation. |
 | `joetoo_kwin_managed_close.py` | Broker-owned authenticated close transactions and outcome handling; native effect confirms actual-window identity; no broad process killing. |
+| `joetoo_python.py` | Application-independent shared Python primitives; initially private to joetoo-kwin, with stable public imports and no consumer dependencies. |
 | `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py` | Authenticate and reconcile same-session checkpoint candidates; validate, privately persist and restore last-good recipes. Disk records alone do not reestablish current-window authority. |
 | `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | Validate local paths and provision desktops within the launch contract; predict rectangle exposure, not actual compositor hit testing. |
 | `joetoo_kwin_rdp_target.py`, `joetoo_kwin_rdp_launch.py` | Offline RDP endpoint/sizing/security validation; client-specific SDL FreeRDP launch, readiness and correlation. Placement does not prove remote login. |
@@ -94,6 +95,26 @@ initiate network or graphical side effects. The source selection is maintained
 in the [single curated `MANIFEST`](MANIFEST); the separate install inventory
 and required sibling-module completeness checks belong to Step 1.9, not to
 this architecture table.
+
+### Incubating shared Joetoo Python infrastructure
+
+`libexec/joetoo_python.py` is the initial general-purpose Python counterpart
+in purpose (not a direct translation) to `script_header_joetoo`. Its first
+public function, `is_exact_int(value)`, accepts exactly the built-in `int`
+type, not bool, IntEnum or other subclasses. Callers retain their own range,
+protocol, authority and error policies. The library must not import KWin,
+D-Bus, consumer modules or perform application initialization on import.
+
+During Version 1, source-tree and installed Python consumers use the same
+`from joetoo_python import is_exact_int` sibling import; ship the library in
+the same private libexec directory. Do not add consumer-specific sys.path
+modifications for this library. The existing broker test-loader bootstrap
+remains unchanged. Eventually a separately maintained and packaged Joetoo
+Python library may supply the same module through Python's site-packages;
+remove the private copy and declare the appropriate package dependency at
+that transition, validating module origin and supported Python versions.
+Do not create an independent package or extract further utility functions
+until justified by actual consumers and explicit maintainer authorization.
 
 ### Configuration and selection ownership
 
@@ -244,12 +265,13 @@ ownership for destructive operations. Linux PIDs and observation-source
 identities are independent metadata. Runs need not be retained after completion,
 and not every CLI operation needs a broker-visible `run_id`.
 
-### Joetoo-kwin window-management terms
+### Project-wide glossary and terminology
 
-**The following is a glossary of window-management concepts defined for
-clarity, not a listing of literal configuration fields.** In particular,
-`slot` is derived by the planner and is *not* a positional field in a
-`desktop_session_list` entry.
+Use this glossary consistently in source comments, documentation, diagnostics,
+tests and interface descriptions throughout the project. It defines concepts,
+not a requirement to rename existing identifiers or protocol fields. In
+particular, `slot` is derived by the planner and is *not* a positional field
+in a `desktop_session_list` entry.
 
 | Term | Meaning |
 | --- | --- |
@@ -259,6 +281,35 @@ clarity, not a listing of literal configuration fields.** In particular,
 | `mode` | Explicitly defined program-specific behavior or transport, e.g. `local`, `ssh`, or a later approved remote mode; acceptance of a descriptive label alone does not grant executable support |
 | `target` | Program/mode-specific command, directory, hostname or endpoint; interpretation must be defined per supported combination |
 | `layer` | Optional initial stacking/layout classification: `under`, `panel`, or `over`, independent of program and not a persistent keep-above/below rule |
+| request | An instruction to perform an operation; distinguish a launch request, placement/move request and managed-close request by their purpose. |
+| transaction | The lifecycle of executing a request, including authentication, preparation, execution, verification and terminal outcome. |
+| job | An implementation object holding working transaction state, e.g. `CloseRuntime.job`; not a synonym for a reservation. |
+| registration | A broker-owned association of a positively identified managed window, its managed ID, original request reference and logical desktop/slot. |
+| reservation | A claim preventing conflicting use of a resource, especially a logical desktop/slot; a provisional launch may also reserve a slot. |
+| observation | A report of window facts (identity, presence, geometry, etc.); historical or diagnostic observation alone grants no management authority. |
+| inventory | A collection of window records; distinguish the resident's complete observed inventory from the broker's managed registry. |
+| registry | The broker's managed registrations and associated request records/indexes; not every observed window is managed. |
+| correlation | The matching of launch evidence to a specific newly observed UUID; a successful verified match can establish registration. |
+| presence | Current knowledge of window existence: present, missing (observational absence) or uncertain; not the same as placement or transport state. |
+| placement | A window's initial or requested positioning/desktop operation and its verified outcome, independent of logical slot association. |
+| status | The reported state or outcome of a specific object or operation; qualify which dimension is meant. |
+| retirement | Removal of a registration and release of its logical slot after authoritative absence; does not itself close or launch anything. |
+| recovery / reconciliation | Reestablishing current trustworthy knowledge of historical registrations against the same authenticated KWin session. |
+| checkpoint | Private, atomically persisted same-session runtime registration evidence; not a durable launch plan. |
+| recipe / launch intent | Validated configuration describing how to create a new window, not its live identity or connection. |
+| snapshot | Durable last-good collection of recipes and effective policy, independent of the runtime checkpoint. |
+| restore | Explicit creation of new windows from saved recipes (`-r`), not replay of old live identity. |
+| application session / connection | Application or transport lifecycle inside a managed window, independent of window ownership and placement. |
+
+**Terminology debt:** existing source and documents sometimes use reservation
+for close-transaction exclusivity, request/job/transaction interchangeably,
+and profile for the selected user configuration. Distinguish observed
+inventory from managed registry, and missing observation from verified
+absence. Existing names (including `self.job`, `registration_retained`,
+`reservations_retained`, and legacy compatibility identifiers) remain
+unchanged unless a separate compatibility review warrants changes. Resolve
+project-wide inconsistent usage in Version 2; do not turn this glossary
+into a Version 1 identifier-renaming exercise.
 
 ### `desktop_session_list` grammar
 
@@ -453,11 +504,13 @@ broker must not independently generate placement coordinates.
 
 The panel allocator supports one through four panel entries in ordinary
 one/two/three-region layouts and the four-region two-by-two arrangement.
-Defaults reserve 87% of the configured screen width for the terminal/panel
-region, with configurable gaps, position and dimensions. **Panel allocation
-is application-independent**: Dolphin can occupy a panel, and Konsole can
-appear in an explicit `under` or `over` layer. The panel limit applies to
-panel positions, not the number of accessible SSH connections.
+The terminal/panel region has a configurable total width, height, position and
+gutters. `plan_defaults()` in `libexec/joetoo-kwin-plan-functions` is the
+single authority for built-in values; the configuration reference and template
+document those values, and trusted configuration layers can override them.
+**Panel allocation is application-independent**: Dolphin can occupy a panel,
+and Konsole can appear in an explicit `under` or `over` layer. The panel limit
+applies to panel positions, not the number of accessible SSH connections.
 
 An ordinary `dt_win_limit=4` implicit-entry budget is enforced; explicit
 layers may increase the total window count with a warning without bypassing
@@ -466,9 +519,15 @@ receive logical slot numbers, regardless of the physical allocator position.
 
 ### 6.2 Graphical regions and stacking
 
-`under` and `over` use the configurable graphical region dimensions
+`under` and `over` share the configurable graphical region dimensions
 (`graphical_left_percent`, `graphical_top_percent`,
 `graphical_width_percent`, `graphical_height_percent`) and cascade offsets.
+They are stacking classifications, not independent geometry regions. Their
+percentages are of the full configured display, not the compositor work area;
+no automatic panel/work-area deduction is implied. Configured graphical
+cascades clamp to display edges rather than to a separate widget-safe region.
+A graphical `under` viewer can sit behind four `panel` windows without
+occupying a fifth panel position.
 After positive registration, one bounded cohort transaction establishes and
 verifies bottom-to-top `under → panel → over`, preserving entry order within
 each layer. The last successful `over` or, absent that, last `panel` is
@@ -536,11 +595,29 @@ UUIDs and observations never become standalone destructive authority.
 
 On broker restart **within the same still-running KWin session**, reconcile
 against the current authenticated compositor/source and exact live UUIDs.
-Reconstruct only what current authenticated evidence proves; missing or
-uncertain identities are retained non-destructively, never adopted as new
-managed windows. Neither broker stop nor checkpoint replay closes or relaunches
-application windows. A reboot/new KWin session is not an old-UUID recovery
-target; any later restore uses fresh instances through `-r`.
+**Step 1.9 maintainer decision (2026-12-01):** supersede indefinite
+retention of verified-absent registrations. Reconcile each historical
+registration according to the strength of current evidence:
+
+| Evidence | Outcome | Slot |
+| --- | --- | --- |
+| Verified present: prior positive registration and matching authenticated UUID/PID/class and native backend | Recover the registration and the minimal completed request reference needed by existing interfaces; historical presence flags and complete launch history are not prerequisites | Retain |
+| Verified absent: current authenticated inventory/contiguous removal evidence and matching native Inspect absence | Retire the inactive registration; persist removal, without recycling managed IDs | Release |
+| Evidence uncertain: incomplete, mismatched, unauthenticated or unavailable evidence | Preserve the candidate without granting destructive authority; reconcile again when possible | Protect |
+
+The same verified-absence retirement rule applies during ordinary operation.
+The resident's KWin windowRemoved event triggers ordered broker observation
+and an exact-UUID native inspection, not continuous inventory polling.
+Defer retirement while conflicting launch, placement or close work remains
+active; a bounded deferred check may retry after normal work settles.
+Unresolved native cleanup must not be bypassed. Both confirmed `-d` and
+`-x` retire verified targets. Failed or unverified entries remain visible;
+a missing observation alone is not permission to release a slot.
+
+Neither broker stop nor checkpoint replay closes or relaunches applications.
+A reboot/new KWin session is not an old-UUID recovery target; any later
+restore uses fresh instances through the explicitly requested `-r`.
+The durable last-good snapshot remains independent and unchanged by retirement.
 
 ### 8.2 Durable last-good launch plan and fresh-instance restore
 
@@ -590,7 +667,7 @@ Step 1.7 decisions are not Version 2 deferrals.
 | `-m X Y WIDTH HEIGHT` | **Accepted 1.5b:** Change position/size and preserve desktop |
 | `-m DESKTOP X Y WIDTH HEIGHT` | **Accepted 1.5b:** Specify desktop, position and size |
 | `-x` | **Accepted 1.6:** confirmed fixed-set progressive retirement of authenticated absences and verified graceful closes; retain failed/unresolved entries |
-| `-d MANAGED_ID` | **Accepted 1.6:** confirmed graceful close of one authenticated managed window; record/slot retained |
+| `-d MANAGED_ID` | **Revised in Step 1.9:** confirmed graceful close or verified absence of one authenticated managed registration; retire verified record/slot; retain failures/unresolved entries |
 | `-l` | **Accepted Step 1.7:** List broker-managed windows read-only, one record per fixed-width table row, including stable managed ID, desktop/slot, presence, placement and UUID (Step 1.5d) |
 | `-i MANAGED_ID` | **Accepted Step 1.8:** read-only detail for one validated broker-managed ID |
 | `-s` | **Accepted Step 1.8:** read-only broker/registry status |
@@ -631,8 +708,9 @@ Step 1.5 task evidence for the earlier investigation.
 The `-l` command displays the broker's **managed** inventory read-only as
 aligned, fixed-width columns, **one row per managed record**. At minimum
 include `MANAGED_ID`, `DESKTOP`, `SLOT`, `PRESENCE`, `PLACEMENT` and the
-full `WINDOW_UUID`, clearly showing retained missing records and original
-desktop/slot reservation. Human operators need the stable ID to refer to
+full `WINDOW_UUID`, clearly showing unresolved retained records and their
+desktop/slot reservations. Verified-absent retired records no longer occupy
+rows or slots. Human operators need the stable ID to refer to
 other managed windows in future `-d`/close commands; listing must not
 silently select, activate, or change any window. Preserve authoritative
 broker status without inventing remote connection or authentication state;
@@ -735,11 +813,13 @@ preserved in [Step 1.5 archive](archive/task_step1.5/README.md),
 and the current [configuration reference](docs/configuration-reference.md).
 No superseded Option C/diagnostic-gate text is an active requirement.
 
-**Step 1.6 accepted contract:** A confirmed `-d MANAGED_ID` gracefully closes
-one exact managed window while retaining its original record and slot. A
-confirmed `-x` uses a fixed set, retires authenticated missing windows and
-verified closed windows progressively, and retains failed/uncertain targets
-without force kill or false rollback. The native adapter and X11 fence are
+**Step 1.6 accepted contract, revised in Step 1.9:** A confirmed
+`-d MANAGED_ID` gracefully closes one exact managed window or verifies its
+absence, then retires its record and slot. A confirmed `-x` uses a fixed
+set and retires verified targets progressively. Both retain failed or
+uncertain targets without force kill or false rollback. The original
+Step 1.6 evidence documents its historical retention behavior. The native
+adapter and X11 fence are
 specified in [native managed-close](native/managed-close/README.md); evidence
 and qualifications are in [the archived Step 1.6 task](archive/task_step1.6/README.md).
 
@@ -755,11 +835,10 @@ version 1 work, **not** deferred to Version 2.
 
 ### Settled deferrals and design principles
 
-1. **Individual close-and-retire `-D MANAGED_ID`:** deferred to Version 2.
-   It would retire an individual verified-close reservation without performing
-   the whole collection sweep; it needs explicit command semantics and the
-   same native identity/no-force guarantees as `-d`/`-x`. `-L` already supplies
-   one-window launch; the earlier proposed `-a` is *unnecessary*, not deferred.
+1. **Individual close-and-retire `-D MANAGED_ID`:** unnecessary following
+   the Step 1.9 decision that `-d` retires a verified closed/absent
+   registration. `-L` already supplies one-window launch; the earlier
+   proposed `-a` is also unnecessary.
 2. **Concurrent interactive remote launches (historical Option D):** consider
    independently keyed pending VNC/RDP viewer registrations so human
    authentication can finish in an order different from recipe order. Any
@@ -803,8 +882,100 @@ version 1 work, **not** deferred to Version 2.
    The maintainer accepts this limitation for Version 1 (2026-11-23).
    Consider stronger activity-aware coordination in Version 2 if needed.
 
+9. **Managed-close implementation boundaries (Step 1.9 audit #12):**
+   Version 1 intentionally keeps `CloseRuntime`'s authenticated preparation,
+   exact identity matching, native dispatch and uncertain-cleanup rules in one
+   auditable broker-owned state machine. Extensive documentation and multiline
+   guards make this module exceed 1,000 lines; line count alone is not a
+   Version 1 correctness defect. Consider, in Version 2, extracting smaller
+   phase-specific callback and deadline helpers, and narrowing exception
+   handlers where verified D-Bus/GLib/process error contracts permit it.
+   Evaluate a minimal, explicit broker-to-close internal interface for
+   conflict admission, authenticated session-bus access, transferred ProcessFD
+   disposal and bounded history policy, rather than publicly renaming current
+   underscore-prefixed implementation members. Prove that any decomposition
+   preserves pinned unique KWin ownership, complete per-target identity
+   revalidation, non-overlap with launch/placement, no-force close semantics,
+   and `cleanup_uncertain` reservation retention; establish focused negative
+   regression and native X11/Wayland evidence before adoption. This is a
+   maintainer decision for Version 2, not an approved Version 1 refactor.
+
+10. **Centralized configuration defaults and validation bounds (Step 1.9 audit #12):**
+   - Version 1 duplicates the six `managed_close_*` built-in
+   defaults in Bash `plan_defaults()` and Python `DEFAULTS`, and their
+   permitted numeric ranges in Bash `validate_close_settings()` and Python
+   `BOUNDS`. The managed-close CLI currently obtains its initial values
+   from Python `--defaults`, applies trusted configuration overrides, and
+   validates the effective settings through Python `--settings`; ordinary
+   launch-plan validation also uses the Bash definitions. Configuration
+   templates and reference documentation repeat these values for users.
+   Although the current values agree, independent definitions create a
+   maintenance risk when defaults or bounds change.
+   - For Version 2, evaluate a single authoritative, language-independent
+   specification for configurable policy defaults and validation bounds
+   across Bash, Python, JavaScript and C++ where applicable. Consider
+   generated language-specific constants, shared declarative data, or
+   automated consistency checks; select an approach only after examining
+   packaging, startup dependencies and maintenance costs. Preserve
+   independent validation at security and IPC trust boundaries, existing
+   configuration override precedence, and the distinction between
+   user-configurable policy and internal protocol or safety constants.
+   - Version 1 should maintain consistency between existing definitions,
+   templates and documentation, with explicit parity checks where useful.
+   Centralization is a Version 2 design consideration, not authorization
+   to change current configuration behavior during Step 1.9.
+
+11. **Recovery and snapshot implementation boundaries (Step 1.9 audit #13):**
+    Version 1 keeps checkpoint durability, authenticated compositor identity,
+    revision/generation fencing, native inspection and recipe-only export in
+    the broker-owned `Recovery` adapter. For Version 2, evaluate smaller
+    phase-specific reconciliation/authentication components and clearer
+    broker-private registry interfaces, rather than decomposing a transaction
+    solely to satisfy pylint complexity thresholds. Consider consolidated
+    bounded, duplicate-key-rejecting native JSON reply decoding and stronger
+    saved-session field-type validation after checking actual trust boundaries,
+    compatibility and regression evidence. Preserve exact ProcessFD identity,
+    fail-closed checkpoint writes, native KWin owner pinning, historical-only
+    reservations and the distinction between `ready` and verified presence.
+    These are future maintainability/design evaluations, not authorization to
+    alter Version 1 behavior during the Step 1.9 source audit. Any demonstrated
+    `inventory().received()` partial-update inconsistency or loss of a
+    `cleanup_uncertain` close reservation is a **Version 1 correctness issue**
+    to investigate and, if confirmed, address before release—not a Version 2
+    deferral.
+
+12. **Persistence validation and publication cohesion (Step 1.9 audit #14):**
+
+    - Evaluate decomposition of `joetoo_kwin_persistence.intent()` into
+      smaller helpers for recipe schema and logical reservation validation,
+      program/mode-specific target validation, optional frame policy and
+      effective configuration settings. Preserve validation order where
+      significant, exact data contracts, credential redaction and rejection
+      of incomplete or unsafe restore metadata.
+    - Evaluate decomposition of `publish_snapshot()` into smaller units for
+      history naming, private history-file creation and post-publication
+      pruning, retaining explicit transaction ownership. Preserve private
+      directory and writer-lock lifetime, monotonic history naming, atomic
+      last-good selection replacement, legacy migration, and the distinction
+      between pre-publication cleanup and post-publication warnings.
+    - Require negative regression and failure-injection tests before either
+      decomposition. Complexity thresholds alone do not justify restructuring.
+    - Demonstrated descriptor leaks or incorrect failure handling are Version 1
+      correctness issues, not Version 2 deferrals.
+
+### Project-wide terminology consistency (Version 2)
+
+Apply the glossary in §4 across implementation comments, user and developer
+documentation, diagnostics, tests and protocol descriptions. Identify
+conflicting uses of request, job, transaction, registration, reservation,
+inventory, recovery, restore and configuration/profile. Separate editorial
+corrections from public API, configuration and internal identifier changes;
+preserve compatibility and historical evidence. No blanket rename or new
+interface is required for Version 1.
+
 ### Open Version 2 decisions (maintainer)
 
+13. **Other Version 2 considerations**
 - Which live reflow operations, monitor/work-area/scaling policies, and
   clickable-exposure guarantees would actually provide value beyond the
   accepted one-shot layout?

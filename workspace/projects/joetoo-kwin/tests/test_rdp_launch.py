@@ -603,5 +603,198 @@ class LogonDiagnosticTests(unittest.TestCase):
         self.log.close()
         self.assertIsNone(adapter.owned_logon_failure(self.log,self.identity,1024,42))
 
+class DescriptorOwnershipTests(unittest.TestCase):
+    """Inject failure before fdopen takes ownership of an actual private FD."""
+
+    class Injected(OSError):
+        """Expected failure before file-object construction."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix='joetoo-rdp-fd-regression-')
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def inject(self, matches, action, *, close_failure=False):
+        # identify the actual acquired file rather than its numeric FD alone;
+        # the frontend's later cancel write may reuse a successfully closed FD
+        real_open, real_fdopen, real_close = os.open, os.fdopen, os.close
+        acquired = []
+        injected = []
+        closed = []
+
+        def identity(fd):
+            info = os.fstat(fd)
+            return info.st_dev, info.st_ino
+
+        def opened(path, *args, **kwargs):
+            fd = real_open(path, *args, **kwargs)
+            if matches(Path(path).name):
+                acquired.append((fd, identity(fd)))
+            return fd
+
+        def is_target(fd):
+            try:
+                return (fd, identity(fd)) in acquired
+            except OSError:
+                return False
+
+        def fail_wrap(fd, *args, **kwargs):
+            if is_target(fd):
+                injected.append(fd)
+                raise self.Injected('injected fdopen failure')
+            return real_fdopen(fd, *args, **kwargs)
+
+        def tracked_close(fd):
+            target = is_target(fd)
+            real_close(fd)
+            if target:
+                closed.append(fd)
+                if close_failure:
+                    # emulate an uncertain close result after releasing the test FD;
+                    # verify the caller reports uncertainty, without leaving a leak
+                    raise OSError('injected close failure')
+
+        try:
+            with patch.object(adapter.os, 'open', side_effect=opened), \
+                    patch.object(adapter.os, 'fdopen', side_effect=fail_wrap), \
+                    patch.object(adapter.os, 'close', side_effect=tracked_close):
+                action()
+            self.assertEqual(len(acquired), 1, 'failure target was not acquired once')
+            fd, _ = acquired[0]
+            self.assertEqual(injected, [fd], 'fdopen failure was not injected once')
+            self.assertFalse(is_target(fd), 'owned descriptor remains open')
+            self.assertEqual(closed, [fd], 'raw descriptor was not released exactly once')
+        finally:
+            # a failing baseline test must not itself leak an FD or close a reused FD
+            for fd, _ in acquired:
+                if is_target(fd):
+                    real_close(fd)
+
+    def test_private_json_fdopen_failure_releases_descriptor(self):
+        path = self.root / 'status'
+        adapter._private_json(path, {'state': 'old'})
+
+        def action():
+            with self.assertRaisesRegex(self.Injected, 'injected fdopen failure'):
+                adapter._private_json(path, {'state': 'new'})
+            self.assertEqual(json.loads(path.read_text()), {'state': 'old'})
+            self.assertEqual(list(self.root.glob('status.tmp-*')), [])
+
+        self.inject(lambda name: name.startswith('status.tmp-'), action)
+        # positive control: ordinary publication still replaces the selected value
+        adapter._private_json(path, {'state': 'new'})
+        self.assertEqual(json.loads(path.read_text()), {'state': 'new'})
+
+    def test_registration_fdopen_failure_releases_descriptor_and_reports_truth(self):
+        for close_failure in (False, True):
+            with self.subTest(close_failure=close_failure):
+                folder = self.root / str(close_failure)
+                folder.mkdir(mode=0o700)
+                bus, api = Mock(), Mock()
+                api.call.return_value = {
+                    'observation': {'synchronized': True, 'source': 'source'},
+                    'request_counts': {'pending': 0, 'running': 0},
+                    'initial_layout_active': False, 'viewer_cleanup_uncertain': False,
+                    'placement_transaction': {'id': None, 'state': 'IDLE'},
+                }
+                injected_adapter = SimpleNamespace(
+                    settings=adapter.settings, development_argv=lambda *args: [],
+                    executable_identity=lambda: (1, 2))
+                spawn = Mock(side_effect=AssertionError('must not spawn'))
+                receipts = []
+
+                def action():
+                    with patch.object(adapter.tempfile, 'mkdtemp', return_value=str(folder)):
+                        with self.assertRaisesRegex(self.Injected, 'injected fdopen failure'):
+                            adapter.launch_registration(
+                                bus, None, None, injected_adapter, 'host', 3389, 'joe',
+                                1, 1, {}, connection_factory=lambda *args: api,
+                                spawn=spawn, on_cleanup=receipts.append)
+                    spawn.assert_not_called()
+                    bus.close.assert_called_once()
+                    api.call.assert_called_once_with('RegistryStatus')
+                    self.assertEqual(len(receipts), 1)
+                    self.assertIs(receipts[0]['eligible'], False)
+                    self.assertIs(receipts[0]['broker_terminal'], False)
+                    self.assertIs(receipts[0]['resources_released'], not close_failure)
+
+                self.inject(lambda name: name == 'stdout.log', action,
+                            close_failure=close_failure)
+
+    def test_frontend_fdopen_failure_releases_descriptor_without_worker(self):
+        job = {'mechanical': {'call_timeout_ms': 1000, 'placement_timeout_ms': 1000},
+               'bounds': {'rdp_registration_timeout_ms': 1000,
+                          'rdp_registration_poll_ms': 100}}
+        spawn = Mock(side_effect=AssertionError('must not spawn'))
+        sigs = (adapter.signal.SIGINT, adapter.signal.SIGTERM, adapter.signal.SIGHUP)
+        handlers = [adapter.signal.getsignal(sig) for sig in sigs]
+
+        def action():
+            with patch.dict(os.environ, {'XDG_RUNTIME_DIR': str(self.root)}):
+                result = adapter.configured_frontend(job, spawn=spawn)
+            spawn.assert_not_called()
+            self.assertEqual(result['state'], 'unresolved')
+            self.assertNotEqual(result.get('continuation_eligible'), True)
+            missions = list(self.root.glob('joetoo-rdp-*'))
+            self.assertEqual(len(missions), 1)
+            envelope = json.loads((missions[0] / 'job').read_text())
+            cancel = json.loads((missions[0] / 'cancel').read_text())
+            self.assertEqual(cancel, {'nonce': envelope['nonce']})
+            self.assertEqual([adapter.signal.getsignal(sig) for sig in sigs], handlers)
+
+        self.inject(lambda name: name == 'worker.stderr', action)
+
+    def test_main_fdopen_failure_releases_duplicate(self):
+        """Retain caller ownership and release the duplicate on wrapper failure."""
+        import errno
+
+        failure = self.Injected('injected job fdopen failure')
+        bus_factory = Mock(side_effect=AssertionError('must not connect'))
+        dbus = SimpleNamespace(bus=SimpleNamespace(BusConnection=bus_factory))
+        acquired = []
+
+        with open(self.root / 'job-input', 'w+b') as original:
+            original_fd = original.fileno()
+            identity = os.fstat(original_fd)
+
+            def fail_wrap(fd, *args, **kwargs):
+                # capture the actual duplicate before injecting the failure
+                acquired.append(fd)
+                self.assertNotEqual(fd, original_fd)
+                self.assertEqual(os.fstat(fd), identity)
+                raise failure
+
+            try:
+                with patch.dict(sys.modules, {'dbus': dbus}), \
+                        patch.dict(os.environ, {'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/unused'}), \
+                        patch.object(adapter.os, 'geteuid', return_value=1000), \
+                        patch.object(adapter.os, 'fdopen', side_effect=fail_wrap):
+                    with self.assertRaises(self.Injected) as caught:
+                        adapter.main(['--job-fd', str(original_fd)])
+
+                self.assertIs(caught.exception, failure)
+                bus_factory.assert_not_called()
+                self.assertEqual(len(acquired), 1)
+                self.assertEqual(os.fstat(original_fd), identity)
+                with self.assertRaises(
+                        OSError, msg='duplicated job descriptor remained open') as closed:
+                    os.fstat(acquired[0])
+                self.assertEqual(closed.exception.errno, errno.EBADF)
+            finally:
+                # a failing baseline test must not leak its duplicate;
+                # never close the original or an unrelated reused descriptor
+                for fd in acquired:
+                    if fd == original_fd:
+                        continue
+                    try:
+                        info = os.fstat(fd)
+                    except OSError as error:
+                        if error.errno != errno.EBADF:
+                            raise
+                    else:
+                        if (info.st_dev, info.st_ino) == (identity.st_dev, identity.st_ino):
+                            os.close(fd)
+
+
 if __name__ == "__main__":
     unittest.main()

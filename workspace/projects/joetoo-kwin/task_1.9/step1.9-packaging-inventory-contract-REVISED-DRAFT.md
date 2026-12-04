@@ -72,7 +72,7 @@ Do not infer a final ebuild `LICENSE` field from this example. The maintained `j
 - Human creates/maintains `joetoo/dev-util/joetoo-kwin/joetoo-kwin-0.1.0.ebuild` plus `Manifest`, `metadata.xml`, and any required `files/` assets. No production ebuild is claimed to exist yet.
 - Follow the established source URI pattern: `https://raw.githubusercontent.com/JosephBrendler/joetoo-upstream/master/${CATEGORY}/${PN}-${PV}.tbz2` (after the archive is published). Set `S="${WORKDIR}/${PN}"`, `EAPI=8`, `inherit joetoo_license` (and applicable KDE/CMake/Python eclasses subject to final ebuild review).
 - Include **`joetoo_license_src_install`** in the ebuild's real `src_install()` **after source unpack** so the image includes root `LICENSE` and every staged SPDX text. The two metadata files are release inputs, not substitutes for installed texts.
-- Build/install the matching native KWin plugin(s) from the source archive, stage all runtime files, global/user service files and docs; preserve Portage config protection for installed `/etc` files.
+- Build/install the matching native KWin plugin(s) and common XCB helper from the source archive using the CMake build contract in Section 3, stage all runtime files, global/user service files and docs; preserve Portage config protection for installed `/etc` files.
 - Keep `DEPEND`, `BDEPEND`, `RDEPEND`, `REQUIRED_USE`, `IUSE`, version/ABI relationships and keywording explicit and accurate. Do not copy `joetoolkit`'s blanket `BDEPEND="${RDEPEND}"` without assessing build-vs-runtime needs for native components.
 - Validate metadata, manifest, `${D}`/`${ED}` installed-file tree, executable modes, native plugin paths, license payload and no HOME writes before maintainer-run `emerge` and native smoke tests. No service, KWin effect, profile or viewer is auto-enabled or started by a package hook.
 
@@ -99,13 +99,14 @@ This fragment intentionally omits unresolved license/ABI/dependency details and 
 
 **Two different manifests must not be conflated.** The authoritative **source-to-source** selection is the versioned project-root [`MANIFEST`](../MANIFEST), processed by [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream); it includes an optional third field to rename `release/README.md` to upstream root `README.md`. The ebuild's **source-to-installed-file** inventory below is a separate install policy. Presence in the source tarball never implies automatic activation under `/etc`, HOME, or a graphical session.
 
-**Runtime path contract:** `L=/usr/libexec/joetoo-kwin` is the application-private directory. Root-owned package files only; user-owned configs, snapshots and profiles are never written by Portage. The table records intended destinations, **not completed ebuild QA**.
+**Runtime path contract:** `L=/usr/libexec/joetoo-kwin` is the application-private directory. Root-owned package files only; user-owned launch configs, snapshots and other account state are never written by Portage. The table records intended destinations, **not completed ebuild QA**.
 
 | Current curated source path(s) | Function | Proposed installed destination / treatment |
 | --- | --- | --- |
 | `joetoo-kwin` | Bash CLI | `/usr/bin/joetoo-kwin`, 0755 |
 | `libexec/joetoo-kwin-plan-functions`, `joetoo-kwin-launch-functions`, `joetoo-kwin-session.bashrc` | Trusted plan geometry, launch and original interactive Bash | `L/`, readable 0644 |
 | `libexec/joetoo-kwind` | User-session D-Bus broker | `L/joetoo-kwind`, 0755 |
+| `libexec/joetoo_python.py` | Incubating shared Python primitives; mandatory sibling dependency of exact-integer validators | `L/joetoo_python.py`, 0644 |
 | `libexec/joetoo_kwin_registry.py`, `joetoo_kwin_managed_close.py`, `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py`, `joetoo_kwin_readonly.py` | Managed registry, authenticated close, recovery, last-good history and Step 1.8 read-only broker/status formatting | `L/`, 0644 |
 | `libexec/joetoo_kwin_rdp_{launch,target}.py`, `joetoo_kwin_vnc_{launch,target,identity}.py` | RDP/VNC validation, launch and identity correlation | `L/`, 0644 |
 | `libexec/joetoo_kwin_sftp_{target,advisory,capability}.py`, `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | SFTP preflight, desktop resources and visibility | `L/`, 0644 |
@@ -120,7 +121,7 @@ This fragment intentionally omits unresolved license/ABI/dependency details and 
 | `ARCHITECTURE.md`, `docs/{configuration-reference,joetoo-kwin_user_manual}.md`, eight colocated `README_*_conf.md` companions, `release/README.md` → `README.md` | Design, user guide, role-specific setup guidance, top-level source-release entrypoint | Read-only documentation, preserving useful companion hierarchy; do not install prose into active `/etc` configuration |
 | `MANIFEST`, `COPYRIGHT.exceptions`, `LICENSES.package` | Curated source provenance / tarup metadata | Source archive only; license texts staged and installed through `joetoo_license` eclass |
 
-**Not in the current curated release:** `tools/joetoo-kwind-install-poc`, `tools/joetoo-kwind-configure-openrc-user`, `poc-user-conf.d/`, historical task archives, test fixtures and the staging utility itself. The first two may help a maintainer's *development* workflow; do not list either as an installed helper unless intentionally added to `MANIFEST` and separately reviewed. The development installer currently covers only a subset of runtime modules and is not production-package QA. Python broker imports require all sibling modules to remain together under `L`.
+**Not in the current curated release:** `tools/joetoo-kwind-install-poc`, `tools/joetoo-kwind-configure-openrc-user`, `poc-user-conf.d/`, historical task archives, test fixtures and the staging utility itself. The first two may help a maintainer's *development* workflow; do not list either as an installed helper unless intentionally added to `MANIFEST` and separately reviewed. The development installer currently covers only a subset of runtime modules and is not production-package QA. Python broker imports require all sibling modules to remain together under `L`. The incubating `joetoo_python.py` is required by broker and standalone Python helpers; verify its origin and exact-int behavior in the isolated installed tree. Future independent distribution must replace, not coexist with, the private packaged copy. The 16-file development installer remains only a subset of the production runtime inventory.
 
 **Pending source-path integration:** the CLI still resolves several helpers relative to its source directory. Centralize source-checkout versus `/usr/bin`/`L` helper resolution without changing existing development tests. Coordinate both `JOETOO_KWIND_EXEC` defaults (`user-init.d/` and `conf.d/`) to `L/joetoo-kwind`; keep resident resource resolution and Python snapshot validation working in both layouts. The accepted Step 1.8 source includes `-s`, `-i` and `-L under`; include `joetoo_kwin_readonly.py` in `${ED}` and re-run staging and isolated installed-image validation.
 
@@ -148,15 +149,45 @@ and may run from SSH or a console, without an active graphics session. Loading
 an effect later requires a running compatible KWin compositor and explicit
 activation; packaging must never auto-load a plugin or start a compositor.
 
+**Source-based native build contract.** The curated source archive must
+provide the complete portable CMake specification and native source files.
+Use applicable CMake/KDE eclass facilities to configure, compile, link and
+stage native components against the selected KWin, Qt and XCB SDKs. Respect
+Portage's compiler, CFLAGS/CXXFLAGS, LDFLAGS, architecture, parallel-build
+settings and install-directory policy; do not hard-code a compiler, distcc
+configuration or development build directory.
+
+Use separate out-of-source build directories for Wayland and optional native
+X11. Require C++20 and generate Qt meta-object code during the build. Build
+and install the common XCB helper once for production, irrespective of the
+optional legacy variant; coordinate the install rules rather than overwrite
+one independently built helper with another. Verify the KDEInstallDirs
+configuration and the actual staged install destinations, including the
+compiled JOETOO_CLOSE_HELPER path. A staged install must use the final target
+prefix plus DESTDIR (the package image), not embed the temporary image path.
+
+Generated Makefiles/Ninja files, CMake caches, compilation databases, Qt moc
+output, objects, binaries and analysis reports are build products, not curated
+upstream sources. Cppcheck and other development analyzers are not production
+runtime dependencies. See the task-local
+[Cppcheck strategy](step1.9-native-cpp-lint-strategy-DRAFT.md) for development
+validation, not an alternative production build contract.
+
 **Current source versus proposed release:**
-`native/managed-close/CMakeLists.txt` still says `find_package(KWin 6.7.6 EXACT
-REQUIRED)` (or `KWinX11 6.7.6 EXACT REQUIRED` in the legacy build). This is the
-accepted 6.7.6 development baseline, **not an approved permanent ebuild pin**.
-KWin effect factory IID includes an exact KWin plugin version identity and the
-C++ API is version-sensitive. Investigate and test compiling the Wayland
-variant against KWin 6.8+ before loosening CMake's `EXACT` requirement.
-The ebuild must compile against installed compatible SDK versions—not choose a
-backend using the current terminal's `DISPLAY` or session type.
+`native/managed-close/CMakeLists.txt` currently requires KWin 6.7.6 EXACT,
+or KWinX11 6.7.6 EXACT for the separate legacy build. This is the accepted
+Version 1 development baseline, not a permanent restriction on future releases.
+Retain exact-version SDK protection. Investigate a CMake configuration
+parameter through which the ebuild supplies the validated version for each
+selected SDK without rewriting upstream build logic for each upgrade.
+
+KWin effect factory identity and native C++ interfaces are version-sensitive.
+Recompilation against a new SDK addresses binary compatibility only if the
+source still compiles against its API. Establish source/API, binary/ABI and
+native behavioral compatibility before authorizing a new SDK version. Select
+the installed SDK via dependencies and build configuration, not the current
+terminal's `DISPLAY` or session type. Actual 6.8 compatibility validation is
+subsequent work, not a new prerequisite for the 6.7.6 release.
 
 **Runtime mismatch diagnosis:** record a plugin's built-against SDK/version,
 compare it with the *running* KWin (e.g. D-Bus
@@ -168,11 +199,18 @@ identity verification** may be affected, rather than implying only XWayland
 close is lost. This does not impair KDE's ordinary window close buttons.
 Check native-X11 build identity only if that variant is actually installed.
 
-**Automatic rebuild is a separate constraint:** building from the current SDK
-when `joetoo-kwin` is emerged does not guarantee that a *later same-subslot
-KWin upgrade* causes Portage automatically to re-emerge it. Determine and test
-a suitable rebuild maintenance hook or workflow. Do not promise a version-
-agnostic binary or pin the entire application to obsolete 6.7.x forever.
+**Automatic rebuild is a separate constraint:** compiling from source against
+the installed SDK does not guarantee Portage will rebuild joetoo-kwin on every
+later KWin upgrade. An effect ABI change may occur without a slot/subslot
+change; a slot-operator dependency alone is not sufficient in that case.
+For 0.1.0, constrain dependencies to the validated SDK/version combination
+and prevent incompatible compositor/plugin combinations. Test an appropriate
+version-aware dependency and rebuild-maintenance policy before broadening
+support. Apply equivalent compatibility constraints to binhost artifacts:
+a joetoo-kwin binary package built against one KWin version must not be
+assumed compatible with another. Distinguish rebuilding from source from
+merging a previously built binpkg. Do not pin the entire application to
+obsolete 6.7.x indefinitely.
 
 **Legacy native X11 status:** Plasma 6.8 retires `kwin_x11`, **not XWayland**.
 The maintainer previously preferred an off-by-default `x11` flag for the
@@ -231,17 +269,17 @@ supported CLI overrides, e.g. -v / -q           highest precedence
 `eselect/joetoo-kwin.eselect` is optional, per-user, and **does not introduce an additional launch-config layer**. The user manually creates valid files under:
 
 ```text
-${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/profiles/<name>.conf
+${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/configs/<name>.conf
 ```
 
 `eselect joetoo-kwin set work.conf` creates (on first selection) or switches (only an existing **valid selector-managed symlink**) the selected plan:
 
 ```text
 ${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/joetoo-kwin.conf
-    -> profiles/work.conf
+    -> configs/work.conf
 ```
 
-Then the ordinary CLI's user plan selection reads that link. `-f FILE` overrides only which plan is selected, not the additive defaults. The selector never creates profiles, copies templates, executes a profile, overwrites a regular user plan or touches service settings. It validates user ownership/modes, profile syntax and symlink identity; switching an existing link requires GNU `mv --exchange --no-copy` and supported filesystem behavior.
+Then the ordinary CLI's user plan selection reads that link. `-f FILE` overrides only which plan is selected, not the additive defaults. The selector never creates configs, copies templates, executes a config, overwrites a regular user plan or touches service settings. It validates user ownership/modes, config syntax and symlink identity; switching an existing link requires GNU `mv --exchange --no-copy` and supported filesystem behavior.
 
 **Why the current manual snippet fails as a development-install recipe:** the line `cp -n /usr/share/joetoo-kwin/joetoo-kwin-per-run-template.conf ...` is explicitly a **future packaged-resource path**. This path will not exist in an uninstalled `joetoo-ai` source checkout, and the POC installer does not install it. Also, if there is already a *regular* `~/.config/joetoo-kwin/joetoo-kwin.conf`, `eselect ... set` deliberately refuses to overwrite it. A third failure mode is absent/wrongly installed `joetoo-kwin.eselect` module or incompatible GNU `mv`. **Do not call the snippet universally broken** without the actual CLI error; change documentation to distinguish source-tree use and installed-package use, and document these preconditions.
 
@@ -252,12 +290,12 @@ project=~/joetoo-ai/workspace/projects/joetoo-kwin
 config_root=${XDG_CONFIG_HOME:-$HOME/.config}
 case $config_root in /*) ;; *) config_root=$HOME/.config ;; esac
 config_dir=$config_root/joetoo-kwin
-install -d -m 0700 -- "$config_dir/profiles"
-cp -n -- "$project/joetoo-kwin-per-run-template.conf" "$config_dir/profiles/work.conf"
+install -d -m 0700 -- "$config_dir/configs"
+cp -n -- "$project/joetoo-kwin-per-run-template.conf" "$config_dir/configs/work.conf"
 # Inspect/edit the *copy* and ensure your development eselect module is installed.
 # If $config_dir/joetoo-kwin.conf is a regular file, preserve/migrate it first.
 # Validate explicitly without switching the selection:
-"$project/joetoo-kwin" -c -f "$config_dir/profiles/work.conf"
+"$project/joetoo-kwin" -c -f "$config_dir/configs/work.conf"
 # After confirming the module and absence of a conflicting regular user plan:
 eselect joetoo-kwin list
 eselect joetoo-kwin set work.conf
@@ -285,13 +323,13 @@ The source organization is now intentionally **colocated**. A companion is immed
 | `config-examples/system/defaults.conf` (inactive system CLI example) | `config-examples/system/README_system_defaults_conf.md` |
 | `config-examples/user/defaults.conf` (inactive user CLI example) | `config-examples/user/README_user_defaults_conf.md` |
 | `joetoo-kwin-per-run-template.conf`, `joetoo-kwin-template.conf` | `README_joetoo_kwin_launch_conf.md` and `README_joetoo_kwin_templates_conf.md` in source root |
-| `eselect/joetoo-kwin.eselect` | `eselect/README_eselect_profiles_conf.md` |
+| `eselect/joetoo-kwin.eselect` | `eselect/README_eselect_configs_conf.md` |
 
 `docs/configuration-reference.md` is the detailed source of truth for settings and precedence; `docs/joetoo-kwin_user_manual.md` is the operational guide. `release/README.md` (added at `24cd67f`) is intentionally remapped by `MANIFEST` to the **upstream tarball root** `README.md`, not the development project root README. `ARCHITECTURE.md` and the source transfer metadata are also curated.
 
 **Status:** all eight companions and the three release-only examples exist in the development checkout, but their presence does **not** establish parity with `joetoo-upstream`, installation locations, or tarup acceptance. Re-run the human-operated staging script after accepted new Step 1.8 changes. The ebuild must retain the source organization as useful documentation while not installing samples into active per-account or administrator paths. Review relative links in archived docs so omitted `archive/`/`task_1.9/` destinations are not presented as local files.
 
-**Expanded Step 1.9 source-stabilization gate (human):** review the maintainability comments of every script that will ship, including Bash CLI/sourced helpers, OpenRC and eselect files, all shipped Python helpers and resident JS—even if the file's installed mode is 0644. Exclude test fixtures, archived POCs and unshipped tooling. Verify comments describe current behavior (including argument/return contracts, security invariants, and nontrivial flags), do not misstate implemented CLI support, and do not conceal a functional change. Use `validate_scripts`/ShellCheck, `bash -n`, Python syntax checks, JS syntax checks and focused existing tests as appropriate. Review compiled C++ comments as part of the normal native source/provenance check, separately from this script-comment gate. Keep corrections narrowly scoped and accept/review meaningful edits rather than rewriting already clear modules.
+**Step 1.9 source-maintainability gate (human):** follow the ordered `step1.9-comment-readability-audit-ledger.md` for every curated Bash/OpenRC/eselect/Python/JavaScript and native C++ source/header file; review the related CMake build commentary. Exclude tests, archived POCs and unshipped tools. Require accurate contracts, inline explanations of nontrivial implementation blocks, and explicit maintainer acceptance for each file. Run syntax, static analysis, and focused regression checks as appropriate; keep functional changes separate from documentation-only audits.
 
 ## 5. Approved USE policy and subordinate client dependencies
 
@@ -349,12 +387,12 @@ SFTP worker, not Dolphin's underlying local-file capability.
 
 ## 6. Installation, upgrade, removal and package QA
 
-- **No implicit user-state mutation:** install into `/usr` and selected root-owned `/etc` paths only; never create/edit user active plans, profiles, `~/.local`, the user's OpenRC `rc.conf`, `XDG_STATE_HOME` history, or runtime checkpoint. Never run `eselect`, development HOME installer, viewer or `rc-service -U ... start` in ebuild hooks.
+- **No implicit user-state mutation:** install into `/usr` and selected root-owned `/etc` paths only; never create/edit user active plans, candidate configs, `~/.local`, the user's OpenRC `rc.conf`, `XDG_STATE_HOME` history, or runtime checkpoint. Never run `eselect`, development HOME installer, viewer or `rc-service -U ... start` in ebuild hooks.
 - **Service separation:** `/etc/user/init.d/joetoo-kwind` is a non-root `rc-service -U` OpenRC unit, **not** `/etc/init.d/joetoo-kwind` and not a root service. Preserve current `rc_cgroup_cleanup=NO`; service stop/restart must not terminate Konsole/SSH/RDP/VNC children. No implicit start/stop/restart on merge/unmerge.
 - **Migrations:** existing `~/.local/bin/joetoo-kwin` may shadow `/usr/bin`; existing account override from the POC may direct OpenRC to user `~/.local/libexec`; user active `joetoo-kwin.conf` may be a regular file and selector refuses to overwrite it. Provide explicit read-only diagnosis and opt-in instructions; never change a user config automatically.
 - **Private state:** preserve existing mode-700 runtime directories, mode-600 snapshots and history across package operations; do not adopt stale UUIDs after a new compositor session.
 - **`eselect` and documentation:** ship complete functional *examples*, short per-role README files, configuration-reference.md and user manual, and the always-installed (user-optional) selector; show exact source vs installed paths. If docs compressed by Portage, avoid broken paths and explain where to read them; optional explicit no-compress policy is a maintainer choice.
-- **Native effect:** install matching binary plugin(s), never auto-load. Confirm exact SDK build, compositor version and namespace, helper binary location and lack of duplicate install conflicts. If incompatible, close commands must fail non-destructively and show an actionable warning when reliable evidence exists.
+- **Native effect:** install matching binary plugin(s), never auto-load. Confirm exact SDK build, compositor version and namespace, configured versus staged installation destinations (Section 3), compiled helper path versus actual installed location, and lack of duplicate install conflicts. If incompatible, close commands must fail non-destructively and show an actionable warning when reliable evidence exists.
 - **QA before any native run:** `tar -tjf`; licensing manifest; ebuild/pkgcheck/Manifest; `${D}`/`${ED}` staged file/mode/path audit; imports plus Bash/Python tests; CMake build for Wayland and (when x11 enabled) X11; inspect `IUSE` permutations and legacy POC interactions.
 - **Native acceptance later, human-run:** minimal Wayland and X11 packaged-path smoke checks: CLI help and safe `-c` with reviewed config; broker `rc-service -U` start/status/stop; KWin resident inventory; disposable managed launch/close and one bounded `-S`/`-r` path, where appropriate. Preserve the existing accepted Step 1.7 evidence; do not rerun the entire historical RDP/VNC suite for packaging-only edits.
 
@@ -370,7 +408,8 @@ SFTP worker, not Dolphin's underlying local-file capability.
 | Runtime clients | **Settled:** default-on `rdp`, `vnc`, `sftp`; subordinate `sdl-freerdp` and `tigervnc` groups; no required OpenH264; optional flags install dependencies but do not remove core validators |
 | Native core | **Settled:** Wayland plugin **and** `joetoo-kwin-close-x11` helper always built for Wayland/XWayland support; never select compiler SDK from a running display |
 | Native legacy X11 | **Still decide:** keep temporary off-by-default `USE=x11` for `kwin_x11` 6.7, or omit it from first production ebuild (neither choice changes XWayland support) |
-| KWin upgrade | **Post-0.1.0 compatibility work:** 0.1.0 may explicitly target accepted KWin 6.7.6. KWin 6.8 rebuild/SDK tests and automatic rebuild policy are subsequent work, **not a new prerequisite** to this 6.7.6 source release. |
+| Native build | **Settled requirement:** source-based CMake build using the Gentoo toolchain, fresh build directories, mandatory C++20, generated moc and one installed helper; installation-directory and build-policy implementation still to validate (Section 3). |
+| KWin upgrade | **0.1.0:** constrain dependencies to the accepted KWin 6.7.6 SDK and prevent incompatible binpkg/plugin combinations; investigate parameterized exact-version selection. Actual 6.8 API/ABI/native validation and broader automatic rebuild policy are subsequent work, **not a new prerequisite** to this 6.7.6 source release. |
 | Licensing | **Source audit needed:** provisional project-root `LICENSES.package`/`COPYRIGHT.exceptions` included in curated transfer, license texts furnished by `tarup` and installed through eclass; review all shipped headers and third-party attributions |
 | Test/source contents | **Settled:** no historical archives/POC installers or test fixtures in the current curated source tarball; none installed in production. New **human maintainability-comment review** covers every shipped executable/interpreted script, even modules installed as data, excluding tests/fixtures. |
 | Version 1 CLI completion | **Accepted and merged 2026-11-23, PR #36 (`67c054c`):** `-s` via broker status, `-i MANAGED_ID` via managed detail, verified one-shot `-L under`; `-L panel` remains Version 2. Include the read-only helper and run real installed-tree QA in Step 1.9. |
@@ -378,7 +417,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 ### Remaining Step 1.9 choices and sequence
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
-2. **Continue Step 1.9:** complete source-versus-installed helper lookups and synchronized OpenRC defaults; perform the requested human maintainability-comment review of every shipped interpreted script, excluding tests/fixtures; run focused regression/static checks.
+2. **Continue Step 1.9:** complete source-versus-installed helper lookups and synchronized OpenRC defaults; complete the remaining native C++ source/header and related CMake commentary audits (24/27 accepted); run focused regression/static checks and resolve approved build-policy dispositions. Exclude tests/fixtures from production audit scope.
 3. Run `joetoo-kwin-stage-upstream --plan` / `--apply` / `--release-check`, review the final curated tree, resolve headers/provenance and stale relative links, then human-run `tarup`; archive inspection precedes ebuild integration.
 4. Decide whether to ship the temporary legacy native-X11 plugin behind default-off `USE=x11` or omit that optional variant. XWayland close requires the **Wayland effect and XCB helper regardless**.
 5. **Defer KWin 6.8 compatibility** until after a working 0.1.0 package targeting the accepted 6.7.6 implementation; do not turn the upgrade into a Step 1.9 release gate.
@@ -397,7 +436,7 @@ Publishing into `joetoo-upstream`, running `tarup`, modifying `joetoo` ebuilds, 
 | `openrc`, `config`, `config-example` | `conf.d/`, `user-conf.d/`, `account-conf.d/`, `user-init.d/`; two `config-examples/{system,user}/defaults.conf` samples |
 | `config-template`, `config-readme`, `selector` | Short and annotated templates, **eight colocated** `README_*_conf.md` companions and `eselect/joetoo-kwin.eselect` |
 | `docs`, `documentation` | `docs/configuration-reference.md`, `docs/joetoo-kwin_user_manual.md`; source `release/README.md` becomes curated root `README.md` |
-| Deliberately uncurated | `archive/`, all `task_*/`, `tests/`/fixtures, `tools/`, `poc-user-conf.d/`, local workspace README/history, scratch artifacts and old transcripts |
+| Deliberately uncurated | `archive/`, all `task_*/`, `tests/`/fixtures, `tools/`, `poc-user-conf.d/`, local workspace README/history, scratch artifacts and old transcripts; generated Makefiles/Ninja files, CMake caches, `compile_commands.json`, Qt moc output, objects, compiled native artifacts and analyzer reports (Section 3) |
 
 A prior `--plan` reported all present except the release README; `release/README.md` was subsequently committed in `24cd67f`. This is **not** evidence of a successful post-commit `--apply`, verified upstream parity, or `tarup` pass. With Step 1.8 accepted and merged, human-run full transfer and `--release-check`, and inspect the entire upstream tree for stale/unlisted files (there is deliberately no `rsync --delete`). Review *all* copyright headers/third-party provenance and the staged `LICENSE`/`LICENSES/*.txt`; `native/managed-close/metadata.json` is an intended header exception, ordinary CMake/scripts/docs are not. `tarup` consumes the whole curated upstream directory, not only whichever files the last staging invocation copied.
 

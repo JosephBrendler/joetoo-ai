@@ -41,7 +41,7 @@ confirm_continue_or_exit() { printf 'confirmation\\n' >> "$TRACE"; [[ ${CANCEL:-
     def test_single_managed_id_preview_confirmation_then_commit(self):
         output,calls=self.invoke('-d','win-001')
         self.assertEqual(calls,['prepare:one:win-001','confirmation','commit'])
-        self.assertIn('reserved slots will remain',output)
+        self.assertIn('verified removal retires registration and reserved slot',output)
         self.assertNotIn('This terminal',output)
     def test_bulk_uses_same_confirmation_and_fixed_frontend(self):
         output,calls=self.invoke('-x')
@@ -52,7 +52,7 @@ confirm_continue_or_exit() { printf 'confirmation\\n' >> "$TRACE"; [[ ${CANCEL:-
         help_run=subprocess.run(['bash',str(self.client),'-h'],env=self.env,capture_output=True,text=True,timeout=10)
         self.assertEqual(help_run.returncode,0,help_run.stdout+help_run.stderr)
         help_output=help_run.stdout+help_run.stderr
-        self.assertIn('record/slot retained',help_output)
+        self.assertIn('verified registration/slot retired',help_output)
         self.assertIn('verified registrations/slots retired',help_output)
     def test_conditional_positive_terminal_warning_only(self):
         self.env['SELF_TERMINAL']='win-001'
