@@ -374,7 +374,8 @@ baseline `abcbbc606de83236b508162b8eaf1c84ece8e480`.
 
 Resolve B1–B4 with separate build and staged-install verification: KDEInstallDirs
 ordering and destination parity (B1), mandatory C++20 (B2), configurable exact
-KWin SDK selection preserving the 6.7.6 baseline (B3), and one common-helper
+AUTO installed KWin SDK selection, exact test override and build/runtime
+provenance checks (B3), and one common-helper
 build/install (B4). Then reconcile `native/managed-close/README.md` with actual
 SDK policy, variant availability, paths, common-helper ownership, broker
 contracts, links, installed documentation destination and provenance. The

@@ -202,11 +202,14 @@ C++ effect and accepts authenticated broker requests.
 
 **SDK ABI and transition:** KWin effect factories carry version-specific
 loader identity, so a plugin built against one KWin release may be rejected
-by another. The source currently specifies `KWin 6.7.6 EXACT` and, for the
-legacy variant, `KWinX11 6.7.6 EXACT`. These describe the *accepted development
-baseline*, not a permanent production dependency. Step 1.9 must test building
-against newer installed SDKs, record each plugin's compiled-against version,
-and warn if it differs from the running compositor. Unavailable native identity
+by another. The accepted development baseline is 6.7.6; select the installed
+SDK automatically, with one optional exact-version override for controlled
+tests. Persist each effect's SDK version and Gentoo package revision as
+package-owned build data. Check installed and running KWin at service start
+and CLI graphical mutations; revision drift warns, incompatible or stale
+runtime versions require remediation. Rebuild from source following KWin
+upgrades. Native qualification of 6.8 is deferred beyond Version 1.
+Unavailable native identity
 and close functionality must fail closed; ordinary KWin title-bar close buttons
 are unaffected. A warning limited to XWayland would be misleading because
 native Wayland managed close and recovery identity also depend on the effect.

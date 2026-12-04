@@ -1257,6 +1257,24 @@ control_focus_on_exit() # Preserve exit status while completing ordinary control
 # @rule Skip activation for status 130 (INT) or 143 (TERM and HUP).
 # @note HUP deliberately shares the TERM exit status in this CLI.
 
+check_native_build_info() # Check provenance before a graphical mutation
+{
+    local _bi_dir _bi_helper
+    _bi_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
+    if [[ $_bi_dir == "$HOME/.local/bin" ]]; then
+        python3 "$HOME/.local/libexec/joetoo_kwin_build_info.py" --development
+    elif [[ -d $_bi_dir/libexec ]]; then
+        python3 "$_bi_dir/libexec/joetoo_kwin_build_info.py" --development
+    else
+        _bi_helper=/usr/libexec/joetoo-kwin/joetoo_kwin_build_info.py
+        python3 "$_bi_helper"
+    fi
+}
+# @usage check_native_build_info
+# @ret 0 on match or warning; nonzero on incompatible or unverified production build.
+# @deps Python build-info checker; qlist and authenticated session-bus KWin query.
+# @rule Never gate help, dry-run, or read-only diagnostics on native availability.
+
 # Main dispatch follows all definitions. Ordinary returns reach the explicit
 # focus completion below; direct header exits use EXIT, signals retain cleanup.
 # run as regular user, not root
@@ -1265,6 +1283,10 @@ checknotroot
 # Parsing validates command structure before the best-effort control capture.
 # Capture is a graphical query; even -c/-s/-l/-i may later restore activation.
 parse_cmdline "$@" || exit $?
+case $cli_operation in
+    -m|move|test-launch|test-multi-launch|-o|-L|-r|-d|-x)
+        check_native_build_info || exit $? ;;
+esac
 control_focus_capture
 trap 'control_focus_on_exit "$?"' EXIT
 # Config-sensitive missions apply verbosity after their own configuration load.

@@ -43,6 +43,7 @@ libexec|libexec/joetoo_python.py
 libexec|libexec/joetoo_kwin_registry.py
 libexec|libexec/joetoo_kwin_readonly.py
 libexec|libexec/joetoo_kwin_managed_close.py
+libexec|libexec/joetoo_kwin_build_info.py
 libexec|libexec/joetoo_kwin_recovery.py
 libexec|libexec/joetoo_kwin_persistence.py
 libexec|libexec/joetoo_kwin_rdp_launch.py

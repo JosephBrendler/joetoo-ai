@@ -3,50 +3,76 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Build and analyze native managed-close sources; never install or load them."""
 
-import argparse
-from collections import Counter
-import hashlib
-import json
-import os
-from pathlib import Path
-import re
-import shlex
-import subprocess
-import sys
-import tempfile
-import unittest
+# The hyphenated executable name follows Joetoo's CLI naming convention;
+# only the module identity (not function/local names) needs this exception.
+# pylint: disable=invalid-name
 
+import argparse               # CLI options and usage
+from collections import Counter  # diagnostic multiplicities and set-like arithmetic
+import hashlib                # SHA-256 source and database provenance
+import json                   # compilation databases and machine-readable evidence
+import os                     # inherited tool environment
+from pathlib import Path      # canonical source, SDK and scratch paths
+import re                     # diagnostic, suppression and moc text patterns
+import shlex                  # parse compiler argv and render tool commands
+import subprocess             # tool execution, exit status and captured output
+import sys                    # Python interpreter selection and CLI exit status
+import tempfile               # unique scratch directories and isolated test data
+import unittest               # offline synthetic validation
+
+# pylint: enable=invalid-name
+
+# Source paths are relative to the resolved project root, not the caller's cwd.
+# The analyzed units share channel.h; include it in suppression/provenance scans.
 NATIVE = Path('native/managed-close')
 SOURCES = ('adapter.cpp', 'x11.cpp', 'channel.h')
+# Keep raw and inline-suppressed Cppcheck runs on the same C++20 exhaustive
+# profile. Exit 2 is the requested diagnostic status, not an unconditional PASS.
 OPTIONS = ['--std=c++20', '--check-level=exhaustive',
            '--enable=warning,style,performance,portability,information',
            '--error-exitcode=2']
+# Match the diagnostic format emitted by Cppcheck: filename, line, column,
+# severity, message and rule. DIRECTIVE recognizes only adjacent line directives
+# (one ID or a bracketed list), not file-wide or block suppressions.
 DIAG = re.compile(r'^(.+?):(\d+):(\d+): (\w+): (.*) \[([^\]]+)\]$', re.M)
 DIRECTIVE = re.compile(r'^\s*// cppcheck-suppress(?:\s+([\w]+)|\[([\w, ]+)\])\s*$')
+# Each tuple associates the SDK include namespace, compositor executable name
+# and CMake native-X11 switch; both variants use the same adapter source.
 VARIANTS = {'wayland': ('kwin', 'kwin_wayland', 'OFF'),
             'x11': ('kwin-x11', 'kwin_x11', 'ON')}
+# Copy rather than mutate the process environment; make tool output predictable,
+# prevent pager interaction and avoid Python bytecode inside the source tree.
+# Drop distcc's verbose chatter, while main selects local hosts unless requested.
 ENV = dict(os.environ, LC_ALL='C', GIT_PAGER='cat', PAGER='cat',
            PYTHONDONTWRITEBYTECODE='1')
 ENV.pop('DISTCC_VERBOSE', None)
 
 
 def require(condition, message):
-    """Reject ambiguous inputs or incomplete analysis instead of claiming PASS."""
+    """Raise RuntimeError(message) on a falsy condition; otherwise return None."""
     if not condition:
         raise RuntimeError(message)
 
 
 def digest(path):
-    """Return full-file SHA-256 for the evidence record."""
+    """Return the SHA-256 hex digest of every byte in path (a Path object)."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def run(args, cwd, log, env, allowed=(0,)):
-    """Announce, execute, and retain combined output including failed runs."""
+    """Run an argv sequence in cwd/env, retain combined output at log and return it.
+
+    allowed contains accepted exit statuses; unexpected statuses raise after
+    recording output. Arguments are passed directly, never evaluated by a shell.
+    """
+    # shlex.join is for human-readable evidence only; the subprocess receives
+    # the original individual arguments converted to strings (including Paths).
     print(f'=== {log.name}: {shlex.join(list(map(str, args)))} ===', flush=True)
     result = subprocess.run(list(map(str, args)), cwd=cwd, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, errors='replace', check=False)
+    # Retain stdout and stderr together even for nonzero exits. The caller
+    # decides which statuses are admissible for this particular tool/phase.
     log.write_text(result.stdout, encoding='utf-8')
     print(f'Exit {result.returncode}; log: {log}', flush=True)
     if result.returncode not in allowed:
@@ -55,6 +81,9 @@ def run(args, cwd, log, env, allowed=(0,)):
     return result
 
 
+# Keep the database selection, exact command rewrite, SDK/header identity and
+# byte-parity proof together; the local names describe distinct evidence values.
+# pylint: disable-next=too-many-locals
 def derive(build, project, variant):
     """Copy the database, reclassify only the selected adapter SDK include.
 
@@ -62,6 +91,8 @@ def derive(build, project, variant):
     Preserve the original command spelling (including escaped definitions).
     Reject unfamiliar database forms rather than guess compiler arguments.
     """
+    # Work from CMake's real compilation database, not guessed include flags.
+    # The JSON entries are mutable copies in memory; the original stays on disk.
     namespace, compositor, _ = VARIANTS[variant]
     source = build / 'compile_commands.json'
     original = source.read_bytes()
@@ -70,10 +101,15 @@ def derive(build, project, variant):
                project / NATIVE / 'adapter.cpp']
     require(len(matches) == 1, 'expected exactly one actual adapter.cpp entry')
     entry = matches[0]
+    # Require the expected compositor compile definition after shell
+    # quoting is interpreted. Do not rebuild the original string from tokens.
     command = entry['command']
     args = shlex.split(command)
     require(f'-DJOETOO_COMPOSITOR_BINARY="{compositor}"' in args,
             'unexpected compositor definition')
+    # Keep all include directories for Qt discovery, but only -isystem paths
+    # are candidates for the SDK reclassification. Recognize separated -I and
+    # -isystem arguments and joined -Ipath; reject a missing separated operand.
     includes = []
     system = []
     for i, arg in enumerate(args):
@@ -85,17 +121,26 @@ def derive(build, project, variant):
             includes.append(path)
         elif arg.startswith('-I') and len(arg) > 2:
             includes.append(Path(arg[2:]))
+    # The basename alone is not enough: the expected KWin effect header must
+    # exist in precisely one SDK include directory. Resolve it for classification.
     candidates = [p for p in system if p.name == namespace and
                   (p/'effect/effect.h').is_file()]
     require(len(candidates) == 1, 'expected one matching SDK system include')
     sdk = candidates[0].resolve()
+    # Reclassify only this SDK include for Cppcheck so SDK macros are visible.
+    # Require one exact spelling, preserving escaped definitions and all other
+    # compiler flags. Never rewrite CMake's actual compilation database.
     old = f'-isystem {candidates[0]} '
     require(command.count(old) == 1, 'unsupported SDK argument spelling')
     entry['command'] = command.replace(old, f'-I{candidates[0]} ', 1)
-    # Qt's include directory is obtained from the real compiler command
+    # Qt's include directory is obtained from the real compiler command.
+    # A set of resolved paths collapses duplicate references to the same file;
+    # zero or multiple distinct Qt macro headers would make moc evidence ambiguous.
     headers = {p.resolve() for d in includes for p in
                (d/'qtmetamacros.h', d/'QtCore/qtmetamacros.h') if p.is_file()}
     require(len(headers) == 1, 'expected one actual Qt macro header')
+    # Emit a separate analysis database and verify the original complete bytes
+    # before reporting both digests and the identified SDK/header paths.
     target = build/'compile_commands-cppcheck.json'
     target.write_text(json.dumps(entries, indent=4)+'\n', encoding='utf-8')
     require(source.read_bytes() == original, 'original database changed')
@@ -105,7 +150,14 @@ def derive(build, project, variant):
 
 
 def revision(build, header):
-    """Require exact agreement between installed Qt and generated moc guard."""
+    """Return the single matching Qt/moc revision string or raise RuntimeError.
+
+    header is the macro header discovered from the real compile command;
+    build contains the adapter's generated Qt meta-object source.
+    """
+    # The installed header defines the revision; generated moc code compares
+    # against the revision of its generator. Both patterns must occur once and
+    # agree before supplying the numeric macro to the analysis preprocessor.
     moc = build/'joetoo_managed_close_autogen/include/adapter.moc'
     a = re.findall(r'^\s*#\s*define\s+Q_MOC_OUTPUT_REVISION\s+(\d+)\s*$',
                    header.read_text(), re.M)
@@ -117,11 +169,20 @@ def revision(build, header):
 
 
 def factory_check(output, sdk, compositor):
-    """Check the actual factory expansion, not merely analyzer exit status."""
+    """Reject preprocessing that does not visibly expand the expected factory.
+
+    output is the adapter's preprocessed text, sdk its selected include root,
+    and compositor the executable name required by that effect variant.
+    """
+    # Ignore formatting in the required expansion, but check the actual SDK
+    # header path in the original text and reject an unexpanded factory macro.
     compact = re.sub(r'\s+', '', output)
     require(str(sdk/'effect/effect.h') in output, 'SDK header not visible')
     require('KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED' not in output,
             'factory remains unexpanded')
+    # Require the compositor/session support predicate, disabled-by-default
+    # behavior and ManagedClose construction. This is a textual preprocessing
+    # proof, not a live plugin-load or runtime identity test.
     required = ('boolisSupported()constoverride{returneffects&&'
                 'QDBusConnection::sessionBus().isConnected()&&'
                 'QFileInfo(QCoreApplication::applicationFilePath()).fileName()'
@@ -136,13 +197,18 @@ def suppression_inventory(project):
 
     Require a preceding rationale; refuse unsupported/broad directives.
     A multi-ID directive has one target and several independent findings.
+    Return a Counter of (basename, line number, rule ID) keys from project.
     """
+    # Inventory by (source basename, one-based target line, rule ID). Counter
+    # multiplicity matters: the same suppression must not mask extra findings.
     approved = Counter()
     for name in SOURCES:
         lines = (project/NATIVE/name).read_text().splitlines()
         for i, line in enumerate(lines):
             if 'cppcheck-suppress' not in line:
                 continue
+            # Any mention of a suppression must match the narrow grammar and
+            # have both a preceding explanation and a following code line.
             match = DIRECTIVE.fullmatch(line)
             require(match and i > 0 and i+1 < len(lines),
                     f'unsupported suppression: {name}:{i+1}')
@@ -150,6 +216,9 @@ def suppression_inventory(project):
             require(rationale.startswith('//') and len(rationale[2:].strip()) > 0
                     and 'cppcheck-suppress' not in rationale,
                     f'missing rationale: {name}:{i+1}')
+            # Refuse blank/comment/preprocessor targets; use the following
+            # physical line as the target. Convert the zero-based index to a
+            # one-based Cppcheck line number when recording each rule.
             target = lines[i+1].strip()
             require(target and not target.startswith(('//', '/*', '#')),
                     f'nonadjacent suppression: {name}:{i+1}')
@@ -161,8 +230,10 @@ def suppression_inventory(project):
 
 
 def rows(counter):
-    """Stable JSON inventory with explicit counts rather than tuple keys."""
-    return [dict(file=k[0], line=k[1], rule=k[2], count=v)
+    """Convert a diagnostic Counter into ordered JSON-compatible dictionaries."""
+    # Sort the tuple keys first so reports have deterministic order and keep
+    # integer counts rather than silently collapsing repeated diagnostics.
+    return [{'file': k[0], 'line': k[1], 'rule': k[2], 'count': v}
             for k, v in sorted(counter.items())]
 
 
@@ -171,21 +242,35 @@ def inspect(result, project, sdk):
 
     Only noncritical findings located in the actual selected SDK are external.
     Unknown macros, missing includes, unmatched suppressions and errors fail.
+    Return project/external Counters and the checker summary; result is the
+    completed tool process, project is the source root, sdk is a Path or None.
     """
+    # Collect the checker summary separately from findings. Resolve filesystem
+    # paths before attributing diagnostics to project files or the selected SDK.
     own, external, other, reports = Counter(), Counter(), [], []
     for filename, line, _, severity, message, rule in DIAG.findall(result.stdout):
         path = Path(filename).resolve()
         if filename == 'nofile' and rule == 'checkersReport':
             reports.append(message)
+        # Only the known sources directly under the native directory are ours.
+        # Critical/information diagnostics and unmatched suppressions remain
+        # fatal even when they also appear in the project counter.
         elif path.parent == project/NATIVE and path.name in SOURCES:
             own[(path.name, int(line), rule)] += 1
             if severity in ('error', 'information') or rule == 'unmatchedSuppression':
                 other.append((filename, line, severity, message, rule))
+        # The helper has no KWin SDK allowance (sdk=None). For the adapter,
+        # only these noncritical severities beneath its actual SDK are external;
+        # every other parsed diagnostic is unclassified and causes rejection.
         elif sdk and path.is_relative_to(sdk) and severity in (
                 'warning', 'style', 'performance', 'portability'):
             external[(str(path.relative_to(sdk)), int(line), rule)] += 1
         else:
             other.append((filename, line, severity, message, rule))
+    # An exact single active-checker summary is required, excluding critical
+    # error summaries. If counted findings exist, Cppcheck must have returned
+    # the configured diagnostic exit code 2. Unmatched text is not classified
+    # by this regex; this is not a general-purpose parser for all tool output.
     good_report = len(reports) == 1 and re.fullmatch(
         r'Active checkers: \d+/\d+(?: \(use --checkers-report=<filename> to see details\))?',
         reports[0])
@@ -195,10 +280,21 @@ def inspect(result, project, sdk):
     return own, external, reports[0]
 
 
+# This function keeps raw and suppressed runs, evidence comparisons and report
+# construction in one scope; distinct counters make the comparison explicit.
+# pylint: disable-next=too-many-locals
 def analyze(project, build, variant, approved, env):
-    """Run both translation units; prove suppression efficacy by comparison."""
+    """Analyze the adapter and helper for one configured compositor variant.
+
+    approved is the source-derived suppression Counter; env is the tool
+    environment. Return the per-variant report and observed suppression targets;
+    raise if preprocessing, configuration or diagnostic accounting fails.
+    """
     db, sdk, header = derive(build, project, variant)
     rev = revision(build, header)
+    # The adapter needs the derived database, Qt/POSIX library models and the
+    # verified moc revision. First preprocess (-E) to prove the factory, then
+    # check configuration; neither phase can be replaced by a clean lint exit.
     common = ['cppcheck', f'--project={db}', '--file-filter=*adapter.cpp',
               '--library=qt', '--library=posix', f'-DQ_MOC_OUTPUT_REVISION={rev}']
     factory_check(run(common+['--std=c++20', '-E'], project,
@@ -207,55 +303,87 @@ def analyze(project, build, variant, approved, env):
     cfg = run(common+['--std=c++20', '--check-config', '--error-exitcode=2'],
               project, build/'adapter-config.log', env)
     require(not DIAG.findall(cfg.stdout), 'configuration diagnostic')
+    # The independent helper uses the original database and POSIX model only.
+    # Each profile analyzes its own translation unit, including shared headers.
     profiles = {'adapter': common, 'helper': ['cppcheck',
                 f'--project={build}/compile_commands.json', '--file-filter=*x11.cpp',
                 '--library=posix']}
     seen = Counter()
     report = {'moc_revision': rev, 'profiles': {}}
     for label, base in profiles.items():
-        def invocation(suffix, extra):
-            name = f'{label}-{suffix}'
-            result = run(base+OPTIONS+extra+[f'--checkers-report={build}/{name}-checkers.txt'],
+        def invocation(profile, command, suffix, extra):
+            """Run one named profile and return classified diagnostic evidence."""
+            # Pass the loop's current label/argv explicitly, not through a late-
+            # bound closure. The other captured values are stable for this variant.
+            name = f'{profile}-{suffix}'
+            result = run(command+OPTIONS+extra+[f'--checkers-report={build}/{name}-checkers.txt'],
                          project, build/f'{name}.log', env, allowed=(0, 2))
-            unit = 'adapter.cpp' if label == 'adapter' else 'x11.cpp'
+            # Exit 0 or 2 alone is insufficient; require positive evidence the
+            # intended unit was checked before classifying its diagnostics.
+            unit = 'adapter.cpp' if profile == 'adapter' else 'x11.cpp'
             require(f'Checking {project/NATIVE/unit}' in result.stdout,
                     f'no evidence of analysis of {unit}')
-            return inspect(result, project, sdk if label == 'adapter' else None)
-        raw, external, checkers = invocation('unsuppressed', [])
+            return inspect(result, project, sdk if profile == 'adapter' else None)
+        # Counter intersection retains only approved targets actually present
+        # in this unit, including their multiplicities. First collect raw facts.
+        raw, external, checkers = invocation(label, base, 'unsuppressed', [])
         expected = raw & approved
         # A shared header may trigger in one translation unit but not another
         # when no target is active, retain the raw check without suppressions
         if label == 'adapter' or expected:
-            clean, ext2, checkers2 = invocation('lint', ['--inline-suppr'])
+            # Inline directives may remove exactly the approved raw findings,
+            # but cannot change external diagnostics or the checker summary.
+            clean, ext2, checkers2 = invocation(label, base, 'lint', ['--inline-suppr'])
             require(ext2 == external and checkers2 == checkers,
                     'suppression run changed external inventory or checker report')
             require(clean == raw-expected, 'unexpected suppression effect')
         else:
             clean = raw
+        # Counter union takes the maximum multiplicity across units, rather
+        # than double-counting a shared header; main checks total coverage.
         seen |= expected
-        report['profiles'][label] = dict(raw=rows(raw), remaining=rows(clean),
-                                         external=rows(external), checkers=checkers)
+        report['profiles'][label] = {
+            'raw': rows(raw), 'remaining': rows(clean),
+            'external': rows(external), 'checkers': checkers,
+        }
         require(not clean, f'unexplained project findings in {label}')
     return report, seen
 
 
+# Retain one orchestration scope for the ordered validation and its finally
+# report. Splitting it solely to meet numeric limits risks obscuring which
+# steps have completed and which report fields are available on failure.
+# pylint: disable-next=too-many-locals,too-many-statements
 def main():
-    """Configure selected variants, retain evidence, and compare if requested."""
+    """Run selected builds and checks, returning 0 only on successful completion.
+
+    CLI arguments select the source root, SDK, variants, jobs and scratch area.
+    Retain report.json after the build/analysis phase starts, even on failure;
+    validation errors propagate to the entry point for a nonzero exit.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--variant', choices=('wayland', 'x11', 'both'), default='both')
+    parser.add_argument('--sdk-version', default='AUTO',
+                        help='AUTO or exact SDK version for reproducible validation')
     parser.add_argument('--jobs', type=int, default=2)
     parser.add_argument('--scratch', type=Path,
                         default=Path.home()/'scratch'/'joetoo-kwin-cpp-audit')
     parser.add_argument('--expect-report', type=Path,
-                        help='compare exact diagnostic profiles and regression count to prior report')
+                        help='compare exact diagnostic profiles and regression count '
+                             'to prior report')
     parser.add_argument('--allow-distcc', action='store_true',
                         help='preserve inherited distcc host selection (default local-only)')
     parser.add_argument('--self-test', action='store_true', help='offline synthetic unit tests')
     args = parser.parse_args()
+    # Offline self-tests do not need a project build or installed Qt/KWin SDK.
+    # They retain unittest's pass/fail status instead of starting native tools.
     if args.self_test:
         suite = unittest.defaultTestLoader.loadTestsFromTestCase(SelfTest)
         return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+    # Resolve the requested project and scratch paths before invoking tools.
+    # Reject invalid jobs and scratch inside the project; each native run gets
+    # a unique directory so previous logs are not overwritten.
     project = args.project.resolve()
     require(args.jobs > 0, '--jobs must be positive')
     require((project/NATIVE/'CMakeLists.txt').is_file(), 'wrong project directory')
@@ -264,13 +392,20 @@ def main():
     scratch.mkdir(parents=True, exist_ok=True)
     logs = Path(tempfile.mkdtemp(prefix='cppcheck-', dir=scratch))
     print(f'Validation logs retained at {logs}', flush=True)
+    # Use a run-local environment copy. Default to local compilation via distcc
+    # host selection; an explicit --allow-distcc preserves the inherited setting.
     env = dict(ENV)
     if not args.allow_distcc:
         env['DISTCC_HOSTS'] = f'localhost/{args.jobs}'
+    # Record all native source/build inputs before tool execution. The final
+    # digest comparison detects changes to these files during the audit.
     paths = [project/NATIVE/name for name in (*SOURCES, 'CMakeLists.txt', 'metadata.json')]
     original = {str(p.relative_to(project)): digest(p) for p in paths}
     report = {'sources': original, 'variants': {}}
     try:
+        # Capture the toolchain versions before building, for later comparisons
+        # and investigation. The suppression inventory is derived from source,
+        # not inferred from the diagnostics the analyzer happens to emit.
         for tool, cmd in [('cppcheck', ['cppcheck', '--version']),
                           ('cmake', ['cmake', '--version']),
                           ('compiler', ['c++', '--version']),
@@ -279,20 +414,36 @@ def main():
         approved = suppression_inventory(project)
         report['suppressions'] = rows(approved)
         seen = Counter()
+        # Default to both variants, in dictionary insertion order. An explicit
+        # single-variant run selects only that build, with the same proof rules.
         selected = VARIANTS if args.variant == 'both' else [args.variant]
         for variant in selected:
             build = logs/variant
+            # Use separate real build directories and Makefiles with exported
+            # compile commands. Development always builds the common helper,
+            # even for native X11; the selected SDK may be AUTO or exact.
             run(['cmake', '-S', project/NATIVE, '-B', build, '-G', 'Unix Makefiles',
                  '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON',
-                 f'-DJOETOO_KWIN_X11={VARIANTS[variant][2]}'], project,
+                 f'-DJOETOO_KWIN_X11={VARIANTS[variant][2]}',
+                 '-DJOETOO_KWIN_X11_BUILD_HELPER=ON',
+                 f'-DJOETOO_KWIN_SDK_VERSION={args.sdk_version}'], project,
                 logs/f'{variant}-configure.log', env)
             run(['cmake', '--build', build, '--parallel', args.jobs], project,
                 logs/f'{variant}-build.log', env)
+            # Require both binaries on disk before starting analysis. Do not
+            # install or load either artifact; this is a development build.
             require(all((build/name).is_file() for name in
                         ('joetoo-kwin-close-x11', 'joetoo_managed_close.so')),
                     'missing native build artifact')
             report['variants'][variant], used = analyze(project, build, variant, approved, env)
+            # Keep provenance outside the diagnostic profiles for older report comparisons.
+            record_name = 'kwin-wayland.json' if variant == 'wayland' else 'kwin-x11.json'
+            report.setdefault('build_info', {})[variant] = json.loads(
+                (build / record_name).read_text())
             seen |= used
+        # Across the selected units/variants, every approved directive must be
+        # observed. Run the focused Python native/CLI regressions and require
+        # an explicit positive test count and a clean unittest OK summary.
         require(seen == approved, f'unproved suppression targets: {rows(approved-seen)}')
         result = run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
                       '-p', 'test_managed_close*.py', '-v'], project, logs/'regressions.log', env)
@@ -300,25 +451,33 @@ def main():
         require(len(counts) == 1 and int(counts[0]) > 0 and
                 re.search(r'^OK\s*$', result.stdout, re.M), 'missing tests or skips')
         report['regressions'] = int(counts[0])
+        # Historical comparison deliberately includes only these four keys;
+        # build_info and source hashes remain evidence but are not part of the
+        # old diagnostic-profile equality contract.
         if args.expect_report:
             prior = json.loads(args.expect_report.read_text())
             require(prior.get('status') == 'PASS', 'expected report was not passing')
             for key in ('cppcheck', 'variants', 'suppressions', 'regressions'):
                 require(report[key] == prior[key], f'pinned report mismatch: {key}')
+        # Rehash source inputs after all tests; publish PASS only after every
+        # required check succeeds.
         require(original == {str(p.relative_to(project)): digest(p) for p in paths},
                 'source changed during validation')
         report['status'] = 'PASS'
         print(f"PASS: {', '.join(selected)}; {report['regressions']} regressions; logs {logs}")
         return 0
+    # Preserve partial evidence if any step in the try block raises. setdefault
+    # does not replace PASS on success; it records INCOMPLETE on failure.
     finally:
         report.setdefault('status', 'INCOMPLETE')
         (logs/'report.json').write_text(json.dumps(report, indent=2)+'\n')
 
 
 class SelfTest(unittest.TestCase):
-    """Offline tests for the new wrapper's fail-closed accounting."""
+    """Offline tests of the analyzer's evidence and rejection contracts."""
 
     def test_directives(self):
+        """Accept adjacent multi-ID directives and reject broad directives."""
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             native = project/NATIVE
@@ -326,7 +485,10 @@ class SelfTest(unittest.TestCase):
             for name in SOURCES:
                 (native/name).write_text('')
             path = native/'channel.h'
-            path.write_text('// rationale\n// cppcheck-suppress[cstyleCast,dangerousTypeCast]\nf();\n')
+            path.write_text('// rationale\n'
+                            '// cppcheck-suppress[cstyleCast,dangerousTypeCast]\nf();\n')
+            # Both rule IDs apply to line 3, each with count one; a file-wide
+            # directive must not be accepted as an equivalent suppression.
             self.assertEqual(suppression_inventory(project), Counter({
                 ('channel.h', 3, 'cstyleCast'): 1, ('channel.h', 3, 'dangerousTypeCast'): 1}))
             path.write_text('// cppcheck-suppress-file cstyleCast\nf();\n')
@@ -334,21 +496,29 @@ class SelfTest(unittest.TestCase):
                 suppression_inventory(project)
 
     def test_diagnostics(self):
+        """Check project/SDK separation and critical diagnostic rejection."""
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             sdk = project/'sdk'
             summary = 'nofile:0:0: information: Active checkers: 172/186 [checkersReport]\n'
             output = f'{project/NATIVE}/adapter.cpp:3:1: style: test [functionStatic]\n'
             output += f'{sdk}/effect.h:2:1: style: external [noExplicitConstructor]\n'
-            raw, external, _ = inspect(subprocess.CompletedProcess([], 2, output+summary), project, sdk)
+            # Supply fake tool results, including status 2 and a checker summary;
+            # no Cppcheck process or real SDK is needed for this parser test.
+            raw, external, _ = inspect(
+                subprocess.CompletedProcess([], 2, output+summary), project, sdk)
             self.assertEqual(raw, Counter({('adapter.cpp', 3, 'functionStatic'): 1}))
             self.assertEqual(external, Counter({('effect.h', 2, 'noExplicitConstructor'): 1}))
-            for bad in ('nofile:0:0: information: Active checkers: There was critical errors [checkersReport]\n',
+            # A critical checker summary and an SDK unknown-macro error must
+            # both be rejected, despite the diagnostic exit status.
+            for bad in ('nofile:0:0: information: Active checkers: '
+                        'There was critical errors [checkersReport]\n',
                         f'{sdk}/effect.h:1:1: error: bad [unknownMacro]\n'+summary):
                 with self.assertRaises(RuntimeError):
                     inspect(subprocess.CompletedProcess([], 2, bad), project, sdk)
 
     def test_factory(self):
+        """Require the selected compositor and expanded factory contract."""
         sdk = Path('/fake/kwin')
         text = (str(sdk/'effect/effect.h')+'\n'
                 'bool isSupported () const override {return effects && '
@@ -357,6 +527,8 @@ class SelfTest(unittest.TestCase):
                 'QLatin1StringView("kwin_wayland");} '
                 'bool enabledByDefault() const override {return false;} '
                 'Effect *createEffect() const override {return new ManagedClose();}')
+        # The same synthetic expansion cannot qualify native X11, and an
+        # unexpanded factory token must fail even alongside the expected text.
         factory_check(text, sdk, 'kwin_wayland')
         with self.assertRaises(RuntimeError):
             factory_check(text, sdk, 'kwin_x11')
@@ -364,10 +536,13 @@ class SelfTest(unittest.TestCase):
             factory_check(text+' KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED', sdk, 'kwin_wayland')
 
     def test_database_and_revision(self):
+        """Verify SDK rewriting, original-byte parity and moc revision checks."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             project, build = root/'project', root/'build'
             build.mkdir()
+            # Construct the minimum filesystem evidence needed for SDK/header
+            # discovery and a generated moc revision guard; no native build.
             sdk, qt = root/'kwin', root/'qt'
             (sdk/'effect').mkdir(parents=True)
             (sdk/'effect/effect.h').touch()
@@ -379,7 +554,10 @@ class SelfTest(unittest.TestCase):
             moc.write_text('#elif Q_MOC_OUTPUT_REVISION != 77\n')
             source = build/'compile_commands.json'
             source.write_text(json.dumps([{'file': str(project/NATIVE/'adapter.cpp'),
-                'command': f'c++ -DJOETOO_COMPOSITOR_BINARY=\\"kwin_wayland\\" -isystem {sdk} -isystem {qt} -c adapter.cpp'}]))
+                'command': (f'c++ -DJOETOO_COMPOSITOR_BINARY=\\"kwin_wayland\\" '
+                            f'-isystem {sdk} -isystem {qt} -c adapter.cpp')}]))
+            # Check the derived include flag and original bytes independently;
+            # changing the moc guard alone must cause revision verification to fail.
             before = source.read_bytes()
             derived, actual, qt_header = derive(build, project, 'wayland')
             self.assertEqual(actual, sdk)
@@ -392,6 +570,9 @@ class SelfTest(unittest.TestCase):
                 revision(build, header)
 
 
+# Importing this module for tests does not execute the CLI. Convert expected
+# validation and I/O failures into a nonzero process exit with a STOP message;
+# unexpected exception types retain their normal traceback.
 if __name__ == '__main__':
     try:
         sys.exit(main())

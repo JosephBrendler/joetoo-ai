@@ -257,22 +257,22 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: cloud collaborator — inspect and present the B1–B4
-build-policy dispositions for maintainer review.** The audit PR is merged;
-branch creation is complete. This documentation transition is a proposed
-reviewable update, not authorization to commit or execute native operations.
+**Next actor: maintainer — review the B1–B4 candidate and run native build,
+staged-image and runtime-check validation.** Administrative transition
+`123859b` is accepted. B1–B4 dispositions are approved; the candidate is not
+native acceptance. See the native README for build and check procedures.
 
 | ID | Current engineering objective |
 | --- | --- |
 | B1 | Correct KDEInstallDirs ordering; verify configured and staged destinations. |
 | B2 | Require C++20 compiler support (no standard fallback). |
-| B3 | Parameterize exact-version KWin/KWinX11 SDK selection; retain the accepted 6.7.6 release baseline. |
-| B4 | Coordinate one common XCB helper build/install, independent of optional legacy native-X11 plugin policy. |
+| B3 | AUTO installed SDK; exact override; per-variant CPV/SDK build records; startup and CLI checks. |
+| B4 | Mandatory Wayland helper; native-X11 production effect-only and explicit development helper override; Version 1 `+x11`. |
 
 Use the verified `tools/joetoo-kwin-cppcheck` and
-[the native strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). After
-maintainer review of the dispositions, prepare a bounded candidate patch;
-verify both compositor builds against the available exact SDKs and inspect
+[the native strategy](step1.9-native-cpp-lint-strategy-DRAFT.md). Verify both
+compositor builds against the installed SDKs (exact 6.7.6 for reproduction)
+and inspect
 isolated staged-install images. Reconcile `native/managed-close/README.md`
 with the resulting policy, paths, common-helper ownership, SDK availability,
 broker contracts, documentation destination, links and provenance. Keep
@@ -288,7 +288,7 @@ The following separate Step 1.9 obligations remain open:
    `/usr/libexec/joetoo-kwin/`, neither of which is supplied by
    that POC install; other source-relative CLI helper paths also
    require inventory review. The development `--check` verifies
-   only the 16 destinations it knows about, not CLI command closure.
+   only the 17 destinations it knows about, not CLI command closure.
    Include the accepted readonly helper and all SFTP/RDP/VNC/close/
    recovery/launch dependencies; repair installed lookup and both
    OpenRC `JOETOO_KWIND_EXEC` defaults. See [#11 evidence](step1.9-readonly-readability-evidence-2026-11-29.md).
