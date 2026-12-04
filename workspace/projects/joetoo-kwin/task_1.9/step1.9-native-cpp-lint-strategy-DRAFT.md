@@ -2,12 +2,11 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-Status 2026-12-03: native lint and F1 accepted at `c5388fc`; commentary
-remains pending for #24 adapter.cpp, #25 x11.cpp, #26 channel.h and
-related CMake build commentary. Preserve accepted Step 1.6 contracts.
-The reusable Cppcheck skill and project wrapper are delivered for
-maintainer review and verification; no install, load, live close or
-source transfer. See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
+Status 2026-12-03: lint/F1 accepted at `c5388fc`; the reusable workflow,
+#24–#26 commentary and separate CMake commentary are validated at `3d6106a`;
+maintainer personal acceptance remains pending. No install/load/live close or transfer.
+See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md)
+and the task ledger for status.
 
 ## Baseline and tooling
 
@@ -161,12 +160,26 @@ reviewing dependencies and skips. Record actual counts/skips, do not infer
 native compositor behavior from offline testing. Live tests, loading and
 packaged-path QA remain separate maintainer-controlled actions.
 
+## Commentary/workflow verification
+
+The maintainer-operated Cppcheck workflow and commentary checks passed on
+2026-12-03: all original C++ lines preserved, 279 comment lines added;
+eight normalized compiler-preprocessed translation units identical;
+both variants built and the same four approved findings were detected
+without suppressions, zero unexplained project findings with them,
+31/11 external SDK findings unchanged, and 65 focused tests passed.
+The related CMake comment-only patch also passed both builds, pinned
+report comparison, 65 regressions and source checksum verification.
+The workflow and commentary are committed at signed `3d6106a`;
+personal review of #24–#26 is still in progress; no new live or
+packaged-path QA is claimed.
+
 ## Ordered next actions
 
-1. Review and validate the new wrapper against the accepted checkpoint.
-2. Complete Doxygen/inline reviews #24, #25, #26 with exact executable
-   equivalence, both builds, suppression controls and focused tests;
-   record per-file maintainer acceptance.
-3. Resolve separate CMake B1–B4 and build commentary with install-image
-   verification; preserve the packaging contract.
+1. Review revised README and archived predecessor; review `metadata.json`.
+2. Personally review and accept #24 adapter.cpp, #25 x11.cpp, #26 channel.h;
+   retain the validated commentary and CMake commentary evidence.
+3. Resolve B1–B4, verify build and staged install, then perform final review
+   of `native/managed-close/README.md` against actual build/install policy,
+   SDK compatibility, common-helper ownership, links and provenance.
 4. Continue Step 1.9 integration without reopening the 24 accepted audits.

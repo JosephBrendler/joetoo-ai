@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-**Recorded 2026-11-27; updated 2026-12-03 (baseline `c5388fc`).** Source scope
+**Recorded 2026-11-27; updated 2026-12-03 (baseline `3d6106a`).** Source scope
 is derived from the project-root `MANIFEST` (rechecked at `a8bb924`), not
 an independent release allowlist. This is an **ordered review checklist**,
 not a staging manifest.
@@ -40,14 +40,14 @@ Statuses: `PENDING` (not yet accepted), `INSPECTED`, `DRAFTED`, `VALIDATED`,
 | 21 | `libexec/joetoo_kwin_sftp_advisory.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; nonvetoing NSS/TCP advisory; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 22 | `libexec/joetoo_kwin_sftp_capability.py` | Python | **ACCEPTED** | Maintainer signed/pushed `b2950df` remediation and `9542769` readability, 2026-12-03; lint 10.00/10 (Ok), AST parity; worker metadata, mmap ownership and explicit query argument; 28/28 shared focused tests; [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md) |
 | 23 | `joetoo-kwin-resident.js` | KWin JavaScript | **ACCEPTED** | Maintainer signed/pushed `5cfd04c` lint and `c144cfd` readability, 2026-12-03; exact final tokens/AST, ESLint 0 unsuppressed, 180/180 JS; [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md) |
-| 24 | `native/managed-close/adapter.cpp` | C++ | PENDING | **NEXT:** lint accepted `c5388fc`; audit native effect and lifetime/ABI assumptions |
-| 25 | `native/managed-close/x11.cpp` | C++ | PENDING | Lint accepted `c5388fc`; audit X11/XWayland helper and protocol behavior |
-| 26 | `native/managed-close/channel.h` | C++ header | PENDING | Lint/F1 accepted `c5388fc`; audit shared native declarations and contracts |
+| 24 | `native/managed-close/adapter.cpp` | C++ | VALIDATED | Lint accepted `c5388fc`; comments validated, maintainer review pending |
+| 25 | `native/managed-close/x11.cpp` | C++ | VALIDATED | Lint accepted `c5388fc`; comments validated, maintainer review pending |
+| 26 | `native/managed-close/channel.h` | C++ header | VALIDATED | Lint/F1 accepted `c5388fc`; comments validated, maintainer review pending |
 | 27 | `libexec/joetoo_python.py` | Python shared library | **ACCEPTED** | Maintainer signed/pushed `1349e43`; pylint 10.00/10, 51 exact predicates in 12 consumers, 4/4 helper tests and 1,129 Python preflight; installed development check subsequently passed; [evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md) |
 
 **Scope accounting:** 24 accepted of 27 production code files; 3 remain
 without recorded maintainer acceptance (#24–#26). `native/managed-close/CMakeLists.txt`
-needs related build/installation commentary review alongside the C++ files;
+has validated commentary; B1–B4 build policy remains open;
 `native/managed-close/metadata.json` gets separate accuracy/provenance review.
 Test fixtures, archived POCs and unshipped tools are not counted as production
 source. Do not infer audit completion from a prior regression pass.
@@ -191,7 +191,7 @@ unsuppressed warnings/errors), zero lines over 100 columns, 180/180 JS tests
 and committed whitespace checks passed. No new live native or packaged QA
 is inferred. See [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
 
-## Native C++ remediation, #24–#26 (commentary pending)
+## Native C++ remediation and commentary verification, #24–#26
 
 Native C++ remediation and separate F1 alignment accepted at signed/pushed
 `c5388fc` (2026-12-03), following packaging/strategy `ad76ab0`. Both
@@ -200,6 +200,18 @@ approved suppressed findings, zero unexplained project diagnostics,
 31/11 retained SDK findings and 172/186 active checkers. Both independent
 65-test regression runs passed without skips. See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
 This is remediation acceptance, not commentary or live/packaged QA.
+
+The maintainer-operated Cppcheck workflow and commentary checks passed on
+2026-12-03: all original C++ lines preserved, 279 comment lines added;
+eight normalized compiler-preprocessed translation units identical;
+both variants built and the same four approved findings were detected
+without suppressions, zero unexplained project findings with them,
+31/11 external SDK findings unchanged, and 65 focused tests passed.
+The related CMake comment-only patch also passed both builds, pinned
+report comparison, 65 regressions and source checksum verification.
+The workflow and commentary are committed at signed `3d6106a`;
+personal review of #24–#26 is still in progress; no new live or
+packaged-path QA is claimed.
 
 ## Separate functional issue / policy notes
 
@@ -230,14 +242,18 @@ This is remediation acceptance, not commentary or live/packaged QA.
 
 ## Next operator sequence
 
-1. **Next #24–#26:** use the accepted `c5388fc` source checkpoint and
-   verified Cppcheck workflow; review the new wrapper report, then complete
-   #24 adapter.cpp, #25 x11.cpp, #26 channel.h with Doxygen/adjacent
-   tutorial comments, executable equivalence proof, both builds and focused
-   regressions. Follow the [maintainer prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-   and source-maintainability skill; obtain explicit acceptance per file.
-   B1–B4 and related CMake commentary remain separate; do not reopen the
-   twenty-four accepted audits.
+1. **Next native review:**
+   Review the revised native README and its exact archived predecessor first;
+   then the maintainer reviews `metadata.json` (accuracy/provenance), followed
+   by personal review and explicit acceptance of #24 adapter.cpp, #25
+   x11.cpp and #26 channel.h. CMake commentary is validated separately.
+   Resolve B1–B4 with separate build and staged-install verification.
+   Finally review `native/managed-close/README.md` against the resulting
+   CMake policy, SDK selection, variant availability, common-helper layout,
+   actual installation paths, broker contracts and documentation links;
+   settle installed documentation destination and provenance before source
+   staging/tarup. The README remains in MANIFEST; the archive does not.
+   No repeat of the twenty-four accepted audits.
 2. **Separate follow-up:** any remaining lint checks for previously
    accepted exposure and launch-resource helpers have no reported
    results here; the broker lint completion is already evidenced.

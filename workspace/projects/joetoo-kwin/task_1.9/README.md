@@ -256,6 +256,19 @@ approved suppressed findings, zero unexplained project diagnostics,
 65-test regression runs passed without skips. See [native C++ remediation evidence](step1.9-native-cpp-remediation-evidence-2026-12-03.md).
 This is remediation acceptance, not commentary or live/packaged QA.
 
+**Native commentary/workflow verification (2026-12-03):**
+The maintainer-operated Cppcheck workflow and commentary checks passed on
+2026-12-03: all original C++ lines preserved, 279 comment lines added;
+eight normalized compiler-preprocessed translation units identical;
+both variants built and the same four approved findings were detected
+without suppressions, zero unexplained project findings with them,
+31/11 external SDK findings unchanged, and 65 focused tests passed.
+The related CMake comment-only patch also passed both builds, pinned
+report comparison, 65 regressions and source checksum verification.
+The workflow and commentary are committed at signed `3d6106a`;
+personal review of #24–#26 is still in progress; no new live or
+packaged-path QA is claimed.
+
 The user-only `eselect joetoo-kwin` selection convention is now
 `~/.config/joetoo-kwin/configs/*.conf` with
 `~/.config/joetoo-kwin/joetoo-kwin.conf -> configs/NAME.conf` (subject to
@@ -302,7 +315,8 @@ This is development/native evidence, not packaged-path acceptance.
    and related CMake commentary. Explain nontrivial implementation blocks,
    interfaces and failure paths; validate comment-only edits without changing
    functional behavior. The twenty-four accepted production files need no repeat
-   audit. Next are #24–#26 native C++/header and related CMake commentary;
+   audit. Native C++/header and CMake commentary are validated; #24–#26
+   await personal acceptance, and CMake B1–B4 remain open;
    see the [draft native C++ lint strategy](step1.9-native-cpp-lint-strategy-DRAFT.md).
    Track functional/default changes separately from readability acceptance.
 4. **Source release review.** Correct stale relative links in curated docs,
@@ -340,7 +354,8 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md),
 and Step 1.9 is underway on
 `task/joetoo-kwin-step1.9-packaging-integration`, currently through pushed
-`c5388fc` (native remediation and F1), following packaging contract
+`3d6106a` (validated workflow and native/CMake commentary), following
+native lint/F1 `c5388fc` and packaging contract
 `ad76ab0`, resident readability `c144cfd` and ESLint remediation `5cfd04c`. Audits #20–#22 are formally
 accepted; see [SFTP acceptance evidence](step1.9-sftp-readability-remediation-evidence-2026-12-03.md). VNC final lint evidence `dae0cb6` is pushed. Audits #17–#19
 are formally accepted; see [VNC acceptance evidence](step1.9-vnc-readability-ownership-evidence-2026-12-03.md). Audits #15/#16
@@ -348,13 +363,20 @@ are formally accepted; see [RDP acceptance evidence](step1.9-rdp-readability-des
 see [persistence acceptance evidence](step1.9-persistence-readability-cleanup-evidence-2026-12-02.md) and
 [Joetoo Python incubation evidence](step1.9-joetoo-python-incubation-evidence-2026-12-01.md). The earlier broker lint and recovery F1–F3 work remain closed.
 Audit #23 is accepted; see [resident JavaScript acceptance evidence](step1.9-resident-js-readability-evidence-2026-12-03.md).
-The **next ordered source audit is #24**, `native/managed-close/adapter.cpp`,
-then #25 `x11.cpp`, #26 `channel.h` and related CMake commentary. Native
-remediation is accepted; use `tools/joetoo-kwin-cppcheck` and the
-[task native C++ strategy](step1.9-native-cpp-lint-strategy-DRAFT.md), then follow
-[the audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
-and the source-maintainability skill. Keep the accepted executable tokens
-and suppression targets unchanged; separate any new functional/build findings.
+The three native source audits #24–#26 are validated, not yet accepted.
+Review the revised native README and its exact archived predecessor first;
+then the maintainer reviews `metadata.json` (accuracy/provenance), followed
+by personal review and explicit acceptance of #24 adapter.cpp, #25
+x11.cpp and #26 channel.h. CMake commentary is validated separately.
+Resolve B1–B4 with separate build and staged-install verification.
+Finally review `native/managed-close/README.md` against the resulting
+CMake policy, SDK selection, variant availability, common-helper layout,
+actual installation paths, broker contracts and documentation links;
+settle installed documentation destination and provenance before source
+staging/tarup. The README remains in MANIFEST; the archive does not.
+Follow the [audit prompt](step1.9-source-stabilization_comment_audit_prompt.md)
+and source-maintainability skill; preserve executable tokens and
+suppression targets.
 Complete source/installed-path reconciliation, packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.

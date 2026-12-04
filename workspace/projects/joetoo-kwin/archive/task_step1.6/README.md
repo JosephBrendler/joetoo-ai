@@ -40,7 +40,8 @@ milestone without treating unperformed native edge tests as passes.
   operator-captured logs.
 - [q552u01 progressive-sweep implementation and native evidence](step1.6-progressive-sweep-implementation-native-evidence-2026-11-16.md).
 - [Earlier q552u01 Wayland evidence](step1.6-native-wayland-evidence-2026-11-16.md) — historical result before the correction.
-- [Native adapter contract and regression checklist](../../native/managed-close/README.md).
+- [Original native adapter README and regression checklist](native-managed-close-README-step1.6-original.md) — exact historical snapshot preserved during Step 1.9; its old task-relative links are retained as historical text. Use the evidence links above for the archived records.
+- [Current maintained native component README](../../native/managed-close/README.md) — source-release documentation, not the historical acceptance record.
 - [Accepted predecessor Step 1.5](../task_step1.5/README.md) and
   [native acceptance evidence](../task_step1.5/step1.5d-native-acceptance-2026-11-12.md).
 - [Active accepted-milestone HANDOFF](HANDOFF.md), [project README](../../README.md),
