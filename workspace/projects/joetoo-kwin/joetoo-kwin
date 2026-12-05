@@ -65,7 +65,7 @@ usage() # Print the production CLI operation, option, argument and example guide
     usage_entry '-L' 'Launch one managed window'
     usage_entry '-m' 'Move the active window'
     usage_entry '-l' 'List managed windows and retained reservations'
-    usage_entry '-s' 'Display broker registry status'
+    usage_entry '-s' 'Display broker registry status and KWin build-info'
     usage_entry '-i MANAGED_ID' 'Inspect a managed record and its original recipe'
     usage_entry '-d MANAGED_ID' 'Confirmed graceful close or absence; verified registration/slot retired'
     usage_entry '-x' 'Confirmed progressive sweep; verified registrations/slots retired'
@@ -1259,20 +1259,40 @@ control_focus_on_exit() # Preserve exit status while completing ordinary control
 # @rule Skip activation for status 130 (INT) or 143 (TERM and HUP).
 # @note HUP deliberately shares the TERM exit status in this CLI.
 
-check_native_build_info() # Check provenance before a graphical mutation
+check_native_build_info() # Check native provenance or explicitly report it
 {
     local _bi_dir
     _bi_dir=$(runtime_libexec_dir) || return 1
+    # Production never accepts the development record-directory override.
+    # Optional --report changes only presentation; the checker retains its
+    # original return-code policy for the existing startup/mutation gates.
     if [[ $_bi_dir == /usr/libexec/joetoo-kwin ]]; then
-        python3 "$_bi_dir/joetoo_kwin_build_info.py"
+        python3 "$_bi_dir/joetoo_kwin_build_info.py" "$@"
     else
-        python3 "$_bi_dir/joetoo_kwin_build_info.py" --development
+        python3 "$_bi_dir/joetoo_kwin_build_info.py" --development "$@"
     fi
 }
-# @usage check_native_build_info
+# @usage check_native_build_info [--report]
+# @opts --report: Display the compatibility result even on success.
 # @ret 0 on match or warning; nonzero on incompatible or unverified production build.
 # @deps Python build-info checker; qlist and authenticated session-bus KWin query.
 # @rule Never gate help, dry-run, or read-only diagnostics on native availability.
+
+report_broker_status() # Show registry state and current native build provenance
+{
+    local _bs_rc=0
+    # The registry response remains the authority for the status mission's
+    # return code. Even a failed query must not hide a separate build report.
+    readonly_managed_query status || _bs_rc=$?
+    # The checker prints its own result. Do not turn an advisory observation
+    # into a launch gate, or replace an unavailable registry's exit status.
+    check_native_build_info --report || :
+    return "$_bs_rc"
+}
+# @usage report_broker_status
+# @ret Original read-only registry query status, independent of build-info.
+# @deps readonly_managed_query, check_native_build_info
+# @rule Does not source launch configuration or grant window authority.
 
 # Main dispatch follows all definitions. Ordinary returns reach the explicit
 # focus completion below; direct header exits use EXIT, signals retain cleanup.
@@ -1314,7 +1334,7 @@ case ${1:-} in
     -c) action="check";   # validate configuration
         check_plan ;;
     -s) action="status";   # read-only broker snapshot
-        readonly_managed_query status ;;
+        report_broker_status ;;
     -S) action="save";   # save current managed window configuration
         save_managed_snapshot "${@:2}" ;;
     -r) restore_managed_snapshot ;;

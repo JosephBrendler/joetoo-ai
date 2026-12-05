@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-04): ACTIVE — runtime integration accepted; administrative closure and PR/merge pending.** PR #39 merged
+**Status (2026-12-04): ACTIVE — R1–R6 accepted and administratively closed; supplemental BI reporting candidate pending validation before PR/merge.** PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -26,9 +26,7 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   components and all bounded native R6B checks passed. The maintainer accepted
   all six changed production/configuration files. No new runtime files or
   MANIFEST entries were required.
-- **Current objective:** close the accepted runtime-integration branch by
-  administrative review, signed commit and PR/merge; then finish Phase 1
-  provenance and curated upstream transfer. The [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md)
+- **Current objective:** signed administrative closure `195cd2da777b8e02325c27f61e664f459bd9eda3` is complete. Finish BI build-info reporting and personal source review before PR/merge; then Phase 1 provenance and curated upstream transfer. See [BI baseline evidence](step1.9-BI-build-info-baseline-evidence-2026-12-04.md). The [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md)
   preserves the original census; it is not a replacement release manifest.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
   [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
@@ -256,7 +254,7 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — review this documentation-only closure, sign/commit/push and complete runtime-integration PR/merge.**
+**Next actor: maintainer — validate and review the supplemental BI reporting candidate.**
 [R1–R5 runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records the signed checkpoint.
 The 16 planned native checks completed for installed-path objectives; RDP reached
 the remote graphical login screen, not a proven logged-in desktop.
@@ -264,16 +262,16 @@ The 169-file census and local filesystem evidence are complete; [runtime invento
 No runtime or native effects are installed by the patch generator. B1–B4 and
 supplemental Cppcheck wrapper acceptance are merged; do not repeat them.
 
-1. **Runtime integration administrative closure:** R1–R6 functional and R6B
-   personal source acceptance are complete; see [final evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md).
-   Review/apply the documentation-only closure at `2e269e5`, confirm exact
-   accepted source/test/MANIFEST parity, sign off and sign the administrative
-   commit, push and review the runtime-integration PR. Merge only by the
-   maintainer after review; capture the actual PR/merge identity before
-   continuing from the merged baseline. No repeat native R6 tests required.
+1. **BI supplemental reporting:** R1–R6 closure signed/pushed at `195cd2d`.
+   Existing checker baseline passed actual Pylint, 8/8 tests, installed parity,
+   native X11 match and deliberate SDK mismatch. Apply BI only after complete
+   preflight; validate both status reports with staged matching/incompatible
+   metadata and preserve independent return codes and enforcement gates.
+   Review the three changed production files, record evidence and acceptance,
+   then sign/push and complete runtime-integration PR/merge. Record actual
+   merge identity before proceeding. No repeat R6 native matrix required.
 2. **Provenance and documentation:** after runtime-integration PR/merge,
-   record personal review of the R1–R5 build-info helper commentary if not
-   already separately accepted (actual lint was 10.00/10; not an R6B file);
+   carry forward BI acceptance evidence;
    reconcile final copyright/SPDX, third-party provenance and header
    exceptions (including the now-attributed `metadata.json`), plus the
    remaining release-relative link and provenance review. Do not reopen accepted source

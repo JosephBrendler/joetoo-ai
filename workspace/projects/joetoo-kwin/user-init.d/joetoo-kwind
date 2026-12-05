@@ -26,7 +26,7 @@ export JOETOO_KWIND_RESIDENT_JS="${JOETOO_KWIND_RESIDENT_JS:-/usr/share/joetoo-k
 export JOETOO_KWIND_SCRIPT_NAME="${JOETOO_KWIND_SCRIPT_NAME:-joetoo-bridge}"
 pidfile="${XDG_RUNTIME_DIR}/joetoo-kwin/joetoo-kwind.supervisor.pid"
 
-# retain OpenRC's default start, stop and status functions. This daemon stays
+# retain OpenRC's default start, stop and supervisor status behavior. This daemon stays
 # in the foreground and must not supervise or launch Konsole/SSH descendants
 respawn_delay=10
 respawn_max=5
@@ -35,6 +35,37 @@ respawn_period=120
 # explicitly override any global OpenRC cgroup cleanup policy for this service;
 # supervision must never imply permission to terminate managed windows
 rc_cgroup_cleanup="NO"
+
+check_native_build_info() {
+    # Use the same service-selected checker for startup and status. Only the
+    # exact POC executable path authorizes a development record override.
+    # Forward report options as separate arguments, never shell expressions.
+    case $command in
+        "$HOME/.local/libexec/joetoo-kwind")
+            python3 "${command%/*}/joetoo_kwin_build_info.py" --development "$@" ;;
+        *) python3 "${command%/*}/joetoo_kwin_build_info.py" "$@" ;;
+    esac
+}
+
+status() {
+    # Let OpenRC's configured supervisor determine and display service state.
+    # Save its return code before the independent compatibility observation.
+    local status_rc=0
+    default_status || status_rc=$?
+    # Unlike startup, status must remain useful outside a graphical session.
+    # Use an existing session bus only; never create a new bus for this check.
+    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+            export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+        else
+            einfo "KWin build-info: UNVERIFIED: no graphical session bus available"
+            return "$status_rc"
+        fi
+    fi
+    # Incompatibility is important information, not a different service state.
+    check_native_build_info --report || :
+    return "$status_rc"
+}
 
 start_pre() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -76,10 +107,6 @@ start_pre() {
     fi
     # Packaged checks read the system build records; POC checks may use an
     # explicit development record directory without writing system files.
-    case $command in
-        "$HOME/.local/libexec/joetoo-kwind")
-            python3 "${command%/*}/joetoo_kwin_build_info.py" --development || return 1 ;;
-        *) python3 "${command%/*}/joetoo_kwin_build_info.py" || return 1 ;;
-    esac
+    check_native_build_info || return 1
     checkpath -d -m 0700 "$XDG_RUNTIME_DIR/joetoo-kwin" || return 1
 }

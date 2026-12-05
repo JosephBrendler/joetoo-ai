@@ -101,7 +101,10 @@ joetoo-kwin -o -f /path/to/your/plan.conf
 # End of commands
 ```
 
-Use `joetoo-kwin -h` for the production operation/argument guide. The
+Use `joetoo-kwin -h` for the production operation/argument guide.
+`rc-service -U joetoo-kwind status` and `joetoo-kwin -s` also display current
+KWin build-info independently of service/registry exit status; compatibility
+errors still gate startup and graphical mutations. A match is not ABI proof. The
 read-only `-l` inventory includes original recipe lines at info verbosity;
 `-i MANAGED_ID` shows recorded recipe detail unconditionally. `-S [HISTORY_DEPTH]`
 saves the complete eligible arrangement; `-r` restores new instances after

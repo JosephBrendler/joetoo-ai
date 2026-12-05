@@ -68,6 +68,24 @@ sys.exit(int(os.environ['READONLY_EXIT']))
             self.assertEqual(calls, [])
         return run.stdout + run.stderr
 
+    def test_status_reports_build_info_independently_of_registry_result(self):
+        helper = self.folder / 'libexec/joetoo_kwin_build_info.py'
+        helper.write_text('import sys\nassert sys.argv[1:] == ["--development", "--report"]\n'
+                          'print("KWin build-info: ERROR: test mismatch")\nraise SystemExit(2)\n')
+        output = self.query(['-q', '-s'], self.status, method='RegistryStatus')
+        self.assertIn('Managed windows: 0', output)
+        self.assertIn('KWin build-info: ERROR: test mismatch', output)
+        self.env['READONLY_EXIT'] = '7'
+        output = self.query(['-s'], self.status, expected=2, method='RegistryStatus')
+        self.assertIn('Broker status unavailable', output)
+        self.assertIn('KWin build-info: ERROR: test mismatch', output)
+
+    def test_info_does_not_report_build_info(self):
+        helper = self.folder / 'libexec/joetoo_kwin_build_info.py'
+        helper.write_text('print("unexpected build-info invocation")\nraise SystemExit(2)\n')
+        output = self.query(['-i', 'win-001'], self.window, method='GetManaged')
+        self.assertNotIn('unexpected build-info invocation', output)
+
     def test_status_empty_and_read_only_without_sourcing_configuration(self):
         user = Path(self.env['XDG_CONFIG_HOME']) / 'joetoo-kwin'
         user.mkdir(parents=True)

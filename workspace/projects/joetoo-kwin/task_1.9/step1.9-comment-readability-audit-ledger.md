@@ -291,7 +291,10 @@ in [R1–R5 acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-
 
 1. Original audit and B1–B4 closed/merged. R1–R6 runtime integration accepted;
    review administrative closure and complete signed PR/merge per [HANDOFF.md](HANDOFF.md).
-2. Record separate build-info commentary review during remaining provenance work;
-   unrelated historical lint questions do not reopen accepted source reviews.
+2. Complete supplemental BI build-info reporting and the bounded personal
+   review of the helper, CLI and OpenRC status wrapper before PR/merge.
+   [BI baseline evidence](step1.9-BI-build-info-baseline-evidence-2026-12-04.md) records the existing native and static checks;
+   new candidate acceptance remains pending. Unrelated historical lint questions
+   do not reopen accepted source reviews.
 3. Complete remaining provenance, packaging contract, upstream staging, tarup,
    ebuild and packaged-path QA as distinct gates.

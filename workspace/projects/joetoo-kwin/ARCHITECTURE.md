@@ -76,6 +76,7 @@ file an independently started daemon.
 | Subsystem and source files (`libexec/`) | Responsibility and limit |
 | --- | --- |
 | `joetoo_kwin_registry.py` | Managed window/request state model and validated transitions. It does not observe KWin or grant adoption/close authority. |
+| `joetoo_kwin_build_info.py` | Compare active compositor SDK record, host CPV and running KWin; shared startup/mutation guard and independent service/CLI status report, not loaded-effect ABI proof. |
 | `joetoo_kwin_readonly.py` | Validate/render `-s`/`-i`/`-l` replies and select an unused logical slot for `-L`; provide shared safe original-recipe projection for broker and informational `-l`; no D-Bus calls, config sourcing or registry/window mutation. |
 | `joetoo_kwin_managed_close.py` | Broker-owned authenticated close transactions and outcome handling; native effect confirms actual-window identity; no broad process killing. |
 | `joetoo_python.py` | Application-independent shared Python primitives; initially private to joetoo-kwin, with stable public imports and no consumer dependencies. |

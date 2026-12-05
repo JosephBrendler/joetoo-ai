@@ -91,6 +91,16 @@ joetoo-kwin -h
 
 ```
 
+Both `rc-service -U joetoo-kwind status` and `joetoo-kwin -s` report current
+KWin build provenance separately from service/registry state. A valid comparison
+shows the SDK package used to build, the exact installed Gentoo CPV and the
+running compositor version. MATCH is not proof of the loaded binary or ABI.
+Revision drift warns; incompatible/stale or unavailable production provenance
+reports ERROR. Missing development records report UNVERIFIED; native loader
+checks still apply. Status retains the service or registry query exit code,
+not the checker exit code. Startup and graphical mutation guards still enforce
+incompatibility. No configuration plan is sourced for the CLI status report.
+
 Daemon `conf.d` configures service execution/resident/environment. It is separate
 from application defaults and is not sourced into the CLI planner.
 
@@ -106,7 +116,7 @@ compatibility help form; use `-h` with ordinary short-option parsing.
 | `-o [-f FILE]` | Preflight the whole configured plan, confirm, then serially launch, register, place and finalize each desktop cohort. |
 | `-L DESKTOP PROGRAM MODE TARGET [over|under]` | One new managed window; omitted layer is `over`; explicit `over` and one-shot `under` work. `panel` remains unsupported. TARGET must still be supplied, including `""` for Dolphin home. There is no SLOT or geometry operand. |
 | `-l` | Read-only fixed-column managed inventory, including retained missing/uncertain records and full UUIDs. At info verbosity an indented original recipe follows each record. No executable plan is sourced. |
-| `-s` | Read-only `RegistryStatus` snapshot: counts, synchronization, Busy/uncertainty and capabilities. No remote-session health claim or plan sourcing. |
+| `-s` | Read-only `RegistryStatus` snapshot: counts, synchronization, Busy/uncertainty and capabilities; separate native build-info report. No remote-session health claim or plan sourcing. |
 | `-i MANAGED_ID` | Read-only `GetManaged` detail for exactly one canonical managed ID, including its original recipe or unavailable indication regardless of verbosity. Last-known observation is not current authenticated-window proof. UNKNOWN is distinct from broker unavailability. |
 | `-d MANAGED_ID` | Confirm graceful close or verified absence of one managed window; retire its registration and reservation after verification, retain unresolved failures. Takes a managed ID, not raw UUID. |
 | `-x` | Confirm a fixed registered-set progressive sweep: retire positively absent records and verified graceful closes; retain failed/unresolved entries. This closes applications and releases verified reservations. |

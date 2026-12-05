@@ -386,8 +386,11 @@ records are historical, not a new dispatch; the closed audit ledger records
 final acceptance. See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md).
 Step 1.9 remains active on `task/joetoo-kwin-step1.9-runtime-integration` from PR #39 merge `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
 B1–B4 and its evidence are merged; R1–R5 is validated at the signed checkpoint.
-Review the final documentation/evidence closure, sign/commit/push and complete
-the runtime-integration PR/merge per HANDOFF. Then complete packaging-contract review,
+The R1–R6 documentation-only closure is signed/pushed at `195cd2d`. The
+maintainer authorized supplemental BI build-info reporting in both status
+commands; baseline verification passed (see [BI evidence](step1.9-BI-build-info-baseline-evidence-2026-12-04.md)).
+Complete BI validation and personal review, then runtime-integration PR/merge
+per HANDOFF. Then complete packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
 The maintainer retains control of native operations, commits and publication.
