@@ -64,8 +64,9 @@ from the current file. It loads the existing optional defaults/default-plan laye
 for **current operational history retention**. `-S HISTORY_DEPTH` overrides that
 value for one invocation (canonical decimal 1..1000); `-f` is not valid with
 `-S`. Original per-launch
-recipe/settings remain authoritative for export; different effective launch
-policies are refused, not merged. `-r` validates latest last-good and calls the
+recipe/settings remain authoritative for export. Each original `desktop_limit`
+must be valid for its recipe; the saved common ceiling is the maximum recorded
+value. Other differing effective launch settings are refused, not merged. `-r` validates latest last-good and calls the
 ordinary confirmed new-instance launch flow; it has no historical-selection flag.
 
 | Setting | Built-in default | Units/bounds | Meaning |
@@ -105,7 +106,7 @@ Use those values for the two Boolean settings, not literal `true`/`false`.
 | `screen_width` | empty; required | 1..32768 pixels; intended display width, not autodetected |
 | `screen_height` | empty; required | 1..32768 pixels; intended display height |
 | `desktop_session_list` | empty array; required for `-c`/`-o` | Nonempty indexed Bash array of recipes; at most 256 entries per desktop |
-| `desktop_limit` | 24 | 1..256; each recipe desktop must be 1..this limit |
+| `desktop_limit` | 24 | 1..256; operator-defined ceiling on recipe desktop numbers, not a compositor capacity claim or provisioning count |
 | `dt_win_limit` | 4 | 1..256; caps implicit-layer entries per desktop; explicit layers may exceed it with a warning |
 | `min_window_exposure_px` | 32 | 1..32768 pixels; exposure-warning threshold |
 | `terminal_width_percent` | 90 | 1..100%; **total** panel region width, not per-window width |
@@ -418,6 +419,10 @@ These are checkout paths; the shipped reference is self-contained and does not
 require production hosts to have the source tree.
 
 ## Managed inventory (`-l`)
+
+The installed `joetoo_kwin_readonly.py` validates the complete ListManaged
+reply for both human inventory and internal free-slot selection. Only the
+human detail mode renders the optional original recipe projection.
 
 `joetoo-kwin -l` queries only the broker's `ListManaged` inventory. It does not
 source a plan/defaults file, launch an application, activate a window or change

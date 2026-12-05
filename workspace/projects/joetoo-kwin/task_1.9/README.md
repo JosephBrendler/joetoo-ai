@@ -4,7 +4,7 @@
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-R1–R5 validated and signed at `0b6209e`; R6 final CLI refinement pending acceptance.
+R1–R5 validated at `0b6209e`; R6A signed at `b4aeeda` with native recipe acceptance and deferred retention tests. R6B pending validation; see [R6A evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
 Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
@@ -362,11 +362,13 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
 
 Signed checkpoint `0b6209e2cf7200fd544677d08233b70171100d25` preserves the
 validated R1–R5 installed runtime work. See [runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md).
-The R6 candidate implements the maintainer-approved optional snapshot depth
-operand and safe original launch recipe displays. Acceptance remains pending
-complete-source lint/regression, installed native testing, personal source review
-and final evidence/documentation synchronization; no new runtime files or
-MANIFEST entries are required.
+The signed R6A checkpoint `b4aeeda` passed actual lint and 1,349 regressions;
+native original recipe displays passed. Retention acceptance was blocked by
+mixed `desktop_limit` values (24 and 20), independently reproduced offline.
+See [R6A acceptance evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
+R6B is the final CLI cleanup, help and ceiling-reconciliation candidate;
+complete its static, regression, native and personal source review gates.
+No new runtime files or MANIFEST entries are required.
 
 ## Current next transition
 

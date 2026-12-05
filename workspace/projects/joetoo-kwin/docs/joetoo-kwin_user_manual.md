@@ -117,10 +117,9 @@ compatibility help form; use `-h` with ordinary short-option parsing.
 | `-v`, `-q` | Increase/decrease verbosity; may repeat/cluster (`-vc`, `-vv`). Existing joetoo header clamps apply. |
 | `-h`, standalone `--help` | Print usage without a launch. |
 | `move D X Y W H` | Compatibility spelling for the five-operand move; the current implementation routes it through the same move parser. |
-| `test-launch CLASS D X Y W H -- PROGRAM [ARG ...]` | Development-only launch/placement probe. Not the production recipe interface; it does not establish an ordinary managed registration. It starts a process. |
-| `test-multi-launch` | Development-only four-local-Konsole managed test. It opens windows; do not treat it as an innocuous status command. No operands. |
 
-`-s`, `-i` and `-l` use read-only broker APIs; none starts a broker or sources
+`-s`, `-i` and `-l` use read-only broker APIs and the installed Python
+read-only helper; none starts a broker or sources
 an executable plan. `-i` always includes program, mode, target and layer from
 retained restore intent when display-safe, plus an original explicit frame if
 recorded. `-l` retains its compact table below info severity; `-v -l` from
@@ -332,7 +331,13 @@ before migration to the symlink. The configured retention limit then applies;
 The CLI reports migration. Invalid regular files are not silently discarded.
 Protocol-1 snapshots remain readable; new protocol-2 canonical data stores common
 settings once at plan level, with separate window recipes and original individual
-policy. Incompatible launch policies are refused, not merged.
+policy. The sole reconciliation exception is `desktop_limit`: each recipe
+must satisfy its own recorded ceiling, and the snapshot uses the largest valid
+recorded ceiling. All other effective settings must agree. The ceiling is an
+operator-defined validation limit, not the compositor's capacity or a desktop
+creation request; restore provisions only the highest desktop required by the
+recipes. Manual geometry is not saved. A refused broker export reports a
+sanitized reason when available and never publishes a snapshot.
 
 Last-good is `${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/last-session.conf`
 (absolute XDG state root, otherwise HOME fallback). Inspect your own private data;
@@ -495,7 +500,7 @@ transaction payloads are further described immediately after the table.
 | `SubmitMove` | `iiiiibbb` → `s` | F | desktop,x,y,width,height,preserve_desktop,preserve_position,preserve_size → request ID. | Optional active-window move; CLI supplies preserved-field flags and invokes matching shortcut. Not managed ownership or close authority. [source](../libexec/joetoo-kwind#L1446) |
 | `TakeMove` | `ss` → `s` | R | source,window_uuid → optional move claim JSON or empty. | Pending compatible request/source and shortcut-captured exact window; legacy claim validation, not a standalone UUID move API. [source](../libexec/joetoo-kwind#L1471) |
 | `Take` | `∅` → `s` | R | No arguments → generic pending move claim JSON or empty. | Resident/shortcut protocol, single pending request; not an observational query and not an operator selection interface. [source](../libexec/joetoo-kwind#L1534) |
-| `SubmitLaunch` | `siiiii` → `s` | F | app_class,desktop,x,y,width,height → legacy launch placement ID. | Legacy development class-correlated placement arm, Busy/geometry guards; does not itself create a managed registration. Use test-launch only deliberately. [source](../libexec/joetoo-kwind#L1539) |
+| `SubmitLaunch` | `siiiii` → `s` | F | app_class,desktop,x,y,width,height → legacy launch placement ID. | Legacy development class-correlated placement arm, Busy/geometry guards; does not itself create a managed registration. Legacy diagnostic D-Bus API; no Version 1 CLI operation exposes it. [source](../libexec/joetoo-kwind#L1539) |
 | `TakeLaunch` | `ss` → `s` | R | resource_class,desktop_file → compatible launch placement JSON or empty. | Resident-selected normal candidate, class/request/ownership checks; not enrollment by calling with a class. [source](../libexec/joetoo-kwind#L1544) |
 | `Complete` | `sss` → `∅` | R | request_id,result,detail; result OK/ERROR/VERIFY; VERIFY detail is exact-window JSON → no return. | Active claimed transaction; SDL requires pinned KWin sender and rejects bare OK. Legacy paths use their state/UUID/source checks. Assignment attempt is not geometry success. [source](../libexec/joetoo-kwind#L1686) |
 | `Status` | `s` → `s` | Q | placement request_id → plain UNKNOWN/PENDING/RUNNING/VERIFYING/OK/ERROR plus possible detail. | Safe query; advances common verification bookkeeping. Preserve text interpretation rather than jq-parsing blindly. [source](../libexec/joetoo-kwind#L1801) |

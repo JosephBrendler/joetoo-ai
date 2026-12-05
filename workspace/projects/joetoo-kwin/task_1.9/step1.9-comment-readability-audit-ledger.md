@@ -274,6 +274,16 @@ maintainer acceptance. Review the R1–R5 build-info commentary separately.
 The [R1–R5 acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records actual pre-R6 results;
 append R6 acceptance only after the maintainer validates the new candidate.
 
+## R6A disposition and R6B supplemental review (2026-12-04)
+
+R6A installed native recipe display, static checks and 1,349 regressions
+accepted; maintainer accepted the broker and read-only helper pending native
+confirmation, now obtained for those displays. Retention remained blocked by
+recorded desktop ceilings. See [R6A evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
+R6B reopens only changed sections, not the original 27-file review. Review
+Bash CLI/help, relocated inventory functions, broker rejection mapping,
+persistence reconciliation and plan default commentary after actual lint.
+
 ## Next operator sequence
 
 1. **Audit closed and merged; B1–B4 validated.** PR #38 merged all 27

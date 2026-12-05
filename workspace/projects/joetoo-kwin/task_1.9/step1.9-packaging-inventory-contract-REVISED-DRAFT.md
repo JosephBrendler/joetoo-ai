@@ -100,6 +100,12 @@ This fragment intentionally omits unresolved license/ABI/dependency details and 
 
 ## R6 interface refinement (candidate)
 
+R6A at `b4aeeda` has accepted native recipe display; retention acceptance
+remains deferred pending R6B desktop-ceiling reconciliation and diagnostic
+reporting. R6B consolidates inventory in the existing private read-only
+helper, removes the two development launch CLI missions and revises help.
+No new installed component, snapshot protocol or native effect is required.
+
 The signed R1–R5 checkpoint and [runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md)
 validate the 25-component development installation and installed CLI lifecycle.
 R6 adds the optional `-S HISTORY_DEPTH` operand (no `-f`), unconditional `-i`

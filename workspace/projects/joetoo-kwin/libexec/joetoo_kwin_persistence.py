@@ -840,6 +840,46 @@ def intent(data):
     # must not inadvertently change the retained restore metadata
     return deepcopy(data)
 
+def reconcile_snapshot_settings(entries):
+    """Reconcile only the validation ceiling; require all other settings equal.
+
+    Args:
+        entries: nonempty list of independently intent()-validated recipes.
+
+    Returns:
+        Fresh shared settings dictionary with the maximum recorded desktop
+        ceiling. The original entries and their nested settings stay unchanged.
+
+    Raises:
+        ValueError: a recorded ceiling is invalid for its own recipe, or
+            any other effective launch setting differs between recipes.
+
+    The ceiling is input policy, not a request to provision desktops. Validate
+    each original ceiling BEFORE promotion so a higher peer limit cannot make
+    invalid historical input appear valid.
+    """
+    limits = []
+    for entry in entries:
+        value = entry['settings']['desktop_limit']
+        # Match the planner's canonical positive decimal syntax and 1..256
+        # bound; the desktop was already independently validated by intent().
+        if not re.fullmatch(r'[1-9][0-9]{0,2}', value):
+            raise ValueError('invalid recorded desktop limit')
+        ceiling = int(value)
+        if not entry['desktop'] <= ceiling <= 256:
+            raise ValueError('invalid recorded desktop limit')
+        limits.append(ceiling)
+    settings = dict(entries[0]['settings'])
+    # Compare the material policy without changing the source dictionaries.
+    # Only desktop_limit has an approved reconciliation rule in Version 1.
+    for entry in entries:
+        if any(entry['settings'][name] != value for name, value in settings.items()
+               if name != 'desktop_limit'):
+            raise ValueError('mixed effective settings cannot be faithfully exported')
+    settings['desktop_limit'] = str(max(limits))
+    return settings
+
+
 def snapshot_data(data):
     """validate and normalize a complete session snapshot to protocol 2
 
@@ -868,12 +908,12 @@ def snapshot_data(data):
     sort recipes by logical desktop and slot to produce a consistent
     ordering independent of their original collection order;
 
-    require all recipes to have identical effective settings before
-    consolidating those settings at the session level; never arbitrarily
-    select one recipe's settings at the expense of another's;
+    require identical effective settings except desktop_limit, the operator's
+    logical desktop validation ceiling; validate each original ceiling and
+    use the largest recorded value for the combined snapshot;
 
-    normalization changes the representation of the saved session,
-    not the original launch recipes or their effective configuration;
+    normalization changes the saved session's shared ceiling and policy
+    representation, never the retained original launch metadata;
 
     this function does not publish a snapshot, execute the offline
     planner, establish window authority or launch applications
@@ -934,13 +974,9 @@ def snapshot_data(data):
     if len({(e['desktop'], e['slot']) for e in entries}) != len(entries):
         raise ValueError('duplicate snapshot reservation')
 
-    # compare each recipe's effective settings against those of the
-    # first validated recipe; dictionary equality compares keys and
-    # values, independent of insertion order;
-    # reject mixed settings rather than silently changing the effective
-    # configuration under which any original recipe was launched
-    if any(e['settings'] != entries[0]['settings'] for e in entries):
-        raise ValueError('mixed effective settings cannot be faithfully exported')
+    # Reconcile only the independently validated logical desktop ceiling;
+    # reject any material launch-policy difference rather than choosing one.
+    settings = reconcile_snapshot_settings(entries)
 
     # construct the canonical protocol-2 representation;
     # retain one copy of the common effective settings at session level;
@@ -950,7 +986,7 @@ def snapshot_data(data):
     # optional original frame_override
     return {
         'protocol': 2,
-        'settings': entries[0]['settings'],
+        'settings': settings,
         'entries': [{k: v for k, v in e.items() if k != 'settings'} for e in entries],
     }
 
@@ -1016,10 +1052,13 @@ def render_snapshot(data, legacy=False):
         # retain the effective settings within each individual recipe
         clean = {'protocol': 1, 'entries': entries}
 
-        # all recipes have already been validated to contain identical
-        # effective settings, so the first recipe supplies the values
-        # used to generate the session's Bash configuration assignments
+        # Reproduce the historical generator using the first policy only
+        # after enforcing its original identical-policy requirement below.
         settings = entries[0]['settings']
+        # The legacy on-disk format historically required identical policy.
+        # Do not accept a mixed-ceiling file as a previously valid v1 snapshot.
+        if any(entry['settings'] != settings for entry in entries):
+            raise ValueError('mixed effective settings cannot be faithfully exported')
 
         # retain the historical generator's setting-list selection rule
         # for backward compatibility; the current and legacy allowlists

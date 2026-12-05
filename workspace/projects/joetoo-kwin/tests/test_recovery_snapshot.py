@@ -348,6 +348,22 @@ class RecoveryTests(unittest.TestCase):
             self.assertNotIn(forbidden, text)
         self.r.observation['geometry']['x'] = 777
         self.assertEqual(self.recovery.export(':1.operator'), text)
+    def test_export_error_categories_are_redacted_and_wire_name_unchanged(self):
+        for error, category in (
+                (ValueError('mixed effective settings cannot be faithfully exported'),
+                 'incompatible_launch_policy'),
+                (ValueError('changed desktop or uncertain arrangement'), 'changed_desktop'),
+                (PermissionError('PRIVATE_SECRET'), 'unverified_arrangement'),
+                (ValueError('PRIVATE_SECRET'), 'unverified_arrangement')):
+            with self.subTest(category=category):
+                with patch.object(self.recovery, 'export', side_effect=error):
+                    with self.assertRaises(self.base.module.dbus.DBusException) as raised:
+                        self.b.ExportManagedSnapshot(sender=':1.operator')
+                self.assertEqual(raised.exception.name,
+                                 'org.joetoo.KWinBridge.SnapshotRejected')
+                self.assertEqual(str(raised.exception), 'Snapshot refused: ' + category)
+                self.assertNotIn('PRIVATE_SECRET', str(raised.exception))
+
     def test_export_rejects_empty_partial_missing_uncertain_or_incomplete_metadata(self):
         for attr, value in [('presence', 'missing'), ('presence', 'uncertain'), ('placement', 'failed'), ('restore_intent', None)]:
             before = getattr(self.r, attr); setattr(self.r, attr, value)
@@ -472,6 +488,48 @@ class SnapshotTests(PlannerHarness, unittest.TestCase):
         text = snapshot_text(dict(protocol=1, entries=[first, second]))
         self.assertLess(text.index('3|konsole|ssh|other.example|over'), text.index('3|konsole|ssh|user@host.example|over'))
         self.assertIn('desktop_session_frames=()', text)
+    def test_desktop_ceiling_reconciles_without_mutating_recorded_policy(self):
+        first = recipe(slot=1)
+        second = recipe(slot=1)
+        first.update(desktop=8)
+        second.update(desktop=2)
+        first['settings']['desktop_limit'] = '24'
+        second['settings']['desktop_limit'] = '20'
+        data = dict(protocol=1, entries=[first, second])
+        before = json.dumps(data, sort_keys=True)
+        text = snapshot_text(data)
+        saved = json.loads(text.splitlines()[1][8:])
+        self.assertEqual(saved['settings']['desktop_limit'], '24')
+        self.assertEqual([entry['desktop'] for entry in saved['entries']], [2, 8])
+        self.assertEqual(json.dumps(data, sort_keys=True), before)
+        self.assertEqual(snapshot_text(saved), text)
+        # Legacy on-disk files must still match the original strict format.
+        from joetoo_kwin_persistence import render_snapshot
+        with self.assertRaisesRegex(ValueError, 'mixed effective settings'):
+            render_snapshot(data, legacy=True)
+        # Run the real offline planner and publication path as well.
+        save_snapshot(text, self.client, self.path)
+        self.assertEqual(snapshot_read(self.path), text)
+
+    def test_desktop_ceiling_cannot_rescue_invalid_original_recipe(self):
+        first = recipe(slot=1)
+        first['settings']['desktop_limit'] = '24'
+        for invalid in ('0', '2', '257', '020', '99999999'):
+            with self.subTest(ceiling=invalid):
+                second = recipe(slot=2)
+                second['settings']['desktop_limit'] = invalid
+                with self.assertRaisesRegex(ValueError, 'invalid recorded desktop limit'):
+                    snapshot_text(dict(protocol=1, entries=[first, second]))
+
+    def test_ceiling_reconciliation_does_not_mask_other_policy_difference(self):
+        first = recipe(slot=1)
+        second = recipe(slot=2)
+        first['settings']['desktop_limit'] = '24'
+        second['settings']['desktop_limit'] = '20'
+        second['settings']['terminal_width_percent'] = '75'
+        with self.assertRaisesRegex(ValueError, 'mixed effective settings'):
+            snapshot_text(dict(protocol=1, entries=[first, second]))
+
     def test_mixed_effective_policy_refused_instead_of_silently_changed(self):
         first = recipe(); second = recipe(slot=2); second['settings']['terminal_width_percent'] = '75'
         with self.assertRaises(ValueError): snapshot_text(dict(protocol=1, entries=[first, second]))

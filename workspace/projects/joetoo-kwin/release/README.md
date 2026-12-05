@@ -101,6 +101,14 @@ joetoo-kwin -o -f /path/to/your/plan.conf
 # End of commands
 ```
 
+Use `joetoo-kwin -h` for the production operation/argument guide. The
+read-only `-l` inventory includes original recipe lines at info verbosity;
+`-i MANAGED_ID` shows recorded recipe detail unconditionally. `-S [HISTORY_DEPTH]`
+saves the complete eligible arrangement; `-r` restores new instances after
+confirmation. The operator's `desktop_limit` is a validation ceiling, not a
+request to provision desktops. See the configuration reference for snapshot
+policy reconciliation and retained-history rules.
+
 The command `-c` does not launch planned applications, but it **does**
 source trusted configuration. Neither the source archive nor the ebuild
 should silently populate or replace a user's active configuration, enable a

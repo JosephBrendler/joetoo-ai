@@ -76,7 +76,7 @@ file an independently started daemon.
 | Subsystem and source files (`libexec/`) | Responsibility and limit |
 | --- | --- |
 | `joetoo_kwin_registry.py` | Managed window/request state model and validated transitions. It does not observe KWin or grant adoption/close authority. |
-| `joetoo_kwin_readonly.py` | Validate/render bounded `-s`/`-i` replies; provide shared safe original-recipe projection for broker and informational `-l`; no D-Bus calls, config sourcing or registry/window mutation. |
+| `joetoo_kwin_readonly.py` | Validate/render `-s`/`-i`/`-l` replies and select an unused logical slot for `-L`; provide shared safe original-recipe projection for broker and informational `-l`; no D-Bus calls, config sourcing or registry/window mutation. |
 | `joetoo_kwin_managed_close.py` | Broker-owned authenticated close transactions and outcome handling; native effect confirms actual-window identity; no broad process killing. |
 | `joetoo_python.py` | Application-independent shared Python primitives; initially private to joetoo-kwin, with stable public imports and no consumer dependencies. |
 | `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py` | Authenticate and reconcile same-session checkpoint candidates; validate, privately persist and restore last-good recipes. Disk records alone do not reestablish current-window authority. |
@@ -645,7 +645,14 @@ silently replace last-good; `-d` and `-x` do not save or erase it.
 placed managed arrangement, refusing incomplete/missing entries; it does not
 copy arbitrary unmanaged windows. `-S [HISTORY_DEPTH]` accepts a canonical
 1..1000 retention override, otherwise using configured defaults; `-f` is not
-accepted with `-S`. History depth is not per-launch policy. `-r` validates the saved plan through the
+accepted with `-S`. History depth is not per-launch policy. For protocol 2,
+validate each original `desktop_limit` (including its own recipe desktop),
+then reconcile only this setting to the maximum recorded ceiling. All other
+material settings must agree; never change retained registry metadata. The
+operator-defined ceiling is not KWin capacity or a provisioning count; the
+resource helper provisions the highest required desktop. A rejected broker
+export exposes only a fixed reason category, not arbitrary exception text.
+`-r` validates the saved plan through the
 normal preflight, confirmation and launch path, creating **new** windows,
 identifiers and remote connections. A correctly placed unreachable-SSH
 placeholder may be an eligible recipe; transport success remains independent
@@ -680,10 +687,10 @@ Step 1.7 decisions are not Version 2 deferrals.
 | `-m DESKTOP X Y WIDTH HEIGHT` | **Accepted 1.5b:** Specify desktop, position and size |
 | `-x` | **Accepted 1.6:** confirmed fixed-set progressive retirement of authenticated absences and verified graceful closes; retain failed/unresolved entries |
 | `-d MANAGED_ID` | **Revised in Step 1.9:** confirmed graceful close or verified absence of one authenticated managed registration; retire verified record/slot; retain failures/unresolved entries |
-| `-l` | Read-only fixed-width managed inventory; R6 candidate adds an indented original recipe at info verbosity |
-| `-i MANAGED_ID` | Read-only detail for one validated managed ID; R6 candidate always displays original recipe or unavailable |
+| `-l` | Read-only fixed-width managed inventory; indented original recipe at info verbosity |
+| `-i MANAGED_ID` | Read-only detail for one validated managed ID; always displays original recipe or unavailable |
 | `-s` | **Accepted Step 1.8:** read-only broker/registry status |
-| `-S [HISTORY_DEPTH]` | Complete verified private last-good launch intent and timestamped history; R6 candidate accepts optional retention override and rejects `-f`; refuse incomplete saves |
+| `-S [HISTORY_DEPTH]` | Complete verified private last-good launch intent and timestamped history; optional retention override; rejects `-f`; refuse incomplete saves |
 | `-r` | **Accepted Step 1.7:** preflight and confirm restore of saved recipes as **new** managed instances, never adopting old UUIDs or PIDs |
 | `-v`, `-q` | **Accepted 1.5a:** Adjust verbosity using established joetoo CLI conventions |
 

@@ -37,7 +37,9 @@ plan_defaults() # Reset built-in launch, geometry and operation-policy defaults
     snapshot_validation_timeout_ms=30000
     screen_width=""
     screen_height=""
-    # max number of virtual desktops (kwin-6 limit is 25)
+    # Operator-defined ceiling on logical desktop numbers in launch recipes.
+    # This is not a request to create desktops or the compositor's maximum.
+    # Provisioning uses the highest desktop actually required by the plan.
     desktop_limit=24
     # max number of paneled windows per desktop
     dt_win_limit=4

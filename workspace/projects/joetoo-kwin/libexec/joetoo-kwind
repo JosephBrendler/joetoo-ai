@@ -2512,10 +2512,30 @@ class Broker(dbus.service.Object):
             if self._recovery is None:
                 raise ValueError("recovery unavailable")
             return self._recovery.export(sender)
-        except Exception:
-            # snapshot internals must not appear in the outward exception chain
+        except Exception as exc:
+            # Keep the fail-closed boundary and existing D-Bus error name.
+            # Only exact, known validation failures map to public categories;
+            # never expose exception text, recipe values or identity internals.
+            reasons = {
+                'recovery unavailable': 'recovery_unavailable',
+                'recovery unavailable or unresolved': 'recovery_unavailable',
+                'busy or unverified snapshot': 'busy_or_unverified',
+                'native identity unavailable': 'native_identity_unavailable',
+                'incomplete or unrestorable arrangement': 'unrestorable_arrangement',
+                'changed desktop or uncertain arrangement': 'changed_desktop',
+                'native identity unverified': 'native_identity_unverified',
+                'inventory changed during export': 'inventory_changed',
+                'mixed effective settings cannot be faithfully exported':
+                    'incompatible_launch_policy',
+                'invalid recorded desktop limit': 'invalid_desktop_limit',
+                'empty or oversized snapshot': 'empty_or_oversized',
+                'duplicate snapshot reservation': 'duplicate_reservation',
+            }
+            reason = 'unverified_arrangement'
+            if isinstance(exc, ValueError):
+                reason = reasons.get(str(exc), reason)
             raise dbus.DBusException(
-                "Snapshot refused: incomplete, unrestorable or unauthenticated arrangement",
+                "Snapshot refused: " + reason,
                 name=IFACE + ".SnapshotRejected") from None
 
     @dbus.service.method(IFACE, in_signature="si", out_signature="")

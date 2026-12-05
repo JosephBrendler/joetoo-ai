@@ -3,24 +3,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """validate and display read-only joetoo-kwind broker query replies
 
-the Bash joetoo-kwin CLI handles `-s` (registry status) and `-i MANAGED_ID`
-(one managed record); it makes the D-Bus call and passes the broker's JSON
+the Bash CLI handles `-s`, `-i MANAGED_ID`, `-l` and internal `-L` slot
+selection; it makes the D-Bus call and passes the broker's JSON
 reply to this helper on file descriptor 3; this helper makes no D-Bus calls
 
-arguments: argv[1] selects 'status' or 'info'; argv[2] is the requested
-    managed ID for 'info', or normally an empty string for 'status'
-input: descriptor 3 supplies the RegistryStatus or GetManaged JSON reply;
+arguments: argv[1] selects 'status', 'info', 'inventory' or 'slot';
+    argv[2] is the managed ID, compact/detail mode, desktop or empty string
+input: descriptor 3 supplies the RegistryStatus, GetManaged or ListManaged reply;
     duplicate object keys and inconsistent field types are rejected
 output: validated, selected fields go to stdout; failures go to stderr
-    with an allowlisted original launch recipe for info when available;
+    with an allowlisted original launch recipe for info or detailed inventory;
     arbitrary private data, captions, settings and diagnostic text stay private
-exit: 0 for valid status or a positively found managed record;
+exit: 0 for valid status, managed record, inventory or free slot;
     1 when the broker explicitly reports an UNKNOWN managed ID;
     2 for invalid arguments, missing input, or malformed broker data
 
 the broker's reported observations are retained snapshots, not independent
 proof of a live KWin window, authorization, or remote connection health
-the broker and informational list formatter also reuse the pure recipe
+the broker and informational inventory formatter also reuse the pure recipe
 projection/validation functions below; no recipe is executed by them
 this helper does not source configuration, modify the registry, launch
 applications, change placement, or close windows
@@ -610,6 +610,160 @@ def validate_info(data, requested):
     return lines
 
 
+def inventory_row(record):
+    """Validate one ListManaged record and return its six public table fields.
+
+    Args:
+        record: decoded managed-window summary, including intended reservation.
+
+    Returns:
+        Tuple of managed ID, desktop, slot, presence, placement and UUID.
+
+    Raises:
+        ValueError: invalid identity, reservation or lifecycle classification.
+        KeyError: missing required field.
+
+    Optional launch metadata is deliberately not part of reservation validity.
+    """
+    record = obj(record)
+    identifier = token(record['managed_id'], r'win-[0-9]+')
+    if int(identifier[4:]) < 1:
+        raise ValueError('invalid managed ID')
+    # Reuse strict integer validation (booleans are not logical positions).
+    intended = obj(record['intended'])
+    desktop = integer(intended['desktop'], 1, 256)
+    slot = integer(intended['slot'], 1, 256)
+    uid = record['window_uuid']
+    if not isinstance(uid, str) or str(uuid.UUID(uid)) != uid:
+        raise ValueError('noncanonical UUID')
+    presence = token(record['presence'])
+    placement = token(record['placement'])
+    if presence not in ('present', 'missing', 'uncertain'):
+        raise ValueError('invalid presence')
+    if placement not in ('not_requested', 'pending', 'succeeded', 'failed'):
+        raise ValueError('invalid placement')
+    return identifier, desktop, slot, presence, placement, uid
+
+
+def validate_inventory(data):
+    """Validate all reservations and sort them before any output is produced.
+
+    Args:
+        data: decoded ListManaged JSON reply.
+
+    Returns:
+        List of (validated table row, original summary) pairs, sorted by
+        logical desktop, slot and numeric managed ID.
+
+    Raises:
+        ValueError: malformed inventory or duplicate identity/reservation.
+        KeyError: missing required record field.
+
+    Retain optional recipe data only for the separate display validator;
+    neither returned records nor the original reply are modified here.
+    """
+    data = obj(data)
+    windows = data.get('windows')
+    count = data.get('count')
+    if not is_exact_int(count) or not isinstance(windows, list):
+        raise ValueError('invalid inventory')
+    if count != len(windows):
+        raise ValueError('inconsistent inventory count')
+    rows = []
+    ids, uuids, slots = set(), set(), set()
+    for record in windows:
+        row = inventory_row(record)
+        identifier, desktop, slot, _, _, uid = row
+        # Each identity and logical reservation is unique across the batch.
+        # Missing records still reserve their slots; do not filter by presence.
+        reservation = (desktop, slot)
+        if identifier in ids or uid in uuids or reservation in slots:
+            raise ValueError('duplicate managed record')
+        ids.add(identifier)
+        uuids.add(uid)
+        slots.add(reservation)
+        rows.append((row, record))
+    rows.sort(key=lambda pair: (pair[0][1], pair[0][2], int(pair[0][0][4:])))
+    return rows
+
+
+def select_inventory_slot(rows, requested):
+    """Return the first free logical slot for one validated desktop.
+
+    Args:
+        rows: complete validated inventory from validate_inventory().
+        requested: decimal desktop operand (normally validated by Bash).
+
+    Returns:
+        One-element list containing the slot number as a decimal string.
+
+    Raises:
+        ValueError: invalid desktop, uncertain inventory or no free slot.
+
+    This result is advisory; it does not reserve or authorize a launch.
+    """
+    # Refuse uncertainty anywhere in the managed inventory, not just this
+    # desktop; missing records remain reservations rather than free slots.
+    if any(row[3] == 'uncertain' for row, _ in rows):
+        raise ValueError('-L: managed inventory is uncertain; no slot selected')
+    desktop = integer(int(token(requested, r'[1-9][0-9]{0,2}')), 1, 256)
+    occupied = {row[2] for row, _ in rows if row[1] == desktop}
+    for slot in range(1, 257):
+        if slot not in occupied:
+            return [str(slot)]
+    raise ValueError(f'-L: desktop {desktop} has no unused logical slot in 1..256 '
+                     '(including missing reservations)')
+
+
+def format_inventory(rows, detail):
+    """Return an aligned inventory table and optional validated recipe lines.
+
+    Args:
+        rows: complete sorted inventory from validate_inventory().
+        detail: true for original recipe lines, false for compact output.
+
+    Returns:
+        List of printable lines, with full IDs and UUIDs and no truncation.
+
+    Optional recipe validation never changes reservation or slot selection.
+    """
+    if not rows:
+        return ['No managed windows (no retained managed reservations).']
+    headers = ('MANAGED_ID', 'DESKTOP', 'SLOT', 'PRESENCE', 'PLACEMENT', 'WINDOW_UUID')
+    widths = [max(len(header), *(len(str(row[i])) for row, _ in rows))
+              for i, header in enumerate(headers)]
+    # Calculate visible widths on uncolored fields; the header has no recipe.
+    lines = ['  '.join(value.ljust(width) for value, width in zip(headers, widths)).rstrip()]
+    for row, record in rows:
+        lines.append('  '.join(str(value).ljust(width)
+                               for value, width in zip(row, widths)).rstrip())
+        if detail:
+            lines.append(recipe_line(record.get('launch_recipe'), record['intended']))
+    return lines
+
+
+def inventory_reply(data, mode, operand):
+    """Dispatch validated inventory/slot requests without emitting partial rows.
+
+    Args:
+        data: decoded broker inventory JSON.
+        mode: 'inventory' or 'slot'.
+        operand: 'compact'/'detail' or a decimal desktop, respectively.
+
+    Returns:
+        Printable lines after complete validation.
+
+    Raises:
+        ValueError: invalid request or invalid/uncertain inventory.
+    """
+    rows = validate_inventory(data)
+    if mode == 'slot':
+        return select_inventory_slot(rows, operand)
+    if operand not in ('compact', 'detail'):
+        raise ValueError('invalid inventory presentation mode')
+    return format_inventory(rows, operand == 'detail')
+
+
 def main():
     """validate a read-only broker reply and display permitted information
 
@@ -617,16 +771,16 @@ def main():
     accepts exactly two command-line arguments following the script name
 
     Args:
-        sys.argv[1]: query mode; 'status' or 'info'
-        sys.argv[2]: requested managed ID for 'info'; normally an
-            empty string for 'status', where this argument is unused
+        sys.argv[1]: status, info, inventory or slot query mode
+        sys.argv[2]: managed ID for info; compact/detail for inventory;
+            decimal desktop for slot; empty string for status
 
     Input:
         file descriptor 3: JSON reply supplied by the Bash caller;
             the descriptor is closed after the response is read
 
     Output:
-        stdout: formatted, validated status or managed-record lines
+        stdout: validated status, managed-record/inventory lines or free slot
         stderr: generic diagnostic on invalid input or unknown record
 
     Returns:
@@ -638,9 +792,9 @@ def main():
     this helper performs no D-Bus calls or registry/window operations
     """
     # require the exact command-line interface expected by the Bash caller
-    # sys.argv includes the program name at index 0; both modes require
-    # a second argument, even though 'status' does not use its value
-    if len(sys.argv) != 3 or sys.argv[1] not in ('status', 'info'):
+    # sys.argv includes the program name at index 0; every mode requires
+    # a second argument, even though status does not use its value.
+    if len(sys.argv) != 3 or sys.argv[1] not in ('status', 'info', 'inventory', 'slot'):
         print('Invalid read-only query arguments', file=sys.stderr)
         return 2
 
@@ -664,21 +818,26 @@ def main():
         elif mode == 'info':
             lines = validate_info(data, identifier)
         else:
-            # defensive fallback; the initial argument check already
-            # rejects unsupported modes
-            raise ValueError('unknown query mode')
+            lines = inventory_reply(data, mode, identifier)
 
     # malformed JSON, invalid protocol values, missing fields, or
     # input/decoder failures must not expose raw broker content
     # catch expected validation and input exceptions; print only
     # a fixed diagnostic without including exception details
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError,
-            RecursionError, OSError):
-        print(
-            'Malformed or inconsistent read-only broker response; '
-            'no details displayed',
-            file=sys.stderr
-        )
+            RecursionError, OSError) as exc:
+        if sys.argv[1] in ('inventory', 'slot'):
+            reason = str(exc) if isinstance(exc, ValueError) else ''
+            if (reason == '-L: managed inventory is uncertain; no slot selected'
+                    or re.fullmatch(r'-L: desktop [1-9][0-9]{0,2} has no unused logical slot '
+                                    r'in 1\.\.256 \(including missing reservations\)', reason)):
+                print(reason, file=sys.stderr)
+            else:
+                print('joetoo-kwin: malformed or inconsistent managed inventory; '
+                      'no rows displayed', file=sys.stderr)
+        else:
+            print('Malformed or inconsistent read-only broker response; '
+                  'no details displayed', file=sys.stderr)
         return 2
 
     # validate_info() returns None only for a valid UNKNOWN response;

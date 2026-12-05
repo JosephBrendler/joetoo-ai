@@ -18,7 +18,9 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   previous merged baseline `fd6b0e0` (PR #39).
   Prior engineering commit `34f353e` and admin closure `2d732c5` accepted;
   [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-- **Current objective:** R6 final Version 1 CLI refinement after validated R1–R5.
+- **R6A signed checkpoint:** `b4aeeda704c9b94afabec353cdf389afb16b9d4b`;
+  [R6A acceptance and blocked retention evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
+- **Current objective:** R6B final Version 1 CLI maintenance and snapshot correction.
   Keep source/POC/production selection and accepted lifecycle contracts.
   Maintainer authorized all identified corrections; [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) accounts for every
   baseline file outside archive/ and the local ignored caches. MANIFEST unchanged.
@@ -248,7 +250,7 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — preflight, review and validate the R6 candidate.**
+**Next actor: maintainer — preflight, review and validate the R6B candidate.**
 [R1–R5 runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records the signed checkpoint.
 The 16 planned native checks completed for installed-path objectives; RDP reached
 the remote graphical login screen, not a proven logged-in desktop.
@@ -256,15 +258,16 @@ The 169-file census and local filesystem evidence are complete; [runtime invento
 No runtime or native effects are installed by the patch generator. B1–B4 and
 supplemental Cppcheck wrapper acceptance are merged; do not repeat them.
 
-1. **R6 final refinement:** test `-S [HISTORY_DEPTH]` default/override and invalid
-   arguments, unconditional `-i` recipe display and info-level `-l` lines. Keep
-   slot selection numeric and do not mutate recovery/snapshot format. Require
-   complete-source isolated apply, actual lint and full Python/JS regressions.
-   Update POC, verify same-session recovered records and native display/retention.
-   Review new/changed comments and contracts (including build-info comments from
-   R1–R5); personal acceptance is not assumed. Complete architecture, user manual,
+1. **R6B final refinement:** remove development launch missions; relocate
+   inventory/slot selection into the existing read-only helper; use aligned
+   Joetoo help. Reconcile only `desktop_limit` and report sanitized broker
+   export refusal. Require complete-source isolated apply, actual lint and
+   full Python/JS regressions. Verify installed recipe displays and slot launch
+   behavior. Repeat deferred R6A retention tests against the original mixed
+   ceilings where possible. Review changed contracts, comments and help;
+   personal acceptance is not assumed. Complete architecture, manual,
    configuration reference, templates, README, packaging contract, HANDOFF,
-   audit ledger and R6 evidence reconciliation before signed PR/merge.
+   audit ledger and R6B evidence reconciliation before signed PR/merge.
 2. **Provenance and documentation:** after native build integration,
    reconcile final copyright/SPDX, third-party provenance and header
    exceptions (including the now-attributed `metadata.json`), plus the

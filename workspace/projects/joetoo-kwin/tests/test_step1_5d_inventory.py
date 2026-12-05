@@ -119,6 +119,17 @@ sys.exit(int(os.environ['INVENTORY_EXIT']))
         self.assertNotIn('PRIVATE', output)
         self.assertEqual(output.count('Recipe: unavailable'), 2)
 
+    def test_compact_and_detail_inventory_require_selected_helper(self):
+        (self.folder / 'libexec/joetoo_kwin_readonly.py').unlink()
+        for args in (('-l',), ('-v', '-l')):
+            with self.subTest(args=args):
+                self.calls.unlink(missing_ok=True)
+                result = subprocess.run(['bash', str(self.client), *args],
+                                        env=self.env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn('helper unavailable', result.stdout + result.stderr)
+                self.assertFalse(self.calls.exists())
+
     def test_unavailable_broker_is_not_empty_success(self):
         self.env['INVENTORY_EXIT']='7'
         output=self.listing(dict(count=0,windows=[]),expected=2)

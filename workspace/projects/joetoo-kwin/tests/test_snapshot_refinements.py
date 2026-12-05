@@ -443,5 +443,30 @@ class HistoryCliTests(unittest.TestCase):
                 self.assertEqual(before, {p.name: p.read_bytes()
                     for p in self.f.path.parent.glob('snapshot-*.conf')})
 
+    def test_export_refusal_is_explained_without_publishing_or_leaking(self):
+        self.select_history_config(2)
+        good = self.f.run_cli('-S')
+        self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+        before = self.f.path.readlink(), self.f.path.read_bytes()
+        marker = '*.ExportManagedSnapshot) printf "%s" "$SNAPSHOT_TEXT" ;;'
+        original = self.f.client.read_text()
+        self.assertEqual(original.count(marker), 1)
+        for diagnostic, expected in (
+                ('Snapshot refused: incompatible_launch_policy PRIVATE_SECRET',
+                 'incompatible recorded launch settings'),
+                ('PRIVATE_SECRET', 'broker export failed'), ('', 'broker export failed')):
+            with self.subTest(diagnostic=diagnostic):
+                self.f.env['EXPORT_DIAGNOSTIC'] = diagnostic
+                self.f.client.write_text(original.replace(marker,
+                    '*.ExportManagedSnapshot) printf "%s" "$EXPORT_DIAGNOSTIC"; return 2 ;;'))
+                run = self.f.run_cli('-S', '1')
+                self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+                output = run.stdout + run.stderr
+                self.assertIn(expected, output)
+                self.assertIn('no snapshot published', output)
+                self.assertNotIn('PRIVATE_SECRET', output)
+                self.assertEqual(before, (self.f.path.readlink(), self.f.path.read_bytes()))
+                self.assertEqual(len(list(self.f.path.parent.glob('snapshot-*.conf'))), 1)
+
 
 if __name__ == '__main__': unittest.main()
