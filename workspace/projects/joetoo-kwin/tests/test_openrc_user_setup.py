@@ -88,7 +88,7 @@ class TemplateTests(unittest.TestCase):
         global_config = ROOT / "conf.d/joetoo-kwind"
         user_config = ROOT / "user-conf.d/joetoo-kwind"
         service = ROOT / "user-init.d/joetoo-kwind"
-        self.assertIn('JOETOO_KWIND_EXEC="/usr/libexec/joetoo-kwind"', global_config.read_text())
+        self.assertIn('JOETOO_KWIND_EXEC="/usr/libexec/joetoo-kwin/joetoo-kwind"', global_config.read_text())
         self.assertIn('[ -r /etc/user/conf.d/joetoo-kwind ]', global_config.read_text())
         self.assertIn('. /etc/user/conf.d/joetoo-kwind', global_config.read_text())
         self.assertIn('. /etc/conf.d/joetoo-kwind', service.read_text())
@@ -138,6 +138,17 @@ class InstallerIntegrationTests(unittest.TestCase):
         self.sftp_target = self.home / ".local/libexec/joetoo_kwin_sftp_target.py"
         self.python_library = self.home / ".local/libexec/joetoo_python.py"
         self.build_info = self.home / ".local/libexec/joetoo_kwin_build_info.py"
+        # All newly installed private helpers participate in each lifecycle test.
+        self.extra_modules = {
+            'plan_functions': self.daemon.with_name('joetoo-kwin-plan-functions'),
+            'launch_functions': self.daemon.with_name('joetoo-kwin-launch-functions'),
+            'session_bashrc': self.daemon.with_name('joetoo-kwin-session.bashrc'),
+            'exposure': self.daemon.with_name('joetoo-kwin-exposure.py'),
+            'launch_resources': self.daemon.with_name('joetoo_kwin_launch_resources.py'),
+            'readonly': self.daemon.with_name('joetoo_kwin_readonly.py'),
+            'sftp_advisory': self.daemon.with_name('joetoo_kwin_sftp_advisory.py'),
+            'sftp_capability': self.daemon.with_name('joetoo_kwin_sftp_capability.py'),
+        }
         self.vnc_modules = [self.home / '.local/libexec' / name for name in
                             ('joetoo_kwin_vnc_identity.py', 'joetoo_kwin_vnc_target.py',
                              'joetoo_kwin_vnc_launch.py')]
@@ -152,7 +163,7 @@ class InstallerIntegrationTests(unittest.TestCase):
         self.assertEqual(self.daemon.read_bytes(), (ROOT / 'libexec/joetoo-kwind').read_bytes())
         self.assertEqual(self.override.read_bytes(), (ROOT / 'poc-user-conf.d/joetoo-kwind').read_bytes())
         self.assertEqual(self.conf.read_text(), 'rc_env_allow="DBUS_SESSION_BUS_ADDRESS JOETOO_KWIND_EXEC DISPLAY XAUTHORITY"\n')
-        self.assertIn('Installed seventeen user-owned', p.stdout)
+        self.assertIn('Installed twenty-five user-owned', p.stdout)
         self.assertEqual(self.build_info.read_bytes(), (ROOT / 'libexec' / self.build_info.name).read_bytes())
         self.assertEqual(self.build_info.stat().st_mode & 0o777, 0o644)
         self.assertEqual(self.sftp_target.read_bytes(), (ROOT / 'libexec' / self.sftp_target.name).read_bytes())
@@ -166,6 +177,13 @@ class InstallerIntegrationTests(unittest.TestCase):
         for module in self.vnc_modules:
             self.assertEqual(module.read_bytes(), (ROOT / 'libexec' / module.name).read_bytes())
             self.assertEqual(module.stat().st_mode & 0o777, 0o644)
+        for module in self.extra_modules.values():
+            self.assertEqual(module.read_bytes(), (ROOT / 'libexec' / module.name).read_bytes())
+            self.assertEqual(module.stat().st_mode & 0o777, 0o644)
+            self.assertEqual(module.stat().st_uid, os.geteuid())
+        self.assertEqual(
+            {p.name for p in self.daemon.parent.iterdir()},
+            {p.name for p in (ROOT / 'libexec').iterdir() if p.is_file()})
         self.assertEqual(self.run_tool(INSTALL_TOOL, "--check").returncode, 0)
         self.assertEqual(self.run_tool(CONFIG_TOOL, "--check").returncode, 0)
         self.assertEqual(self.run_tool(INSTALL_TOOL, "--install").returncode, 1)
@@ -284,7 +302,7 @@ assert intent(request)['target'] == request['target']
         self.assertFalse(self.archive.exists())
         self.assertFalse(list(self.home.rglob('*.before-update.*')))
 
-    def test_mode_only_mismatches_checked_and_archived_for_all_seventeen_components(self):
+    def test_mode_only_mismatches_checked_and_archived_for_all_twenty_five_components(self):
         self.assertEqual(self.run_tool(INSTALL_TOOL, '--install').returncode, 0)
         installed = {
             'service': (self.service, 0o755), 'daemon': (self.daemon, 0o755),
@@ -297,6 +315,7 @@ assert intent(request)['target'] == request['target']
             'sftp_target': (self.sftp_target, 0o644),
             'python_library': (self.python_library, 0o644),
             'build_info': (self.build_info, 0o644),
+            **{key: (path, 0o644) for key, path in self.extra_modules.items()},
             'registry': (self.daemon.with_name('joetoo_kwin_registry.py'), 0o644),
             'resident': (self.home / '.local/share/joetoo-kwin/joetoo-kwin-resident.js', 0o644),
             'cli': (self.home / '.local/bin/joetoo-kwin', 0o755),
@@ -374,7 +393,7 @@ assert intent(request)['target'] == request['target']
         self.assertEqual(self.daemon.stat().st_mode & 0o7777, 0o600)
         self.assertEqual(self.archived('daemon', self.daemon.name), [])
 
-    def test_archive_all_seventeen_components_and_same_named_files_are_separate(self):
+    def test_archive_all_twenty_five_components_and_same_named_files_are_separate(self):
         self.assertEqual(self.run_tool(INSTALL_TOOL, '--install').returncode, 0)
         installed = {
             'service': self.service, 'daemon': self.daemon, 'override': self.override,
@@ -386,6 +405,7 @@ assert intent(request)['target'] == request['target']
             'sftp_target': self.sftp_target,
             'python_library': self.python_library,
             'build_info': self.build_info,
+            **self.extra_modules,
             'registry': self.daemon.with_name('joetoo_kwin_registry.py'),
             'resident': self.home / '.local/share/joetoo-kwin/joetoo-kwin-resident.js',
             'cli': self.home / '.local/bin/joetoo-kwin',
@@ -682,7 +702,7 @@ assert intent(request)['target'] == request['target']
         result = self.run_tool(INSTALL_TOOL, '--preview-legacy-backups')
         self.assertEqual(result.returncode, 0, result.stderr)
         records = [json.loads(line) for line in result.stdout.splitlines()]
-        self.assertEqual(len(records), 17)
+        self.assertEqual(len(records), 25)
         daemon = next(r for r in records if r['component'] == 'daemon')
         self.assertEqual(sorted(v['copies'] for v in daemon['versions']), [1, 2])
         self.assertEqual({p for v in daemon['versions'] for p in v['paths']}, set(map(str, files)))
@@ -889,7 +909,7 @@ assert intent(request)['target'] == request['target']
         for _ in range(2):
             result = self.run_tool(INSTALL_TOOL, '--update')
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('Installed seventeen user-owned', result.stdout)
+            self.assertIn('Installed twenty-five user-owned', result.stdout)
             self.assertEqual(self.rdp_module.read_bytes(), (ROOT / 'libexec' / self.rdp_module.name).read_bytes())
             self.assertEqual(self.rdp_module.stat().st_mode & 0o7777, 0o644)
             self.assertEqual(self.rdp_module.stat().st_uid, os.geteuid())

@@ -56,6 +56,7 @@ from joetoo_kwin_registry import RegistryError, WindowRegistry, historical_obser
 # bind DEFAULTS here instead of importing it again in ControlFocus
 from joetoo_kwin_managed_close import CloseRuntime, DEFAULTS
 from joetoo_python import is_exact_int  # shared strict numerical type validation
+from joetoo_kwin_readonly import public_recipe  # bounded original recipe projection
 # pylint: enable=wrong-import-position
 
 # VNC helpers are imported only when needed, keeping ordinary broker startup
@@ -2511,10 +2512,30 @@ class Broker(dbus.service.Object):
             if self._recovery is None:
                 raise ValueError("recovery unavailable")
             return self._recovery.export(sender)
-        except Exception:
-            # snapshot internals must not appear in the outward exception chain
+        except Exception as exc:
+            # Keep the fail-closed boundary and existing D-Bus error name.
+            # Only exact, known validation failures map to public categories;
+            # never expose exception text, recipe values or identity internals.
+            reasons = {
+                'recovery unavailable': 'recovery_unavailable',
+                'recovery unavailable or unresolved': 'recovery_unavailable',
+                'busy or unverified snapshot': 'busy_or_unverified',
+                'native identity unavailable': 'native_identity_unavailable',
+                'incomplete or unrestorable arrangement': 'unrestorable_arrangement',
+                'changed desktop or uncertain arrangement': 'changed_desktop',
+                'native identity unverified': 'native_identity_unverified',
+                'inventory changed during export': 'inventory_changed',
+                'mixed effective settings cannot be faithfully exported':
+                    'incompatible_launch_policy',
+                'invalid recorded desktop limit': 'invalid_desktop_limit',
+                'empty or oversized snapshot': 'empty_or_oversized',
+                'duplicate snapshot reservation': 'duplicate_reservation',
+            }
+            reason = 'unverified_arrangement'
+            if isinstance(exc, ValueError):
+                reason = reasons.get(str(exc), reason)
             raise dbus.DBusException(
-                "Snapshot refused: incomplete, unrestorable or unauthenticated arrangement",
+                "Snapshot refused: " + reason,
                 name=IFACE + ".SnapshotRejected") from None
 
     @dbus.service.method(IFACE, in_signature="si", out_signature="")
@@ -3821,12 +3842,22 @@ class Broker(dbus.service.Object):
                                     "source": self.observation_source,
                                     "revision": self.observation_revision}}, sort_keys=True)
 
-    # read-only managed-window queries expose only approved summary fields,
-    # never full recipes or internal registry objects
+    # Read-only queries expose approved identity/state fields and an optional
+    # validated original recipe projection, never full restore intent/settings.
     @staticmethod
     def _managed_summary(record):
-        """serialize only allowlisted managed identity and state fields"""
-        return {"managed_id": record.managed_id,
+        """Serialize a bounded public summary of a retained ManagedWindow.
+
+        Args:
+            record: broker-owned managed registration (not a live KWin query).
+        Returns:
+            Identity/state/reservation fields and a display-safe original recipe
+            when available; absent metadata leaves the recipe field omitted.
+        No ownership is established or state mutated by this projection.
+        """
+        # The existing intended reservation remains the authority for slot
+        # inventory and is not replaced by optional display metadata.
+        summary = {"managed_id": record.managed_id,
                 "window_uuid": record.window_uuid,
                 "request_id": record.request_id,
                 "run_id": record.run_id,
@@ -3834,6 +3865,13 @@ class Broker(dbus.service.Object):
                 "placement": record.placement,
                 "connection": record.connection,
                 "intended": {key: record.recipe.get(key) for key in ("desktop", "slot")}}
+        # Restore intent was validated at registration/recovery. Project only
+        # its public recipe fields and bind them to this reservation; never
+        # substitute observed captions or unvalidated legacy recipe data.
+        recipe = public_recipe(record.restore_intent, summary["intended"])
+        if recipe is not None:
+            summary["launch_recipe"] = recipe
+        return summary
 
     @dbus.service.method(IFACE, in_signature="", out_signature="s")
     def ListManaged(self):

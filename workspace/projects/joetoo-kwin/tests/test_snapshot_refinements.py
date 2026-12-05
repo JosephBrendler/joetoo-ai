@@ -382,25 +382,91 @@ class HistoricalObservationTests(unittest.TestCase):
 class HistoryCliTests(unittest.TestCase):
     def setUp(self):
         self.f = fixtures.SnapshotCliTests(); self.f.setUp(); self.addCleanup(self.f.doCleanups)
+    def select_history_config(self, depth):
+        # Use the ordinary XDG selected plan, not the retired -f/-S interface.
+        self.f.fixture.write_config(extra=f'snapshot_history_depth={depth}')
+        user = Path(self.f.env['XDG_CONFIG_HOME']) / 'joetoo-kwin'
+        user.mkdir(parents=True, exist_ok=True)
+        (user / 'joetoo-kwin.conf').write_bytes(self.f.fixture.config.read_bytes())
+
     def test_current_config_retention_is_independent_of_original_launch_policy(self):
-        self.f.fixture.write_config(extra='snapshot_history_depth=2')
+        self.select_history_config(2)
         for _ in range(3):
-            run = self.f.run_cli('-S', '-f', str(self.f.fixture.config))
+            run = self.f.run_cli('-S')
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(len(list(self.f.path.parent.glob('snapshot-*.conf'))), 2)
-        self.f.fixture.write_config(extra='snapshot_history_depth=1')
-        run = self.f.run_cli('-S', '-f', str(self.f.fixture.config))
+        # A CLI operand takes precedence over the unchanged configured depth.
+        run = self.f.run_cli('-S', '3')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(len(list(self.f.path.parent.glob('snapshot-*.conf'))), 3)
+        run = self.f.run_cli('-S', '1')
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(len(list(self.f.path.parent.glob('snapshot-*.conf'))), 1)
         data = json.loads(snapshot_read(self.f.path).splitlines()[1][8:])
         self.assertNotIn('snapshot_history_depth', data['settings'])
+        # The next unqualified save again uses the configured depth.
+        run = self.f.run_cli('-S')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(len(list(self.f.path.parent.glob('snapshot-*.conf'))), 2)
+
     def test_bad_depth_refuses_before_broker_export(self):
-        text = self.f.client.read_text().replace('*.ExportManagedSnapshot) printf', '*.ExportManagedSnapshot) printf "export\\n" >> "$TRACE"; printf')
+        text = self.f.client.read_text().replace('*.ExportManagedSnapshot) printf',
+            '*.ExportManagedSnapshot) printf "export\\n" >> "$TRACE"; printf')
         self.f.client.write_text(text)
-        self.f.fixture.write_config(extra='snapshot_history_depth=0')
-        run = self.f.run_cli('-S', '-f', str(self.f.fixture.config))
+        self.select_history_config(0)
+        run = self.f.run_cli('-S')
         self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
         self.assertFalse(self.f.calls.exists())
+        self.assertFalse(self.f.path.exists())
+        # A valid explicit operand supersedes even an invalid configured depth.
+        run = self.f.run_cli('-S', '1')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertTrue(self.f.path.is_symlink())
+
+    def test_invalid_operands_and_retired_file_option_do_not_export_or_prune(self):
+        self.select_history_config(3)
+        for _ in range(2):
+            run = self.f.run_cli('-S')
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        before = {p.name: p.read_bytes() for p in self.f.path.parent.glob('snapshot-*.conf')}
+        pointer = self.f.path.readlink()
+        text = self.f.client.read_text().replace('*.ExportManagedSnapshot) printf',
+            '*.ExportManagedSnapshot) printf "export\\n" >> "$TRACE"; printf')
+        self.f.client.write_text(text)
+        for args in (('0',), ('1001',), ('abc',), ('01',), ('-1',), ('',),
+                     ('1', '2'), ('-f', str(self.f.fixture.config))):
+            with self.subTest(args=args):
+                run = self.f.run_cli('-S', *args)
+                self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+                self.assertFalse(self.f.calls.exists())
+                self.assertEqual(pointer, self.f.path.readlink())
+                self.assertEqual(before, {p.name: p.read_bytes()
+                    for p in self.f.path.parent.glob('snapshot-*.conf')})
+
+    def test_export_refusal_is_explained_without_publishing_or_leaking(self):
+        self.select_history_config(2)
+        good = self.f.run_cli('-S')
+        self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+        before = self.f.path.readlink(), self.f.path.read_bytes()
+        marker = '*.ExportManagedSnapshot) printf "%s" "$SNAPSHOT_TEXT" ;;'
+        original = self.f.client.read_text()
+        self.assertEqual(original.count(marker), 1)
+        for diagnostic, expected in (
+                ('Snapshot refused: incompatible_launch_policy PRIVATE_SECRET',
+                 'incompatible recorded launch settings'),
+                ('PRIVATE_SECRET', 'broker export failed'), ('', 'broker export failed')):
+            with self.subTest(diagnostic=diagnostic):
+                self.f.env['EXPORT_DIAGNOSTIC'] = diagnostic
+                self.f.client.write_text(original.replace(marker,
+                    '*.ExportManagedSnapshot) printf "%s" "$EXPORT_DIAGNOSTIC"; return 2 ;;'))
+                run = self.f.run_cli('-S', '1')
+                self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+                output = run.stdout + run.stderr
+                self.assertIn(expected, output)
+                self.assertIn('no snapshot published', output)
+                self.assertNotIn('PRIVATE_SECRET', output)
+                self.assertEqual(before, (self.f.path.readlink(), self.f.path.read_bytes()))
+                self.assertEqual(len(list(self.f.path.parent.glob('snapshot-*.conf'))), 1)
 
 
 if __name__ == '__main__': unittest.main()

@@ -43,7 +43,7 @@ class ConfigChainTests(unittest.TestCase):
                               check=True, timeout=5).stdout.strip()
 
     def test_global_default(self):
-        self.assertEqual(self.resolve(), '/usr/libexec/joetoo-kwind')
+        self.assertEqual(self.resolve(), '/usr/libexec/joetoo-kwin/joetoo-kwind')
 
     def test_system_user_service_overrides_global(self):
         self.system_user.write_text('JOETOO_KWIND_EXEC="/tmp/override-by-admin"\n')
@@ -60,7 +60,7 @@ class ConfigChainTests(unittest.TestCase):
 
     def test_obsolete_bridge_cannot_recurse_forever(self):
         self.system_user.write_text('. "' + str(self.global_config) + '"\n')
-        self.assertEqual(self.resolve(), '/usr/libexec/joetoo-kwind')
+        self.assertEqual(self.resolve(), '/usr/libexec/joetoo-kwin/joetoo-kwind')
 
     def test_xdg_unset_falls_back_to_home_dot_config(self):
         self.env.pop('XDG_CONFIG_HOME', None)

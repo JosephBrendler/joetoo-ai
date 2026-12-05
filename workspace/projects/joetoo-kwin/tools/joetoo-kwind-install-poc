@@ -37,6 +37,14 @@ persistence_source=$root/libexec/joetoo_kwin_persistence.py
 recovery_source=$root/libexec/joetoo_kwin_recovery.py
 # Persistence validates Dolphin SFTP restore intents inside the installed broker.
 sftp_target_source=$root/libexec/joetoo_kwin_sftp_target.py
+plan_functions_source=$root/libexec/joetoo-kwin-plan-functions
+launch_functions_source=$root/libexec/joetoo-kwin-launch-functions
+session_bashrc_source=$root/libexec/joetoo-kwin-session.bashrc
+exposure_source=$root/libexec/joetoo-kwin-exposure.py
+launch_resources_source=$root/libexec/joetoo_kwin_launch_resources.py
+readonly_source=$root/libexec/joetoo_kwin_readonly.py
+sftp_advisory_source=$root/libexec/joetoo_kwin_sftp_advisory.py
+sftp_capability_source=$root/libexec/joetoo_kwin_sftp_capability.py
 service_dest=$config_home/rc/init.d/joetoo-kwind
 daemon_dest=$HOME/.local/libexec/joetoo-kwind
 registry_dest=$HOME/.local/libexec/joetoo_kwin_registry.py
@@ -51,6 +59,14 @@ managed_close_dest=$HOME/.local/libexec/joetoo_kwin_managed_close.py
 persistence_dest=$HOME/.local/libexec/joetoo_kwin_persistence.py
 recovery_dest=$HOME/.local/libexec/joetoo_kwin_recovery.py
 sftp_target_dest=$HOME/.local/libexec/joetoo_kwin_sftp_target.py
+plan_functions_dest=$HOME/.local/libexec/joetoo-kwin-plan-functions
+launch_functions_dest=$HOME/.local/libexec/joetoo-kwin-launch-functions
+session_bashrc_dest=$HOME/.local/libexec/joetoo-kwin-session.bashrc
+exposure_dest=$HOME/.local/libexec/joetoo-kwin-exposure.py
+launch_resources_dest=$HOME/.local/libexec/joetoo_kwin_launch_resources.py
+readonly_dest=$HOME/.local/libexec/joetoo_kwin_readonly.py
+sftp_advisory_dest=$HOME/.local/libexec/joetoo_kwin_sftp_advisory.py
+sftp_capability_dest=$HOME/.local/libexec/joetoo_kwin_sftp_capability.py
 override_source=$root/poc-user-conf.d/joetoo-kwind
 override_dest=$config_home/rc/conf.d/joetoo-kwind
 resident_source=$root/joetoo-kwin-resident.js
@@ -74,7 +90,15 @@ archive_files() {
         "$persistence_source" "$persistence_dest" "$recovery_source" "$recovery_dest" \
         "$sftp_target_source" "$sftp_target_dest" \
         "$python_library_source" "$python_library_dest" \
-        "$build_info_source" "$build_info_dest" <<'PY'
+        "$build_info_source" "$build_info_dest" \
+        "$plan_functions_source" "$plan_functions_dest" \
+        "$launch_functions_source" "$launch_functions_dest" \
+        "$session_bashrc_source" "$session_bashrc_dest" \
+        "$exposure_source" "$exposure_dest" \
+        "$launch_resources_source" "$launch_resources_dest" \
+        "$readonly_source" "$readonly_dest" \
+        "$sftp_advisory_source" "$sftp_advisory_dest" \
+        "$sftp_capability_source" "$sftp_capability_dest" <<'PY'
 import datetime
 import filecmp
 import hashlib
@@ -207,10 +231,16 @@ def main():
                     f'joetoo-kwin state directory must be owned by the current user '
                     f'and have mode 0700: {state_dir}')
     components = ('service', 'daemon', 'registry', 'override', 'resident', 'cli',
-                  'vnc_identity', 'vnc_target', 'vnc_launch', 'rdp_launch', 'rdp_target', 'managed_close', 'persistence', 'recovery', 'sftp_target', 'python_library', 'build_info')
+                  'vnc_identity', 'vnc_target', 'vnc_launch', 'rdp_launch', 'rdp_target', 'managed_close', 'persistence', 'recovery', 'sftp_target', 'python_library', 'build_info',
+                  'plan_functions', 'launch_functions', 'session_bashrc', 'exposure',
+                  'launch_resources', 'readonly', 'sftp_advisory', 'sftp_capability')
     # Match the explicit install -m contract, not the checkout's source modes.
     required_modes = (0o755, 0o755, 0o644, 0o644, 0o644, 0o755, 0o644, 0o644,
-                      0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644)
+                      0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644,
+                      0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644, 0o644)
+    # Refuse a mismatched inventory instead of silently truncating zip().
+    if len(components) != len(required_modes) or len(sys.argv[3:]) != 2 * len(components):
+        raise ValueError("installer archive inventory mismatch")
     for component, required_mode, src, dest in zip(components, required_modes, sys.argv[3::2], sys.argv[4::2]):
         src, dest = Path(src), Path(dest)
         safe_path(dest)
@@ -331,13 +361,23 @@ printf 'Managed close:       %s\n' "$managed_close_dest"
 printf 'Persistence module:  %s\n' "$persistence_dest"
 printf 'Recovery module:     %s\n' "$recovery_dest"
 printf 'SFTP target module:  %s\n' "$sftp_target_dest"
+printf 'Plan functions: %s\n' "$plan_functions_dest"
+printf 'Launch functions: %s\n' "$launch_functions_dest"
+printf 'Session bashrc: %s\n' "$session_bashrc_dest"
+printf 'Exposure: %s\n' "$exposure_dest"
+printf 'Launch resources: %s\n' "$launch_resources_dest"
+printf 'Readonly: %s\n' "$readonly_dest"
+printf 'Sftp advisory: %s\n' "$sftp_advisory_dest"
+printf 'Sftp capability: %s\n' "$sftp_capability_dest"
 printf 'Resident JavaScript: %s\n' "$resident_dest"
 printf 'Bash CLI:           %s\n' "$cli_dest"
 printf 'OpenRC user override: %s\n' "$override_dest"
 printf 'OpenRC user config:  %s\n' "$config_home/rc/rc.conf"
 
 for dest in "$service_dest" "$daemon_dest" "$registry_dest" "$override_dest" "$resident_dest" "$cli_dest" \
-    "$vnc_identity_dest" "$vnc_target_dest" "$vnc_launch_dest" "$rdp_launch_dest" "$rdp_target_dest" "$managed_close_dest" "$persistence_dest" "$recovery_dest" "$sftp_target_dest" "$python_library_dest" "$build_info_dest"; do
+    "$vnc_identity_dest" "$vnc_target_dest" "$vnc_launch_dest" "$rdp_launch_dest" "$rdp_target_dest" "$managed_close_dest" "$persistence_dest" "$recovery_dest" "$sftp_target_dest" "$python_library_dest" "$build_info_dest" \
+    "$plan_functions_dest" "$launch_functions_dest" "$session_bashrc_dest" "$exposure_dest" \
+    "$launch_resources_dest" "$readonly_dest" "$sftp_advisory_dest" "$sftp_capability_dest"; do
     if [ -L "$dest" ] || { [ -e "$dest" ] && [ ! -f "$dest" ]; }; then
         printf 'Refusing unexpected installation destination: %s\n' "$dest" >&2
         exit 1
@@ -346,7 +386,8 @@ done
 
 if [ "$action" = --check ]; then
     status=0
-    for mapping in service daemon registry override resident cli vnc_identity vnc_target vnc_launch rdp_launch rdp_target managed_close persistence recovery sftp_target python_library build_info; do
+    for mapping in service daemon registry override resident cli vnc_identity vnc_target vnc_launch rdp_launch rdp_target managed_close persistence recovery sftp_target python_library build_info \
+        plan_functions launch_functions session_bashrc exposure launch_resources readonly sftp_advisory sftp_capability; do
         case $mapping in
             service) src=$service_source; dest=$service_dest ;;
             daemon) src=$daemon_source; dest=$daemon_dest ;;
@@ -365,6 +406,14 @@ if [ "$action" = --check ]; then
             sftp_target) src=$sftp_target_source; dest=$sftp_target_dest ;;
             python_library) src=$python_library_source; dest=$python_library_dest ;;
             build_info) src=$build_info_source; dest=$build_info_dest ;;
+            plan_functions) src=$plan_functions_source; dest=$plan_functions_dest ;;
+            launch_functions) src=$launch_functions_source; dest=$launch_functions_dest ;;
+            session_bashrc) src=$session_bashrc_source; dest=$session_bashrc_dest ;;
+            exposure) src=$exposure_source; dest=$exposure_dest ;;
+            launch_resources) src=$launch_resources_source; dest=$launch_resources_dest ;;
+            readonly) src=$readonly_source; dest=$readonly_dest ;;
+            sftp_advisory) src=$sftp_advisory_source; dest=$sftp_advisory_dest ;;
+            sftp_capability) src=$sftp_capability_source; dest=$sftp_capability_dest ;;
         esac
         case $mapping in service|daemon|cli) mode=755 ;; *) mode=644 ;; esac
         if [ -f "$dest" ] && cmp -s -- "$src" "$dest" && [ "$(stat -c '%a' -- "$dest")" = "$mode" ] \
@@ -381,7 +430,9 @@ fi
 
 if [ "$action" = --install ]; then
     for dest in "$service_dest" "$daemon_dest" "$registry_dest" "$override_dest" "$resident_dest" "$cli_dest" \
-        "$vnc_identity_dest" "$vnc_target_dest" "$vnc_launch_dest" "$rdp_launch_dest" "$rdp_target_dest" "$managed_close_dest" "$persistence_dest" "$recovery_dest" "$sftp_target_dest" "$python_library_dest" "$build_info_dest"; do
+        "$vnc_identity_dest" "$vnc_target_dest" "$vnc_launch_dest" "$rdp_launch_dest" "$rdp_target_dest" "$managed_close_dest" "$persistence_dest" "$recovery_dest" "$sftp_target_dest" "$python_library_dest" "$build_info_dest" \
+    "$plan_functions_dest" "$launch_functions_dest" "$session_bashrc_dest" "$exposure_dest" \
+    "$launch_resources_dest" "$readonly_dest" "$sftp_advisory_dest" "$sftp_capability_dest"; do
         if [ -e "$dest" ]; then
             printf 'Already installed: %s (use --check or --update)\n' "$dest" >&2
             exit 1
@@ -405,6 +456,14 @@ fi
 # -D creates BOTH parent paths if missing, avoiding manual mkdir commands.
 install -D -m 0644 -- "$python_library_source" "$python_library_dest"
 install -D -m 0644 -- "$build_info_source" "$build_info_dest"
+install -D -m 0644 -- "$plan_functions_source" "$plan_functions_dest"
+install -D -m 0644 -- "$launch_functions_source" "$launch_functions_dest"
+install -D -m 0644 -- "$session_bashrc_source" "$session_bashrc_dest"
+install -D -m 0644 -- "$exposure_source" "$exposure_dest"
+install -D -m 0644 -- "$launch_resources_source" "$launch_resources_dest"
+install -D -m 0644 -- "$readonly_source" "$readonly_dest"
+install -D -m 0644 -- "$sftp_advisory_source" "$sftp_advisory_dest"
+install -D -m 0644 -- "$sftp_capability_source" "$sftp_capability_dest"
 install -D -m 0755 -- "$service_source" "$service_dest"
 install -D -m 0755 -- "$daemon_source" "$daemon_dest"
 install -D -m 0644 -- "$registry_source" "$registry_dest"
@@ -420,7 +479,7 @@ install -D -m 0644 -- "$sftp_target_source" "$sftp_target_dest"
 install -D -m 0644 -- "$override_source" "$override_dest"
 install -D -m 0644 -- "$resident_source" "$resident_dest"
 install -D -m 0755 -- "$cli_source" "$cli_dest"
-printf 'Installed seventeen user-owned joetoo-kwind files. No service was started.\n'
+printf 'Installed twenty-five user-owned joetoo-kwind files. No service was started.\n'
 printf 'From a local Plasma Konsole, run:\n'
 printf '  rc-service -U joetoo-kwind start\n'
 printf '  rc-service -U joetoo-kwind status\n'

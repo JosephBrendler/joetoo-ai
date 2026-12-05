@@ -197,6 +197,44 @@ class ServiceTests(unittest.TestCase):
         for forbidden in ("kill 0", "pkill ", "killall ", "command_background=", "stop() {", "start() {"):
             self.assertNotIn(forbidden, data)
 
+    def test_status_preserves_default_result_and_selected_mode(self):
+        # Run the real service wrapper with neither real OpenRC nor KWin IPC.
+        shell = r'''
+            default_status() { printf 'supervisor-state\n'; return "$STATUS_RC"; }
+            python3() { printf 'checker:%s\n' "$*"; return 2; }
+            . "$1"
+            command=$TEST_EXEC
+            status
+        '''
+        for state in (0, 3, 32):
+            for mode in ('poc', 'production'):
+                with self.subTest(state=state, mode=mode):
+                    path = '/home/test/.local/libexec' if mode == 'poc' else '/usr/libexec/joetoo-kwin'
+                    env = dict(os.environ, HOME='/home/test', STATUS_RC=str(state),
+                               TEST_EXEC=path + '/joetoo-kwind',
+                               DBUS_SESSION_BUS_ADDRESS='unix:path=/mock')
+                    result = subprocess.run(['sh', '-c', shell, 'shell', str(SERVICE)],
+                                            env=env, capture_output=True, text=True, timeout=10)
+                    self.assertEqual(result.returncode, state, result.stdout + result.stderr)
+                    suffix = ' --development --report' if mode == 'poc' else ' --report'
+                    self.assertEqual(result.stdout.splitlines(), ['supervisor-state',
+                        'checker:' + path + '/joetoo_kwin_build_info.py' + suffix])
+
+    def test_status_without_bus_does_not_invoke_checker(self):
+        shell = r'''
+            default_status() { return 3; }
+            python3() { printf 'unexpected checker\n'; return 99; }
+            einfo() { printf '%s\n' "$*"; }
+            . "$1"
+            unset DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR
+            status
+        '''
+        result = subprocess.run(['sh', '-c', shell, 'shell', str(SERVICE)],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn('KWin build-info: UNVERIFIED', result.stdout)
+        self.assertNotIn('unexpected checker', result.stdout)
+
     def test_start_pre_fails_without_runtime_directory(self):
         shell = '''
             id() { printf '1234\\n'; }

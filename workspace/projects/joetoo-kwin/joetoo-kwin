@@ -37,39 +37,94 @@ iface=org.joetoo.KWinBridge
 
 #-----[ functions ]-------------------------------------------------------------------------------------
 
-usage() # Print this CLI's recipe, operation and option synopsis
+# Calculate padding before coloring; escape sequences have zero display width.
+usage_entry() # Print one aligned label and description using Joetoo colors
 {
-    j_msg "-${notice}" -p 'Configured recipes include dolphin|sftp|sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH][|LAYER]; inspect authentication/listing in Dolphin'
-    j_msg "-${notice}" -p 'SDL RDP recipe: sdl-freerdp|rdp|rdp://USER@HOST[:PORT][|LAYER]; local placement is independent of remote login'
-    j_msg "-${notice}" -p 'TigerVNC recipe: vncviewer|ssh|ssh://[USER@]HOST[:SSH_PORT]/display/N (or /port/P); both forwarded endpoints use loopback'
-    j_msg "-${notice}" -p "Usage: ${PN} [-v|-q ...] -c [-f CONFIG]  (dry run; trusted Bash config)"
-    j_msg "-${notice}" -p "       CONFIG: XDG user configuration, then /etc/joetoo-kwin/joetoo-kwin.conf; set screen_width/screen_height explicitly"
-    j_msg "-${notice}" -p "       User file: \${XDG_CONFIG_HOME:-\$HOME/.config}/joetoo-kwin/joetoo-kwin.conf (relative XDG values ignored)"
-    j_msg "-${notice}" -p "Usage: ${PN} [-f CONFIG] -m [DESKTOP] l|r"
-    j_msg "-${notice}" -p "       ${PN} -m DESKTOP | DESKTOP X Y | [DESKTOP] X Y WIDTH HEIGHT"
-    j_msg "-${notice}" -p "       ${PN} move DESKTOP X Y WIDTH HEIGHT  (compatibility)"
-    j_msg "-${notice}" -p "       ${PN} test-launch CLASS DESKTOP X Y WIDTH HEIGHT -- PROGRAM [ARG ...]"
-    j_msg "-${notice}" -p "       ${PN} test-multi-launch  (TEST ONLY: register 4 local Konsoles)"
-    j_msg "-${notice}" -p "       ${PN} -h"
-    j_msg "-${notice}" -p "       ${PN} -o [-f CONFIG] (confirm and initialize configured desktop groups)"
-    j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -L DESKTOP PROGRAM MODE TARGET [over|under] (one managed window; omitted layer is over)"
-    j_msg "-${notice}" -p "       -L panel is not implemented; under is one-shot, not persistent keep-below"
-    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -l (read-only managed inventory, including unresolved reservations)"
-    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -s (read-only broker registry status)"
-    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -i MANAGED_ID (read-only details of one managed record)"
-    j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -d MANAGED_ID (confirmed graceful close or absence; verified registration/slot retired)"
-    j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -x (confirmed progressive clean sweep; verified registrations/slots retired)"
-    j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -S (save timestamped managed recipes/policy; not manual geometry)"
-    j_msg "-${notice}" -p "       ${PN} -r (validate, confirm and launch new instances from last-good recipes)"
+    local _ue_label=$1 _ue_description=$2 _ue_padding
+    # All labels are fixed ASCII and shorter than the 20-character column.
+    # printf supplies spaces; the Bash substitution turns each into a dot.
+    printf -v _ue_padding '%*s' "$((20 - ${#_ue_label}))" ''
+    _ue_padding=${_ue_padding// /.}
+    j_msg "-${notice}" -m "${BMon-}  ${_ue_label}${Boff-}${Con-} ${_ue_padding}: ${_ue_description}${Boff-}"
+}
+# @usage usage_entry LABEL DESCRIPTION
+# @args LABEL: fixed ASCII label, at most 20 characters; DESCRIPTION: help text.
+# @ret Returns j_msg status; honors the header's notice verbosity.
+# @deps printf (Bash builtin), j_msg
+# @vars Reads BMon, Con, Boff and notice; does not change global state.
+# @note Padding is based on the uncolored label, not ANSI byte length.
+
+usage() # Print the production CLI operation, option, argument and example guide
+{
+    # Use the same color hierarchy and message modes as the Joetoo jping help.
+    # Optional color expansions also support the headless test header.
+    j_msg "-${notice}" -p "${BRon-}usage${Boff-}: ${_func_color-}${PN}${Boff-} [OPTIONS] OPERATION [ARGUMENTS]"
+    j_msg "-${notice}" -p "${BYon-}Operations --${Boff-}"
+    usage_entry '-c' 'Validate configuration and display the launch plan'
+    usage_entry '-o' 'Confirm and launch the configured arrangement'
+    usage_entry '-L' 'Launch one managed window'
+    usage_entry '-m' 'Move the active window'
+    usage_entry '-l' 'List managed windows and retained reservations'
+    usage_entry '-s' 'Display broker registry status and KWin build-info'
+    usage_entry '-i MANAGED_ID' 'Inspect a managed record and its original recipe'
+    usage_entry '-d MANAGED_ID' 'Confirmed graceful close or absence; verified registration/slot retired'
+    usage_entry '-x' 'Confirmed progressive sweep; verified registrations/slots retired'
+    usage_entry '-S [HISTORY_DEPTH]' 'Save the complete eligible arrangement and original policy'
+    usage_entry '-r' 'Validate, confirm and restore last-good as new instances'
+    usage_entry '-h|--help' 'Display this message (standalone --help)'
+    j_msg "-${notice}" -p "${BYon-}Options --${Boff-}"
+    usage_entry '-f CONFIG' 'Select an alternative per-run configuration'
+    usage_entry '-v' 'Increase verbosity (may repeat)'
+    usage_entry '-q' 'Decrease verbosity (may repeat)'
+    j_msg "-${notice}" -p "${BYon-}Arguments --${Boff-}"
+    j_msg "-${notice}" -mp "${BCon-}  -L DESKTOP PROGRAM MODE TARGET [over|under]${Boff-}"
+    j_msg "-${notice}" -mp "${BCon-}  -m [DESKTOP] l|r${Boff-}"
+    j_msg "-${notice}" -mp "${BCon-}  -m DESKTOP | DESKTOP X Y | [DESKTOP] X Y WIDTH HEIGHT${Boff-}"
+    j_msg "-${notice}" -mp "${BCon-}  move DESKTOP X Y WIDTH HEIGHT${Boff-} (compatibility)"
+    usage_entry 'HISTORY_DEPTH' "Retain 1..1000 snapshots (${Won-}built-in default:${Con-} 10)"
+    j_msg "-${notice}" -p "${BYon-}Configured recipe examples --${Boff-}"
+    j_msg "-${notice}" -mp "${_quote_color-}  4|konsole|local|btop|panel${Boff-}"
+    j_msg "-${notice}" -mp "${_quote_color-}  4|konsole|ssh|user@host|panel${Boff-}"
+    j_msg "-${notice}" -mp "${_quote_color-}  5|dolphin|local|/tmp|over${Boff-}"
+    j_msg "-${notice}" -mp "${_quote_color-}  6|dolphin|sftp|sftp://user@host/|over${Boff-}"
+    j_msg "-${notice}" -mp "${_quote_color-}  7|vncviewer|ssh|ssh://user@host/display/1|over${Boff-}"
+    j_msg "-${notice}" -mp "${_quote_color-}  8|sdl-freerdp|rdp|rdp://user@host:3389|under${Boff-}"
+    j_msg "-${notice}" -p "${BYon-}Command examples --${Boff-}"
+    usage_entry 'Validate plan' "${_func_color-}${PN}${Boff-} ${_data_color-}-c${Boff-}"
+    usage_entry 'Launch plan' "${_func_color-}${PN}${Boff-} ${_data_color-}-f${Boff-} layout.conf ${_data_color-}-o${Boff-}"
+    usage_entry 'Launch SSH' "${_func_color-}${PN}${Boff-} ${_data_color-}-L 7${Boff-} konsole ssh user@host"
+    usage_entry 'List recipes' "${_func_color-}${PN}${Boff-} ${_data_color-}-v -l${Boff-}"
+    usage_entry 'Inspect window' "${_func_color-}${PN}${Boff-} ${_data_color-}-i${Boff-} win-001"
+    usage_entry 'Save history' "${_func_color-}${PN}${Boff-} ${_data_color-}-S 5${Boff-}"
+    usage_entry 'Move window' "${_func_color-}${PN}${Boff-} ${_data_color-}-m 4 r${Boff-}"
+    j_msg "-${notice}" -p "${BRon-}Notes and safety --${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (1) Select exactly one operation; options precede -L and -m.${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (2) Configuration files are executed when sourced and must be trustworthy, valid Bash.${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (3) -L uses the configured recipe's parameter order, substituting spaces for pipes (|).${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (4) Quote targets containing spaces or an empty target for Dolphin home.${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (5) -L defaults to over; panel is available only in configured plans.${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (6) under is one-shot stacking, not persistent keep-below.${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (7) -f is supported with -c, -o, -L, -d, -x and l/r layout moves.${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (8) -S depth overrides snapshot_history_depth; -f is not supported with -S.${Boff-}"
+    j_msg "-${notice}" -m "${Con-}  (9) -l shows original recipes at info verbosity or higher; -i always shows them.${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (10) Launch, managed close and restore require confirmation.${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (11) Placement does not establish remote connection health; check authentication in the client.${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (12) Set screen_width/screen_height explicitly in the launch configuration.${Boff-}"
+    j_msg "-${notice}" -mp "${Con-}      User plan: \${XDG_CONFIG_HOME:-\$HOME/.config}/joetoo-kwin/joetoo-kwin.conf${Boff-}"
+    j_msg "-${notice}" -mp "${Con-}      Fallback: /etc/joetoo-kwin/joetoo-kwin.conf (relative XDG paths ignored)${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (13) SFTP: sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH]; inspect listing in Dolphin.${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (14) RDP: rdp://USER@HOST[:PORT].${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (15) VNC: ssh://[USER@]HOST[:SSH_PORT]/display/N or /port/P; forwarded endpoints use loopback.${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (16) -S refuses incomplete or ineligible arrangements; it never saves a partial selection.${Boff-}"
 }
 # @usage usage
-# @ret Returns the final j_msg status; output follows header verbosity.
-# @deps j_msg
-# @vars Reads PN and notice; overrides the header's usage function.
+# @ret Returns final j_msg status; output follows header verbosity.
+# @deps usage_entry, j_msg
+# @vars Reads PN, notice and header color variables; overrides header usage.
 # @note Does not load configuration, launch applications or exit itself.
 
-# Retain the positional move/test grammar. getopts handles common options and
-# clusters, stopping at -m/-L so mission operands are not parsed as options.
+# Retain the positional move compatibility grammar. getopts handles options
+# and clusters, stopping at -m/-L so mission operands are not parsed as options.
 parse_cmdline() # Separate common options from the selected mission and operands
 {
     local _pc_opt
@@ -79,7 +134,7 @@ parse_cmdline() # Separate common options from the selected mission and operands
     CONFIG_SELECTED=$FALSE
     cli_verbosity=()
     case ${1:-} in
-        move|test-launch|test-multi-launch|--help)
+        move|--help)
             cli_operation=$1; shift; cli_args=("$@"); return 0 ;;
     esac
     while getopts ':cmof:vqhLxdsSlir' _pc_opt; do
@@ -97,8 +152,8 @@ parse_cmdline() # Separate common options from the selected mission and operands
     shift "$((OPTIND - 1))"
     cli_args=("$@")
     [[ -n $cli_operation ]] || { bad_args 'select an operation'; return 2; }
-    if [[ $CONFIG_SELECTED && $cli_operation != -c && $cli_operation != -o && $cli_operation != -m && $cli_operation != -L && $cli_operation != -d && $cli_operation != -x && $cli_operation != -S ]]; then
-        bad_args '-f is supported only with -c, -o, -L, -d, -x, -S or layout movement'; return 2
+    if [[ $CONFIG_SELECTED && $cli_operation != -c && $cli_operation != -o && $cli_operation != -m && $cli_operation != -L && $cli_operation != -d && $cli_operation != -x ]]; then
+        bad_args '-f is supported only with -c, -o, -L, -d, -x or layout movement'; return 2
     fi
     if [[ $cli_operation == -L ]]; then
         validate_single_operands "$@" || return $?
@@ -107,6 +162,18 @@ parse_cmdline() # Separate common options from the selected mission and operands
     elif [[ $cli_operation == -i ]]; then
         [[ $# == 1 && $1 =~ ^win-[0-9]{3,}$ && ${#1} -le 128 && $1 == *[1-9]* ]] || {
             bad_args '-i requires one canonical MANAGED_ID such as win-001'; return 2; }
+    elif [[ $cli_operation == -S ]]; then
+        # The optional decimal operand is retention only; reject extra operands
+        # and noncanonical values before any broker query or snapshot write.
+        # Match digits before arithmetic so arbitrary input is never evaluated.
+        if (( $# > 1 )); then
+            bad_args '-S accepts at most one HISTORY_DEPTH operand'; return 2
+        fi
+        if (( $# == 1 )); then
+            if [[ ! $1 =~ ^[1-9][0-9]{0,3}$ ]] || (( $1 > 1000 )); then
+                bad_args '-S HISTORY_DEPTH must be 1..1000'; return 2
+            fi
+        fi
     elif [[ $cli_operation != -m && $# != 0 ]]; then
         bad_args 'unexpected operands'; return 2
     fi
@@ -119,6 +186,8 @@ parse_cmdline() # Separate common options from the selected mission and operands
 # @deps getopts, bad_args, validate_single_operands
 # @vars Sets OPTIND/OPTARG, cli_operation, cli_args, cli_verbosity, config,
 # @append CONFIG_SELECTED; uses header TRUE/FALSE pseudo-booleans.
+# @rule -S accepts zero or one canonical decimal history depth, 1..1000;
+# @append -f is not valid with -S.
 # @rule Common options must precede -m/-L operands; getopts stops there.
 # @note Legacy move/test commands and --help are recognized in the first
 # @append positional argument.
@@ -317,13 +386,44 @@ report_action() # Keep the operation result separate from the presentation bitma
 # @note Bit 0 reports action failure; higher bits indicate reporting faults.
 # @rule Do not replace the original action failure with a reporting bitmask.
 
+# Resolve the actual executable, including a symlink to an installed CLI.
+# Persistence must validate its generated plan with this same CLI, not PATH.
+runtime_cli_path() # Print the canonical pathname of this executable
+{
+    readlink -f -- "${BASH_SOURCE[0]}"
+}
+# @usage runtime_cli_path
+# @ret Canonical CLI pathname on stdout; nonzero on resolution failure.
+# @deps readlink (coreutils)
+
+# Select one installation by CLI location, never by individual file existence.
+# A missing production helper is a packaging error, not permission to load an
+# older user-owned POC module. Development copies use their own sibling tree.
+runtime_libexec_dir() # Print the private directory of the selected installation
+{
+    local _rl_cli _rl_dir
+    _rl_cli=$(runtime_cli_path) || return 1
+    _rl_dir=${_rl_cli%/*}
+    if [[ $_rl_dir == /usr/bin ]]; then
+        printf '%s\n' /usr/libexec/joetoo-kwin
+    elif [[ -n ${HOME:-} && $_rl_dir -ef $HOME/.local/bin ]]; then
+        printf '%s\n' "$HOME/.local/libexec"
+    else
+        printf '%s\n' "$_rl_dir/libexec"
+    fi
+}
+# @usage runtime_libexec_dir
+# @ret Selected absolute helper directory; nonzero on CLI resolution failure.
+# @rule No per-file fallback; do not combine production and development code.
+# @note Callers report missing files or propagate source/Python errors.
+
 check_plan() # Load effective policy, validate and render a dry-run or launch plan
 {
     local _cp_script_dir _cp_layer _cp_single_slot _cp_record
-    _cp_script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-    # Current lookup is source-tree-relative; packaged-path integration is separate.
+    _cp_script_dir=$(runtime_libexec_dir) || return 1
+    # Source, POC and packaged paths share the private-directory resolver.
     # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-    source "${_cp_script_dir}/libexec/joetoo-kwin-plan-functions" || return 1
+    source "${_cp_script_dir}/joetoo-kwin-plan-functions" || return 1
     plan_defaults
     prepare_config_sources || return $?
     # This is executable, trusted Bash, as in the legacy tool. It is not a sandbox.
@@ -585,10 +685,10 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
         bad_args 'desktop must be between 1 and the available desktop count'; return 2
     fi
     if [[ $_mw_side ]]; then
-        _mw_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-        # Current lookup is source-tree-relative; packaged-path integration is separate.
+        _mw_dir=$(runtime_libexec_dir) || return 1
+        # Source, POC and packaged paths share the private-directory resolver.
         # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-        source "${_mw_dir}/libexec/joetoo-kwin-plan-functions" || return 1
+        source "${_mw_dir}/joetoo-kwin-plan-functions" || return 1
         plan_defaults
         prepare_config_sources || return $?
         # Trusted Bash config; CLI verbosity takes precedence after sourcing.
@@ -666,46 +766,8 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
 # @warn Operates on shortcut-time active window, not a caller-supplied
 # @append managed ID.
 
-launch_one_window() # Run the development class-correlated launch/placement probe
-{
-    local _lw_class=$1 _lw_request _lw_child
-    shift
-    # arguments: five geometry values, --, executable and its arguments.
-    if (( $# < 7 )) || [[ ${6:-} != -- || -z ${7:-} ]]; then
-        bad_args 'test-launch requires CLASS DESKTOP X Y WIDTH HEIGHT -- PROGRAM [ARG ...]'
-        return 2
-    fi
-    validate_geometry "$1" "$2" "$3" "$4" "$5" || return $?
-    if [[ -z $_lw_class || ${#_lw_class} -gt 128 ]]; then
-        j_msg "-${err}" -p "${PN}: expected KWin class must contain 1-128 characters"
-        return 2
-    fi
-    local -a _lw_geometry=("$1" "$2" "$3" "$4" "$5")
-    shift 6
-    if ! command -v "$1" >/dev/null 2>&1; then
-        j_msg "-${err}" -p "${PN}: program not found [${1}]"
-        return 1
-    fi
-    # The request must be armed before the program creates its window.
-    _lw_request=$(qdbus6 "$bus" "$path" "$iface.SubmitLaunch" "$_lw_class" "${_lw_geometry[@]}") || return 1
-    j_msg "-${notice}" -p "Armed class [${_lw_class}], request [${_lw_request}]"
-    "$@" &
-    _lw_child=$!
-    j_msg "-${notice}" -p "Launched [${1}], shell PID [${_lw_child}]"
-    # The launched application is independent of joetoo-kwind supervision.
-    wait_for_request "$_lw_request" launch
-}
-# @usage launch_one_window CLASS DESKTOP X Y WIDTH HEIGHT -- PROGRAM [ARG...]
-# @ret 2 for malformed class/geometry/argv; 1 on executable/IPC/status failure.
-# @ret 0 when the legacy placement request reports OK.
-# @deps validate_geometry, qdbus6 SubmitLaunch, wait_for_request, j_msg
-# @vars Reads bus, path, iface, PN and header severities.
-# @rule Arm before spawning; quoted argv is executed directly without eval.
-# @warn Test-only selector; this is not positive managed registration.
-# @note Background child is not reaped or killed by this function.
-
-# Generic managed launch shared by configured local/SSH/Dolphin adapters and
-# the development multi-launch fixture. RDP/VNC use separate owned workers.
+# Generic managed launch shared by configured local/SSH/Dolphin adapters.
+# RDP/VNC use separate owned workers.
 # Broker correlation selects the UUID; this client supplies intent and a PID.
 launch_managed_window() # Launch a generic adapter child with separate registration/placement
 {
@@ -800,158 +862,51 @@ launch_managed_window() # Launch a generic adapter child with separate registrat
 # @rule Broker owns UUID selection; returned IDs are not proof of completion.
 # @rule Close inherited lock FD 9 in the application before background
 # @append execution.
-# @note Used by production generic adapters and test_multi_launch; remote
+# @note Used by production generic adapters; remote
 # @append RDP/VNC adapters have their own identity/lifecycle workers.
 
-# Step 1.4d native registration test fixture, not the configured -o launcher.
-# The fixed frame values deliberately describe one 1920x1080 test display.
-# Production geometry comes from plan-functions, not these development values.
-# Each launch must become managed by positive PID/UUID correlation.
-test_multi_launch() # Exercise four managed Konsole registrations with fixed test frames
+# ListManaged is authoritative for retained reservations, not observed windows.
+# The installed Python helper validates the whole reply before formatting it or
+# returning the next free slot. Bash retains D-Bus and verbosity policy.
+list_managed_windows() # Display managed inventory or select an unused logical slot
 {
-    local _tml_desktop _tml_x _tml_slot _tml_failed=0
-    j_msg "-${notice}" -p "${PN}: TEST ONLY: register four local Konsole windows on desktops 1 and 2"
-    for _tml_desktop in 1 2; do
-        _tml_slot=0
-        for _tml_x in 19 873; do
-            _tml_slot=$((_tml_slot + 1))
-            if launch_managed_window konsole "$_tml_slot" "$_tml_desktop" "$_tml_x" 54 816 918 -- konsole --separate; then
-                :
-            else
-                _tml_failed=$((_tml_failed + 1))
-                j_msg "-${err}" -p "${PN}: test launch failed (desktop [${_tml_desktop}], x [${_tml_x}])"
-            fi
-        done
-    done
-    if (( _tml_failed > 0 )); then
-        j_msg "-${err}" -p "${PN}: [${_tml_failed}] of four test launches failed"
-        return 1
+    # The slot query always emits just one integer, regardless of verbosity.
+    # Human listing selects the detail mode using the existing info threshold.
+    if [[ ${1:-table} == slot ]]; then
+        readonly_managed_query slot "$2"
+    elif (( verbosity >= info )); then
+        readonly_managed_query inventory detail
+    else
+        readonly_managed_query inventory compact
     fi
-    j_msg "-${notice}" -p "${PN}: all four test launches registered and placement succeeded"
-    return 0
-}
-# @usage test_multi_launch
-# @ret 0 if all four calls succeed; 1 if any call fails.
-# @deps launch_managed_window, konsole, j_msg
-# @vars Reads PN and header severities; callee updates launch IDs.
-# @warn Development-only: launches four windows without the -o recipe workflow.
-# @note Fixed desktop/frame values describe a 1920x1080 test arrangement.
-
-# ListManaged is the authority: never enumerate or adopt merely observed windows.
-# Validate the entire snapshot before printing rows; optional/private fields are
-# deliberately omitted. Listing does not source executable configuration files.
-list_managed_windows() # Validate managed inventory before displaying it or selecting a slot
-{
-    local _lm_snapshot
-    if ! command -v qdbus6 >/dev/null || ! command -v python3 >/dev/null; then
-        j_msg "-${err}" -p 'Managed inventory requires qdbus6 and python3'; return 2
-    fi
-    _lm_snapshot=$(qdbus6 "$bus" "$path" "$iface.ListManaged" 2>/dev/null) || {
-        j_msg "-${err}" -p 'Managed inventory unavailable: broker ListManaged failed'; return 2; }
-    # Python source arrives on stdin via the quoted heredoc; broker JSON uses
-    # separate FD 3. Neither JSON nor user data is interpolated into the source.
-    python3 - "${1:-table}" "${2:-}" 3<<< "$_lm_snapshot" <<'PY_LIST_MANAGED'
-import json
-import os
-import re
-import sys
-import uuid
-
-
-def unique_keys(pairs):
-    # Reject duplicate fields instead of accepting json's last-value-wins rule.
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError('duplicate JSON key')
-        result[key] = value
-    return result
-
-
-try:
-    with os.fdopen(3) as stream:
-        inventory = json.load(stream, object_pairs_hook=unique_keys)
-    if (not isinstance(inventory, dict) or type(inventory.get('count')) is not int
-            or not isinstance(inventory.get('windows'), list)
-            or inventory['count'] != len(inventory['windows'])):
-        raise ValueError('invalid inventory')
-    # Build the complete validated batch before any table/free-slot output.
-    # type(...) is int also excludes Python booleans, a subclass of int.
-    rows = []
-    ids, uuids, slots = set(), set(), set()
-    for record in inventory['windows']:
-        identifier = record['managed_id']
-        window_uuid = record['window_uuid']
-        desktop, slot = record['intended']['desktop'], record['intended']['slot']
-        presence, placement = record['presence'], record['placement']
-        if (not isinstance(identifier, str) or not re.fullmatch(r'win-[0-9]+', identifier)
-                or int(identifier[4:]) < 1 or type(desktop) is not int or type(slot) is not int
-                or not 1 <= desktop <= 256 or not 1 <= slot <= 256
-                or not isinstance(window_uuid, str) or str(uuid.UUID(window_uuid)) != window_uuid
-                or presence not in ('present', 'missing', 'uncertain')
-                or placement not in ('not_requested', 'pending', 'succeeded', 'failed')
-                or identifier in ids or window_uuid in uuids or (desktop, slot) in slots):
-            raise ValueError('inconsistent record')
-        ids.add(identifier); uuids.add(window_uuid); slots.add((desktop, slot))
-        rows.append((identifier, desktop, slot, presence, placement, window_uuid))
-    rows.sort(key=lambda row: (row[1], row[2], int(row[0][4:])))
-except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError):
-    print('joetoo-kwin: malformed or inconsistent managed inventory; no rows displayed', file=sys.stderr)
-    sys.exit(2)
-
-if sys.argv[1] == 'slot':
-    # Missing records reserve slots; uncertainty never grants launch eligibility.
-    if any(row[3] == 'uncertain' for row in rows):
-        print('-L: managed inventory is uncertain; no slot selected', file=sys.stderr)
-        sys.exit(2)
-    desktop = int(sys.argv[2])  # Already validated by the shared recipe validator.
-    occupied = {row[2] for row in rows if row[1] == desktop}
-    slot = next((n for n in range(1, 257) if n not in occupied), None)
-    if slot is None:
-        print(f'-L: desktop {desktop} has no unused logical slot in 1..256 (including missing reservations)', file=sys.stderr)
-        sys.exit(2)
-    print(slot)
-    sys.exit(0)
-
-if not rows:
-    print('No managed windows (no retained managed reservations).')
-else:
-    headers = ('MANAGED_ID', 'DESKTOP', 'SLOT', 'PRESENCE', 'PLACEMENT', 'WINDOW_UUID')
-    widths = [max(len(headers[i]), *(len(str(row[i])) for row in rows)) for i in range(len(headers))]
-    for row in [headers, *rows]:
-        print('  '.join(str(value).ljust(width) for value, width in zip(row, widths)).rstrip())
-PY_LIST_MANAGED
 }
 # @usage list_managed_windows [table]
 # @cont list_managed_windows slot DESKTOP
-# @args slot: internal -L query; DESKTOP must already be recipe-validated.
-# @ret 0 with table/empty message or free slot; 2 on IPC/validation/no-slot
-# @append error.
-# @deps qdbus6 ListManaged, python3 (json, os, re, sys, uuid), j_msg
-# @vars Reads bus, path, iface and err; sources no configuration itself.
-# @rule Reject duplicate IDs/UUIDs/reservations before producing output rows.
-# @rule Missing records still reserve slots; uncertain inventory forbids
-# @append selection.
-# @note A free-slot result is advisory; authoritative launch checks run later.
+# @args slot: internal -L query; DESKTOP already recipe-validated.
+# @ret 0 with inventory or free slot; 2 on IPC/validation/no-slot failure.
+# @deps readonly_managed_query
+# @vars Reads verbosity and info; sources no configuration.
+# @rule Missing records reserve slots; uncertain inventory forbids selection.
+# @note Free slot is advisory; authoritative launch checks run later.
 
 # The management queries are snapshots, never ownership or remote-health proof.
 # Validate the complete allowlisted broker reply before emitting any output.
 # Bash owns D-Bus; a separate libexec Python module parses fd 3 and prints safe fields.
-readonly_managed_query() # Render validated broker status or one retained managed record
+readonly_managed_query() # Obtain a broker reply for the installed read-only helper
 {
     local _rq_kind=$1 _rq_id=${2:-} _rq_method _rq_payload _rq_dir _rq_helper
     case $_rq_kind in
         status) _rq_method=RegistryStatus ;;
         info) _rq_method=GetManaged ;;
+        inventory|slot) _rq_method=ListManaged ;;
         *) return 2 ;;
     esac
     if ! command -v qdbus6 >/dev/null || ! command -v python3 >/dev/null; then
         j_msg "-${err}" -p 'Read-only management queries require qdbus6 and python3'; return 2
     fi
-    _rq_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 2
-    _rq_helper=$_rq_dir/libexec/joetoo_kwin_readonly.py
-    # Step 1.9 will consolidate packaged helper lookup for other CLI commands.
-    [[ -f $_rq_helper ]] || _rq_helper=/usr/libexec/joetoo-kwin/joetoo_kwin_readonly.py
+    _rq_dir=$(runtime_libexec_dir) || return 2
+    _rq_helper=$_rq_dir/joetoo_kwin_readonly.py
+    # Missing files are errors within the selected installation; no fallback.
     if [[ ! -f $_rq_helper ]]; then
         j_msg "-${err}" -p 'Read-only query helper unavailable: joetoo_kwin_readonly.py'; return 2
     fi
@@ -960,23 +915,32 @@ readonly_managed_query() # Render validated broker status or one retained manage
             j_msg "-${err}" -p 'Managed window information unavailable: broker GetManaged failed'; return 2; }
     else
         _rq_payload=$(qdbus6 "$bus" "$path" "$iface.$_rq_method" 2>/dev/null) || {
-            j_msg "-${err}" -p 'Broker status unavailable: RegistryStatus failed'; return 2; }
+            if [[ $_rq_kind == status ]]; then
+                j_msg "-${err}" -p 'Broker status unavailable: RegistryStatus failed'
+            else
+                j_msg "-${err}" -p 'Managed inventory unavailable: broker ListManaged failed'
+            fi
+            return 2
+        }
     fi
-    if (( ${#_rq_payload} > 65536 )); then
+    # Preserve the existing bounded status/detail contract without imposing
+    # that smaller response limit on the potentially much larger inventory.
+    if [[ $_rq_kind == status || $_rq_kind == info ]] && (( ${#_rq_payload} > 65536 )); then
         j_msg "-${err}" -p 'Read-only broker response exceeds size limit'; return 2
     fi
     python3 "$_rq_helper" "$_rq_kind" "$_rq_id" 3<<< "$_rq_payload"
 }
 # @usage readonly_managed_query status
 # @cont readonly_managed_query info MANAGED_ID
+# @cont readonly_managed_query inventory compact|detail
+# @cont readonly_managed_query slot DESKTOP
 # @ret 0 on valid output; helper returns 1 for UNKNOWN and 2 for malformed
 # @append data.
 # @ret 2 for invalid kind, missing dependencies/helper, failed IPC or size
 # @append check.
 # @deps qdbus6, python3, joetoo_kwin_readonly.py, j_msg
 # @vars Reads bus, path, iface and err.
-# @note Current helper lookup tries the source-tree location before the
-# @append packaged libexec fallback; installed-path policy remains Step 1.9 work.
+# @note Helper lookup uses the selected installation's private directory.
 # @rule Queries confer neither ownership nor proof of remote authentication.
 
 #-----[ main script ]----------------------------------------------------------------------------------
@@ -987,13 +951,11 @@ readonly_managed_query() # Render validated broker status or one retained manage
 # It does not supervise applications; accepted work/results belong to broker.
 close_managed_windows() # Confirm a broker-owned graceful close or progressive clean sweep
 {
-    local _mc_scope=all _mc_id=${2:-} _mc_dir _mc_settings _mc_preview _mc_result _mc_pid _mc_read _mc_write _mc_rc _mc_original_read _mc_original_write _mc_helper_dir _mc_defaults _mc_key
+    local _mc_scope=all _mc_id=${2:-} _mc_settings _mc_preview _mc_result _mc_pid _mc_read _mc_write _mc_rc _mc_original_read _mc_original_write _mc_helper_dir _mc_defaults _mc_key
     [[ $1 != -d ]] || _mc_scope=one
-    _mc_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-    # The POC installer deploys Python modules in ~/.local/libexec. Source-tree
-    # use remains colocated. No launch/geometry helper is needed for closure.
-    _mc_helper_dir=$_mc_dir/libexec
-    [[ -f $_mc_helper_dir/joetoo_kwin_managed_close.py ]] || _mc_helper_dir=$HOME/.local/libexec
+    # All installation modes use the same private-directory resolver.
+    # No launch/geometry helper is needed for closure.
+    _mc_helper_dir=$(runtime_libexec_dir) || return 1
     _mc_defaults=$(python3 "$_mc_helper_dir/joetoo_kwin_managed_close.py" --defaults) || return 2
     for _mc_key in managed_close_timeout_ms managed_close_total_timeout_ms managed_close_prepare_timeout_ms \
         managed_close_x11_grab_ms managed_close_poll_ms managed_close_dbus_timeout_ms; do
@@ -1091,13 +1053,14 @@ close_managed_windows() # Confirm a broker-owned graceful close or progressive c
 # Snapshots are generated data, not copies of arbitrary executable config files.
 save_managed_snapshot() # Export and publish the complete verified launch intent privately
 {
-    local _ss_dir _ss_text _ss_layer _ss_result
-    _ss_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
+    local _ss_dir _ss_cli _ss_text _ss_layer _ss_result
+    _ss_dir=$(runtime_libexec_dir) || return 1
+    _ss_cli=$(runtime_cli_path) || return 1
     # Retention is current operator configuration, independent of launch intent
     # and of which authenticated managed windows belong to the complete save.
-    # Current lookup is source-tree-relative; packaged-path integration is separate.
+    # Source, POC and packaged paths share the private-directory resolver.
     # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-    source "$_ss_dir/libexec/joetoo-kwin-plan-functions" || return 1
+    source "$_ss_dir/joetoo-kwin-plan-functions" || return 1
     plan_defaults
     prepare_config_sources optional || return $?
     for _ss_layer in "${config_sources[@]}"; do
@@ -1105,11 +1068,49 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
         source "$_ss_layer" || return 2
     done
     apply_cli_verbosity || return $?
+    # The parser has already validated an explicit depth. Apply it AFTER the
+    # configured defaults/plan so that the operand has final precedence.
+    # Validate the effective value again before requesting the complete export.
+    if (( $# == 1 )); then
+        snapshot_history_depth=$1
+    fi
     validate_snapshot_history || return $?
-    _ss_text=$(qdbus6 "$bus" "$path" "$iface.ExportManagedSnapshot") || return 1
+    # Capture qdbus6's diagnostic streams: some versions report errors on
+    # stdout. Never print raw D-Bus text (it may contain private information).
+    # An unsuccessful export has not reached the persistence writer.
+    if ! _ss_text=$(qdbus6 "$bus" "$path" "$iface.ExportManagedSnapshot" 2>&1); then
+        local _ss_reason
+        case $_ss_text in
+            *'Snapshot refused: recovery_unavailable'*)
+                _ss_reason='recovery unavailable or unresolved' ;;
+            *'Snapshot refused: busy_or_unverified'*)
+                _ss_reason='broker busy or inventory not verified' ;;
+            *'Snapshot refused: native_identity_unavailable'*)
+                _ss_reason='native identity unavailable' ;;
+            *'Snapshot refused: unrestorable_arrangement'*)
+                _ss_reason='incomplete or unrestorable managed arrangement' ;;
+            *'Snapshot refused: changed_desktop'*)
+                _ss_reason='changed desktop assignment or uncertain arrangement' ;;
+            *'Snapshot refused: native_identity_unverified'*)
+                _ss_reason='native identity not verified' ;;
+            *'Snapshot refused: inventory_changed'*)
+                _ss_reason='inventory changed during export; retry' ;;
+            *'Snapshot refused: incompatible_launch_policy'*)
+                _ss_reason='incompatible recorded launch settings' ;;
+            *'Snapshot refused: invalid_desktop_limit'*)
+                _ss_reason='invalid recorded desktop validation ceiling' ;;
+            *'Snapshot refused: empty_or_oversized'*)
+                _ss_reason='empty or oversized managed arrangement' ;;
+            *'Snapshot refused: duplicate_reservation'*)
+                _ss_reason='duplicate managed reservation' ;;
+            *) _ss_reason='broker export failed or arrangement could not be verified' ;;
+        esac
+        j_msg "-${err}" -p "Snapshot refused: ${_ss_reason}; no snapshot published"
+        return 1
+    fi
     # The pipeline status is Python's: it validates the exported generated
     # configuration with this CLI's -c path before publishing a history entry.
-    _ss_result=$(printf '%s\n' "$_ss_text" | python3 "$_ss_dir/libexec/joetoo_kwin_persistence.py" --save "$_ss_dir/joetoo-kwin" "$snapshot_history_depth") || return $?
+    _ss_result=$(printf '%s\n' "$_ss_text" | python3 "$_ss_dir/joetoo_kwin_persistence.py" --save "$_ss_cli" "$snapshot_history_depth") || return $?
     j_msg "-${notice}" -p "Last-good managed recipes saved privately [$(jq -r '.snapshot' <<< "$_ss_result")]; manual geometry and remote authentication are not saved"
     if jq -e '.migrated_legacy' <<< "$_ss_result" >/dev/null; then
         j_msg "-${notice}" -p "Prior regular last-good migrated to history; retention depth [$snapshot_history_depth] applies (depth 1 retains only the newest save)"
@@ -1120,7 +1121,8 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
         j_msg "-${warn}" -p 'Snapshot published; history pruning incomplete; inspect the private history directory'
     fi
 }
-# @usage save_managed_snapshot
+# @usage save_managed_snapshot [HISTORY_DEPTH]
+# @args $1: optional parser-validated retention depth overriding configuration.
 # @ret Propagates configuration/validation/save failures; path/export errors
 # @append are 1.
 # @deps plan-functions, qdbus6 ExportManagedSnapshot, jq, python3
@@ -1136,7 +1138,7 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
 restore_managed_snapshot() # Validate last-good recipes and launch new instances via open_plan
 {
     local _rs_dir _rs_file _rs_rc
-    _rs_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
+    _rs_dir=$(runtime_libexec_dir) || return 1
     _rs_file=$(mktemp "${XDG_RUNTIME_DIR:?}/joetoo-restore.XXXXXXXX.conf") || return 1
     # Single quotes defer file/status expansion until EXIT, while these
     # function-local names are still available. Save status before rm changes it.
@@ -1145,7 +1147,7 @@ restore_managed_snapshot() # Validate last-good recipes and launch new instances
     trap '_rs_exit_rc=$?; rm -f -- "$_rs_file"; control_focus_on_exit "$_rs_exit_rc"' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
-    if ! python3 "$_rs_dir/libexec/joetoo_kwin_persistence.py" --restore > "$_rs_file"; then
+    if ! python3 "$_rs_dir/joetoo_kwin_persistence.py" --restore > "$_rs_file"; then
         rm -f -- "$_rs_file"; trap - EXIT INT TERM HUP; return 2
     fi
     # Only generated/validated recipe assignments become executable config;
@@ -1153,9 +1155,9 @@ restore_managed_snapshot() # Validate last-good recipes and launch new instances
     config=$_rs_file; CONFIG_SELECTED=$TRUE
     # Same configured launcher: lock, complete preflight, confirmation, new
     # children/identities and one shared initial-layout cohort per desktop.
-    # Current lookup is source-tree-relative; packaged-path integration is separate.
+    # Source, POC and packaged paths share the private-directory resolver.
     # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
-    source "$_rs_dir/libexec/joetoo-kwin-launch-functions" || { rm -f -- "$_rs_file"; trap - EXIT INT TERM HUP; return 1; }
+    source "$_rs_dir/joetoo-kwin-launch-functions" || { rm -f -- "$_rs_file"; trap - EXIT INT TERM HUP; return 1; }
     if open_plan; then _rs_rc=0; else _rs_rc=$?; fi
     rm -f -- "$_rs_file"
     trap - EXIT INT TERM HUP
@@ -1257,23 +1259,40 @@ control_focus_on_exit() # Preserve exit status while completing ordinary control
 # @rule Skip activation for status 130 (INT) or 143 (TERM and HUP).
 # @note HUP deliberately shares the TERM exit status in this CLI.
 
-check_native_build_info() # Check provenance before a graphical mutation
+check_native_build_info() # Check native provenance or explicitly report it
 {
-    local _bi_dir _bi_helper
-    _bi_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 1
-    if [[ $_bi_dir == "$HOME/.local/bin" ]]; then
-        python3 "$HOME/.local/libexec/joetoo_kwin_build_info.py" --development
-    elif [[ -d $_bi_dir/libexec ]]; then
-        python3 "$_bi_dir/libexec/joetoo_kwin_build_info.py" --development
+    local _bi_dir
+    _bi_dir=$(runtime_libexec_dir) || return 1
+    # Production never accepts the development record-directory override.
+    # Optional --report changes only presentation; the checker retains its
+    # original return-code policy for the existing startup/mutation gates.
+    if [[ $_bi_dir == /usr/libexec/joetoo-kwin ]]; then
+        python3 "$_bi_dir/joetoo_kwin_build_info.py" "$@"
     else
-        _bi_helper=/usr/libexec/joetoo-kwin/joetoo_kwin_build_info.py
-        python3 "$_bi_helper"
+        python3 "$_bi_dir/joetoo_kwin_build_info.py" --development "$@"
     fi
 }
-# @usage check_native_build_info
+# @usage check_native_build_info [--report]
+# @opts --report: Display the compatibility result even on success.
 # @ret 0 on match or warning; nonzero on incompatible or unverified production build.
 # @deps Python build-info checker; qlist and authenticated session-bus KWin query.
 # @rule Never gate help, dry-run, or read-only diagnostics on native availability.
+
+report_broker_status() # Show registry state and current native build provenance
+{
+    local _bs_rc=0
+    # The registry response remains the authority for the status mission's
+    # return code. Even a failed query must not hide a separate build report.
+    readonly_managed_query status || _bs_rc=$?
+    # The checker prints its own result. Do not turn an advisory observation
+    # into a launch gate, or replace an unavailable registry's exit status.
+    check_native_build_info --report || :
+    return "$_bs_rc"
+}
+# @usage report_broker_status
+# @ret Original read-only registry query status, independent of build-info.
+# @deps readonly_managed_query, check_native_build_info
+# @rule Does not source launch configuration or grant window authority.
 
 # Main dispatch follows all definitions. Ordinary returns reach the explicit
 # focus completion below; direct header exits use EXIT, signals retain cleanup.
@@ -1284,7 +1303,7 @@ checknotroot
 # Capture is a graphical query; even -c/-s/-l/-i may later restore activation.
 parse_cmdline "$@" || exit $?
 case $cli_operation in
-    -m|move|test-launch|test-multi-launch|-o|-L|-r|-d|-x)
+    -m|move|-o|-L|-r|-d|-x)
         check_native_build_info || exit $? ;;
 esac
 control_focus_capture
@@ -1297,34 +1316,27 @@ case ${1:-} in
     -m|move)
         shift
         move_window "$@" ;;
-    test-launch)
-        shift
-        if (( $# < 8 )); then bad_args 'test-launch requires a class, geometry and program'; exit 2; fi
-        launch_one_window "$@" ;;
-    test-multi-launch)
-        shift
-        if (( $# != 0 )); then bad_args 'test-multi-launch accepts no operands'; exit 2; fi
-        test_multi_launch ;;
     -h|--help) usage ;;
     -o) action="open";   # open multiple windows
-        launch_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
-        # Current lookup is source-tree-relative; packaged-path integration is separate.
-        # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-plan-functions
-        source "$launch_dir/libexec/joetoo-kwin-launch-functions" || exit 1
+        launch_dir=$(runtime_libexec_dir) || exit 1
+        # Source, POC and packaged paths share the private-directory resolver.
+        # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
+        source "$launch_dir/joetoo-kwin-launch-functions" || exit 1
         open_plan ;;
     -L) action="launch";
         shift
         # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
-        source "$(dirname -- "${BASH_SOURCE[0]}")/libexec/joetoo-kwin-launch-functions" || exit 1
+        launch_dir=$(runtime_libexec_dir) || exit 1
+        source "$launch_dir/joetoo-kwin-launch-functions" || exit 1
         open_plan "$@" ;;
     -d|-x)
         close_managed_windows "${1}" "${2:-}" ;;
     -c) action="check";   # validate configuration
         check_plan ;;
     -s) action="status";   # read-only broker snapshot
-        readonly_managed_query status ;;
+        report_broker_status ;;
     -S) action="save";   # save current managed window configuration
-        save_managed_snapshot ;;
+        save_managed_snapshot "${@:2}" ;;
     -r) restore_managed_snapshot ;;
     -l) action="list";   # list managed windows
         list_managed_windows ;;

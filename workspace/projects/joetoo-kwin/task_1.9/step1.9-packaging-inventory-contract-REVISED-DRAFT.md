@@ -3,7 +3,7 @@
 **REVISED DRAFT — release and installed-image verification remain open (status updated 2026-12-04).**
 PR #38 merged the original 27/27 production-source audit at `abcbbc6`.
 Native build integration B1–B4 is validated and signed/pushed at `34f353e`;
-see [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md) and [HANDOFF.md](HANDOFF.md) for PR closure and next actions.
+see [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md) and [HANDOFF.md](HANDOFF.md) for PR #39 merged acceptance and runtime integration next actions.
 This records approved policy and observed development/staging results, not
 Portage installed-image acceptance.
 **Intended first Portage package:** `dev-util/joetoo-kwin-0.1.0`.
@@ -98,6 +98,27 @@ src_install() {
 
 This fragment intentionally omits unresolved license/ABI/dependency details and is not a substitute for the final ebuild.
 
+## R6 interface refinement (accepted development runtime)
+
+R1–R5 at `0b6209e` and final R6 at `2e269e5` passed installed POC lifecycle
+and parity. See [R1–R5 evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md)
+and [R6B final evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md). R6 adds optional `-S HISTORY_DEPTH`
+(no `-f`), unconditional `-i` recipes and informational `-l` recipe lines;
+consolidates inventory/slot selection in the existing private read-only helper,
+removes development-only CLI probes and revises help. Protocol-2 export
+reconciles only valid original desktop ceilings and refuses other incompatible
+settings with sanitized diagnostics; original registry metadata is unchanged.
+All deferred R6A retention checks passed natively. 25 POC components, 21
+private libexec files and the 53-entry MANIFEST remain unchanged in selection.
+Supplemental BI at signed `942e3c9` adds independent built/installed/running
+identity reports to OpenRC status and CLI `-s`; no additional source or
+installed file is required. Full preflight 1,364 regressions, three actual
+static checks, native-X11 positive/negative reporting and enforcement and
+three-file maintainer review accepted. See
+[BI final acceptance evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md).
+The proposed production destinations, source-only ebuild and installed-image
+and packaged-path QA remain unaccepted; this contract remains a revised draft.
+
 ## 2. Current curated source inventory and proposed installed ownership
 
 **Two different manifests must not be conflated.** The authoritative **source-to-source** selection is the versioned project-root [`MANIFEST`](../MANIFEST), processed by [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream); it includes an optional third field to rename `release/README.md` to upstream root `README.md`. The ebuild's **source-to-installed-file** inventory below is a separate install policy. Presence in the source tarball never implies automatic activation under `/etc`, HOME, or a graphical session.
@@ -110,7 +131,7 @@ This fragment intentionally omits unresolved license/ABI/dependency details and 
 | `libexec/joetoo-kwin-plan-functions`, `joetoo-kwin-launch-functions`, `joetoo-kwin-session.bashrc` | Trusted plan geometry, launch and original interactive Bash | `L/`, readable 0644 |
 | `libexec/joetoo-kwind` | User-session D-Bus broker | `L/joetoo-kwind`, 0755 |
 | `libexec/joetoo_python.py` | Incubating shared Python primitives; mandatory sibling dependency of exact-integer validators | `L/joetoo_python.py`, 0644 |
-| `libexec/joetoo_kwin_build_info.py` | Shared build/runtime provenance comparison; CLI and OpenRC start | `L/joetoo_kwin_build_info.py`, 0644 |
+| `libexec/joetoo_kwin_build_info.py` | Shared build/runtime provenance comparison; CLI mutations and OpenRC start; independent CLI and OpenRC status reports | `L/joetoo_kwin_build_info.py`, 0644 |
 | `libexec/joetoo_kwin_registry.py`, `joetoo_kwin_managed_close.py`, `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py`, `joetoo_kwin_readonly.py` | Managed registry, authenticated close, recovery, last-good history and Step 1.8 read-only broker/status formatting | `L/`, 0644 |
 | `libexec/joetoo_kwin_rdp_{launch,target}.py`, `joetoo_kwin_vnc_{launch,target,identity}.py` | RDP/VNC validation, launch and identity correlation | `L/`, 0644 |
 | `libexec/joetoo_kwin_sftp_{target,advisory,capability}.py`, `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | SFTP preflight, desktop resources and visibility | `L/`, 0644 |
@@ -126,9 +147,21 @@ This fragment intentionally omits unresolved license/ABI/dependency details and 
 | `ARCHITECTURE.md`, `docs/{configuration-reference,joetoo-kwin_user_manual}.md`, eight colocated `README_*_conf.md` companions, `release/README.md` → `README.md` | Design, user guide, role-specific setup guidance, top-level source-release entrypoint | Read-only documentation, preserving useful companion hierarchy; do not install prose into active `/etc` configuration |
 | `MANIFEST`, `COPYRIGHT.exceptions`, `LICENSES.package` | Curated source provenance / tarup metadata | Source archive only; license texts staged and installed through `joetoo_license` eclass |
 
-**Not in the current curated release:** `tools/joetoo-kwind-install-poc`, `tools/joetoo-kwind-configure-openrc-user`, `poc-user-conf.d/`, historical task archives, test fixtures and the staging utility itself. The first two may help a maintainer's *development* workflow; do not list either as an installed helper unless intentionally added to `MANIFEST` and separately reviewed. The development installer currently covers only a subset of runtime modules and is not production-package QA. Python broker imports require all sibling modules to remain together under `L`. The incubating `joetoo_python.py` is required by broker and standalone Python helpers; verify its origin and exact-int behavior in the isolated installed tree. Future independent distribution must replace, not coexist with, the private packaged copy. The 16-file development installer remains only a subset of the production runtime inventory.
+**Not in the current curated release:** `tools/joetoo-kwind-install-poc`, `tools/joetoo-kwind-configure-openrc-user`, `poc-user-conf.d/`, historical task archives, test fixtures and the staging utility itself. The first two may help a maintainer's *development* workflow; do not list either as an installed helper unless intentionally added to `MANIFEST` and separately reviewed. The runtime integration candidate adds all eight omitted private files; its 25-component POC inventory is not production-package QA. Python broker imports require all sibling modules to remain together under `L`. The incubating `joetoo_python.py` is required by broker and standalone Python helpers; verify its origin and exact-int behavior in the isolated installed tree. Future independent distribution must replace, not coexist with, the private packaged copy. The development installer retains separate user-local paths; [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md).
 
-**Pending source-path integration:** the CLI still resolves several helpers relative to its source directory. Centralize source-checkout versus `/usr/bin`/`L` helper resolution without changing existing development tests. Coordinate both `JOETOO_KWIND_EXEC` defaults (`user-init.d/` and `conf.d/`) to `L/joetoo-kwind`; keep resident resource resolution and Python snapshot validation working in both layouts. The accepted Step 1.8 source includes `-s`, `-i` and `-L under`; include `joetoo_kwin_readonly.py` in `${ED}` and re-run staging and isolated installed-image validation.
+**Runtime path integration candidate:** one CLI resolver selects the source,
+POC or production private directory from the actual executable location;
+missing files cannot fall back into another installation. Both OpenRC
+executable defaults point to `L/joetoo-kwind`. Preserve the actual CLI path
+for snapshot validation. Validate in isolated installed-layout fixtures; the
+production ebuild image remains a separate gate.
+
+Phase 2 must establish equivalent OpenRC environment forwarding. Prefer a
+verified system-wide configuration mechanism if supported by the target
+OpenRC version; otherwise supply explicit account setup and pkg_postinst
+guidance. Do not silently edit existing user rc.conf files or activate
+services. The POC configuration utility remains development-only pending
+that decision.
 
 ## 3. Native C++ output, plugin compatibility and X11/XWayland distinctions
 
@@ -213,7 +246,11 @@ not in CONFIG_PROTECT or per-user config. The shared checker runs at OpenRC
 start and before graphical CLI mutations; it warns on revision drift and
 rejects upstream mismatch or stale running KWin. Existing loader and broker
 identity checks remain authoritative. Add app-portage/portage-utils to the
-runtime dependency inventory for qlist. Preserve read-only diagnostics.
+runtime dependency inventory for qlist. Both status interfaces report the
+comparison without replacing the service/registry return code; missing POC
+records are UNVERIFIED, not MATCH. Only the explicit development mode permits
+a record-directory override. Verify installed records and loaded native
+effect separately in Phase 2; a provenance match is not ABI proof.
 
 **Automatic rebuild is a separate constraint:** compiling from source against
 the installed SDK does not guarantee Portage will rebuild joetoo-kwin on every
@@ -251,7 +288,7 @@ ${XDG_CONFIG_HOME:-$HOME/.config}/rc/conf.d/joetoo-kwind
                                                    (3) account-owned optional override
 ```
 
-The actual user service `user-init.d/joetoo-kwind` re-sources `/etc/conf.d/joetoo-kwind` to impose the intended order, with a default executable fallback. The global file currently sets `JOETOO_KWIND_EXEC=/usr/libexec/joetoo-kwind` and `JOETOO_KWIND_RESIDENT_JS=/usr/share/joetoo-kwin/joetoo-kwin-resident.js`, and the later service overrides can replace these. It does **not** set planner recipes, layout geometry or default launch settings.
+The actual user service `user-init.d/joetoo-kwind` re-sources `/etc/conf.d/joetoo-kwind` to impose the intended order, with a default executable fallback. The global file sets `JOETOO_KWIND_EXEC=/usr/libexec/joetoo-kwin/joetoo-kwind` and `JOETOO_KWIND_RESIDENT_JS=/usr/share/joetoo-kwin/joetoo-kwin-resident.js`, and the later service overrides can replace these. It does **not** set planner recipes, layout geometry or default launch settings.
 
 `poc-user-conf.d/joetoo-kwind` is still used **only by the development installer** and points to HOME-local development executables. The separate source-release `account-conf.d/joetoo-kwind` is an **inactive example of the same tier (3)** with its own colocated README; it must not overwrite the POC fixture or become an active HOME file during package install. The development-only `tools/joetoo-kwind-configure-openrc-user` concerns OpenRC environment forwarding (`rc_env_allow`), not another configuration tier.
 
@@ -431,7 +468,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 ### Remaining Step 1.9 choices and sequence
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
-2. **Continue Step 1.9:** original 27/27 audits merged, B1–B4 validated at `34f353e`; finish administrative PR closure, then reconcile source-versus-installed helper lookups, synchronized OpenRC defaults, runtime inventory and final documentation/provenance. Run focused regression/static checks for changes actually made. Tests/fixtures remain excluded from production audit scope.
+2. **Continue Step 1.9:** original 27/27 audits merged, B1–B4 validated at `34f353e`; PR #39 merged. Validate the runtime integration candidate, then complete final documentation/provenance. Run focused regression/static checks for changes actually made. Tests/fixtures remain excluded from production audit scope.
 3. Run `joetoo-kwin-stage-upstream --plan` / `--apply` / `--release-check`, review the final curated tree, resolve headers/provenance and stale relative links, then human-run `tarup`; archive inspection precedes ebuild integration.
 4. Implement Version 1 `+x11` in the ebuild; XWayland close requires the **Wayland effect and XCB helper regardless**.
 5. **Defer KWin 6.8 compatibility** until after a working 0.1.0 package targeting the accepted 6.7.6 implementation; do not turn the upgrade into a Step 1.9 release gate.

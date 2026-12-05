@@ -96,6 +96,40 @@ sys.exit(int(os.environ['INVENTORY_EXIT']))
         output=self.listing(dict(count=1,windows=[row]))
         for token in ('PRIVATE','PASSWORD','/private/log','disconnected'):self.assertNotIn(token,output)
 
+    def test_recipe_lines_follow_info_threshold_and_sorted_records(self):
+        row = copy.deepcopy(self.base_record)
+        row['launch_recipe'] = dict(desktop=3, slot=1, program='dolphin',
+                                    mode='sftp', target='sftp://joe@host.example/', layer='over')
+        other = copy.deepcopy(row)
+        other.update(managed_id='win-002', window_uuid='aaaaaaaa-0000-0000-0000-000000000001',
+                     intended=dict(desktop=2, slot=1))
+        other.pop('launch_recipe')
+        payload = dict(count=2, windows=[row, other])
+        normal = self.listing(payload)
+        self.assertNotIn('Recipe:', normal)
+        detailed = self.listing(payload, args=('-v', '-l')).splitlines()
+        self.assertEqual(len(detailed), 5)
+        self.assertTrue(detailed[1].startswith('win-002'))
+        self.assertEqual(detailed[2], '    Recipe: unavailable')
+        self.assertTrue(detailed[3].startswith('win-001'))
+        self.assertEqual(detailed[4], '    Recipe: 3|dolphin|sftp|sftp://joe@host.example/|over')
+        self.assertNotIn('Recipe:', self.listing(payload, args=('-v', '-q', '-l')))
+        row['launch_recipe']['target'] = 'sftp://joe:PRIVATE@host.example/'
+        output = self.listing(payload, args=('-vv', '-l'))
+        self.assertNotIn('PRIVATE', output)
+        self.assertEqual(output.count('Recipe: unavailable'), 2)
+
+    def test_compact_and_detail_inventory_require_selected_helper(self):
+        (self.folder / 'libexec/joetoo_kwin_readonly.py').unlink()
+        for args in (('-l',), ('-v', '-l')):
+            with self.subTest(args=args):
+                self.calls.unlink(missing_ok=True)
+                result = subprocess.run(['bash', str(self.client), *args],
+                                        env=self.env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn('helper unavailable', result.stdout + result.stderr)
+                self.assertFalse(self.calls.exists())
+
     def test_unavailable_broker_is_not_empty_success(self):
         self.env['INVENTORY_EXIT']='7'
         output=self.listing(dict(count=0,windows=[]),expected=2)

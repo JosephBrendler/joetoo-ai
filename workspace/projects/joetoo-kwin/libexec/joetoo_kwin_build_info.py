@@ -3,15 +3,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check packaged native effect provenance against the current KWin session."""
 
-import argparse
-import json
-import os
-from pathlib import Path
-import re
-import subprocess
-import sys
+import argparse  # select development record policy and explicit reporting
+import json  # bounded build records are data, never executable config
+import os  # local UID, procfs link and child environment
+from pathlib import Path  # build record directories and compositor basename
+import re  # strict CPV/version and KWin supportInformation field matching
+import subprocess  # bounded installed-package query
+import sys  # stderr diagnostics and process exit status
 
+# Package-owned provenance is shared by all accounts, separate from config.
 BUILD_INFO = Path('/usr/share/joetoo-kwin/build-info')
+# Resolve the SDK, installed package and record from the actual compositor.
 VARIANTS = {'kwin_wayland': ('KWin', 'kde-plasma/kwin', 'kwin-wayland.json'),
             'kwin_x11': ('KWinX11', 'kde-plasma/kwin-x11', 'kwin-x11.json')}
 VERSION = r'[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?'
@@ -20,6 +22,7 @@ REBUILD = 'Rebuild from source: emerge -av --usepkg=n dev-util/joetoo-kwin'
 
 def upstream(package, cpv):
     """Return the upstream version of one exact Gentoo package identity."""
+    # Anchor the entire CPV; an optional Gentoo revision is not an SDK version.
     match = re.fullmatch(re.escape(package) + r'-(' + VERSION + r')(?:-r[0-9]+)?', cpv)
     if match is None:
         raise ValueError('missing, ambiguous or unsupported installed package: ' + package)
@@ -28,9 +31,12 @@ def upstream(package, cpv):
 
 def installed(package):
     """Read the host installed package database without matching related names."""
+    # Query the host root, not an inherited build/dependency root. A finite
+    # timeout and C locale keep this observation bounded and parseable.
     result = subprocess.run(['qlist', '-IveC', '--root', '/', package],
                             capture_output=True, text=True, timeout=3, check=False,
                             env=dict(os.environ, LC_ALL='C'))
+    # One exact CPV is required; related names or multiple lines fail upstream().
     value = result.stdout.strip()
     if result.returncode:
         raise ValueError('cannot query installed package: ' + package)
@@ -40,11 +46,14 @@ def installed(package):
 
 def record(directory, compositor):
     """Validate a bounded build record; never source it as shell code."""
+    # Select only the active backend; XWayland is not the native X11 SDK.
     sdk, package, filename = VARIANTS[compositor]
     with (directory / filename).open('rb') as stream:
         raw = stream.read(4097)
+    # Read at most one byte beyond the limit before parsing untrusted JSON.
     if len(raw) > 4096:
         raise ValueError('build record exceeds size limit')
+    # Reject missing or extra fields before trusting any recorded identity.
     data = json.loads(raw)
     if not isinstance(data, dict) or set(data) != {
             'schema', 'compositor', 'sdk', 'sdk_version', 'package'}:
@@ -53,6 +62,7 @@ def record(directory, compositor):
     schema = data['schema']
     if not isinstance(schema, int) or isinstance(schema, bool) or schema != 1:
         raise ValueError('invalid build record: ' + filename)
+    # Require consistent SDK and CPV/version fields, not just valid JSON.
     if (data['compositor'] != compositor or data['sdk'] != sdk
             or not isinstance(data['package'], str)
             or not isinstance(data['sdk_version'], str)
@@ -63,6 +73,7 @@ def record(directory, compositor):
 
 def parse_running(text):
     """Read only the untranslated version field from KWin supportInformation."""
+    # Exactly one version field is required; unrelated Qt data is ignored.
     versions = re.findall(r'^KWin version: (' + VERSION + r')\s*$', text, re.M)
     if len(versions) != 1:
         raise ValueError('cannot determine running KWin version')
@@ -78,15 +89,19 @@ def running():
         daemon = dbus.Interface(bus.get_object('org.freedesktop.DBus',
                                 '/org/freedesktop/DBus', introspect=False),
                                 'org.freedesktop.DBus')
+        # Bind the version request to this unique owner, not a moving bus name.
         owner = daemon.GetNameOwner('org.kde.KWin', timeout=2)
         pid = int(daemon.GetConnectionUnixProcessID(owner, timeout=2))
+        # Bind the procfs lookup to the session bus's reported local UID.
         if pid <= 0 or int(daemon.GetConnectionUnixUser(owner, timeout=2)) != os.getuid():
             raise ValueError('KWin owner is not a local graphical user process')
         executable = os.readlink(f'/proc/{pid}/exe')
+        # A running executable replaced by emerge may retain the old inode.
         replaced = executable.endswith(' (deleted)')
         compositor = Path(executable.removesuffix(' (deleted)')).name
         if compositor not in VARIANTS:
             raise ValueError('unrecognized running KWin executable')
+        # Query the pinned unique owner and recheck ownership afterwards.
         proxy = bus.get_object(owner, '/KWin', introspect=False)
         text = str(dbus.Interface(proxy, 'org.kde.KWin').supportInformation(timeout=3))
         version = parse_running(text)
@@ -102,11 +117,14 @@ def compare(data, current, version, replaced=False):
     package = VARIANTS[data['compositor']][1]
     current_version = upstream(package, current)
     identity = f"built={data['package']}; installed={current}; running={version}"
+    # Upstream version drift requires a rebuild; revision-only drift warns.
     if current_version != data['sdk_version']:
         return 2, f'KWin SDK mismatch ({identity}). {REBUILD}; restart graphical session.'
+    # A matching installed CPV is insufficient if the old process still runs.
     if version != current_version or replaced:
         suffix = (' ' + REBUILD + ' before restarting.' if current != data['package'] else '')
         return 2, f'Running KWin is stale ({identity}). Restart graphical session.{suffix}'
+    # Revision-only drift is advisory, not evidence of a new upstream ABI.
     if current != data['package']:
         return 1, f'KWin package revision changed ({identity}). {REBUILD} recommended.'
     return 0, identity
@@ -114,38 +132,52 @@ def compare(data, current, version, replaced=False):
 
 def check(directory):
     """Check only the active compositor, including its actual running version."""
+    # Choose the record only after establishing the real running backend.
     compositor, version, replaced = running()
     data = record(directory, compositor)
     current = installed(VARIANTS[compositor][1])
     return compare(data, current, version, replaced)
 
 
+def emit_result(severity, message, report, unverified=False):
+    """Render a comparison without changing the checker exit-status contract."""
+    # Report mode is an explicit operator request, independent of verbosity.
+    # Reuse compare()'s validated identities and diagnostics; do not parse them.
+    # A development omission is not a match, even though it permits startup.
+    if report:
+        label = 'UNVERIFIED' if unverified else ('MATCH', 'WARN', 'ERROR')[severity]
+        print(f'KWin build-info: {label}: {message}')
+    elif severity:
+        # Preserve the existing quiet-success and stderr-only guard behavior.
+        print(f"joetoo-kwin: {'ERROR' if severity == 2 else 'WARN'}: {message}", file=sys.stderr)
+    # The caller decides whether to enforce this result or merely report it.
+    return 2 if severity == 2 else 0
+
+
 def main():
-    """CLI used by OpenRC and the launch frontend; warnings return success."""
+    """CLI guard or explicit status report; warnings still return success."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--development', action='store_true',
                         help='use a development record directory; warn if none installed')
+    parser.add_argument('--report', action='store_true',
+                        help='report the result even on a match; same checker exit codes')
     args = parser.parse_args()
     directory = BUILD_INFO
+    # Only the development caller may override or omit the package records.
     if args.development:
         override = os.environ.get('JOETOO_KWIN_BUILD_INFO_DIR')
         if override:
             directory = Path(override)
             if not directory.is_absolute():
-                print('joetoo-kwin: ERROR: development build-info path must be absolute',
-                      file=sys.stderr)
-                return 2
+                return emit_result(2, 'development build-info path must be absolute', args.report)
         elif not directory.exists():
-            print('joetoo-kwin: WARN: development build-info absent; '
-                  'native loader checks still apply', file=sys.stderr)
-            return 0
+            return emit_result(1, 'development build-info absent; native loader checks still apply',
+                               args.report, unverified=True)
     try:
         severity, message = check(directory)
     except (OSError, ValueError, ImportError, subprocess.SubprocessError) as exc:
         severity, message = 2, f'Cannot establish KWin build compatibility: {exc}. {REBUILD}'
-    if severity:
-        print(f"joetoo-kwin: {'ERROR' if severity == 2 else 'WARN'}: {message}", file=sys.stderr)
-    return 2 if severity == 2 else 0
+    return emit_result(severity, message, args.report)
 
 
 if __name__ == '__main__':

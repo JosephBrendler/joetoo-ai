@@ -50,12 +50,13 @@ production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
 Cppcheck wrapper review are accepted and signed/pushed at `34f353e`
-(2026-12-04); administrative PR closure remains pending. Both SDKs 6.7.6
+(2026-12-04); merged through [PR #39](https://github.com/JosephBrendler/joetoo-ai/pull/39) at `fd6b0e0`. Both SDKs 6.7.6
 compiled and staged, one common helper installed in the staging image,
 exact Cppcheck report equivalence passed, Python 1,156 and JS 180 tests
 passed, and live native-X11 provenance matched. See
 [native build integration evidence](task_1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
-Runtime inventory/path integration, provenance, upstream transfer and `tarup`
+R1–R5 runtime integration is validated at `0b6209e`; see [acceptance evidence](task_1.9/step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md). R6A and R6B are now accepted at signed `2e269e5`; the previously blocked retention tests passed on the original mixed-ceiling registrations. All 1,175 Python and 180 JavaScript regressions, five static checks, 25 installed components and the bounded native R6B plan passed. The maintainer accepted all six changed production/configuration files. See [R6B acceptance evidence](task_1.9/step1.9-R6B-acceptance-evidence-2026-12-04.md). R1–R6 documentation-only closure was signed at `195cd2d`. Supplemental BI reporting and personal source review are accepted at signed `942e3c9`: 1,184 Python + 180 JavaScript = 1,364 regressions, three actual static checks, 25/25 POC components and native-X11 positive/negative reporting and startup/mutation enforcement. See [BI final acceptance evidence](task_1.9/step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). All bounded source reviews are complete; final evidence closure and runtime-integration PR/merge remain pending.
+Final provenance, upstream transfer and `tarup`
 remain open; Phase 2 ebuild and installed-package QA are not complete. See
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),
@@ -68,8 +69,8 @@ remain open; Phase 2 ebuild and installed-package QA are not complete. See
 | TigerVNC over SSH | Positive viewer identity, owned forwarding lifecycle and verified placement on X11 and Wayland/XWayland; retained as a supported peer |
 | SDL FreeRDP | Configured serial `-o`, native X11/Wayland registration and exact-UUID placement, finite readiness and verified clean-failure continuation; [final acceptance](archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md) |
 | Configuration | Layered defaults/per-run settings, optional user-owned `eselect` configs and severity-sensitive display; [configuration acceptance](archive/task_step1.5/step1.5c5d-increment4-stage4-native-acceptance-2026-11-11.md) |
-| Single-window launch and inventory | `-L DESKTOP PROGRAM MODE TARGET [LAYER]` supports verified one-shot `over` and `under` (default `over`); `panel` is unsupported. `-l`, `-s` and `-i MANAGED_ID` are read-only; [Step 1.5d over](archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md) and [Step 1.8 under/status/detail](archive/task_step1.8/README.md) |
-| Recovery and restorable layout | Private same-session checkpoint and historical identity/observations; `-S` protocol-2 last-good snapshots and depth-limited history; `-r` creates newly registered windows after confirmation; [Step 1.7 X11/Wayland evidence](archive/task_step1.7/README.md) |
+| Single-window launch and inventory | `-L DESKTOP PROGRAM MODE TARGET [LAYER]` supports verified one-shot `over` and `under` (default `over`); `panel` is unsupported. `-l`, `-s` and `-i MANAGED_ID` are read-only; R6 adds original recipes to `-i` and informational `-l`, consolidates inventory/free-slot validation and removes development-only launch CLI probes; [Step 1.5d over](archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md) and [Step 1.8 under/status/detail](archive/task_step1.8/README.md) |
+| Recovery and restorable layout | Private same-session checkpoint and historical identity/observations; `-S [HISTORY_DEPTH]` protocol-2 last-good snapshots and depth-limited history (optional depth overrides configuration; reconcile only valid original desktop ceilings, reject all other incompatible effective settings with sanitized diagnostics); `-r` creates newly registered windows after confirmation; [Step 1.7 X11/Wayland evidence](archive/task_step1.7/README.md) |
 
 **Final recorded fixture/regression evidence:** 7 focused Python tests,
 1,000/1,000 isolated XCB repetitions, an additional 100 leak-check repetitions,

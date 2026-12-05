@@ -233,8 +233,6 @@ save_managed_snapshot() { mission_stub; }
 restore_managed_snapshot() { mission_stub; }
 list_managed_windows() { mission_stub; }
 usage() { mission_stub; }
-launch_one_window() { mission_stub; }
-test_multi_launch() { mission_stub; }
 '''
         source = source.replace(marker, stubs+'\n'+marker)
         # Source lookup retains its ordinary success path without real launch code.

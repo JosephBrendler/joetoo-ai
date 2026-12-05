@@ -281,6 +281,12 @@ solely for this documentation change. New build-info module is validated and
 signed in the integration commit; its separate personal readability review
 was not explicitly recorded (bounded review during final source inventory).
 
+**Subsequent closure (2026-12-04):** the original checker baseline and
+supplemental status reporting passed native and static verification; the
+maintainer explicitly accepted the helper, CLI and service changes at signed
+`942e3c9`. See [BI final acceptance evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md).
+The historical next actions below are superseded by the current [HANDOFF](HANDOFF.md).
+
 Next: after PR merge/fresh branch, reconcile all CLI helpers and POC 17-file
 inventory (readonly and SFTP advisory/capability known omissions), synchronize
 OpenRC executable defaults and preserve source/POC/production isolation, verify

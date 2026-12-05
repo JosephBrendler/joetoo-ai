@@ -27,10 +27,11 @@ An existing administrator-edited `/etc/conf.d` file must be preserved under
 Portage config protection during upgrades; do not replace it with a copied
 source file without review.
 
-For the standard packaged installation the intended broker path is
-`/usr/libexec/joetoo-kwin/joetoo-kwind`. The current development source may
-still use `/usr/libexec/joetoo-kwind`; Step 1.9 must correct both this file
-and the service script together before releasing `0.1.0`.
+The packaged broker and service default both use
+`/usr/libexec/joetoo-kwin/joetoo-kwind`. The resident is system-wide under
+`/usr/share/joetoo-kwin/`. The user manual's OpenRC environment setup section
+explains the literal `rc_env_allow` assignment and how to preserve existing
+entries; no development tool is required for production users.
 
 **Service usage, as the graphical account:** `rc-service -U joetoo-kwind status`.
 `rc-service -U` does not change to that account on your behalf. The service

@@ -61,14 +61,20 @@ never changes system defaults or daemon configuration.
 See the [user manual](joetoo-kwin_user_manual.md) for complete CLI/D-Bus use.
 `-S` saves the complete authenticated managed arrangement, not recipes selected
 from the current file. It loads the existing optional defaults/default-plan layers
-(or `-f FILE`) for **current operational history retention**. Original per-launch
-recipe/settings remain authoritative for export; different effective launch
-policies are refused, not merged. `-r` validates latest last-good and calls the
+for **current operational history retention**. `-S HISTORY_DEPTH` overrides that
+value for one invocation (canonical decimal 1..1000); `-f` is not valid with
+`-S`. Original per-launch
+recipe/settings remain authoritative for export. Each original `desktop_limit`
+must be valid for its recipe; the saved common ceiling is the maximum recorded
+value, without modifying the original registered restore intents. All other
+differing effective launch settings are refused, not merged. A refused export
+reports a fixed sanitized reason when available; it does not publish or prune
+history. `-r` validates latest last-good and calls the
 ordinary confirmed new-instance launch flow; it has no historical-selection flag.
 
 | Setting | Built-in default | Units/bounds | Meaning |
 | --- | --- | --- | --- |
-| `snapshot_history_depth` | `10` | integer count, 1..1000 | Current `-S` retention; info severity. Not per-window launch metadata or close authority. Failed saves never prune. |
+| `snapshot_history_depth` | `10` | integer count, 1..1000 | Current `-S` retention; info severity. Explicit `-S HISTORY_DEPTH` wins over this setting. Not per-window launch metadata or close authority. Failed saves never prune. |
 | `snapshot_validation_timeout_ms` | `30000` | milliseconds, 100..120000 | Offline generated-snapshot `-c` validation only; debug severity. Separate from viewer/human waits. |
 | `desktop_session_frames` | `()` | optional indexed array, same count as recipes | Original explicit frame policy, each `"X|Y|WIDTH|HEIGHT"` or `""`. Integers must fit the configured display, width/height positive. Normal calculations remain unchanged when empty. `-L` uses normal graphical policy. |
 
@@ -103,7 +109,7 @@ Use those values for the two Boolean settings, not literal `true`/`false`.
 | `screen_width` | empty; required | 1..32768 pixels; intended display width, not autodetected |
 | `screen_height` | empty; required | 1..32768 pixels; intended display height |
 | `desktop_session_list` | empty array; required for `-c`/`-o` | Nonempty indexed Bash array of recipes; at most 256 entries per desktop |
-| `desktop_limit` | 24 | 1..256; each recipe desktop must be 1..this limit |
+| `desktop_limit` | 24 | 1..256; operator-defined ceiling on recipe desktop numbers, not a compositor capacity claim or provisioning count |
 | `dt_win_limit` | 4 | 1..256; caps implicit-layer entries per desktop; explicit layers may exceed it with a warning |
 | `min_window_exposure_px` | 32 | 1..32768 pixels; exposure-warning threshold |
 | `terminal_width_percent` | 90 | 1..100%; **total** panel region width, not per-window width |
@@ -181,8 +187,8 @@ placement and remote usability remain separate.
 | `rdp_remote_width` | 1024 | 64..8192 remote pixels |
 | `rdp_remote_height` | 768 | 64..8192 remote pixels |
 | `RDP_SMART_SIZING` | `$TRUE` | `$TRUE`/`$FALSE`; SDL scaling policy |
-| `rdp_initial_client_width` | 800 | 64..8192 initial client pixels |
-| `rdp_initial_client_height` | 600 | 64..8192 initial client pixels |
+| `rdp_initial_client_width` | 1024 | 64..8192 initial client pixels |
+| `rdp_initial_client_height` | 768 | 64..8192 initial client pixels |
 | `rdp_windowing_backend` | `auto` | `auto`, `wayland`, `x11`; positive runtime KWin/backend evidence required |
 | `rdp_security_protocol` | `nla` | `nla` -> `/sec:nla`; `negotiate` -> no `/sec:` argument |
 | `rdp_certificate_policy` | `strict` | `strict` -> `/cert:deny`; `prompt` -> no `/cert:` argument |
@@ -417,6 +423,10 @@ require production hosts to have the source tree.
 
 ## Managed inventory (`-l`)
 
+The installed `joetoo_kwin_readonly.py` validates the complete ListManaged
+reply for both human inventory and internal free-slot selection. Only the
+human detail mode renders the optional original recipe projection.
+
 `joetoo-kwin -l` queries only the broker's `ListManaged` inventory. It does not
 source a plan/defaults file, launch an application, activate a window or change
 geometry. One fixed-column row shows each managed ID, intended desktop/slot,
@@ -424,8 +434,14 @@ presence, placement and full UUID. Rows sort by desktop, slot, then managed ID;
 column widths expand for long IDs rather than truncating them. Missing and
 uncertain records remain visible because absence does not release reservations.
 An empty registry is reported explicitly; an unavailable broker or inconsistent
-response returns nonzero rather than an empty-success result. No remote login,
-TLS/connection state, target or private log path is inferred or printed.
+response returns nonzero rather than an empty-success result. At `verbosity >= info`
+(e.g. `-v -l` from notice), a second indented line gives the original five-field
+recipe from validated restore intent or `Recipe: unavailable`. `-i MANAGED_ID`
+always includes the original program, mode, target, layer and optional explicit
+frame when available. Neither command prints private settings, arbitrary observed
+captions, remote login/TLS state or log paths. Displayed targets are recorded
+intent, not independent proof of remote usability. The internal `-L` free-slot
+query remains numeric and independent of presentation verbosity.
 
 ## Single managed launch (`-L`)
 
@@ -469,15 +485,15 @@ failure without closing it or releasing its reservation.
 `-L under` requires `single_lower_protocol=1`; an older or mismatched pair is
 rejected before confirmation. The existing `-o` protocol remains compatible.
 Live-desktop reflow is deferred; the earlier
-[source review](../archive/task_step1.5/step1.5d-managed-inventory-and-live-layout-review.md)
+[source review](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-managed-inventory-and-live-layout-review.md)
 is historical, not an active implementation requirement. See the
-[historical headless candidate and native matrix](../archive/task_step1.5/step1.5d-single-recipe-headless-candidate.md),
-[accepted native X11/Wayland record](../archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md)
-and [post-fix regression evidence](../archive/task_step1.5/step1.5d-xcb-evidence-addendum.md).
-Step 1.5d is accepted and merged through PR #30. Step 1.6 managed operations
-are the next milestone; detailed scope and implementation are not yet approved.
+[historical headless candidate and native matrix](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-single-recipe-headless-candidate.md),
+[accepted native X11/Wayland record](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md)
+and [post-fix regression evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-xcb-evidence-addendum.md).
+Step 1.5d is accepted and merged through PR #30. Step 1.6 managed operations were subsequently accepted, with the Step 1.9
+recovery/retirement refinement. See the user manual for the current contract.
 
-## Managed graceful close (Step 1.6 candidate)
+## Managed graceful close (accepted Version 1)
 
 `joetoo-kwin [-f FILE] -d win-001` previews and confirms one managed target;
 `joetoo-kwin [-f FILE] -x` previews a fixed eligible set and confirms it once.

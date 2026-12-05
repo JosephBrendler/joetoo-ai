@@ -68,6 +68,24 @@ sys.exit(int(os.environ['READONLY_EXIT']))
             self.assertEqual(calls, [])
         return run.stdout + run.stderr
 
+    def test_status_reports_build_info_independently_of_registry_result(self):
+        helper = self.folder / 'libexec/joetoo_kwin_build_info.py'
+        helper.write_text('import sys\nassert sys.argv[1:] == ["--development", "--report"]\n'
+                          'print("KWin build-info: ERROR: test mismatch")\nraise SystemExit(2)\n')
+        output = self.query(['-q', '-s'], self.status, method='RegistryStatus')
+        self.assertIn('Managed windows: 0', output)
+        self.assertIn('KWin build-info: ERROR: test mismatch', output)
+        self.env['READONLY_EXIT'] = '7'
+        output = self.query(['-s'], self.status, expected=2, method='RegistryStatus')
+        self.assertIn('Broker status unavailable', output)
+        self.assertIn('KWin build-info: ERROR: test mismatch', output)
+
+    def test_info_does_not_report_build_info(self):
+        helper = self.folder / 'libexec/joetoo_kwin_build_info.py'
+        helper.write_text('print("unexpected build-info invocation")\nraise SystemExit(2)\n')
+        output = self.query(['-i', 'win-001'], self.window, method='GetManaged')
+        self.assertNotIn('unexpected build-info invocation', output)
+
     def test_status_empty_and_read_only_without_sourcing_configuration(self):
         user = Path(self.env['XDG_CONFIG_HOME']) / 'joetoo-kwin'
         user.mkdir(parents=True)
@@ -152,6 +170,36 @@ sys.exit(int(os.environ['READONLY_EXIT']))
                 self.assertIn('PRESENCE: ' + presence, output)
                 for secret in ('PRIVATE_CAPTION', 'PRIVATE_TARGET', 'PRIVATE_REQUEST_TOKEN'):
                     self.assertNotIn(secret, output)
+
+    def test_original_recipe_unconditional_and_display_safe(self):
+        value = copy.deepcopy(self.window)
+        recipe = dict(desktop=3, slot=1, program='konsole', mode='local',
+                      target='btop', layer='panel', frame_override='10|20|800|600')
+        value['window']['launch_recipe'] = recipe
+        for args in (['-i', 'win-001'], ['-q', '-i', 'win-001'], ['-vv', '-i', 'win-001']):
+            with self.subTest(args=args):
+                output = self.query(args, value, method='GetManaged')
+                for line in ('ORIGINAL LAUNCH RECIPE: recorded', 'PROGRAM: konsole',
+                             'MODE: local', 'TARGET: btop', 'LAYER: panel',
+                             'ORIGINAL_FRAME_OVERRIDE: 10|20|800|600'):
+                    self.assertIn(line, output)
+        bad = [dict(recipe, target='btop\x1b[31mPRIVATE'),
+               dict(recipe, target='btop\u202ePRIVATE'),
+               dict(recipe, desktop=True), dict(recipe, slot=2),
+               dict(recipe, settings={'password': 'PRIVATE'}),
+               dict(recipe, program='sdl-freerdp', mode='rdp',
+                    target='rdp://joe:PRIVATE@host.example'),
+               dict(recipe, program='dolphin', mode='sftp',
+                    target='sftp://joe:PRIVATE@host.example/'),
+               dict(recipe, program='vncviewer', mode='ssh',
+                    target='ssh://joe:PRIVATE@host.example/display/1')]
+        for payload in [None, *bad]:
+            with self.subTest(payload=payload):
+                value['window']['launch_recipe'] = payload
+                output = self.query(['-i', 'win-001'], value, method='GetManaged')
+                self.assertIn('ORIGINAL LAUNCH RECIPE: unavailable', output)
+                self.assertNotIn('PRIVATE', output)
+                self.assertIn('MANAGED_ID: win-001', output)
 
     def test_info_unknown_and_malformed_are_distinct(self):
         out = self.query(['-i', 'win-001'], {'state':'UNKNOWN'}, expected=1, method='GetManaged')

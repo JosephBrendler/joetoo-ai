@@ -116,6 +116,29 @@ class ReadOnlyManagedQueryTests(TestCase):
         self.assertNotIn('observation',
                          json.loads(self.broker.ListManaged())['windows'][0])
 
+    def test_public_recipe_projection_is_bounded_and_read_only(self):
+        self.sync()
+        self.register()
+        record = self.broker.registry.managed_windows[WINDOW_ID]
+        # Simulate the validated retained metadata already populated by the
+        # launch/recovery subsystem; those entry points have separate tests.
+        record.restore_intent = dict(desktop=3, slot=1, program='konsole',
+                                     mode='ssh', target='user@host.example', layer='over',
+                                     settings={'private': 'MUST_NOT_LEAK'})
+        expected = dict(desktop=3, slot=1, program='konsole', mode='ssh',
+                        target='user@host.example', layer='over')
+        listing = json.loads(self.broker.ListManaged())['windows'][0]
+        detail = json.loads(self.broker.GetManaged('win-001'))['window']
+        self.assertEqual(listing['launch_recipe'], expected)
+        self.assertEqual(detail['launch_recipe'], expected)
+        self.assertNotIn('MUST_NOT_LEAK', json.dumps(detail))
+        self.assertEqual(record.restore_intent['settings'], {'private': 'MUST_NOT_LEAK'})
+        # A bad optional recipe does not make the base reservation disappear.
+        record.restore_intent['target'] = 'user:SECRET@host.example'
+        listing = json.loads(self.broker.ListManaged())['windows'][0]
+        self.assertNotIn('launch_recipe', listing)
+        self.assertEqual(listing['intended'], {'desktop': 3, 'slot': 1})
+
     def test_missing_and_uncertain_remain_registered(self):
         self.sync()
         self.register()

@@ -43,6 +43,8 @@ class UserManualTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
     def test_local_markdown_links_resolve_and_no_generated_pdf_html(self):
         for link in re.findall(r'\]\(([^)]+)\)', MANUAL.read_text()):
+            if link.startswith('https://'):
+                continue
             self.assertTrue((MANUAL.parent / link.split('#')[0]).exists(), link)
         self.assertFalse(MANUAL.with_suffix('.pdf').exists())
         self.assertFalse(MANUAL.with_suffix('.html').exists())

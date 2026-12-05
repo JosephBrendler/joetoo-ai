@@ -20,6 +20,12 @@ dimension detection. It can set exposed settings and populate the
 `desktop_session_list=(...)` recipe array. Source loading order is built-ins,
 optional system defaults, optional user defaults, this chosen plan, supported
 CLI overrides. `-c` is dry-run planning **but still executes trusted config**.
+The operator-defined `desktop_limit` (built-in 24) bounds recipe desktop
+numbers; it is neither KWin capacity nor a request to create desktops.
+Provisioning uses the highest desktop actually required by the recipes.
+`-S [HISTORY_DEPTH]` saves the complete eligible managed arrangement, not the
+current plan's recipe array. It uses normal configuration for retention only
+and rejects `-f`; an explicit depth (1..1000) overrides retention for that save.
 
 For an initial local-only plan, make an inspected copy of
 `joetoo-kwin-per-run-template.conf` (after installation, its packaged copy
@@ -30,5 +36,5 @@ Use `joetoo-kwin -c -f FILE` to validate and plan, then `-o -f FILE` only
 after review and the application's explicit confirmation.
 
 Neither the package nor the selector should overwrite a regular user plan.
-For multiple plans, read [`eselect/README_eselect_profiles_conf.md`](eselect/README_eselect_profiles_conf.md).
+For multiple plans, read [`eselect/README_eselect_configs_conf.md`](eselect/README_eselect_configs_conf.md).
 Full policy and recipes: [`docs/configuration-reference.md`](docs/configuration-reference.md).
