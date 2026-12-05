@@ -14,11 +14,12 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 - **Repository:** `JosephBrendler/joetoo-ai`;
   `workspace/projects/joetoo-kwin/`.
 - **Active branch:** `task/joetoo-kwin-step1.9-runtime-integration`.
-  Verified remote and local baseline: `fd6b0e093870452f9c2f98bd7835e8b7c0b42131` (PR #39 merge, 2026-12-04).
+  R1–R5 signed checkpoint: `0b6209e2cf7200fd544677d08233b70171100d25`;
+  previous merged baseline `fd6b0e0` (PR #39).
   Prior engineering commit `34f353e` and admin closure `2d732c5` accepted;
   [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-- **Current objective:** R1–R5 installed runtime integration, keeping source,
-  POC and production helper resolution separate and preserving accepted behavior.
+- **Current objective:** R6 final Version 1 CLI refinement after validated R1–R5.
+  Keep source/POC/production selection and accepted lifecycle contracts.
   Maintainer authorized all identified corrections; [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) accounts for every
   baseline file outside archive/ and the local ignored caches. MANIFEST unchanged.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
@@ -247,16 +248,23 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — preflight, review and validate the R1–R5 candidate.**
+**Next actor: maintainer — preflight, review and validate the R6 candidate.**
+[R1–R5 runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records the signed checkpoint.
+The 16 planned native checks completed for installed-path objectives; RDP reached
+the remote graphical login screen, not a proven logged-in desktop.
 The 169-file census and local filesystem evidence are complete; [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md).
 No runtime or native effects are installed by the patch generator. B1–B4 and
 supplemental Cppcheck wrapper acceptance are merged; do not repeat them.
 
-1. **Runtime integration:** verify the isolated patch application, all 25 POC
-   component modes/bytes and archival lifecycle, source/POC/production CLI
-   selection, installed SFTP restore validation and full regression/static checks.
-   Review new build-info comments; its personal acceptance is not assumed.
-   Then record actual results, and commit/push/PR only after acceptance.
+1. **R6 final refinement:** test `-S [HISTORY_DEPTH]` default/override and invalid
+   arguments, unconditional `-i` recipe display and info-level `-l` lines. Keep
+   slot selection numeric and do not mutate recovery/snapshot format. Require
+   complete-source isolated apply, actual lint and full Python/JS regressions.
+   Update POC, verify same-session recovered records and native display/retention.
+   Review new/changed comments and contracts (including build-info comments from
+   R1–R5); personal acceptance is not assumed. Complete architecture, user manual,
+   configuration reference, templates, README, packaging contract, HANDOFF,
+   audit ledger and R6 evidence reconciliation before signed PR/merge.
 2. **Provenance and documentation:** after native build integration,
    reconcile final copyright/SPDX, third-party provenance and header
    exceptions (including the now-attributed `metadata.json`), plus the

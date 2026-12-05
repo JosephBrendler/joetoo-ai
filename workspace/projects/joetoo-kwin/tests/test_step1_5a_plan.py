@@ -44,7 +44,10 @@ class PlannerHarness:
         # Pure CLI fixtures do not contact the live session or installed package DB.
         (self.folder / 'libexec/joetoo_kwin_build_info.py').write_text('raise SystemExit(0)\n')
         shutil.copyfile(ROOT / 'libexec/joetoo-kwin-exposure.py', self.folder / 'libexec/joetoo-kwin-exposure.py')
-        for helper in ('joetoo_python.py', 'joetoo_kwin_persistence.py', 'joetoo_kwin_sftp_target.py', 'joetoo_kwin_sftp_capability.py', 'joetoo_kwin_sftp_advisory.py', 'joetoo_kwin_vnc_target.py'):
+        for helper in ('joetoo_python.py', 'joetoo_kwin_persistence.py',
+                       'joetoo_kwin_sftp_target.py', 'joetoo_kwin_sftp_capability.py',
+                       'joetoo_kwin_sftp_advisory.py', 'joetoo_kwin_vnc_target.py',
+                       'joetoo_kwin_rdp_target.py', 'joetoo_kwin_readonly.py'):
             shutil.copyfile(ROOT / 'libexec' / helper, self.folder / 'libexec' / helper)
         shutil.copyfile(ROOT / 'libexec/joetoo-kwin-plan-functions',
                         self.folder / 'libexec/joetoo-kwin-plan-functions')

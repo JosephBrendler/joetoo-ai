@@ -264,6 +264,16 @@ No new live or packaged-path QA is claimed.
   left unchanged to coordinate older/newer module instances; it is an internal
   compatibility name, not a user configuration-directory contract.
 
+## R6 bounded supplemental review (candidate, 2026-12-04)
+
+The original 27/27 audit remains closed. R6 modifies `joetoo-kwin`,
+`libexec/joetoo-kwind` and `libexec/joetoo_kwin_readonly.py` for authorized
+functional refinements. Review each affected function and adjacent nontrivial
+block plus metadata/docstrings; status DRAFTED pending real lint, tests and
+maintainer acceptance. Review the R1–R5 build-info commentary separately.
+The [R1–R5 acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records actual pre-R6 results;
+append R6 acceptance only after the maintainer validates the new candidate.
+
 ## Next operator sequence
 
 1. **Audit closed and merged; B1–B4 validated.** PR #38 merged all 27

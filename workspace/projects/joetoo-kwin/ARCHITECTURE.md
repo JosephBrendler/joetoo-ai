@@ -76,7 +76,7 @@ file an independently started daemon.
 | Subsystem and source files (`libexec/`) | Responsibility and limit |
 | --- | --- |
 | `joetoo_kwin_registry.py` | Managed window/request state model and validated transitions. It does not observe KWin or grant adoption/close authority. |
-| `joetoo_kwin_readonly.py` | Validate and render bounded `-s`/`-i` broker replies; no D-Bus calls, config sourcing or registry/window mutation. |
+| `joetoo_kwin_readonly.py` | Validate/render bounded `-s`/`-i` replies; provide shared safe original-recipe projection for broker and informational `-l`; no D-Bus calls, config sourcing or registry/window mutation. |
 | `joetoo_kwin_managed_close.py` | Broker-owned authenticated close transactions and outcome handling; native effect confirms actual-window identity; no broad process killing. |
 | `joetoo_python.py` | Application-independent shared Python primitives; initially private to joetoo-kwin, with stable public imports and no consumer dependencies. |
 | `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py` | Authenticate and reconcile same-session checkpoint candidates; validate, privately persist and restore last-good recipes. Disk records alone do not reestablish current-window authority. |
@@ -480,7 +480,14 @@ geometry after a manual change.
 7. Multiple records and completed requests coexist; bounded serialization
    is allowed but no arbitrary fixed total window count is required.
 8. Read-only `ListManaged`, `GetManaged` and `RegistryStatus` contracts remain
-   available without granting new destructive access.
+   available without granting new destructive access. `ListManaged` and
+   `GetManaged` may add `launch_recipe` with the original desktop, slot,
+   program, mode, target, layer and optional explicit frame. The broker projects
+   display-safe fields from retained restore intent only, and the CLI validates
+   them again; settings, raw recipe dictionaries and connection details are
+   not exposed. Missing/invalid optional metadata does not invalidate the
+   identity/reservation summary. The projection does not authorize export,
+   restore, placement or closure.
 
 ### Independent state dimensions
 
@@ -636,7 +643,9 @@ silently replace last-good; `-d` and `-x` do not save or erase it.
 
 `-S` explicitly exports a complete, authenticated, positively registered and
 placed managed arrangement, refusing incomplete/missing entries; it does not
-copy arbitrary unmanaged windows. `-r` validates the saved plan through the
+copy arbitrary unmanaged windows. `-S [HISTORY_DEPTH]` accepts a canonical
+1..1000 retention override, otherwise using configured defaults; `-f` is not
+accepted with `-S`. History depth is not per-launch policy. `-r` validates the saved plan through the
 normal preflight, confirmation and launch path, creating **new** windows,
 identifiers and remote connections. A correctly placed unreachable-SSH
 placeholder may be an eligible recipe; transport success remains independent
@@ -671,10 +680,10 @@ Step 1.7 decisions are not Version 2 deferrals.
 | `-m DESKTOP X Y WIDTH HEIGHT` | **Accepted 1.5b:** Specify desktop, position and size |
 | `-x` | **Accepted 1.6:** confirmed fixed-set progressive retirement of authenticated absences and verified graceful closes; retain failed/unresolved entries |
 | `-d MANAGED_ID` | **Revised in Step 1.9:** confirmed graceful close or verified absence of one authenticated managed registration; retire verified record/slot; retain failures/unresolved entries |
-| `-l` | **Accepted Step 1.7:** List broker-managed windows read-only, one record per fixed-width table row, including stable managed ID, desktop/slot, presence, placement and UUID (Step 1.5d) |
-| `-i MANAGED_ID` | **Accepted Step 1.8:** read-only detail for one validated broker-managed ID |
+| `-l` | Read-only fixed-width managed inventory; R6 candidate adds an indented original recipe at info verbosity |
+| `-i MANAGED_ID` | Read-only detail for one validated managed ID; R6 candidate always displays original recipe or unavailable |
 | `-s` | **Accepted Step 1.8:** read-only broker/registry status |
-| `-S` | **Accepted Step 1.7:** export a complete verified managed arrangement as private last-good launch intent with timestamped history; refuse incomplete saves |
+| `-S [HISTORY_DEPTH]` | Complete verified private last-good launch intent and timestamped history; R6 candidate accepts optional retention override and rejects `-f`; refuse incomplete saves |
 | `-r` | **Accepted Step 1.7:** preflight and confirm restore of saved recipes as **new** managed instances, never adopting old UUIDs or PIDs |
 | `-v`, `-q` | **Accepted 1.5a:** Adjust verbosity using established joetoo CLI conventions |
 
@@ -718,7 +727,11 @@ other managed windows in future `-d`/close commands; listing must not
 silently select, activate, or change any window. Preserve authoritative
 broker status without inventing remote connection or authentication state;
 distinguish an empty registry from unavailable or inconsistent broker state.
-Additional fields may be shown if actually exposed and safe.
+At `verbosity >= info`, show a second indented original recipe line per
+record, or an explicit unavailable indication. `-i` always shows the validated
+recipe fields and optional original explicit frame when available. These
+presentations never expose arbitrary settings or infer current remote health.
+Keep internal `-L` free-slot selection independent of display detail.
 
 Retain `j_msg`, announce/act/report, `separator`, color styling, effective
 `varlist`/`show_config`, and the script-header joetoo CLI conventions. A

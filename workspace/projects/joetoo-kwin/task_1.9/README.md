@@ -4,14 +4,14 @@
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-R1/R2 census complete; path/installer/documentation candidate pending validation.
+R1–R5 validated and signed at `0b6209e`; R6 final CLI refinement pending acceptance.
 Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) merged the audit
 and its administrative closure into `main` at
 `abcbbc606de83236b508162b8eaf1c84ece8e480` on December 3 (EST).
-The active branch `task/joetoo-kwin-step1.9-runtime-integration` starts at `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
+The active branch `task/joetoo-kwin-step1.9-runtime-integration` starts at `fd6b0e0`; R6 uses signed R1–R5 checkpoint `0b6209e2cf7200fd544677d08233b70171100d25`.
 The maintainer accepted all 27 production files, most recently
 native C++ #24–#26 (`6b972b9`, 2026-12-03). Shared Python #27 and persistence
 #14 remain accepted (`1349e43`, `0225234`, `865751c`).
@@ -358,6 +358,16 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
   generic plugin framework, forced application shutdown or redundant wholesale
   historical RDP/VNC test matrix.
 
+## R1–R5 checkpoint and R6 candidate (2026-12-04)
+
+Signed checkpoint `0b6209e2cf7200fd544677d08233b70171100d25` preserves the
+validated R1–R5 installed runtime work. See [runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md).
+The R6 candidate implements the maintainer-approved optional snapshot depth
+operand and safe original launch recipe displays. Acceptance remains pending
+complete-source lint/regression, installed native testing, personal source review
+and final evidence/documentation synchronization; no new runtime files or
+MANIFEST entries are required.
+
 ## Current next transition
 
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md).
@@ -366,9 +376,9 @@ through PR #38. The original audit prompt and prior per-file candidate
 records are historical, not a new dispatch; the closed audit ledger records
 final acceptance. See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md).
 Step 1.9 remains active on `task/joetoo-kwin-step1.9-runtime-integration` from PR #39 merge `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
-B1–B4 and its evidence are merged. Current R1/R2 inventory and implementation
-candidate: [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md). Follow HANDOFF for actual acceptance and next actions.
-Complete source/installed-path reconciliation, packaging-contract review,
+B1–B4 and its evidence are merged; R1–R5 is validated at the signed checkpoint.
+Complete R6 acceptance and the final documentation/evidence review per HANDOFF.
+Then complete packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
 The maintainer retains control of native operations, commits and publication.

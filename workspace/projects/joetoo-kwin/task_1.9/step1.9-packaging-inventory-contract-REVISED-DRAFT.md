@@ -98,6 +98,16 @@ src_install() {
 
 This fragment intentionally omits unresolved license/ABI/dependency details and is not a substitute for the final ebuild.
 
+## R6 interface refinement (candidate)
+
+The signed R1–R5 checkpoint and [runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md)
+validate the 25-component development installation and installed CLI lifecycle.
+R6 adds the optional `-S HISTORY_DEPTH` operand (no `-f`), unconditional `-i`
+original recipe fields and info-level `-l` recipe lines. It reuses existing
+runtime files and offline target parsers; no MANIFEST or destination change.
+Keep effective settings private, preserve snapshot format and reservation
+semantics, and validate installed same-session recovery before final acceptance.
+
 ## 2. Current curated source inventory and proposed installed ownership
 
 **Two different manifests must not be conflated.** The authoritative **source-to-source** selection is the versioned project-root [`MANIFEST`](../MANIFEST), processed by [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream); it includes an optional third field to rename `release/README.md` to upstream root `README.md`. The ebuild's **source-to-installed-file** inventory below is a separate install policy. Presence in the source tarball never implies automatic activation under `/etc`, HOME, or a graphical session.

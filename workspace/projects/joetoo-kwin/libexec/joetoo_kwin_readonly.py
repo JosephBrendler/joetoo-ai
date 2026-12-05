@@ -12,14 +12,16 @@ arguments: argv[1] selects 'status' or 'info'; argv[2] is the requested
 input: descriptor 3 supplies the RegistryStatus or GetManaged JSON reply;
     duplicate object keys and inconsistent field types are rejected
 output: validated, selected fields go to stdout; failures go to stderr
-    without echoing arbitrary broker data, captions, targets, private
-    recipes, or potentially sensitive diagnostic text
+    with an allowlisted original launch recipe for info when available;
+    arbitrary private data, captions, settings and diagnostic text stay private
 exit: 0 for valid status or a positively found managed record;
     1 when the broker explicitly reports an UNKNOWN managed ID;
     2 for invalid arguments, missing input, or malformed broker data
 
 the broker's reported observations are retained snapshots, not independent
 proof of a live KWin window, authorization, or remote connection health
+the broker and informational list formatter also reuse the pure recipe
+projection/validation functions below; no recipe is executed by them
 this helper does not source configuration, modify the registry, launch
 applications, change placement, or close windows
 """
@@ -30,6 +32,9 @@ import sys
 import uuid
 
 from joetoo_python import is_exact_int  # shared strict numerical type validation
+from joetoo_kwin_rdp_target import target as rdp_target  # offline RDP URI validation
+from joetoo_kwin_sftp_target import sftp_uri  # offline SFTP URI validation
+from joetoo_kwin_vnc_target import target as vnc_target  # offline VNC URI validation
 
 
 def unique_keys(pairs):
@@ -316,6 +321,159 @@ def validate_status(data):
     return lines
 
 
+# Only the original recipe fields are public; effective settings, process
+# arguments, runtime identity and connection state never join this projection.
+RECIPE_FIELDS = frozenset({'desktop', 'slot', 'program', 'mode', 'target', 'layer'})
+
+
+def validate_recipe_target(program, mode, target):
+    """Validate an original target for terminal display, not for execution.
+
+    Args:
+        program, mode: original application/mode strings from restore intent.
+        target: recorded original target, not observed caption or command line.
+
+    Returns:
+        None after a successful validation.
+
+    Raises:
+        ValueError: unsupported pair, unsafe display characters, oversized or
+            invalid target; the caller deliberately does not echo the error.
+
+    Reuse the offline endpoint parsers for remote targets. No normalization,
+    network request, authentication or live application check is performed.
+    """
+    # The pipe separates recipe fields. Limit UTF-8 bytes and exclude terminal
+    # control/format characters (including Unicode bidi controls and line breaks).
+    # Empty local Dolphin targets are valid and mean the user's home directory.
+    if not isinstance(target, str) or len(target.encode()) > 4096 or '|' in target:
+        raise ValueError('invalid recipe target')
+    if target and not target.isprintable():
+        raise ValueError('unsafe recipe target')
+
+    # Only supported program/mode combinations may be presented as a recipe.
+    # Remote parsers reject credential-bearing URI forms; their normalized
+    # results are not substituted for the originally recorded target.
+    pair = (program, mode)
+    if pair == ('sdl-freerdp', 'rdp'):
+        rdp_target(target)
+    elif pair == ('vncviewer', 'ssh'):
+        vnc_target(target)
+    elif pair == ('dolphin', 'sftp'):
+        sftp_uri(target)
+    elif pair == ('konsole', 'ssh'):
+        if (not re.fullmatch(r'(?:[A-Za-z0-9_.-]+@)?[A-Za-z0-9_.:\[\]-]+', target)
+                or target.startswith('-')):
+            raise ValueError('invalid SSH recipe target')
+    elif pair == ('konsole', 'local'):
+        if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.+-]*', target):
+            raise ValueError('invalid local executable recipe')
+    elif pair == ('dolphin', 'local'):
+        if '://' in target:
+            raise ValueError('invalid local directory recipe')
+    else:
+        raise ValueError('unsupported recipe pair')
+
+
+def validated_recipe(data, intended):
+    """Return a display-safe recipe or None for missing/unusable metadata.
+
+    Args:
+        data: allowlisted launch_recipe dictionary, or None when absent.
+        intended: the containing record's desktop and slot mapping.
+
+    Returns:
+        A validated dictionary (read-only use by callers), or None. A malformed
+        optional recipe must not hide a valid managed reservation or leak data.
+
+    No settings, credentials, captions or arbitrary private fields are accepted.
+    This is a presentation check, not snapshot eligibility or ownership proof.
+    """
+    try:
+        # obj() requires a mapping; require exactly the public keys, with the
+        # original explicit frame as the sole optional field. Unknown fields
+        # cannot be forwarded or rendered by the display interface.
+        recipe = obj(data)
+        if set(recipe) - {'frame_override'} != RECIPE_FIELDS:
+            raise ValueError('invalid recipe shape')
+        # Bind displayed intent to the record's reservation. integer() excludes
+        # JSON booleans and rejects out-of-range values before comparison.
+        for key in ('desktop', 'slot'):
+            if integer(recipe[key], 1, 256) != integer(intended[key], 1, 256):
+                raise ValueError('recipe reservation mismatch')
+        if recipe['layer'] not in ('under', 'panel', 'over'):
+            raise ValueError('invalid recipe layer')
+        validate_recipe_target(recipe['program'], recipe['mode'], recipe['target'])
+        if 'frame_override' in recipe:
+            frame = recipe['frame_override']
+            # This is original explicit policy, never sampled current geometry.
+            if not isinstance(frame, str) or not re.fullmatch(
+                    r'[0-9]{1,5}\|[0-9]{1,5}\|[0-9]{1,5}\|[0-9]{1,5}', frame):
+                raise ValueError('invalid recipe frame')
+    except (ValueError, TypeError, KeyError, AttributeError):
+        # Optional metadata may be absent or invalid (including older records).
+        # Do not emit its contents or the parser diagnostic; retain base fields.
+        return None
+    return recipe
+
+
+def public_recipe(restore_intent, intended):
+    """Project retained restore intent into the public read-only recipe shape.
+
+    Args:
+        restore_intent: broker-retained original recipe/settings, possibly None.
+        intended: the containing record's desktop/slot reservation mapping.
+
+    Returns:
+        Validated independent field projection, or None when unavailable.
+
+    The broker validates restore intent at capture/recovery; this additional
+    display boundary excludes private settings and prevents unsafe rendering.
+    Neither the original registry object nor its authority is changed.
+    """
+    if not isinstance(restore_intent, dict):
+        return None
+    # Construct a fresh mapping rather than exposing the retained dictionary;
+    # the permitted fields are scalar values, so no mutable private state leaks.
+    projected = {key: restore_intent[key]
+                 for key in RECIPE_FIELDS | {'frame_override'} if key in restore_intent}
+    return validated_recipe(projected, intended)
+
+
+def recipe_line(data, intended):
+    """Format one indented inventory recipe from the validated public fields.
+
+    Args: data is optional launch_recipe JSON; intended is its reservation.
+    Returns: one printable line, including an explicit unavailable indication.
+    This is configuration notation for inspection, not a shell command.
+    """
+    recipe = validated_recipe(data, intended)
+    if recipe is None:
+        return '    Recipe: unavailable'
+    # Use original values, including empty target and explicit layer; order is
+    # the configured five-field recipe syntax (slot is already in the table).
+    return '    Recipe: ' + '|'.join(str(recipe[key]) for key in (
+        'desktop', 'program', 'mode', 'target', 'layer'))
+
+
+def recipe_info_lines(data, intended):
+    """Return unconditional -i original recipe lines, or unavailable.
+
+    Args: data is optional launch_recipe JSON; intended is its reservation.
+    Returns: printable validated fields; no current geometry or health claim.
+    """
+    recipe = validated_recipe(data, intended)
+    if recipe is None:
+        return ['ORIGINAL LAUNCH RECIPE: unavailable']
+    # Keep the original explicit frame separate from last-known geometry.
+    lines = ['ORIGINAL LAUNCH RECIPE: recorded (not live connection state)']
+    for key in ('program', 'mode', 'target', 'layer'):
+        lines.append(f'{key.upper()}: {recipe[key]}')
+    if 'frame_override' in recipe:
+        lines.append('ORIGINAL_FRAME_OVERRIDE: ' + recipe['frame_override'])
+    return lines
+
+
 # this control flow separates UNKNOWN/FOUND and gates optional metadata;
 # preserve its explicit fail-closed checks rather than splitting for lint
 # pylint: disable-next=too-many-branches
@@ -391,8 +549,8 @@ def validate_info(data, requested):
     # represents retained information, not a fresh KWin verification
     observation = obj(record['observation'])
 
-    # display selected, validated fields only; avoid echoing the
-    # broker's complete record or private launch/connection details
+    # display selected, validated identity and observation fields only; the
+    # separately validated public recipe is appended after these fields
     lines = [
         (
             'Managed window information '
@@ -447,6 +605,8 @@ def validate_info(data, requested):
                         ' '.join(str(v) for v in values)
                     )
 
+    # Append original recipe information only after the base record validates.
+    lines.extend(recipe_info_lines(record.get('launch_recipe'), intended))
     return lines
 
 

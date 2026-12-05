@@ -54,12 +54,13 @@ usage() # Print this CLI's recipe, operation and option synopsis
     j_msg "-${notice}" -p "       ${PN} -o [-f CONFIG] (confirm and initialize configured desktop groups)"
     j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -L DESKTOP PROGRAM MODE TARGET [over|under] (one managed window; omitted layer is over)"
     j_msg "-${notice}" -p "       -L panel is not implemented; under is one-shot, not persistent keep-below"
-    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -l (read-only managed inventory, including unresolved reservations)"
+    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -l (read-only managed inventory; recipe lines at info verbosity)"
     j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -s (read-only broker registry status)"
-    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -i MANAGED_ID (read-only details of one managed record)"
+    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -i MANAGED_ID (read-only details and recorded recipe)"
     j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -d MANAGED_ID (confirmed graceful close or absence; verified registration/slot retired)"
     j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -x (confirmed progressive clean sweep; verified registrations/slots retired)"
-    j_msg "-${notice}" -p "       ${PN} [-f CONFIG] -S (save timestamped managed recipes/policy; not manual geometry)"
+    j_msg "-${notice}" -p "       ${PN} [-v|-q ...] -S [HISTORY_DEPTH] (save all eligible managed recipes/policy; depth 1..1000)"
+    j_msg "-${notice}" -p "       -S depth overrides configured snapshot_history_depth; -f is not supported"
     j_msg "-${notice}" -p "       ${PN} -r (validate, confirm and launch new instances from last-good recipes)"
 }
 # @usage usage
@@ -97,8 +98,8 @@ parse_cmdline() # Separate common options from the selected mission and operands
     shift "$((OPTIND - 1))"
     cli_args=("$@")
     [[ -n $cli_operation ]] || { bad_args 'select an operation'; return 2; }
-    if [[ $CONFIG_SELECTED && $cli_operation != -c && $cli_operation != -o && $cli_operation != -m && $cli_operation != -L && $cli_operation != -d && $cli_operation != -x && $cli_operation != -S ]]; then
-        bad_args '-f is supported only with -c, -o, -L, -d, -x, -S or layout movement'; return 2
+    if [[ $CONFIG_SELECTED && $cli_operation != -c && $cli_operation != -o && $cli_operation != -m && $cli_operation != -L && $cli_operation != -d && $cli_operation != -x ]]; then
+        bad_args '-f is supported only with -c, -o, -L, -d, -x or layout movement'; return 2
     fi
     if [[ $cli_operation == -L ]]; then
         validate_single_operands "$@" || return $?
@@ -107,6 +108,18 @@ parse_cmdline() # Separate common options from the selected mission and operands
     elif [[ $cli_operation == -i ]]; then
         [[ $# == 1 && $1 =~ ^win-[0-9]{3,}$ && ${#1} -le 128 && $1 == *[1-9]* ]] || {
             bad_args '-i requires one canonical MANAGED_ID such as win-001'; return 2; }
+    elif [[ $cli_operation == -S ]]; then
+        # The optional decimal operand is retention only; reject extra operands
+        # and noncanonical values before any broker query or snapshot write.
+        # Match digits before arithmetic so arbitrary input is never evaluated.
+        if (( $# > 1 )); then
+            bad_args '-S accepts at most one HISTORY_DEPTH operand'; return 2
+        fi
+        if (( $# == 1 )); then
+            if [[ ! $1 =~ ^[1-9][0-9]{0,3}$ ]] || (( $1 > 1000 )); then
+                bad_args '-S HISTORY_DEPTH must be 1..1000'; return 2
+            fi
+        fi
     elif [[ $cli_operation != -m && $# != 0 ]]; then
         bad_args 'unexpected operands'; return 2
     fi
@@ -119,6 +132,8 @@ parse_cmdline() # Separate common options from the selected mission and operands
 # @deps getopts, bad_args, validate_single_operands
 # @vars Sets OPTIND/OPTARG, cli_operation, cli_args, cli_verbosity, config,
 # @append CONFIG_SELECTED; uses header TRUE/FALSE pseudo-booleans.
+# @rule -S accepts zero or one canonical decimal history depth, 1..1000;
+# @append -f is not valid with -S.
 # @rule Common options must precede -m/-L operands; getopts stops there.
 # @note Legacy move/test commands and --help are recognized in the first
 # @append positional argument.
@@ -869,19 +884,29 @@ test_multi_launch() # Exercise four managed Konsole registrations with fixed tes
 # @note Fixed desktop/frame values describe a 1920x1080 test arrangement.
 
 # ListManaged is the authority: never enumerate or adopt merely observed windows.
-# Validate the entire snapshot before printing rows; optional/private fields are
-# deliberately omitted. Listing does not source executable configuration files.
+# Validate the entire snapshot before printing rows; private fields are omitted.
+# At info verbosity only, validate/display the public original recipe projection.
+# Listing does not source executable configuration files.
 list_managed_windows() # Validate managed inventory before displaying it or selecting a slot
 {
-    local _lm_snapshot
+    local _lm_snapshot _lm_detail_dir=""
     if ! command -v qdbus6 >/dev/null || ! command -v python3 >/dev/null; then
         j_msg "-${err}" -p 'Managed inventory requires qdbus6 and python3'; return 2
+    fi
+    # Internal -L free-slot selection must remain numeric, even at info level.
+    # Only a human table at sufficient verbosity needs the read-only formatter.
+    # Resolve it within the selected installation, never from the working dir.
+    if [[ ${1:-table} == table ]] && (( verbosity >= info )); then
+        _lm_detail_dir=$(runtime_libexec_dir) || return 2
+        if [[ ! -f $_lm_detail_dir/joetoo_kwin_readonly.py ]]; then
+            j_msg "-${err}" -p 'Read-only recipe helper unavailable'; return 2
+        fi
     fi
     _lm_snapshot=$(qdbus6 "$bus" "$path" "$iface.ListManaged" 2>/dev/null) || {
         j_msg "-${err}" -p 'Managed inventory unavailable: broker ListManaged failed'; return 2; }
     # Python source arrives on stdin via the quoted heredoc; broker JSON uses
     # separate FD 3. Neither JSON nor user data is interpolated into the source.
-    python3 - "${1:-table}" "${2:-}" 3<<< "$_lm_snapshot" <<'PY_LIST_MANAGED'
+    python3 - "${1:-table}" "${2:-}" "$_lm_detail_dir" 3<<< "$_lm_snapshot" <<'PY_LIST_MANAGED'
 import json
 import os
 import re
@@ -900,6 +925,14 @@ def unique_keys(pairs):
 
 
 try:
+    # argv[3] is empty for compact tables and all internal slot queries.
+    # The selected directory contains the trusted installed formatter; no
+    # configuration or arbitrary recipe code is executed by importing it.
+    details = bool(sys.argv[3])
+    if details:
+        sys.path.insert(0, sys.argv[3])
+        from joetoo_kwin_readonly import recipe_line
+    recipes = {}
     with os.fdopen(3) as stream:
         inventory = json.load(stream, object_pairs_hook=unique_keys)
     if (not isinstance(inventory, dict) or type(inventory.get('count')) is not int
@@ -925,8 +958,12 @@ try:
             raise ValueError('inconsistent record')
         ids.add(identifier); uuids.add(window_uuid); slots.add((desktop, slot))
         rows.append((identifier, desktop, slot, presence, placement, window_uuid))
+        # Validate optional recipe display before printing any table rows. Keep
+        # it separate from authoritative identity/slot validation and sorting.
+        if details:
+            recipes[identifier] = recipe_line(record.get('launch_recipe'), record['intended'])
     rows.sort(key=lambda row: (row[1], row[2], int(row[0][4:])))
-except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError):
+except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError, ImportError):
     print('joetoo-kwin: malformed or inconsistent managed inventory; no rows displayed', file=sys.stderr)
     sys.exit(2)
 
@@ -951,6 +988,9 @@ else:
     widths = [max(len(headers[i]), *(len(str(row[i])) for row in rows)) for i in range(len(headers))]
     for row in [headers, *rows]:
         print('  '.join(str(value).ljust(width) for value, width in zip(row, widths)).rstrip())
+        # The header has no recipe; each actual row has one at info verbosity.
+        if row[0] in recipes:
+            print(recipes[row[0]])
 PY_LIST_MANAGED
 }
 # @usage list_managed_windows [table]
@@ -959,7 +999,9 @@ PY_LIST_MANAGED
 # @ret 0 with table/empty message or free slot; 2 on IPC/validation/no-slot
 # @append error.
 # @deps qdbus6 ListManaged, python3 (json, os, re, sys, uuid), j_msg
-# @vars Reads bus, path, iface and err; sources no configuration itself.
+# @append runtime_libexec_dir and joetoo_kwin_readonly.py for recipe detail.
+# @vars Reads bus, path, iface, err, verbosity and info; sources no config.
+# @rule Internal slot output stays numeric at every verbosity.
 # @rule Reject duplicate IDs/UUIDs/reservations before producing output rows.
 # @rule Missing records still reserve slots; uncertain inventory forbids
 # @append selection.
@@ -1133,6 +1175,12 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
         source "$_ss_layer" || return 2
     done
     apply_cli_verbosity || return $?
+    # The parser has already validated an explicit depth. Apply it AFTER the
+    # configured defaults/plan so that the operand has final precedence.
+    # Validate the effective value again before requesting the complete export.
+    if (( $# == 1 )); then
+        snapshot_history_depth=$1
+    fi
     validate_snapshot_history || return $?
     _ss_text=$(qdbus6 "$bus" "$path" "$iface.ExportManagedSnapshot") || return 1
     # The pipeline status is Python's: it validates the exported generated
@@ -1148,7 +1196,8 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
         j_msg "-${warn}" -p 'Snapshot published; history pruning incomplete; inspect the private history directory'
     fi
 }
-# @usage save_managed_snapshot
+# @usage save_managed_snapshot [HISTORY_DEPTH]
+# @args $1: optional parser-validated retention depth overriding configuration.
 # @ret Propagates configuration/validation/save failures; path/export errors
 # @append are 1.
 # @deps plan-functions, qdbus6 ExportManagedSnapshot, jq, python3
@@ -1350,7 +1399,7 @@ case ${1:-} in
     -s) action="status";   # read-only broker snapshot
         readonly_managed_query status ;;
     -S) action="save";   # save current managed window configuration
-        save_managed_snapshot ;;
+        save_managed_snapshot "${@:2}" ;;
     -r) restore_managed_snapshot ;;
     -l) action="list";   # list managed windows
         list_managed_windows ;;

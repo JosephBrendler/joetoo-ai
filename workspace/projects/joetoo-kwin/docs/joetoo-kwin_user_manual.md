@@ -105,23 +105,29 @@ compatibility help form; use `-h` with ordinary short-option parsing.
 | `-c [-f FILE]` | Source/validate configuration and print the dry-run plan; no broker launch or network/client execution. Trusted Bash itself can have side effects. |
 | `-o [-f FILE]` | Preflight the whole configured plan, confirm, then serially launch, register, place and finalize each desktop cohort. |
 | `-L DESKTOP PROGRAM MODE TARGET [over|under]` | One new managed window; omitted layer is `over`; explicit `over` and one-shot `under` work. `panel` remains unsupported. TARGET must still be supplied, including `""` for Dolphin home. There is no SLOT or geometry operand. |
-| `-l` | Read-only fixed-column managed inventory, including retained missing/uncertain records and full UUIDs. No executable plan is sourced. |
+| `-l` | Read-only fixed-column managed inventory, including retained missing/uncertain records and full UUIDs. At info verbosity an indented original recipe follows each record. No executable plan is sourced. |
 | `-s` | Read-only `RegistryStatus` snapshot: counts, synchronization, Busy/uncertainty and capabilities. No remote-session health claim or plan sourcing. |
-| `-i MANAGED_ID` | Read-only `GetManaged` detail for exactly one canonical managed ID. Last-known observation is not current authenticated-window proof. UNKNOWN is distinct from broker unavailability. |
-| `-d MANAGED_ID` | Confirm graceful close of one positively verified window; retain its record, placement history and original reservation. Takes a managed ID, not raw UUID. |
+| `-i MANAGED_ID` | Read-only `GetManaged` detail for exactly one canonical managed ID, including its original recipe or unavailable indication regardless of verbosity. Last-known observation is not current authenticated-window proof. UNKNOWN is distinct from broker unavailability. |
+| `-d MANAGED_ID` | Confirm graceful close or verified absence of one managed window; retire its registration and reservation after verification, retain unresolved failures. Takes a managed ID, not raw UUID. |
 | `-x` | Confirm a fixed registered-set progressive sweep: retire positively absent records and verified graceful closes; retain failed/unresolved entries. This closes applications and releases verified reservations. |
-| `-S [-f FILE]` | Save the complete eligible managed arrangement as a new private timestamped snapshot. Current config controls history depth; FILE does not select windows. No partial selection. |
+| `-S [HISTORY_DEPTH]` | Save the complete eligible managed arrangement as a new private timestamped snapshot. Optional depth 1..1000 overrides configured retention; `-f` is not supported. No partial selection. |
 | `-r` | Validate latest last-good snapshot, preflight, confirm and launch **new instances**. No historical selector or `-f` operand is supported for `-r`. |
 | `-m ...` | Move the active window using the forms below. This does not enroll it or make it eligible for managed closure. |
-| `-f FILE` | Select one per-run config for `-c`, `-o`, `-L`, `-d`, `-x`, `-S` or an `l/r` layout move. Does not change selected profile. Unsupported combinations fail. |
+| `-f FILE` | Select one per-run config for `-c`, `-o`, `-L`, `-d`, `-x` or an `l/r` layout move. Does not change selected profile. Unsupported combinations fail. |
 | `-v`, `-q` | Increase/decrease verbosity; may repeat/cluster (`-vc`, `-vv`). Existing joetoo header clamps apply. |
 | `-h`, standalone `--help` | Print usage without a launch. |
 | `move D X Y W H` | Compatibility spelling for the five-operand move; the current implementation routes it through the same move parser. |
 | `test-launch CLASS D X Y W H -- PROGRAM [ARG ...]` | Development-only launch/placement probe. Not the production recipe interface; it does not establish an ordinary managed registration. It starts a process. |
 | `test-multi-launch` | Development-only four-local-Konsole managed test. It opens windows; do not treat it as an innocuous status command. No operands. |
 
-`-s` and `-i` use the existing read-only broker APIs; neither starts a
-broker, sources a launch plan, selects a window or changes managed state.
+`-s`, `-i` and `-l` use read-only broker APIs; none starts a broker or sources
+an executable plan. `-i` always includes program, mode, target and layer from
+retained restore intent when display-safe, plus an original explicit frame if
+recorded. `-l` retains its compact table below info severity; `-v -l` from
+normal notice verbosity adds `    Recipe: 4|konsole|local|btop|panel`-style
+lines. Missing or unusable metadata is shown as unavailable, not guessed.
+These recipes are launch intent, not current geometry, remote health or
+snapshot eligibility; do not publish private endpoints or paths.
 `-a`, `-D` and other unimplemented options are not supported. There is no automatic
 save before closing, durable arbitrary geometry recovery, continuous layout
 repair or concurrent remote launch queue.
@@ -313,10 +319,12 @@ External/traversing/dangling targets or symlink chains are refused.
 
 `snapshot_history_depth=10` is current CLI configuration, validated 1..1000.
 A successful save prunes only recognized older history files, never the active
-target. It does not prune after a failed save. `-S -f FILE` can choose operational
-retention configuration, but still saves the complete broker arrangement using
-its original per-launch settings, not recipes from FILE. History management does
-not confer window authority. A busy concurrent save is refused without waiting.
+target. It does not prune after a failed save. `-S 3` overrides the current
+configured retention for this invocation only; `-S` uses the normal defaults and
+selected plan layers. `-S 1` retains only the newest snapshot. `-f` with `-S`
+is rejected. The complete broker arrangement is saved using original per-launch
+settings regardless of current recipe lists. History management does not confer
+window authority. A busy concurrent save is refused without waiting.
 
 A valid older regular `last-session.conf` is preserved in timestamped history
 before migration to the symlink. The configured retention limit then applies;
@@ -428,7 +436,11 @@ The UUID above is illustrative, not a request to operate on that window.
 `ListManaged` returns `{count,windows}` summaries with ID, UUID, original
 request/run, presence, placement, connection and intended desktop/slot.
 `GetManaged` returns `{state:"FOUND",window:{...}}` plus last-known observation.
-Older identity-only records omit unknown optional observation fields.
+Both managed query replies may include `launch_recipe` (desktop, slot, program,
+mode, target, layer and optional original explicit frame); absent or unsafe
+restore metadata omits that field. Effective settings and raw launch/private
+connection metadata are not returned. Older identity-only records omit unknown
+optional observation fields.
 `ListObserved` returns observed windows, bounded events/changes and sync metadata;
 these are not additional managed windows. `RegistryStatus` reports source/revision,
 counts, capabilities, Busy/cleanup/placement state and recovery status.

@@ -111,6 +111,15 @@ _test_single_configured_window() {
             self.assertEqual(len(cohorts),1);self.assertTrue(cohorts[0]['single_raise'])
             self.assertEqual(cohorts[0]['entries'],[dict(registration_request_id='reg',layer='over')])
 
+    def test_info_verbosity_does_not_change_internal_slot_selection(self):
+        row = self.record(1)
+        row['launch_recipe'] = dict(desktop=3, slot=1, program='konsole',
+                                    mode='local', target='btop', layer='over')
+        self.env['MANAGED'] = json.dumps(dict(count=1, windows=[row]))
+        output, trace = self.run_single(flags=('-v',))
+        self.assertIn('intent:konsole:2:3:96,32,1804,972', trace)
+        self.assertNotIn('Recipe:', output)
+
     def test_under_uses_original_single_slot_and_lower_protocol(self):
         output, trace = self.run_single(['3','konsole','local','btop','under'])
         self.assertIn('intent:konsole:1:3:96,32,1804,972', trace)

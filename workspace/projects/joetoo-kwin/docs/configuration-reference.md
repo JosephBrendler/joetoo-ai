@@ -61,14 +61,16 @@ never changes system defaults or daemon configuration.
 See the [user manual](joetoo-kwin_user_manual.md) for complete CLI/D-Bus use.
 `-S` saves the complete authenticated managed arrangement, not recipes selected
 from the current file. It loads the existing optional defaults/default-plan layers
-(or `-f FILE`) for **current operational history retention**. Original per-launch
+for **current operational history retention**. `-S HISTORY_DEPTH` overrides that
+value for one invocation (canonical decimal 1..1000); `-f` is not valid with
+`-S`. Original per-launch
 recipe/settings remain authoritative for export; different effective launch
 policies are refused, not merged. `-r` validates latest last-good and calls the
 ordinary confirmed new-instance launch flow; it has no historical-selection flag.
 
 | Setting | Built-in default | Units/bounds | Meaning |
 | --- | --- | --- | --- |
-| `snapshot_history_depth` | `10` | integer count, 1..1000 | Current `-S` retention; info severity. Not per-window launch metadata or close authority. Failed saves never prune. |
+| `snapshot_history_depth` | `10` | integer count, 1..1000 | Current `-S` retention; info severity. Explicit `-S HISTORY_DEPTH` wins over this setting. Not per-window launch metadata or close authority. Failed saves never prune. |
 | `snapshot_validation_timeout_ms` | `30000` | milliseconds, 100..120000 | Offline generated-snapshot `-c` validation only; debug severity. Separate from viewer/human waits. |
 | `desktop_session_frames` | `()` | optional indexed array, same count as recipes | Original explicit frame policy, each `"X|Y|WIDTH|HEIGHT"` or `""`. Integers must fit the configured display, width/height positive. Normal calculations remain unchanged when empty. `-L` uses normal graphical policy. |
 
@@ -424,8 +426,14 @@ presence, placement and full UUID. Rows sort by desktop, slot, then managed ID;
 column widths expand for long IDs rather than truncating them. Missing and
 uncertain records remain visible because absence does not release reservations.
 An empty registry is reported explicitly; an unavailable broker or inconsistent
-response returns nonzero rather than an empty-success result. No remote login,
-TLS/connection state, target or private log path is inferred or printed.
+response returns nonzero rather than an empty-success result. At `verbosity >= info`
+(e.g. `-v -l` from notice), a second indented line gives the original five-field
+recipe from validated restore intent or `Recipe: unavailable`. `-i MANAGED_ID`
+always includes the original program, mode, target, layer and optional explicit
+frame when available. Neither command prints private settings, arbitrary observed
+captions, remote login/TLS state or log paths. Displayed targets are recorded
+intent, not independent proof of remote usability. The internal `-L` free-slot
+query remains numeric and independent of presentation verbosity.
 
 ## Single managed launch (`-L`)
 
