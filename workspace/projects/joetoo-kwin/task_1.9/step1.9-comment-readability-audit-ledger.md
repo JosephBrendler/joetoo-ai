@@ -62,11 +62,10 @@ acceptance, not installed-package QA.
 | Source | Role | Status | Evidence |
 | --- | --- | --- | --- |
 | `tools/joetoo-kwin-cppcheck` | Development-only native build/lint validator | **ACCEPTED** | Explicit personal maintainer review; signed/pushed `34f353e`; Pylint 10.00/10, 4/4 self-tests, exact native report equivalence, 65/65 regressions. |
-| `libexec/joetoo_kwin_build_info.py` | New curated runtime module, introduced by B3 | **VALIDATED** | Signed integration commit `34f353e`, Pylint 10.00/10, 8/8 focused tests, live native-X11 match. Separate personal readability acceptance not explicitly recorded. |
+| `libexec/joetoo_kwin_build_info.py` | New curated runtime module, introduced by B3 | **ACCEPTED** | Original signed `34f353e`, Pylint 10.00/10, 8/8 focused tests and live native-X11 match; supplemental BI reporting and personal review accepted at signed `942e3c9`. [BI final evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). |
 
-See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md). The historical 27/27 acceptance is unchanged; the new module's
-bounded source-review/provenance check belongs with the remaining release
-inventory work, not a repeat of the original audit.
+See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md). The historical 27/27 acceptance is unchanged; the new module
+was separately accepted during BI, not by reopening the original audit.
 
 **Additional reference tool (outside the curated release):**
 `tools/joetoo-kwin-stage-upstream` was included with the first three
@@ -283,18 +282,29 @@ R6B resolved the blocked tests without reopening the original audit.
 Full preflight 1,175 Python + 180 JS passed, exact real-checkout file parity,
 25/25 installed POC components, all native R6B objectives passed. Signed/pushed
 `2e269e5df39705358fd4332a4aa8396c475f5830`; [R6B final evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md).
-No repeat R6 source audit is required. The separate R1–R5 build-info helper
-commentary review remains unconfirmed; its actual pylint 10.00/10 is recorded
-in [R1–R5 acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md).
+No repeat R6 source audit is required. The separate build-info helper
+commentary review was subsequently closed by BI.
+
+## BI supplemental source acceptance (2026-12-04)
+
+| BI changed production source | Actual static result | Maintainer personal review |
+| --- | --- | --- |
+| `libexec/joetoo_kwin_build_info.py` | Pylint 10.00/10, Ok | ACCEPTED |
+| `user-init.d/joetoo-kwind` | ShellCheck Ok | ACCEPTED |
+| `joetoo-kwin` | ShellCheck Ok | ACCEPTED |
+
+Complete-source preflight 1,184 Python + 180 JS, applied byte/mode parity,
+25/25 POC components and all bounded native-X11 reporting/enforcement checks
+passed. Explicit maintainer acceptance and signed/pushed `942e3c9`; see
+[BI final evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md).
+The previously outstanding helper commentary item is closed. No remaining
+bounded production source-review item is recorded.
 
 ## Next operator sequence
 
-1. Original audit and B1–B4 closed/merged. R1–R6 runtime integration accepted;
-   review administrative closure and complete signed PR/merge per [HANDOFF.md](HANDOFF.md).
-2. Complete supplemental BI build-info reporting and the bounded personal
-   review of the helper, CLI and OpenRC status wrapper before PR/merge.
-   [BI baseline evidence](step1.9-BI-build-info-baseline-evidence-2026-12-04.md) records the existing native and static checks;
-   new candidate acceptance remains pending. Unrelated historical lint questions
-   do not reopen accepted source reviews.
-3. Complete remaining provenance, packaging contract, upstream staging, tarup,
-   ebuild and packaged-path QA as distinct gates.
+1. Original audit and B1–B4 closed/merged; R1–R6 and BI runtime
+   integration accepted. Review final evidence closure and complete signed
+   runtime-integration PR/merge per [HANDOFF.md](HANDOFF.md).
+2. Complete remaining provenance, packaging contract, upstream staging, tarup,
+   ebuild and packaged-path QA as distinct gates. Unrelated historical lint
+   questions do not reopen accepted source reviews.

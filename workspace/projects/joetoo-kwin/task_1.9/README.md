@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-04): ACTIVE — runtime integration accepted; administrative closure and PR/merge pending.** PR #39 merged
+**Status (2026-12-04): ACTIVE — R1–R6 and BI accepted; final runtime-integration evidence closure and PR/merge pending.** PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -377,6 +377,26 @@ including the redesigned help. Signed/pushed `2e269e5df39705358fd4332a4aa8396c47
 See [R6B acceptance evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md). No new runtime files or
 MANIFEST entries. Packaged-path QA remains open.
 
+## Supplemental BI build-info acceptance (2026-12-04)
+
+R1–R6 administrative closure is signed/pushed at `195cd2d`. The maintainer
+approved both status interfaces reporting built, installed and running KWin
+identities. The BI baseline passed original checker lint, 8 focused tests,
+installed parity and actual native-X11 match/mismatch controls. The revised
+checker, CLI and OpenRC wrapper passed actual static checks, complete-source
+preflight (1,184 Python + 180 JavaScript), 25-component POC verification and
+all bounded native checks. UNVERIFIED without records is the expected POC
+result; with staged records, both reports display MATCH or ERROR without
+changing service/registry return codes. Incompatible startup and mutation
+remain blocked. The maintainer explicitly accepted all three files and
+signed/pushed `942e3c983894913a618aa4d70b6ff4614a7288c5`. See
+[BI final evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md) and
+[BI baseline evidence](step1.9-BI-build-info-baseline-evidence-2026-12-04.md).
+All source-readability reviews are complete; the final regression baseline
+is 1,364 tests. No changes to runtime inventory or MANIFEST selection.
+Packaged records, actual loaded-effect verification and native Wayland/X11
+installed-image QA remain Phase 2 gates.
+
 ## Current next transition
 
 Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md).
@@ -386,11 +406,10 @@ records are historical, not a new dispatch; the closed audit ledger records
 final acceptance. See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md).
 Step 1.9 remains active on `task/joetoo-kwin-step1.9-runtime-integration` from PR #39 merge `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
 B1–B4 and its evidence are merged; R1–R5 is validated at the signed checkpoint.
-The R1–R6 documentation-only closure is signed/pushed at `195cd2d`. The
-maintainer authorized supplemental BI build-info reporting in both status
-commands; baseline verification passed (see [BI evidence](step1.9-BI-build-info-baseline-evidence-2026-12-04.md)).
-Complete BI validation and personal review, then runtime-integration PR/merge
-per HANDOFF. Then complete packaging-contract review,
+R1–R6 documentation-only closure is signed/pushed at `195cd2d`; BI
+functional and personal source acceptance is signed/pushed at `942e3c9`.
+Review/apply the final documentation-only BI closure, sign/push and complete
+runtime-integration PR/merge per HANDOFF; record the actual merge identity. Then complete packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
 The maintainer retains control of native operations, commits and publication.

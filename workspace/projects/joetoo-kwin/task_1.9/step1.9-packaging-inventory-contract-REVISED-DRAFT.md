@@ -110,6 +110,12 @@ reconciles only valid original desktop ceilings and refuses other incompatible
 settings with sanitized diagnostics; original registry metadata is unchanged.
 All deferred R6A retention checks passed natively. 25 POC components, 21
 private libexec files and the 53-entry MANIFEST remain unchanged in selection.
+Supplemental BI at signed `942e3c9` adds independent built/installed/running
+identity reports to OpenRC status and CLI `-s`; no additional source or
+installed file is required. Full preflight 1,364 regressions, three actual
+static checks, native-X11 positive/negative reporting and enforcement and
+three-file maintainer review accepted. See
+[BI final acceptance evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md).
 The proposed production destinations, source-only ebuild and installed-image
 and packaged-path QA remain unaccepted; this contract remains a revised draft.
 
@@ -125,7 +131,7 @@ and packaged-path QA remain unaccepted; this contract remains a revised draft.
 | `libexec/joetoo-kwin-plan-functions`, `joetoo-kwin-launch-functions`, `joetoo-kwin-session.bashrc` | Trusted plan geometry, launch and original interactive Bash | `L/`, readable 0644 |
 | `libexec/joetoo-kwind` | User-session D-Bus broker | `L/joetoo-kwind`, 0755 |
 | `libexec/joetoo_python.py` | Incubating shared Python primitives; mandatory sibling dependency of exact-integer validators | `L/joetoo_python.py`, 0644 |
-| `libexec/joetoo_kwin_build_info.py` | Shared build/runtime provenance comparison; CLI and OpenRC start | `L/joetoo_kwin_build_info.py`, 0644 |
+| `libexec/joetoo_kwin_build_info.py` | Shared build/runtime provenance comparison; CLI mutations and OpenRC start; independent CLI and OpenRC status reports | `L/joetoo_kwin_build_info.py`, 0644 |
 | `libexec/joetoo_kwin_registry.py`, `joetoo_kwin_managed_close.py`, `joetoo_kwin_recovery.py`, `joetoo_kwin_persistence.py`, `joetoo_kwin_readonly.py` | Managed registry, authenticated close, recovery, last-good history and Step 1.8 read-only broker/status formatting | `L/`, 0644 |
 | `libexec/joetoo_kwin_rdp_{launch,target}.py`, `joetoo_kwin_vnc_{launch,target,identity}.py` | RDP/VNC validation, launch and identity correlation | `L/`, 0644 |
 | `libexec/joetoo_kwin_sftp_{target,advisory,capability}.py`, `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | SFTP preflight, desktop resources and visibility | `L/`, 0644 |
@@ -240,7 +246,11 @@ not in CONFIG_PROTECT or per-user config. The shared checker runs at OpenRC
 start and before graphical CLI mutations; it warns on revision drift and
 rejects upstream mismatch or stale running KWin. Existing loader and broker
 identity checks remain authoritative. Add app-portage/portage-utils to the
-runtime dependency inventory for qlist. Preserve read-only diagnostics.
+runtime dependency inventory for qlist. Both status interfaces report the
+comparison without replacing the service/registry return code; missing POC
+records are UNVERIFIED, not MATCH. Only the explicit development mode permits
+a record-directory override. Verify installed records and loaded native
+effect separately in Phase 2; a provenance match is not ABI proof.
 
 **Automatic rebuild is a separate constraint:** compiling from source against
 the installed SDK does not guarantee Portage will rebuild joetoo-kwin on every

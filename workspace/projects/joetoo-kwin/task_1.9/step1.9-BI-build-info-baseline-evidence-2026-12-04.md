@@ -9,6 +9,12 @@ pending until the separate post-application evidence is recorded. R1–R6 remain
 accepted; their administrative closure is signed/pushed at
 `195cd2da777b8e02325c27f61e664f459bd9eda3` (documentation only).
 
+**Subsequent disposition:** all BI.4–BI.12 gates completed; native and
+personal source acceptance signed/pushed at `942e3c9`. See
+[BI final acceptance evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md).
+The original baseline and pending-gate plan below are preserved as historical
+evidence, not as current dispatch.
+
 ## Baseline identity and previous evidence
 
 - Branch `task/joetoo-kwin-step1.9-runtime-integration`, clean working tree
