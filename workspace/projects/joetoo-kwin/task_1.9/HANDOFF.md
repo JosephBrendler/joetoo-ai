@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-04): ACTIVE — Phase 1 runtime integration.** PR #39 merged
+**Status (2026-12-04): ACTIVE — runtime integration accepted; administrative closure and PR/merge pending.** PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -20,10 +20,16 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
 - **R6A signed checkpoint:** `b4aeeda704c9b94afabec353cdf389afb16b9d4b`;
   [R6A acceptance and blocked retention evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
-- **Current objective:** R6B final Version 1 CLI maintenance and snapshot correction.
-  Keep source/POC/production selection and accepted lifecycle contracts.
-  Maintainer authorized all identified corrections; [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) accounts for every
-  baseline file outside archive/ and the local ignored caches. MANIFEST unchanged.
+- **R6B signed engineering checkpoint:** `2e269e5df39705358fd4332a4aa8396c475f5830`;
+  [R6B final acceptance evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md). R6A deferred retention
+  is now native accepted. 1,355 regressions, five static checks, 25/25 POC
+  components and all bounded native R6B checks passed. The maintainer accepted
+  all six changed production/configuration files. No new runtime files or
+  MANIFEST entries were required.
+- **Current objective:** close the accepted runtime-integration branch by
+  administrative review, signed commit and PR/merge; then finish Phase 1
+  provenance and curated upstream transfer. The [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md)
+  preserves the original census; it is not a replacement release manifest.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
   [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
@@ -244,13 +250,13 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   chronology, exact source identities, suppression correction and review limits.
   No new live or packaged-path QA is claimed.
 - **Runtime integration follow-up:** R1/R2 identified eight missing POC
-  helpers; candidate includes all 21 private files, corrects CLI and both
+  helpers; accepted R1–R5 includes all 21 private files, corrects CLI and both
   OpenRC default paths, SFTP capability/advisory distinction and RDP initial
   dimensions. Evidence and local validation are separate from package QA.
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — preflight, review and validate the R6B candidate.**
+**Next actor: maintainer — review this documentation-only closure, sign/commit/push and complete runtime-integration PR/merge.**
 [R1–R5 runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records the signed checkpoint.
 The 16 planned native checks completed for installed-path objectives; RDP reached
 the remote graphical login screen, not a proven logged-in desktop.
@@ -258,17 +264,16 @@ The 169-file census and local filesystem evidence are complete; [runtime invento
 No runtime or native effects are installed by the patch generator. B1–B4 and
 supplemental Cppcheck wrapper acceptance are merged; do not repeat them.
 
-1. **R6B final refinement:** remove development launch missions; relocate
-   inventory/slot selection into the existing read-only helper; use aligned
-   Joetoo help. Reconcile only `desktop_limit` and report sanitized broker
-   export refusal. Require complete-source isolated apply, actual lint and
-   full Python/JS regressions. Verify installed recipe displays and slot launch
-   behavior. Repeat deferred R6A retention tests against the original mixed
-   ceilings where possible. Review changed contracts, comments and help;
-   personal acceptance is not assumed. Complete architecture, manual,
-   configuration reference, templates, README, packaging contract, HANDOFF,
-   audit ledger and R6B evidence reconciliation before signed PR/merge.
-2. **Provenance and documentation:** after native build integration,
+1. **Runtime integration administrative closure:** R1–R6 functional and R6B
+   personal source acceptance are complete; see [final evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md).
+   Review/apply the documentation-only closure at `2e269e5`, confirm exact
+   accepted source/test/MANIFEST parity, sign off and sign the administrative
+   commit, push and review the runtime-integration PR. Merge only by the
+   maintainer after review; capture the actual PR/merge identity before
+   continuing from the merged baseline. No repeat native R6 tests required.
+2. **Provenance and documentation:** after runtime-integration PR/merge,
+   record personal review of the R1–R5 build-info helper commentary if not
+   already separately accepted (actual lint was 10.00/10; not an R6B file);
    reconcile final copyright/SPDX, third-party provenance and header
    exceptions (including the now-attributed `metadata.json`), plus the
    remaining release-relative link and provenance review. Do not reopen accepted source

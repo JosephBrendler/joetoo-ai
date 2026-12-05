@@ -1,10 +1,10 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-04): ACTIVE — Phase 1 runtime integration.** PR #39 merged
+**Status (2026-12-04): ACTIVE — runtime integration accepted; administrative closure and PR/merge pending.** PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
-R1–R5 validated at `0b6209e`; R6A signed at `b4aeeda` with native recipe acceptance and deferred retention tests. R6B pending validation; see [R6A evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
+R1–R5 validated at `0b6209e`; R6A signed at `b4aeeda`; all R6A deferred native tests and R6B functional/personal source acceptance are complete at signed `2e269e5`. See [R6B acceptance evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md).
 Step 1.8 was accepted/merged through
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) at `67c054c`,
 then the archive/Step 1.9 transition through PR #37 at `b61655a`.
@@ -324,9 +324,9 @@ This is development/native evidence, not packaged-path acceptance.
 3. **Reconcile packaged paths and the POC installer inventory.** R1/R2 found
    169 tracked files, 53 curated sources and 116 deliberate exclusions; local
    census found only ignored Python caches. [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md).
-   Candidate adds eight omitted private files (25 POC components), unifies
+   Accepted R1–R5 adds eight omitted private files (25 POC components), unifies
    source/POC/production paths and both OpenRC defaults, and corrects docs.
-   Validate the installed-layout tests, POC lifecycle, lint and full regressions;
+   Installed-layout tests, POC lifecycle, lint and full regressions passed;
    retain no automatic HOME initialization or service start by Portage.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
@@ -358,7 +358,7 @@ precedence and stage gates. The `MANIFEST` supplies exact curated source paths;
   generic plugin framework, forced application shutdown or redundant wholesale
   historical RDP/VNC test matrix.
 
-## R1–R5 checkpoint and R6 candidate (2026-12-04)
+## R1–R6 runtime integration acceptance (2026-12-04)
 
 Signed checkpoint `0b6209e2cf7200fd544677d08233b70171100d25` preserves the
 validated R1–R5 installed runtime work. See [runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md).
@@ -366,9 +366,16 @@ The signed R6A checkpoint `b4aeeda` passed actual lint and 1,349 regressions;
 native original recipe displays passed. Retention acceptance was blocked by
 mixed `desktop_limit` values (24 and 20), independently reproduced offline.
 See [R6A acceptance evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
-R6B is the final CLI cleanup, help and ceiling-reconciliation candidate;
-complete its static, regression, native and personal source review gates.
-No new runtime files or MANIFEST entries are required.
+R6B resolves that restriction on the same original registrations, retains
+strict rejection of other incompatible settings, and reports a sanitized
+refusal without publishing or pruning. The full positive–negative–positive
+native cycle passed, as did all deferred retention tests and retired CLI
+operation checks. Complete-source preflight: five actual static checks,
+1,175 Python and 180 JavaScript regressions; applied bytes/modes match.
+Maintainer explicitly accepted the five modified scripts and template,
+including the redesigned help. Signed/pushed `2e269e5df39705358fd4332a4aa8396c475f5830`.
+See [R6B acceptance evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md). No new runtime files or
+MANIFEST entries. Packaged-path QA remains open.
 
 ## Current next transition
 
@@ -379,8 +386,8 @@ records are historical, not a new dispatch; the closed audit ledger records
 final acceptance. See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md).
 Step 1.9 remains active on `task/joetoo-kwin-step1.9-runtime-integration` from PR #39 merge `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
 B1–B4 and its evidence are merged; R1–R5 is validated at the signed checkpoint.
-Complete R6 acceptance and the final documentation/evidence review per HANDOFF.
-Then complete packaging-contract review,
+Review the final documentation/evidence closure, sign/commit/push and complete
+the runtime-integration PR/merge per HANDOFF. Then complete packaging-contract review,
 source provenance, source staging, tarup, ebuild and packaged-path smoke QA
 as **separate** gates.
 The maintainer retains control of native operations, commits and publication.

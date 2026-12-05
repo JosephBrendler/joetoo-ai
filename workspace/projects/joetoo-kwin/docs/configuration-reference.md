@@ -66,7 +66,10 @@ value for one invocation (canonical decimal 1..1000); `-f` is not valid with
 `-S`. Original per-launch
 recipe/settings remain authoritative for export. Each original `desktop_limit`
 must be valid for its recipe; the saved common ceiling is the maximum recorded
-value. Other differing effective launch settings are refused, not merged. `-r` validates latest last-good and calls the
+value, without modifying the original registered restore intents. All other
+differing effective launch settings are refused, not merged. A refused export
+reports a fixed sanitized reason when available; it does not publish or prune
+history. `-r` validates latest last-good and calls the
 ordinary confirmed new-instance launch flow; it has no historical-selection flag.
 
 | Setting | Built-in default | Units/bounds | Meaning |
@@ -487,10 +490,10 @@ is historical, not an active implementation requirement. See the
 [historical headless candidate and native matrix](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-single-recipe-headless-candidate.md),
 [accepted native X11/Wayland record](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md)
 and [post-fix regression evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-xcb-evidence-addendum.md).
-Step 1.5d is accepted and merged through PR #30. Step 1.6 managed operations
-are the next milestone; detailed scope and implementation are not yet approved.
+Step 1.5d is accepted and merged through PR #30. Step 1.6 managed operations were subsequently accepted, with the Step 1.9
+recovery/retirement refinement. See the user manual for the current contract.
 
-## Managed graceful close (Step 1.6 candidate)
+## Managed graceful close (accepted Version 1)
 
 `joetoo-kwin [-f FILE] -d win-001` previews and confirms one managed target;
 `joetoo-kwin [-f FILE] -x` previews a fixed eligible set and confirms it once.

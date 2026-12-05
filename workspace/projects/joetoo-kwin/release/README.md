@@ -106,8 +106,11 @@ read-only `-l` inventory includes original recipe lines at info verbosity;
 `-i MANAGED_ID` shows recorded recipe detail unconditionally. `-S [HISTORY_DEPTH]`
 saves the complete eligible arrangement; `-r` restores new instances after
 confirmation. The operator's `desktop_limit` is a validation ceiling, not a
-request to provision desktops. See the configuration reference for snapshot
-policy reconciliation and retained-history rules.
+request to provision desktops. An explicit retention depth (1..1000) overrides
+normal configuration for that save; `-S` does not accept `-f`. Only differing
+valid original desktop ceilings are reconciled (maximum); other incompatible
+effective settings refuse the save without publishing or pruning. See the
+[configuration reference](docs/configuration-reference.md) for details.
 
 The command `-c` does not launch planned applications, but it **does**
 source trusted configuration. Neither the source archive nor the ebuild

@@ -7,6 +7,11 @@ R6 acceptance. R6B implementation and acceptance are separate. This record
 summarizes the maintainer's gmki91 outputs and decisions; it is not evidence
 that the R6B candidate has passed any native or static checks.
 
+**Resolution (2026-12-04 EST):** the original blocked tests below remain
+historical evidence. All deferred R6A retention tests subsequently passed on
+the same mixed-ceiling registrations in R6B. See [R6B final acceptance evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md)
+and signed engineering checkpoint `2e269e5`. No retroactive R6A pass is claimed.
+
 ## Source identity and preflight
 
 - Branch: `task/joetoo-kwin-step1.9-runtime-integration`.

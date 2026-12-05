@@ -98,21 +98,20 @@ src_install() {
 
 This fragment intentionally omits unresolved license/ABI/dependency details and is not a substitute for the final ebuild.
 
-## R6 interface refinement (candidate)
+## R6 interface refinement (accepted development runtime)
 
-R6A at `b4aeeda` has accepted native recipe display; retention acceptance
-remains deferred pending R6B desktop-ceiling reconciliation and diagnostic
-reporting. R6B consolidates inventory in the existing private read-only
-helper, removes the two development launch CLI missions and revises help.
-No new installed component, snapshot protocol or native effect is required.
-
-The signed R1–R5 checkpoint and [runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md)
-validate the 25-component development installation and installed CLI lifecycle.
-R6 adds the optional `-S HISTORY_DEPTH` operand (no `-f`), unconditional `-i`
-original recipe fields and info-level `-l` recipe lines. It reuses existing
-runtime files and offline target parsers; no MANIFEST or destination change.
-Keep effective settings private, preserve snapshot format and reservation
-semantics, and validate installed same-session recovery before final acceptance.
+R1–R5 at `0b6209e` and final R6 at `2e269e5` passed installed POC lifecycle
+and parity. See [R1–R5 evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md)
+and [R6B final evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md). R6 adds optional `-S HISTORY_DEPTH`
+(no `-f`), unconditional `-i` recipes and informational `-l` recipe lines;
+consolidates inventory/slot selection in the existing private read-only helper,
+removes development-only CLI probes and revises help. Protocol-2 export
+reconciles only valid original desktop ceilings and refuses other incompatible
+settings with sanitized diagnostics; original registry metadata is unchanged.
+All deferred R6A retention checks passed natively. 25 POC components, 21
+private libexec files and the 53-entry MANIFEST remain unchanged in selection.
+The proposed production destinations, source-only ebuild and installed-image
+and packaged-path QA remain unaccepted; this contract remains a revised draft.
 
 ## 2. Current curated source inventory and proposed installed ownership
 

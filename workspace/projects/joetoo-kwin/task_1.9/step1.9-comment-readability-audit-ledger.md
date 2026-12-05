@@ -264,37 +264,34 @@ No new live or packaged-path QA is claimed.
   left unchanged to coordinate older/newer module instances; it is an internal
   compatibility name, not a user configuration-directory contract.
 
-## R6 bounded supplemental review (candidate, 2026-12-04)
+## R6 supplemental source acceptance (2026-12-04)
 
-The original 27/27 audit remains closed. R6 modifies `joetoo-kwin`,
-`libexec/joetoo-kwind` and `libexec/joetoo_kwin_readonly.py` for authorized
-functional refinements. Review each affected function and adjacent nontrivial
-block plus metadata/docstrings; status DRAFTED pending real lint, tests and
-maintainer acceptance. Review the R1–R5 build-info commentary separately.
-The [R1–R5 acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records actual pre-R6 results;
-append R6 acceptance only after the maintainer validates the new candidate.
+The original 27/27 audit remains closed. R6A at `b4aeeda` passed actual lint,
+1,349 regressions and native recipe displays; retention remained blocked by
+mixed desktop ceilings. See [R6A historical evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
+R6B resolved the blocked tests without reopening the original audit.
 
-## R6A disposition and R6B supplemental review (2026-12-04)
+| R6B changed source/configuration file | Actual static result | Maintainer personal review |
+| --- | --- | --- |
+| `joetoo-kwin` | ShellCheck Ok | ACCEPTED (including usage presentation) |
+| `libexec/joetoo_kwin_readonly.py` | Pylint 10.00/10, Ok | ACCEPTED |
+| `libexec/joetoo_kwin_persistence.py` | Pylint 10.00/10, Ok | ACCEPTED |
+| `libexec/joetoo-kwind` | Pylint 10.00/10, Ok | ACCEPTED |
+| `libexec/joetoo-kwin-plan-functions` | ShellCheck Ok | ACCEPTED |
+| `joetoo-kwin-template.conf` | Complete candidate syntax check passed | ACCEPTED |
 
-R6A installed native recipe display, static checks and 1,349 regressions
-accepted; maintainer accepted the broker and read-only helper pending native
-confirmation, now obtained for those displays. Retention remained blocked by
-recorded desktop ceilings. See [R6A evidence](step1.9-R6A-acceptance-evidence-2026-12-04.md).
-R6B reopens only changed sections, not the original 27-file review. Review
-Bash CLI/help, relocated inventory functions, broker rejection mapping,
-persistence reconciliation and plan default commentary after actual lint.
+Full preflight 1,175 Python + 180 JS passed, exact real-checkout file parity,
+25/25 installed POC components, all native R6B objectives passed. Signed/pushed
+`2e269e5df39705358fd4332a4aa8396c475f5830`; [R6B final evidence](step1.9-R6B-acceptance-evidence-2026-12-04.md).
+No repeat R6 source audit is required. The separate R1–R5 build-info helper
+commentary review remains unconfirmed; its actual pylint 10.00/10 is recorded
+in [R1–R5 acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md).
 
 ## Next operator sequence
 
-1. **Audit closed and merged; B1–B4 validated.** PR #38 merged all 27
-   original source reviews. The subsequent B1–B4 engineering commit and
-   supplemental development-tool review were signed/pushed in `34f353e`.
-   See [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md) and [HANDOFF.md](HANDOFF.md) for administrative PR closure and
-   the next runtime-inventory/path increment. Do not repeat accepted reviews.
-2. **Separate follow-up:** any remaining lint checks for previously
-   accepted exposure and launch-resource helpers have no reported
-   results here; the broker lint completion is already evidenced.
-   Final VNC lint evidence is complete. Remaining unrelated lint checks
-   do not reopen the completed C++ audit or readability acceptance.
-3. Separately reconcile runtime installed paths, provenance, packaging
-   contract, upstream staging, tarup, ebuild and packaged-path QA.
+1. Original audit and B1–B4 closed/merged. R1–R6 runtime integration accepted;
+   review administrative closure and complete signed PR/merge per [HANDOFF.md](HANDOFF.md).
+2. Record separate build-info commentary review during remaining provenance work;
+   unrelated historical lint questions do not reopen accepted source reviews.
+3. Complete remaining provenance, packaging contract, upstream staging, tarup,
+   ebuild and packaged-path QA as distinct gates.
