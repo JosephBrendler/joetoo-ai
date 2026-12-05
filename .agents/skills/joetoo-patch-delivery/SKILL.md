@@ -70,6 +70,25 @@ validate from the exact directory prescribed to the maintainer.
 
 If only GitHub files are accessible, fetch the exact known commit, not a moving branch. Explicitly distinguish the remotely retrieved committed file from the local file after already-applied but uncommitted patches. Where the patch depends on the latter, specify the exact prerequisite patch(es), sequence, and preferably the SHA-256 of the full expected source file.
 
+**Validate externally retrieved source identities before using them.** Do not
+assume that a commit ID, Git blob ID or checksum returned by a remote tool is
+complete or correct.
+
+- Require full-length hexadecimal identifiers appropriate to the repository's
+  Git object format (40 characters for SHA-1, 64 for SHA-256); require 64
+  hexadecimal characters for SHA-256 file checksums.
+- Where complete source bytes are available, independently compute their Git
+  blob IDs and/or file checksums and compare them against the expected identities.
+- Prefer independently verified committed bytes or maintainer-confirmed full-file
+  checksums over unverified remote metadata. A checksum of retrieved bytes alone
+  does not establish that those bytes match the intended committed source.
+- Never guess, pad, truncate or otherwise repair an invalid identifier. Re-fetch
+  or independently establish the correct identity before proceeding.
+- Record the identity's origin and verification method. Stop on malformed
+  identifiers or unresolved discrepancies; do not weaken the preflight to
+  accommodate them. If complete verification must occur in the maintainer's
+  checkout, disclose that limitation and require it before real application.
+
 ## 2. Construct the complete patch against the correct source state
 
 - Prepare **complete baseline and candidate files** in an isolated staging area preserving full Git-root-relative directory structure.
@@ -146,6 +165,19 @@ The validator should be included as a companion script in the delivery bundle wh
 7. **Result and custody:** verify expected source and candidate SHA-256 values, only intended fixture paths changed, and the real working-tree file hashes/status remain unchanged; print a prominent `PASS` or `FAILED` and say explicitly that the preflight did not modify the checkout.
 
 For nontrivial validation, test that the preflight itself rejects a known-bad syntax edit or incorrect source hash. A missing-closing-parenthesis failure caught before checkout modification is **evidence that the guard worked**, not evidence that the patch is ready. Repair the patch, issue a distinct versioned filename, and rerun all verification.
+
+**Test the identity-validation mechanism itself.** Where a preflight validator
+is supplied, producer tests must exercise the same identity-verification code
+used by the recipient's complete-source preflight. Include rejection controls
+for malformed identifiers, valid-length but incorrect identifiers, unexpected
+file bytes and incorrect executable modes. Where synthetic fixtures substitute
+for complete source files, explicitly disclose that limitation; successful
+transformation-anchor and patch-application tests do not independently establish
+the correctness of production source pins.
+
+On identity mismatch, report the affected path, expected identity, observed
+identity and identity type (and expected/observed mode if applicable). Preserve
+the fail-closed behavior and leave the real checkout unchanged.
 
 **Interpretation limits:** AST identity is stronger than syntax validity for formatting work but is **not a proof of full runtime equivalence** (for example, execution environment or reflection may matter). If comparing ASTs while allowing intentional differences, disclose those differences; supplement with focused tests when justified. Preflight may not import or run the broker if that would modify the host or require an unsafe live environment.
 
@@ -367,6 +399,8 @@ A patch response is incomplete unless it contains, in this order:
 ### Pre-send gate: all applicable items must be YES
 
 - [ ] Baseline commit, any prerequisite uncommitted patches, and recipient nested cwd identified.
+- [ ] All pinned commit IDs, Git blob IDs and file checksums have valid formats and lengths; complete source identities are independently verified wherever possible, and remaining verification limitations are disclosed.
+- [ ] Where a preflight validator is supplied, producer tests exercise its actual identity-validation mechanism, including rejection of malformed and incorrect source pins.
 - [ ] Patch headers use Git-root-relative paths; patch includes every intended new file.
 - [ ] Every patch's path list exactly matches its documented manifest.
 - [ ] Actual apply completed in a faithful isolated nested fixture, with no skipped patches.
@@ -406,5 +440,19 @@ If a required check cannot be completed, **label the deliverable unverified and 
   its shebang (already present at baseline `72f9c1c`). Removing the blank
   line restored a real 10.00/10 result. **Fix:** validate script headers and
   require actual per-file lint evidence; compilation alone is insufficient.
+
+- On 2026-12-04 the BI runtime administrative closure v1 bundle passed its
+  synthetic producer tests but failed complete-source preflight because a
+  remotely retrieved `HANDOFF.md` Git blob identifier contained only 38
+  hexadecimal characters instead of 40. The v2 bundle used independently
+  verified maintainer-supplied SHA-256 identities, added identifier-format
+  validation and tested rejection of malformed pins. Complete-source preflight,
+  all nine patch paths and exact post-application byte/mode checks then passed.
+  A subsequent duplicate application attempt was correctly refused because
+  the checkout was no longer clean. No accepted production source was altered.
+
+  **Fix:** validate all source pins before bundling, test the actual
+  identity-verification mechanism, provide informative mismatch diagnostics
+  and preserve separate preflight, application and post-application gates.
 
 The central procedure is **correct paths → complete-file isolated application → per-stage syntax and semantic checks → verified single-bundle delivery where applicable → extracted checksum check → preflight PASS → deliberate real application → observable postconditions**.
