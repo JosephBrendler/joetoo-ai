@@ -168,10 +168,12 @@ record of all historical acceptance tests.
 
 Licensing and copyright information is recorded in individual source
 headers, [`LICENSES.package`](LICENSES.package), and
-[`COPYRIGHT.exceptions`](COPYRIGHT.exceptions). The `tarup` release process
-adds the repository `LICENSE` and applicable `LICENSES/` texts to the
-staged archive. These metadata files do not replace the maintainer's
-final source-provenance and copyright audit before publication.
+[`COPYRIGHT.exceptions`](COPYRIGHT.exceptions). The release provenance
+finding and its review limitations are stated in `LICENSES.package`;
+detailed evidence is retained in the development repository. The `tarup`
+release process adds the repository `LICENSE` and applicable `LICENSES/`
+texts. The maintainer separately inspects the actual archive and licenses
+before publication.
 
 For development history, tests, and task-specific evidence, consult the
 separate [joetoo-ai project](https://github.com/JosephBrendler/joetoo-ai/tree/main/workspace/projects/joetoo-kwin).

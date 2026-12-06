@@ -3,11 +3,15 @@
 #
 # Paths are relative to curated upstream joetoo-kwin/ root with leading ./.
 # tarup does not check each listed file for a Joseph Brendler copyright header.
-# The licensing metadata are exempt from the code/doc source-header rule.
-# JSON forbids comments, so plugin metadata cannot contain a normal header.
+# The two release-control metadata files carry copyright notices and are
+# exempt from the conventional source-header rule. LICENSES.package records
+# the applicable distribution license and the provenance review.
+# JSON forbids comments: the plugin metadata uses KPlugin.Copyright and
+# KPlugin.License fields instead of a conventional source header.
+# These are format exceptions, not exceptions to the applicable license.
 # Do NOT list normal code, CMake, .conf, README, or test sources merely to
 # bypass a missing header; fix their proper copyright attribution instead.
-# Re-audit after selecting the final upstream source set.
+# Re-audit if the curated upstream source set or its attribution changes.
 ./COPYRIGHT.exceptions
 ./LICENSES.package
 ./native/managed-close/metadata.json

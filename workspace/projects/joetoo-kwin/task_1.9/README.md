@@ -62,9 +62,12 @@ source-tree validation.
   111/112. The December 5 direct-AAR refactoring removed transcript capture
   and retained explicit operation/failure accounting. Native lint passed twice;
   plan and verify passed 108/108 (53 unchanged/matching files); release-check
-  remained 111/112 with the CMake copyright-heading blocker. The update is
-  technically validated, awaiting explicit maintainer acceptance. See
-  [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md). No source archive is accepted yet.
+  initially remained 111/112 with the CMake copyright-heading blocker.
+  The maintainer accepted the AAR update and evidence at signed `0445fa7`.
+  Subsequent transfer of three header corrections passed all four modes
+  (108/268/108/112 operations, zero failures). See
+  [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
+  No source archive is accepted yet.
 - Eight short configuration READMEs are **colocated with their respective
   configuration/example/module** under `conf.d/`, `user-conf.d/`,
   `account-conf.d/`, `config-examples/system/`, `config-examples/user/`,
@@ -72,10 +75,12 @@ source-tree validation.
   `release/README.md` have been added. `docs/configuration-reference.md`
   remains the full setting reference; `docs/joetoo-kwin_user_manual.md` the
   operational manual.
-- `LICENSES.package` and `COPYRIGHT.exceptions` exist as **provisional**
-  release metadata and still require final curated-source provenance/header
-  verification. The native Wayland KWin effect and XWayland XCB helper remain
-  core, separate from the optional legacy native-X11 effect.
+- The [provenance review ledger](step1.9-source-provenance-audit-ledger.md)
+  records all 53 curated files, 50 conventional copyright/SPDX declarations
+  and three justified metadata exceptions, maintainer-confirmed project
+  origin, targeted comparisons and limitations. Reconciled licensing metadata
+  are ready for maintainer acceptance. The native Wayland KWin effect and
+  XWayland XCB helper remain core, separate from optional native X11.
 
 ## Source readability audit acceptance — 2026-12-03
 
@@ -335,13 +340,12 @@ This is development/native evidence, not packaged-path acceptance.
    source/POC/production paths and both OpenRC defaults, and corrects docs.
    Installed-layout tests, POC lifecycle, lint and full regressions passed;
    retain no automatic HOME initialization or service start by Portage.
-4. **Source release review.** Correct stale relative links in curated docs,
-   final copyright/SPDX attribution and header exceptions, and source-only
-   README; the initial staging and AAR validation are complete as recorded
-   above. After resolving provenance, run human `--plan` → `--apply` →
-   `--verify` → `--release-check` and inspect unlisted upstream files before
-   executing `tarup joetoo-kwin -minor` from
-   `joetoo-upstream/dev-util` (after checking for any prior archives).
+4. **Source release review.** Review the provenance closure candidate and
+   complete the remaining release-relative documentation link review.
+   After acceptance, run human `--plan` → `--apply` → `--verify` →
+   `--release-check` and inspect unlisted upstream files before executing
+   `tarup joetoo-kwin -minor` from `joetoo-upstream/dev-util` (after
+   checking for any prior archives).
 5. **Package/installation QA.** Implement the separate EAPI-8 ebuild with
    selected USE/dependency policy and package paths; inspect binary
    artifact/installation image, licenses, OpenRC lifecycle and KWin plugin
@@ -413,14 +417,14 @@ source-readability reviews; PR #39 merged B1–B4. PR #40 merged the R1–R6/BI
 runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
 Current branch: `task/joetoo-kwin-step1.9-source-release`.
 
-Review and explicitly accept the technically validated staging-tool AAR
-update and [supporting evidence](step1.9-source-staging-aar-evidence-2026-12-05.md). Then resume final provenance,
-license/header-exception and release-relative link review of the 53 curated
-sources. CMake copyright heading still fails the native release check;
-source staging is not release acceptance. Transfer reviewed corrections,
-verify the curated tree and only then run tarup/archive inspection. Ebuild
-and packaged-path smoke QA remain separate subsequent gates. Deferred
-framework and staging validation-hardening investigations are documented
-in the evidence, not claimed resolved. The maintainer retains control of
-native operations, signed commits and publication. See [HANDOFF](HANDOFF.md)
-for the active ordered dispatch.
+Staging-tool AAR acceptance and the three heading corrections are committed
+at signed `0445fa7`; the last native preliminary release-check passed
+112/112. The final missing native README heading was added at signed
+`f5f043d`. Review and accept the bounded provenance/licensing closure in
+[the audit ledger](step1.9-source-provenance-audit-ledger.md). Complete
+release-relative documentation review, transfer the accepted corrections,
+verify the curated tree and inspect the archive after human-run tarup.
+Ebuild and packaged-path smoke QA remain separate gates. Deferred framework
+and staging validation-hardening investigations remain documented.
+The maintainer controls native operations, signed commits and publication.
+See [HANDOFF](HANDOFF.md) for the active ordered dispatch.

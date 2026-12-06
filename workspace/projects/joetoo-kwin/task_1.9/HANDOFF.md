@@ -47,14 +47,14 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   Source-to-source selection is the project-root [`MANIFEST`](../MANIFEST);
   the human-run staging/checking tool is
   [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream).
-- **Completed preparation:** MANIFEST and staging script committed; eight
-  colocated configuration READMEs, three inactive configuration examples,
-  `release/README.md`, initial licensing metadata and the native close
-  sources are in the development checkout. Human staging on December 4
-  completed 268/268 apply operations. Native post-AAR verify on December 5
-  confirmed all 53 selected files match; release-check is 111/112 with the
-  CMake copyright-heading blocker. No accepted tarball, production ebuild
-  or installed-image QA is claimed. See [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
+- **Completed preparation:** initial human staging completed 268/268 apply
+  operations. Direct-AAR staging-tool maintenance and evidence were accepted
+  at signed `0445fa7`. After three heading corrections the maintainer ran
+  plan/apply/verify/release-check with 108/268/108/112 operations and no failures.
+  The last missing native README heading was corrected at signed `f5f043d`.
+  See [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md)
+  and [provenance ledger](step1.9-source-provenance-audit-ledger.md).
+  No accepted tarball, production ebuild or installed-image QA is claimed.
 - **Reserved operations:** the maintainer controls authorization, commits,
   PR merges, native KWin/service tests, integration into `joetoo-upstream`
   and `joetoo`, `tarup`, Portage builds and publication. Neither this
@@ -269,33 +269,27 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — review and explicitly accept the staging-tool AAR
-update and evidence patch; then complete source-release provenance.** The
-runtime-integration PR #40 is merged; do not repeat R6/BI native tests or reopen
-the original 27-file audit. The source-release branch is active at
-`53671af1675e723115a87cb6270589e05001df1f` before the next signed checkpoint.
+**Next actor: maintainer — review and accept the bounded provenance and
+licensing closure candidate; finish release-relative documentation review.**
+Current signed source checkpoint:
+`f5f043d7245a6d143a2b192ec02dad960fed19e6`.
+The original production audit and staging-tool maintenance remain accepted.
 
-1. **Staging-tool maintenance:** review the applied source and this evidence.
-   [Staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md) records the exact patch identities,
-   isolated tests, two actual native lint passes and normal/failure native AAR.
-   Both native plan and verify passed 108/108; release-check was 111/112 and
-   correctly refused tarup. No new native apply is needed solely to repeat
-   the tool test; run it when reviewed source corrections are ready. Count
-   reporting faults as operational failures; deferred header/traversal/grep
-   investigations are recorded separately in the evidence. Maintainer controls
-   acceptance, signing, commits and PR publication.
-2. **Final provenance and documentation:** audit copyright/SPDX and third-party
-   provenance of all 53 curated files, header exceptions, licensing metadata
-   and release-relative links (including source-only README). Resolve the
-   observed missing CMake copyright heading and other preliminary missing
-   attribution findings based on actual provenance, not merely checker success.
-   Preserve accepted runtime behavior and the closed source-readability audit.
-3. **Transfer reviewed corrections:** human-run `--plan`, `--apply`, `--verify`
-   and `--release-check`; inspect the exact curated tree, unlisted files and
-   links. The last native check counted 53 filenames; this is not an exhaustive
-   traversal/provenance guarantee. **Do not run tarup while the copyright check
-   or any required release gate remains unresolved.** Only after human review
-   run tarup and inspect the source archive and license contents.
+1. **Provenance and licensing:** the [provenance ledger](step1.9-source-provenance-audit-ledger.md)
+   records the 53-file attribution inventory, maintainer origin confirmation,
+   available history, targeted comparisons and limits of the review.
+   Review the reconciled `LICENSES.package` and `COPYRIGHT.exceptions`,
+   accept the bounded findings and sign the closure. No exhaustive
+   certification of AI-generated origins is claimed.
+2. **Release-relative documentation:** finish reviewing links and source-only
+   documentation against the curated destination layout. Preserve accepted
+   runtime behavior and the closed source-readability audit.
+3. **Transfer reviewed corrections:** human-run `--plan`, `--apply`,
+   `--verify` and `--release-check`; inspect exact curated files and links.
+   The last preliminary release-check passed 112/112 before the final native
+   README heading and this licensing reconciliation. **Do not run tarup
+   until the final reviewed tree passes all release gates.** Only the
+   maintainer runs tarup and inspects the archive and license contents.
 4. **Create and validate the production ebuild:** implement the settled Version 1
    `+x11` policy, minimum SDK dependency direction and source-only delivery
    requirement; verify Portage binpkg restrictions and dependency-root CPV
