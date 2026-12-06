@@ -8,22 +8,24 @@ controls current task dispatch; the [project README](README.md) reports status.
 Historical gates and acceptance statements below are retained as they stood at
 `8d3a2fa`; the current status supersedes the old Step 1.9 table entry.
 
-## Current source delivery status (2026-12-05)
+## Current source delivery status (2026-12-06)
 
-Provenance and licensing were accepted and pushed at signed `8d3a2fa`.
-The subsequent curated transfer passed plan 108/108, apply 268/268, verify
-108/108 and release-check 112/112, with zero failures. The maintainer created
-`joetoo-kwin-0.1.0.tbz2` (53 curated files plus two license files); compression,
-source comparison, both license-byte comparisons and relative file-link review
-passed. Numbered broker source references were verified against the checkpoint.
-External historical URLs were not individually tested.
-The unpublished archive is the validated fallback, SHA-256:
-`a6aa78ac3a14686089c9c71e3fcadccbba72408efeb155a5cfa6391a67ab36ea`.
-The maintainer approved separating architecture from development history before
-publication. After accepting this documentation candidate, repeat source transfer
-and regenerate the unpublished 0.1.0 archive, retaining the old archive outside
-the release tree. Verify the replacement and record its new checksum before
-upstream publication. Production ebuild and installed-package QA remain open.
+P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
+architecture/development-plan separation at `c718af5`. Final maintainer-run
+source transfer passed plan 108/108, apply 268/268, verify 108/108 and
+release-check 112/112 (596 operations, zero failures); only `ARCHITECTURE.md`
+changed. Replacement `joetoo-kwin-0.1.0.tbz2` has 53 curated files plus two
+license files; compression, archive/source and both license-byte comparisons
+passed. The previous unpublished archive was retained outside the release tree;
+only `ARCHITECTURE.md` differed between extracted archives. The maintainer
+accepted the final archive, SHA-256:
+`a2638067d3244da24709377ede6c4798fb69b78fde9d442d21a56556bf12dc87`.
+Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
+was verified locally and its publication confirmed by GitHub ancestry. P6
+production ebuild, installed-image QA and native installed-path acceptance
+remain open.
+See [consolidated source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md).
+The historical table below is retained unchanged; P6 is the active work.
 
 ## Numbered implementation and review gates — historical checkpoint
 

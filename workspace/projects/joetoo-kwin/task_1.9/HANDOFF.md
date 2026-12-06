@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-05): ACTIVE — source-release preparation; runtime-integration closure merged through PR #40.** PR #39 merged
+**Status (2026-12-06): ACTIVE — P6 production ebuild; P1–P5 source delivery accepted and published.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -34,9 +34,9 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** accept the architecture/development-plan separation,
-  regenerate and verify the unpublished source archive, then proceed to
-  production ebuild and installed-image QA.
+- **Current objective:** develop the initial EAPI-8 ebuild and verify its
+  installed image, dependencies, provenance records, isolation and native
+  installed-path operation. Source-release P1–P5 are accepted.
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md);
   [Version 1 development plan](../DEVELOPMENT_PLAN_V1.md);
   [project status](../README.md).
@@ -47,11 +47,12 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   Source-to-source selection is the project-root [`MANIFEST`](../MANIFEST);
   the human-run staging/checking tool is
   [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream).
-- **Completed preparation:** provenance and licensing accepted at `8d3a2fa`;
-  see [provenance ledger](step1.9-source-provenance-audit-ledger.md) and
+- **Completed source delivery:** provenance/licensing at `8d3a2fa`,
+  architecture separation at `c718af5`, final source transfer and accepted
+  archive, and signed upstream publication at `344fbe7d`. See
+  [consolidated source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md),
+  [provenance ledger](step1.9-source-provenance-audit-ledger.md) and
   [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
-  Final transfer and initial archive verification passed. The unpublished
-  archive must be regenerated after the approved documentation separation.
 - **Reserved operations:** the maintainer controls authorization, commits,
   PR merges, native KWin/service tests, integration into `joetoo-upstream`
   and `joetoo`, `tarup`, Portage builds and publication. Neither this
@@ -266,35 +267,43 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — review and accept the documentation separation.**
-Current signed source checkpoint: `8d3a2fa81ba3c3f8d1b1d803092535f23eeddfc5`.
+**Next actor: maintainer with advisory AI assistance — P6 production ebuild.**
+Final signed development source checkpoint: `c718af5d5530167e389604cb527ec68dd5d514d2`.
 
-Provenance and licensing were accepted and pushed at signed `8d3a2fa`.
-The subsequent curated transfer passed plan 108/108, apply 268/268, verify
-108/108 and release-check 112/112, with zero failures. The maintainer created
-`joetoo-kwin-0.1.0.tbz2` (53 curated files plus two license files); compression,
-source comparison, both license-byte comparisons and relative file-link review
-passed. Numbered broker source references were verified against the checkpoint.
-External historical URLs were not individually tested.
-The unpublished archive is the validated fallback, SHA-256:
-`a6aa78ac3a14686089c9c71e3fcadccbba72408efeb155a5cfa6391a67ab36ea`.
-The maintainer approved separating architecture from development history before
-publication. After accepting this documentation candidate, repeat source transfer
-and regenerate the unpublished 0.1.0 archive, retaining the old archive outside
-the release tree. Verify the replacement and record its new checksum before
-upstream publication. Production ebuild and installed-package QA remain open.
+P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
+architecture/development-plan separation at `c718af5`. Final maintainer-run
+source transfer passed plan 108/108, apply 268/268, verify 108/108 and
+release-check 112/112 (596 operations, zero failures); only `ARCHITECTURE.md`
+changed. Replacement `joetoo-kwin-0.1.0.tbz2` has 53 curated files plus two
+license files; compression, archive/source and both license-byte comparisons
+passed. The previous unpublished archive was retained outside the release tree;
+only `ARCHITECTURE.md` differed between extracted archives. The maintainer
+accepted the final archive, SHA-256:
+`a2638067d3244da24709377ede6c4798fb69b78fde9d442d21a56556bf12dc87`.
+Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
+was verified locally and its publication confirmed by GitHub ancestry. P6
+production ebuild, installed-image QA and native installed-path acceptance
+remain open.
 
-1. Review and accept the architecture and development plan; sign and push.
-2. Repeat human-run `--plan`, `--apply`, `--verify`, `--release-check`.
-3. Preserve the old archive off-repository; regenerate version 0.1.0,
-   verify its inventory, source and license bytes, and record its checksum.
-   Only the maintainer publishes the accepted upstream sources and archive.
-4. **Create and validate the production ebuild:** implement the settled Version 1
-   `+x11` policy, minimum SDK dependency direction and source-only delivery
-   requirement; verify Portage binpkg restrictions and dependency-root CPV
-   queries. Inspect `${ED}` against the installed contract, including SFTP
-   restore intent, generated records and native helper path; then run
-   maintainer-operated installed-path native Wayland/X11 smoke QA.
+See [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
+
+1. Draft `metadata.xml` and `joetoo-kwin-0.1.0.ebuild` using the existing
+   overlay conventions and the settled [packaging inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
+   The maintainer creates the package directory and generates `Manifest`;
+   protected repository policies prohibit agentic writes or builds.
+2. Resolve dependencies and validate EAPI-8 metadata, archive integrity,
+   mandatory Wayland plus one XCB helper, optional default-on `+x11`,
+   automatic SDK selection, full CPV from the build dependency root and
+   the source-only policy. Verify both USE variants and Portage binary
+   package selection/generation behavior.
+3. Inspect the actual `${ED}` image against the installed contract, including
+   all sibling helpers, SFTP restore intent, license files, generated build
+   records, native plugin/helper paths and modes, config protection, and
+   no checkout/PYTHONPATH or HOME-state dependency.
+4. Run maintainer-operated installed-path native Wayland/X11 smoke QA,
+   including service lifecycle and upgrade/rebuild behavior; accept and
+   publish the ebuild only after successful validation. Record evidence,
+   close Step 1.9 and prepare the development PR when warranted.
 
 ## Completion and stop boundary
 

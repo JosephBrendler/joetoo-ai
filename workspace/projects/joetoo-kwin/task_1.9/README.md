@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-05): ACTIVE — source-release preparation after merged R1–R6/BI closure (PR #40).** PR #39 merged
+**Status (2026-12-06): ACTIVE — P6 production ebuild; P1–P5 source delivery accepted and published.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -22,10 +22,10 @@ in `e44ec95` (2026-11-29). The earlier
 resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
 was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
-No accepted source tarball, production ebuild, installed-image QA or
-packaged-path native
-acceptance is claimed. [HANDOFF.md](HANDOFF.md) remains the active dispatcher;
-see the [ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
+The 0.1.0 source archive is accepted and published. No accepted production
+ebuild, installed-image QA or packaged-path native acceptance is claimed.
+[HANDOFF.md](HANDOFF.md) remains the active dispatcher; see the
+[ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Objective and release boundary
 
@@ -48,7 +48,7 @@ Production packaging and installation of these new helpers are still
 Step 1.9 obligations, not assumed complete merely because the CLI passed
 source-tree validation.
 
-## Completed source-preparation progress (not yet release acceptance)
+## Completed source-preparation and source-release acceptance
 
 - Project-root [`MANIFEST`](../MANIFEST) is now the **single** explicit curated
   source-to-source allowlist, with reporting group, source-relative path and
@@ -67,7 +67,8 @@ source-tree validation.
   Subsequent transfer of three header corrections passed all four modes
   (108/268/108/112 operations, zero failures). See
   [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
-  Initial archive verification subsequently passed; see current status below.
+  Final transfer and replacement archive verification subsequently passed;
+  see [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
 - Eight short configuration READMEs are **colocated with their respective
   configuration/example/module** under `conf.d/`, `user-conf.d/`,
   `account-conf.d/`, `config-examples/system/`, `config-examples/user/`,
@@ -340,10 +341,9 @@ This is development/native evidence, not packaged-path acceptance.
    source/POC/production paths and both OpenRC defaults, and corrects docs.
    Installed-layout tests, POC lifecycle, lint and full regressions passed;
    retain no automatic HOME initialization or service start by Portage.
-4. **Source release review.** Provenance, relative documentation links,
-   initial transfer and archive checks passed. Review the approved architecture
-   separation, repeat transfer and regenerate the unpublished 0.1.0 archive;
-   verify the replacement before publication.
+4. **Source release review (P1–P5 accepted).** Provenance, documentation
+   separation, final transfer, archive verification and signed upstream
+   publication completed. See [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
 5. **Package/installation QA.** Implement the separate EAPI-8 ebuild with
    selected USE/dependency policy and package paths; inspect binary
    artifact/installation image, licenses, OpenRC lifecycle and KWin plugin
@@ -415,19 +415,20 @@ source-readability reviews; PR #39 merged B1–B4. PR #40 merged the R1–R6/BI
 runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
 Current branch: `task/joetoo-kwin-step1.9-source-release`.
 
-Provenance and licensing were accepted and pushed at signed `8d3a2fa`.
-The subsequent curated transfer passed plan 108/108, apply 268/268, verify
-108/108 and release-check 112/112, with zero failures. The maintainer created
-`joetoo-kwin-0.1.0.tbz2` (53 curated files plus two license files); compression,
-source comparison, both license-byte comparisons and relative file-link review
-passed. Numbered broker source references were verified against the checkpoint.
-External historical URLs were not individually tested.
-The unpublished archive is the validated fallback, SHA-256:
-`a6aa78ac3a14686089c9c71e3fcadccbba72408efeb155a5cfa6391a67ab36ea`.
-The maintainer approved separating architecture from development history before
-publication. After accepting this documentation candidate, repeat source transfer
-and regenerate the unpublished 0.1.0 archive, retaining the old archive outside
-the release tree. Verify the replacement and record its new checksum before
-upstream publication. Production ebuild and installed-package QA remain open.
+P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
+architecture/development-plan separation at `c718af5`. Final maintainer-run
+source transfer passed plan 108/108, apply 268/268, verify 108/108 and
+release-check 112/112 (596 operations, zero failures); only `ARCHITECTURE.md`
+changed. Replacement `joetoo-kwin-0.1.0.tbz2` has 53 curated files plus two
+license files; compression, archive/source and both license-byte comparisons
+passed. The previous unpublished archive was retained outside the release tree;
+only `ARCHITECTURE.md` differed between extracted archives. The maintainer
+accepted the final archive, SHA-256:
+`a2638067d3244da24709377ede6c4798fb69b78fde9d442d21a56556bf12dc87`.
+Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
+was verified locally and its publication confirmed by GitHub ancestry. P6
+production ebuild, installed-image QA and native installed-path acceptance
+remain open.
+See [consolidated source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
 See [HANDOFF](HANDOFF.md) for active dispatch and the
 [development plan](../DEVELOPMENT_PLAN_V1.md) for historical gates.

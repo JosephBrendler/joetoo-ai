@@ -1,12 +1,12 @@
 # joetoo-kwin
 
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
-with KWin-compatible tools on **X11 and Wayland**. Candidate sources remain
-in `joetoo-ai`, not yet the packaged Version 1 application. See
-[ARCHITECTURE.md](ARCHITECTURE.md) for product contracts and
-[DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for the numbered development gates.
+with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
+0.1.0 is published in `joetoo-upstream`; the production Gentoo package is
+not yet accepted. See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
-## Current status — December 5, 2026
+## Current status — December 6, 2026
 
 **Step 1.5 is accepted and archived** (RDP [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29),
 `-L` and `-l` [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30),
@@ -45,7 +45,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — source-release preparation and subsequent production packaging.** The original 27/27
+**Now active: Step 1.9 — P6 production Gentoo packaging after accepted source delivery.** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -56,12 +56,21 @@ exact Cppcheck report equivalence passed, Python 1,156 and JS 180 tests
 passed, and live native-X11 provenance matched. See
 [native build integration evidence](task_1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
 R1–R5 runtime integration is validated at `0b6209e`; see [acceptance evidence](task_1.9/step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md). R6A and R6B are now accepted at signed `2e269e5`; the previously blocked retention tests passed on the original mixed-ceiling registrations. All 1,175 Python and 180 JavaScript regressions, five static checks, 25 installed components and the bounded native R6B plan passed. The maintainer accepted all six changed production/configuration files. See [R6B acceptance evidence](task_1.9/step1.9-R6B-acceptance-evidence-2026-12-04.md). R1–R6 documentation-only closure was signed at `195cd2d`. Supplemental BI reporting and personal source review are accepted at signed `942e3c9`: 1,184 Python + 180 JavaScript = 1,364 regressions, three actual static checks, 25/25 POC components and native-X11 positive/negative reporting and startup/mutation enforcement. See [BI final acceptance evidence](task_1.9/step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). All bounded production-source reviews are complete; PR #40 merged runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
-Provenance and licensing were accepted at signed `8d3a2fa`. Final transfer
-and initial 0.1.0 archive verification passed, including both license bytes.
-The maintainer approved separating architecture from development history
-before publication. See the [development plan](DEVELOPMENT_PLAN_V1.md) and
-[task evidence](task_1.9/README.md) for archive identity and release gates.
-Production ebuild and installed-package QA remain open. See
+P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
+architecture/development-plan separation at `c718af5`. Final maintainer-run
+source transfer passed plan 108/108, apply 268/268, verify 108/108 and
+release-check 112/112 (596 operations, zero failures); only `ARCHITECTURE.md`
+changed. Replacement `joetoo-kwin-0.1.0.tbz2` has 53 curated files plus two
+license files; compression, archive/source and both license-byte comparisons
+passed. The previous unpublished archive was retained outside the release tree;
+only `ARCHITECTURE.md` differed between extracted archives. The maintainer
+accepted the final archive, SHA-256:
+`a2638067d3244da24709377ede6c4798fb69b78fde9d442d21a56556bf12dc87`.
+Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
+was verified locally and its publication confirmed by GitHub ancestry. P6
+production ebuild, installed-image QA and native installed-path acceptance
+remain open.
+See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),
 [architecture](ARCHITECTURE.md) and
