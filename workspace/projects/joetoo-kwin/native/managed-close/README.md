@@ -1,5 +1,7 @@
 # joetoo-kwin native managed-close components
 
+<!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
+
 ## Purpose and architectural responsibilities
 
 The native managed-close components provide the window-identity and graceful-close
