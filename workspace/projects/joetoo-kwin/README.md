@@ -6,7 +6,7 @@ in `joetoo-ai`, not yet the packaged version 1 application. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for accepted and proposed product contracts,
 including managed-operation requirements.
 
-## Current status — December 4, 2026
+## Current status — December 5, 2026
 
 **Step 1.5 is accepted and archived** (RDP [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29),
 `-L` and `-l` [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30),
@@ -45,7 +45,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — Phase 1 source stabilization.** The original 27/27
+**Now active: Step 1.9 — source-release preparation and subsequent production packaging.** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -55,9 +55,14 @@ compiled and staged, one common helper installed in the staging image,
 exact Cppcheck report equivalence passed, Python 1,156 and JS 180 tests
 passed, and live native-X11 provenance matched. See
 [native build integration evidence](task_1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
-R1–R5 runtime integration is validated at `0b6209e`; see [acceptance evidence](task_1.9/step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md). R6A and R6B are now accepted at signed `2e269e5`; the previously blocked retention tests passed on the original mixed-ceiling registrations. All 1,175 Python and 180 JavaScript regressions, five static checks, 25 installed components and the bounded native R6B plan passed. The maintainer accepted all six changed production/configuration files. See [R6B acceptance evidence](task_1.9/step1.9-R6B-acceptance-evidence-2026-12-04.md). R1–R6 documentation-only closure was signed at `195cd2d`. Supplemental BI reporting and personal source review are accepted at signed `942e3c9`: 1,184 Python + 180 JavaScript = 1,364 regressions, three actual static checks, 25/25 POC components and native-X11 positive/negative reporting and startup/mutation enforcement. See [BI final acceptance evidence](task_1.9/step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). All bounded source reviews are complete; final evidence closure and runtime-integration PR/merge remain pending.
-Final provenance, upstream transfer and `tarup`
-remain open; Phase 2 ebuild and installed-package QA are not complete. See
+R1–R5 runtime integration is validated at `0b6209e`; see [acceptance evidence](task_1.9/step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md). R6A and R6B are now accepted at signed `2e269e5`; the previously blocked retention tests passed on the original mixed-ceiling registrations. All 1,175 Python and 180 JavaScript regressions, five static checks, 25 installed components and the bounded native R6B plan passed. The maintainer accepted all six changed production/configuration files. See [R6B acceptance evidence](task_1.9/step1.9-R6B-acceptance-evidence-2026-12-04.md). R1–R6 documentation-only closure was signed at `195cd2d`. Supplemental BI reporting and personal source review are accepted at signed `942e3c9`: 1,184 Python + 180 JavaScript = 1,364 regressions, three actual static checks, 25/25 POC components and native-X11 positive/negative reporting and startup/mutation enforcement. See [BI final acceptance evidence](task_1.9/step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). All bounded production-source reviews are complete; PR #40 merged runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
+The source-release branch is active. Initial human staging verified all 53
+curated entries; the December 5 staging-tool direct-AAR update is technically
+validated (two native lint passes, 108/108 plan and verify; release-check
+111/112 with the expected CMake copyright-heading blocker). See
+[staging/AAR evidence](task_1.9/step1.9-source-staging-aar-evidence-2026-12-05.md). Final provenance,
+release-relative link review, reviewed correction transfer and `tarup` remain
+open; production ebuild and installed-package QA are not complete. See
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),
 [architecture](ARCHITECTURE.md) and

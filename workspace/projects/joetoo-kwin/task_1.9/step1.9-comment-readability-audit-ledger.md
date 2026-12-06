@@ -72,6 +72,14 @@ was separately accepted during BI, not by reopening the original audit.
 maintainer-accepted readability files in commit `f4e9ba92` (2026-11-25).
 It is the explanatory-comment standard, not a 27th release-script entry.
 
+**December 5 follow-up (development tool only):** `tools/joetoo-kwin-stage-upstream`
+was revised for direct Joetoo AAR, reporting severity and parity/error handling.
+**VALIDATED; explicit maintainer acceptance pending.** The exact working-file
+patch applied cleanly, two native lint runs passed, and native plan/verify
+passed 108/108 each. Release-check 111/112 correctly reports the outstanding
+CMake copyright issue; no tarup. [Staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
+The original 27/27 closed production audit remains unchanged.
+
 ## Accepted selector, OpenRC service, exposure helper and broker evidence
 
 The `configs/` selector behavior update was validated with ShellCheck
@@ -302,9 +310,12 @@ bounded production source-review item is recorded.
 
 ## Next operator sequence
 
-1. Original audit and B1–B4 closed/merged; R1–R6 and BI runtime
-   integration accepted. Review final evidence closure and complete signed
-   runtime-integration PR/merge per [HANDOFF.md](HANDOFF.md).
-2. Complete remaining provenance, packaging contract, upstream staging, tarup,
-   ebuild and packaged-path QA as distinct gates. Unrelated historical lint
-   questions do not reopen accepted source reviews.
+1. Original audit and B1–B4 closed/merged; R1–R6 and BI runtime integration
+   accepted and merged through PR #40 (`53671af1675e723115a87cb6270589e05001df1f`).
+2. Review and explicitly accept the validated development-tool AAR follow-up;
+   resume source provenance and release-relative documentation review on the
+   source-release branch. See [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md) and
+   [HANDOFF.md](HANDOFF.md).
+3. Complete upstream source staging, tarup/archive review, ebuild and
+   packaged-path QA as distinct gates. Deferred framework or historical lint
+   questions do not reopen accepted production source reviews.

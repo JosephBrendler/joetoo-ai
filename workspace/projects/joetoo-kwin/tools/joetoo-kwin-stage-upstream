@@ -21,14 +21,9 @@
 # Shell dialect is Bash, not POSIX sh; script_header_joetoo itself is POSIX
 # oriented but this caller uses Bash arrays, local, [[ ]], shopt, and read -d.
 #
-# Design note: the run_step wrapper is a useful reusable Bash primitive, but
-# the current version also owns this application's counters and status globals.
-# Do not move it verbatim into script_header_joetoo_extended without separating
-# framework reporting from caller policy and testing failure/reentrancy cases.
-#
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_var_stub
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_func_stub
-# The base header supplies j_msg, handle_result, decode_right_status,
+# The base header supplies j_msg, handle_result,
 # separator, checknotroot, die, severity globals, and other Joetoo primitives.
 # The extended header is NOT required by the current transfer tool.
 source /usr/sbin/script_header_joetoo
@@ -64,8 +59,16 @@ backup_dir=''
 manifest_file=''
 declare -a manifest_groups=() manifest_sources=() manifest_targets=()
 declare -A approved_paths=()
-# Numeric command-result and reporting bitmask. NOT Joetoo pseudo-booleans:
-# TRUE=0, FALSE='' are for conceptual flags, never arbitrary exit statuses.
+# Numeric action status and reporting bitmask for main-program AAR operations.
+# TRUE/FALSE are joetoo pseudo-booleans, not numeric exit statuses.
+# Count each attempted application operation once, and each unsuccessful
+# action or result-reporting operation once (even if both fail). Capture the
+# handle_result/right_status bitmask immediately in the || arm. Bit 0 denotes
+# action failure; other bits denote reporting faults. Display the numeric
+# bitmask on failure for diagnosis with decode_right_status. Never allow
+# successful reporting to erase an unsuccessful action status.
+# Internal helper AAR reports propagate failure to their enclosing operation;
+# they do not increment these application-level counters themselves.
 action_rc=0
 report_rc=0
 
@@ -96,101 +99,6 @@ It never deletes destination files or calls tarup, ebuild, emerge or git add.
 HELP
 }
 
-#-----[ announce / act / capture / report ]-----------------------------------
-# ShellCheck cannot statically follow all calls through "$@" below; some
-# task-specific functions are passed as command-name strings to run_step.
-#
-# run_step LABEL COMMAND [ARGS...]
-#   1. Announce a single operation, WITHOUT completing the screen line.
-#   2. Execute command/function in the *current shell* while capturing output.
-#   3. Preserve the ORIGINAL command exit status (action_rc) independently
-#      from handle_result's potentially composite reporting bitmask (report_rc).
-#   4. Display any captured command output after the right-margin status.
-#   5. Increment application counters, then return a simple caller-facing
-#      0/1. Callers choose whether to abort or continue accumulating failures.
-#
-# Why no $("$@") command substitution? A command substitution runs in a
-# subshell, so stage_paths' assignments to project_root/target_root would
-# vanish when the subshell ended. A direct command with stdout/stderr redirected
-# to a temporary regular file keeps side effects in this shell. The executed
-# command may be an external executable OR a shell function such as safe_file.
-#
-# Do not use 'if ! "$@"; then action_rc=$?': ! reverses the status and $? would
-# describe the successful negation instead of the failed command.
-#
-# Reuse suitability: a future generic Bash helper should NOT depend on
-# application-specific operations/failures globals, and should specify
-# cleanup/error policy, nested-call behavior, and how to return two statuses.
-run_step() {
-    local label=$1
-    local action=${label%% *}   # first word of label (e.g. Verify, Plan, Check...)
-    local transcript
-    # Remove LABEL from "$@": remaining positional parameters are the exact
-    # command and arguments. Quoted "$@" preserves argument boundaries and
-    # does NOT invoke an eval or reparse a command string.
-    shift
-
-    # mktemp securely creates a unique output-capture file, instead of using
-    # a predictable /tmp name or losing status through a pipeline. ${TMPDIR:-/tmp}
-    # respects an ordinary caller's preferred temporary directory.
-    transcript=$(mktemp "${TMPDIR:-/tmp}/joetoo-kwin-stage.XXXXXXXX") || {
-        printf 'Unable to allocate result transcript\n' >&2
-        (( failures += 1 ))
-        return 1
-    }
-    # -p suppresses the standard UI prefix here (operator label supplies it);
-    # -n suppresses trailing newline so handle_result can close the SAME line.
-    j_msg "-${notice}" -p -n "$label"
-    # > redirects stdout to the transcript. 2>&1 then sends stderr to the
-    # already-redirected stdout. Both streams are displayed after the status.
-    # The conditional ensures anticipated action failure is captured safely
-    # even if a caller uses 'set -e'. It is not itself an error.
-    if "$@" >"$transcript" 2>&1; then
-        action_rc=0
-    else
-        action_rc=$?
-    fi
-    # handle_result(action, ok_text, error_text, severity) internally calls
-    # right_status. Its return is a reporting BITMASK, not necessarily equal
-    # to action_rc. The first bit means the action failed; higher bits may
-    # mean the UI/logging layer failed independently.
-    if handle_result "$action_rc" 'ok' "$action failed" "$notice"; then
-        report_rc=0
-    else
-        report_rc=$?
-    fi
-    # -s means output file exists and is nonempty. IFS= prevents stripping
-    # leading/trailing whitespace. read -r preserves backslashes; the || arm
-    # retains a final non-newline-terminated line. Redirection (< file) avoids
-    # a pipeline subshell for this loop. Never run transcript text as shell.
-    if [[ -s $transcript ]]; then
-        while IFS= read -r line || [[ -n $line ]]; do
-            # do this at info severity
-            j_msg "-${info}" -p "$line"
-        done < "$transcript"
-    fi
-    # -f tolerates an already-absent file; -- prevents option interpretation
-    # if a path should unexpectedly begin with '-'. Cleanup should eventually
-    # be incorporated into a tested framework wrapper's failure policy.
-    rm -f -- "$transcript"
-
-    # '~1' masks out the documented action-failed bit (bit zero). Remaining
-    # bits indicate additional status-display/logging problems, worth decoding
-    # separately. We still consider ANY nonzero report_rc a failed operation.
-    if (( report_rc & ~1 )); then
-        j_msg "-${err}" -p "Result-reporting fault [$report_rc] for [$label]"
-        decode_right_status "$report_rc" || :
-    fi
-    # (( var += 1 )) is Bash arithmetic, used only for numeric counters; we
-    # do not confuse these values with the header's TRUE/FALSE strings.
-    (( operations += 1 ))
-    if (( action_rc != 0 || report_rc != 0 )); then
-        (( failures += 1 ))
-        return 1
-    fi
-    return 0
-}
-
 #-----[ path validation ]-----------------------------------------------------
 # Discover the source from the location of THIS script; do not trust the
 # user's current working directory, a caller-provided project_root, or HOME
@@ -212,8 +120,6 @@ run_step() {
 # has not been established/trusted. Guessing the tools directory from that
 # value would be circular; it would not prove where the executing script lives.
 # Even if a caller set project_root, it could name a different checkout.
-# Invoked indirectly via run_step; static analysis cannot see the caller.
-# shellcheck disable=SC2329
 stage_paths() {
     local tools_dir ai_root identified_upstream
     # Require absolute HOME: destination is nested beneath it, so empty or
@@ -261,7 +167,6 @@ stage_paths() {
 # any upstream file. Missing listed source files are a per-item failure later,
 # so the tool still supports incremental source integration while documentation
 # is being authored; --release-check cannot pass until every entry exists.
-# shellcheck disable=SC2329
 manifest_path_valid() {
     local path=$1
     # Only intentionally simple portable filenames are admitted. A source
@@ -277,63 +182,92 @@ manifest_path_valid() {
     return 0
 }
 
-# shellcheck disable=SC2329
+# Ingest and validate the project-root curated MANIFEST before any transfer.
+# Each nonblank, noncomment row must have the form GROUP|SOURCE[|DEST].
+# SOURCE and DEST are restricted project-relative and upstream-relative paths;
+# an omitted DEST defaults to SOURCE. Reject malformed fields, unsafe paths,
+# duplicate destination paths and manifests containing no transfer entries.
+#
+# Use Bash readarray to ingest the complete file before interpreting its rows;
+# retaining blank lines and comments preserves actual MANIFEST line numbers
+# for validation diagnostics. The manifest arrays and destination allowlist
+# are populated in the current shell for use by subsequent transfer operations.
+# MANIFEST contents are treated strictly as data, never sourced or evaluated.
 load_manifest() {
     local row line_no=0 group rest src_rel dest_rel
+    local result=0 report_rc=0
+    local -a manifest_list=()
+
     manifest_file="$project_root/MANIFEST"
     [[ -f $manifest_file && ! -L $manifest_file ]] || {
-        printf 'Missing or linked project-root MANIFEST: %s\n' "$manifest_file"
+        j_msg "-${err}" -p "Missing or linked project-root MANIFEST: [$manifest_file]"
         return 1
     }
-    # Source the file using a redirected read loop (not a pipeline) so arrays
-    # and approved_paths persist in the caller's shell; preserve final line
-    # even if it lacks a trailing newline. Blank and # comment lines are inert.
-    while IFS= read -r row || [[ -n $row ]]; do
+    # ingest manifest list, keep blank lines and comments to count lines
+    j_msg "-${notice}" -p -n "Ingesting manifest"
+    if readarray -t manifest_list 2>/dev/null < "$manifest_file"; then
+        result=0; else result=$?; fi
+    report_rc=0
+    handle_result "$result" "Ingested [${#manifest_list[@]}]" "" "$notice" || report_rc=$?
+    if (( result != 0 || report_rc != 0 )); then
+        j_msg "-${err}" -p "Failed to ingest manifest: action status [$result]; reporting bitmask [$report_rc]"
+        return 1
+    fi
+    # verify that ingestion produced at least one row
+    if (( ${#manifest_list[@]} == 0 )); then
+        j_msg "-${err}" -p "No rows found in [$manifest_file]"
+        return 1
+    fi
+    # iterate rows in manifest
+    for row in "${manifest_list[@]}"; do
         (( line_no += 1 ))
-        [[ -z $row || $row == \#* ]] && continue
+        [[ -z $row || $row == \#* ]] && continue   # skip but count blank lines and comments
         if [[ $row != *'|'* ]]; then
-            printf 'MANIFEST:%d: missing GROUP|SOURCE delimiter\n' "$line_no"
+            j_msg "-${err}" -p  "MANIFEST:${line_no}: missing GROUP|SOURCE delimiter"
             return 1
         fi
-        group=${row%%|*}
-        rest=${row#*|}
-        if [[ $rest == *'|'* ]]; then
-            src_rel=${rest%%|*}
-            dest_rel=${rest#*|}
+        # possible form is GROUP|SOURCE[|DEST]
+        group=${row%%|*}   # strip longest match for '|*' from right, leaving GROUP
+        rest=${row#*|}   #.# strip shortest match for '*|' from left, leaving SOURCE[|DEST]
+        if [[ $rest == *'|'* ]]; then   # if there is another '|', split source & dest
+            src_rel=${rest%%|*}   # strip longest match for '|*' from right, leaving SOURCE
+            dest_rel=${rest#*|}   # strip shortest match for '*|' from left, leaving DEST
         else
-            src_rel=$rest
-            dest_rel=$src_rel
+            src_rel=$rest         # otherwise remainder of row is source
+            dest_rel=$src_rel     # default dest is same as source
         fi
-        # A second '|' would be an unexpected fourth field, never a filename.
+        # yet another '|' would be an unexpected fourth field, never a filename
         if [[ $dest_rel == *'|'* || ! $group =~ ^[a-z][a-z0-9-]*$ ]] ||
                 ! manifest_path_valid "$src_rel" ||
                 ! manifest_path_valid "$dest_rel"; then
-            printf 'MANIFEST:%d: invalid fields: %s\n' "$line_no" "$row"
+            j_msg "-${err}" -p "MANIFEST:${line_no}: invalid fields: $row"
             return 1
         fi
+        # if key exists, the expansion evaluates to "exists" like this --
+        # x=(1 2); echo ${x[0]+exists} ==> exists
         if [[ ${approved_paths[$dest_rel]+exists} ]]; then
-            printf 'MANIFEST:%d: duplicate target: %s\n' "$line_no" "$dest_rel"
+            j_msg "-${err}" -p "MANIFEST:${line_no}: duplicate target: $dest_rel"
             return 1
         fi
         approved_paths["$dest_rel"]=1
         manifest_groups+=( "$group" )
         manifest_sources+=( "$src_rel" )
         manifest_targets+=( "$dest_rel" )
-    done < "$manifest_file"
-    (( ${#manifest_groups[@]} > 0 )) || {
-        printf 'MANIFEST is empty\n'
+    done
+    # a nonempty file may contain only blank lines and comments
+    if (( ${#manifest_groups[@]} == 0 )); then
+        j_msg "-${err}" -p "No valid manifest entries found in [$manifest_file]"
         return 1
-    }
-    printf 'Validated %d manifest entries from %s\n' \
-        "${#manifest_groups[@]}" "$manifest_file"
+    fi
+
+    j_msg "-${notice}" -p "Validated [${#manifest_groups[@]}] manifest entries from [$manifest_file]" || return 1
+    return 0
 }
 
 # One manifest item is safe only if its source is an ordinary regular file,
 # the destination (when existing) is a regular file, and no destination path
 # component is a symlink. The separately parsed project-root MANIFEST is
 # treated as untrusted PATH DATA, never shell code or an rsync argument vector.
-# Invoked by name via run_step rather than a static direct call.
-# shellcheck disable=SC2329
 safe_file() {
     local source_relative=$1 destination_relative=$2
     local src="$project_root/$source_relative"
@@ -353,33 +287,78 @@ safe_file() {
     done
 }
 
+# Compare source and destination files for content and permission mode parity.
 # Positive verification MUST follow rsync, especially because rsync -u may
 # skip a destination newer than source yet still exit successfully.
-# cmp -s performs a byte-for-byte quiet comparison (status 0 = identical).
-# GNU stat -c %a returns numeric permission bits, so we also reject mode drift.
-# This does not compare owner/group (which --archive on the same ordinary UID
-# typically preserves only when permitted), ACLs, xattrs or hardlink topology.
-# Called indirectly through run_step (and directly by plan_file).
-# shellcheck disable=SC2329
+#
+# Used both as a comparison predicate during planning and as a verification
+# check following transfer. Content and permission mode differences are
+# normal comparison results, reported at info severity; missing or unsafe
+# files and unsuccessful cmp/stat operations are reported at err severity.
+# The caller determines whether lack of parity constitutes an action failure.
+#
+# cmp -s performs a quiet byte-for-byte comparison; distinguish differing
+# content from an unsuccessful comparison using its exit status.
+# GNU stat -c %a returns numeric permission bits; check each stat operation
+# independently before comparing modes to avoid false parity on failure.
+# This does not compare owner/group, ACLs, xattrs or hardlink topology.
+#
+# Return statuses (first unsuccessful condition encountered):
+#   0 = content and permission modes match
+#   1 = content differs
+#   2 = permission mode differs
+#   3 = source missing or unsafe
+#   4 = destination missing or unsafe
+#   5 = unsuccessful content comparison
+#   6 = unsuccessful source mode determination
+#   7 = unsuccessful destination mode determination
+# Statuses 1 and 2 establish non-parity; statuses 3 through 7 are errors.
+# Called directly by plan_file and sync_one.
 file_parity() {
     local src=$1 dest=$2
+    local result=0 src_mode dest_mode
+
     if [[ ! -f $src || -L $src ]]; then
-        printf 'Source missing or unsafe: %s\n' "$src"
-        return 1
+        j_msg "-${err}" -p "Source missing or unsafe: [$src]"
+        return 3
     fi
+
     if [[ ! -f $dest || -L $dest ]]; then
-        printf 'Destination missing or unsafe: %s\n' "$dest"
-        return 1
+        j_msg "-${err}" -p "Destination missing or unsafe: [$dest]"
+        return 4
     fi
-    if ! cmp -s -- "$src" "$dest"; then
-        printf 'Content differs: %s\n' "$dest"
-        return 1
+
+    # cmp returns 0 for identical content, 1 for differences,
+    # and 2 for an unsuccessful comparison
+    if cmp -s -- "$src" "$dest"; then result=0; else result=$?; fi
+    case $result in
+        0) ;;
+        1)
+            j_msg "-${info}" -p "Content differs: [$dest]"
+            return 1
+            ;;
+        *)
+            j_msg "-${err}" -p "Unable to compare [$src] and [$dest]"
+            return 5
+            ;;
+    esac
+
+    # obtain permission modes and verify each stat operation succeeded
+    src_mode=$(stat -c '%a' -- "$src" 2>/dev/null) || {
+        j_msg "-${err}" -p "Cannot determine source mode: [$src]"
+        return 6
+    }
+
+    dest_mode=$(stat -c '%a' -- "$dest" 2>/dev/null) || {
+        j_msg "-${err}" -p "Cannot determine destination mode: [$dest]"
+        return 7
+    }
+
+    if [[ $src_mode != "$dest_mode" ]]; then
+        j_msg "-${info}" -p "Permission mode differs: [$dest]"
+        return 2
     fi
-    if [[ $(stat -c '%a' -- "$src") != \
-          $(stat -c '%a' -- "$dest") ]]; then
-        printf 'Permission mode differs: %s\n' "$dest"
-        return 1
-    fi
+
     return 0
 }
 
@@ -388,21 +367,35 @@ file_parity() {
 # - identical contents + permissions: UNCHANGED
 # - divergent and newer upstream file: CONFLICT (never silently clobber it)
 # - divergent and not newer: WOULD UPDATE
-# A conflict returns 1 so the total failure count prevents a false green run.
-# Invoked by name via run_step rather than a static direct call.
-# shellcheck disable=SC2329
+# A conflict returns 1; operational parity errors propagate statuses 3-7.
+# Neither case is a successful plan.
 plan_file() {
     local src=$1 dest=$2
+    local result=0
+
     if [[ ! -e $dest ]]; then
-        printf 'WOULD CREATE: %s\n' "$dest"
-    elif file_parity "$src" "$dest"; then
-        printf 'UNCHANGED: %s\n' "$dest"
-    elif [[ $dest -nt $src ]]; then
-        printf 'CONFLICT: upstream file is newer (will not overwrite): %s\n' "$dest"
-        return 1
-    else
-        printf 'WOULD UPDATE: %s\n' "$dest"
+        j_msg "-${notice}" -p "WOULD CREATE: [$dest]" || return 1
+        return 0
     fi
+
+    if file_parity "$src" "$dest"; then result=0; else result=$?; fi
+    case $result in
+        0)
+            j_msg "-${notice}" -p "UNCHANGED: [$dest]" || return 1
+            ;;
+        1|2)
+            if [[ $dest -nt $src ]]; then
+                j_msg "-${err}" -p "CONFLICT: upstream file is newer (will not overwrite): [$dest]"
+                return 1
+            fi
+            j_msg "-${notice}" -p "WOULD UPDATE: [$dest]" || return 1
+            ;;
+        *)
+            # file_parity has already reported the operational error.
+            return "$result"
+            ;;
+    esac
+    return 0
 }
 
 # Transfer one explicitly approved manifest entry.
@@ -416,26 +409,59 @@ sync_one() {
     local src="$project_root/$src_rel"
     local dest="$target_root/$dest_rel"
     local parent=${dest%/*} backup_parent
+    local action_rc=0 report_rc=0 transfer_rc=0
     local -a rsync_args=()
     # load_manifest already validated this destination and placed it in the
     # allowlist BEFORE any transfer began. Do not maintain a second copy here.
     # Failure means do not try to transfer this file. The caller's manifest
-    # loop later continues, but run_step has already incremented failures.
-    if ! run_step "Check [$group:$src_rel]" safe_file "$src_rel" "$dest_rel"; then
-        j_msg "-${err}" -m "Source missing or unsafe path; transfer skipped."
+    # loop later continues; count the failed operation before returning.
+    j_msg "-${notice}" -p -n "Check [$group:$src_rel]"
+    (( operations += 1 ))
+    if safe_file "$src_rel" "$dest_rel"; then action_rc=0; else action_rc=$?; fi
+    report_rc=0
+    handle_result "$action_rc" "ok" "Check failed" "$notice" || report_rc=$?
+    if (( action_rc != 0 || report_rc != 0 )); then
+        (( failures += 1 ))
+        j_msg "-${err}" -p "Check [$group:$src_rel]: action status [$action_rc]; reporting bitmask [$report_rc]"
+        if (( action_rc != 0 )); then
+            j_msg "-${err}" -m "Source missing or unsafe path; transfer skipped."
+        else
+            j_msg "-${err}" -p "Safety-check reporting failed; transfer skipped."
+        fi
         return 1
     fi
     case $mode in
         plan)
             # No rsync required: the local checks give an immediately readable
             # per-file classification without altering destination metadata.
-            run_step "Plan [$group:$dest_rel]" plan_file "$src" "$dest"
+            j_msg "-${notice}" -p "Plan [$group:$dest_rel]"
+            (( operations += 1 ))
+            if plan_file "$src" "$dest"; then action_rc=0; else action_rc=$?; fi
+            j_msg "-${notice}" -p -n "Plan [$group:$dest_rel] complete:"
+            report_rc=0
+            handle_result "$action_rc" "ok" "Plan failed" "$notice" || report_rc=$?
+            if (( action_rc != 0 || report_rc != 0 )); then
+                (( failures += 1 ))
+                j_msg "-${err}" -p "Plan [$group:$dest_rel]: action status [$action_rc]; reporting bitmask [$report_rc]"
+                return 1
+            fi
+            return 0
             ;;
         apply)
             # GNU install -d creates parent directories as needed (not files),
             # -m 0755 makes release-source directories readable/traversable.
             # -- ends options before the literal destination directory.
-            run_step "Prepare [$group:$dest_rel]" install -d -m 0755 -- "$parent" || return 1
+            j_msg "-${notice}" -p "Prepare [$group:$dest_rel]"
+            (( operations += 1 ))
+            if install -d -m 0755 -- "$parent"; then action_rc=0; else action_rc=$?; fi
+            j_msg "-${notice}" -p -n "Prepare [$group:$dest_rel] complete:"
+            report_rc=0
+            handle_result "$action_rc" "ok" "Prepare failed" "$notice" || report_rc=$?
+            if (( action_rc != 0 || report_rc != 0 )); then
+                (( failures += 1 ))
+                j_msg "-${err}" -p "Prepare [$group:$dest_rel]: action status [$action_rc]; reporting bitmask [$report_rc]"
+                return 1
+            fi
             # Preserve original relative directory names in backup location:
             # libexec/foo and native/foo must never collide on basename alone.
             # Remove the final /basename from the relative destination path;
@@ -446,36 +472,65 @@ sync_one() {
             [[ $backup_parent == "$dest_rel" ]] && backup_parent='.'
             # Backups are owner-private (0700) and OUTSIDE both Git trees, so
             # tarup can never mistake a backup for a source-release input.
-            run_step "Prepare backup [$group:$dest_rel]" \
-                install -d -m 0700 -- "$backup_dir/$backup_parent" || return 1
+            j_msg "-${notice}" -p "Prepare backup [$group:$dest_rel]"
+            (( operations += 1 ))
+            if install -d -m 0700 -- "$backup_dir/$backup_parent"; then action_rc=0; else action_rc=$?; fi
+            j_msg "-${notice}" -p -n "Prepare backup [$group:$dest_rel] complete:"
+            report_rc=0
+            handle_result "$action_rc" "ok" "Prepare backup failed" "$notice" || report_rc=$?
+            if (( action_rc != 0 || report_rc != 0 )); then
+                (( failures += 1 ))
+                j_msg "-${err}" -p "Prepare backup [$group:$dest_rel]: action status [$action_rc]; reporting bitmask [$report_rc]"
+                return 1
+            fi
             # set up rsync args in an array so we can explain each and not need \ to split lines
             rsync_args=( -a )   #...............# archive: recursive metadata-preserving mode
                                                 # (retains *file* modification times and permissions)
             rsync_args+=( -u )   #..............# update, never overwrite a destination with a newer mtime
             rsync_args+=( -c )   #..............# checksum-based content comparison, not just size+mtime
-            rsync_args+=( --itemize-changes )   # show per-file changes in the captured output
+            rsync_args+=( --itemize-changes )   # show per-file changes directly
             rsync_args+=( --backup )   #........# preserve any replaced destination content
             rsync_args+=( --backup-dir="$backup_dir/$backup_parent" )   # place predecessors here (private)
             rsync_args+=( -- "$src" "$dest" )   # stop option parsing before the two filenames
             # There is deliberately NO --delete: upstream-only files remain;
             # release-check will report unexpected files rather than delete
-            run_step "Transfer [$group:$dest_rel]" rsync "${rsync_args[@]}" || return 1
-            # rsync -u skip is not success: can return 0 but leave newer, DIFFERENT upstream file unchanged
-            # So - re-read bytes and mode after every sync; nonmatching content is a reported conflict
-            run_step "Verify [$group:$dest_rel]" file_parity "$src" "$dest"
+            j_msg "-${notice}" -p "Transfer [$group:$dest_rel]"
+            (( operations += 1 ))
+            if rsync "${rsync_args[@]}"; then action_rc=0; else action_rc=$?; fi
+            j_msg "-${notice}" -p -n "Transfer [$group:$dest_rel] complete:"
+            report_rc=0
+            handle_result "$action_rc" "ok" "Transfer failed" "$notice" || report_rc=$?
+            if (( action_rc != 0 || report_rc != 0 )); then
+                (( failures += 1 ))
+                j_msg "-${err}" -p "Transfer [$group:$dest_rel]: action status [$action_rc]; reporting bitmask [$report_rc]"
+                (( action_rc == 0 )) || return 1
+                transfer_rc=1
+            fi
             ;;
-        verify|release-check)
-            run_step "Verify [$group:$dest_rel]" file_parity "$src" "$dest"
-            ;;
+        verify|release-check) ;;
     esac
+
+    # rsync -u can return 0 but leave a newer, DIFFERENT destination untouched.
+    # Always verify a successful transfer, even if reporting that transfer
+    # failed. Verification is read-only; the reporting fault remains counted.
+    j_msg "-${notice}" -p "Verify [$group:$dest_rel]"
+    (( operations += 1 ))
+    if file_parity "$src" "$dest"; then action_rc=0; else action_rc=$?; fi
+    j_msg "-${notice}" -p -n "Verify [$group:$dest_rel] complete:"
+    report_rc=0
+    handle_result "$action_rc" "ok" "Verification failed" "$notice" || report_rc=$?
+    if (( action_rc != 0 || report_rc != 0 )); then
+        (( failures += 1 ))
+        j_msg "-${err}" -p "Verify [$group:$dest_rel]: action status [$action_rc]; reporting bitmask [$report_rc]"
+        return 1
+    fi
+    return "$transfer_rc"
 }
 
 #-----[ preliminary release checks ]-------------------------------------------
 # These checks identify known pending work; tarup's full copyright/licensing
 # and source-archive validation remains authoritative. They inspect the STAGED
 # upstream source tree but must never edit it or auto-fix missing headers.
-# Each helper is dispatched by name via run_step, hence scoped SC2329.
-# shellcheck disable=SC2329
 check_license_metadata() {
     # -s: nonempty file; -f: regular file. grep -E enables the bounded
     # extended regex (with [.] literal dot), -q suppresses normal output.
@@ -499,7 +554,6 @@ check_license_metadata() {
 # returns only success/failure. NOTE: this pipeline does not set pipefail;
 # a failed 'head' can still be masked if grep reports success, so the actual
 # tarup validation must remain authoritative.
-# shellcheck disable=SC2329
 check_cmake_header() {
     head -n 12 -- "$target_root/native/managed-close/CMakeLists.txt" |
         grep -Eq 'Copyright[[:space:]]+20[0-9][0-9]'
@@ -513,7 +567,7 @@ check_cmake_header() {
 # grep -F searches fixed strings, -q is quiet; '!' inverts success so a
 # PRESENT old string fails the overall && chain. This is a small marker test,
 # not proof that every installed helper path has been fixed.
-# shellcheck disable=SC2329,SC2016
+# shellcheck disable=SC2016
 check_packaged_paths() {
     # These exact 6.7.6-development strings currently remain in main.
     ! grep -Fq '/usr/libexec/joetoo-kwind' "$target_root/conf.d/joetoo-kwind" &&
@@ -526,37 +580,102 @@ check_packaged_paths() {
 # directory; refuse to call the tree release-ready if ANY are unlisted.
 # A source-only README is mapped to README.md in the allowlist; development
 # project README and .git files should not be introduced by this script.
-# find -print0 + read -d '' use NUL separators to handle spaces/newlines in
-# filenames safely; Bash read -d '' is NOT POSIX sh. The process substitution
-# (< <(...)) keeps the while loop in the current shell, so found=1 survives.
-# Limitation: process-substitution find errors are not reliably reflected in
-# the loop's return status; tarup's human file listing/audit remains required.
-# shellcheck disable=SC2329
+#
+# Use find -print0 and Bash mapfile -d '' to ingest NUL-delimited filenames
+# safely, including filenames containing spaces, tabs or newlines.
+# Report ingestion status and filename count using announce-act-report,
+# then reject an empty array before checking each filename against the allowlist.
+#
+# Limitation: the mapfile exit status does not reflect the exit status of
+# find within process substitution. A partial traversal may go undetected;
+# tarup's human file listing/audit remains required.
 check_no_unlisted_files() {
     local file relative found=0
-    [[ -d $target_root ]] || return 1
-    while IFS= read -r -d '' file; do
-        relative=${file#"$target_root"/}
+    local result=0 report_rc=0
+    local -a find_args=()
+    local -a files=()
+    [[ -d $target_root ]] || {
+        j_msg "-${err}" -p "Missing release input directory: [$target_root]"
+        return 1
+    }
+    # build find_args in an array for readability
+    find_args=( "$target_root" -mindepth 1 )    # look inside target_root but not at it
+    find_args+=( '(' -type f -o -type l ')' )   # find files and symlinks only
+    find_args+=( -print0 )   #..................# use null delimiter between filenames
+    # use mapfile to ingest NUL-delimited filenames from find output into array
+    j_msg "-${notice}" -p -n "Ingesting release input filenames in [$target_root]"
+    if mapfile -d '' -t files < <(find "${find_args[@]}" 2>/dev/null) 2>/dev/null; then
+        result=0; else result=$?; fi
+    report_rc=0
+    handle_result "$result" "ingested ${#files[@]}" "" "$notice" || report_rc=$?
+    if (( result != 0 || report_rc != 0 )); then
+        j_msg "-${err}" -p "Error ingesting filenames: action status [$result]; reporting bitmask [$report_rc]"
+        return 1
+    fi
+    # verify that ingestion produced at least one release input
+    if (( ${#files[@]} == 0 )); then
+        j_msg "-${err}" -p "No release inputs found in [$target_root]"
+        return 1
+    fi
+    # iterate the array of filenames
+    for file in "${files[@]}"; do
+        relative=${file#"$target_root"/}   # pathname relative to $target_root
         # ${assoc[key]+exists} expands to 'exists' ONLY when key is present;
         # the ! test flags unexpected paths, including stale release inputs.
         if [[ ! ${approved_paths[$relative]+exists} ]]; then
-            printf 'UNLISTED release input: %s\n' "$relative"
+            j_msg "-${err}" -p "UNLISTED release input:[$relative]"
             found=1
         fi
-    done < <(find "$target_root" \( -type f -o -type l \) -print0)
+    done
     return "$found"
 }
 
 # Gather known release blockers instead of stopping at the first one.
-# run_step increments failures and prints a detailed status. '|| :' means
-# continue checking OTHER requirements after a failure, not treat it as
-# success; final failure count makes the script exit nonzero.
+# Count failures but continue checking OTHER requirements; the final failure
+# count makes the script exit nonzero. These checks never modify the tree.
 release_checks() {
+    local action_rc=0 report_rc=0
     j_msg "-${notice}" -p "Pre-tarup checks (read-only, non-exhaustive):"
-    run_step 'License manifests present and minimally consistent' check_license_metadata || :
-    run_step 'Native CMake source copyright heading' check_cmake_header || :
-    run_step 'Packaged CLI/service lookup paths updated' check_packaged_paths || :
-    run_step 'No unlisted files in tarup source tree' check_no_unlisted_files || :
+    j_msg "-${notice}" -p "License manifests present and minimally consistent"
+    (( operations += 1 ))
+    if check_license_metadata; then action_rc=0; else action_rc=$?; fi
+    j_msg "-${notice}" -p -n "License manifests present and minimally consistent complete:"
+    report_rc=0
+    handle_result "$action_rc" "ok" "License metadata check failed" "$notice" || report_rc=$?
+    if (( action_rc != 0 || report_rc != 0 )); then
+        (( failures += 1 ))
+        j_msg "-${err}" -p "License manifests present and minimally consistent: action status [$action_rc]; reporting bitmask [$report_rc]"
+    fi
+    j_msg "-${notice}" -p "Native CMake source copyright heading"
+    (( operations += 1 ))
+    if check_cmake_header; then action_rc=0; else action_rc=$?; fi
+    j_msg "-${notice}" -p -n "Native CMake source copyright heading complete:"
+    report_rc=0
+    handle_result "$action_rc" "ok" "Copyright heading check failed" "$notice" || report_rc=$?
+    if (( action_rc != 0 || report_rc != 0 )); then
+        (( failures += 1 ))
+        j_msg "-${err}" -p "Native CMake source copyright heading: action status [$action_rc]; reporting bitmask [$report_rc]"
+    fi
+    j_msg "-${notice}" -p "Packaged CLI/service lookup paths updated"
+    (( operations += 1 ))
+    if check_packaged_paths; then action_rc=0; else action_rc=$?; fi
+    j_msg "-${notice}" -p -n "Packaged CLI/service lookup paths updated complete:"
+    report_rc=0
+    handle_result "$action_rc" "ok" "Packaged paths check failed" "$notice" || report_rc=$?
+    if (( action_rc != 0 || report_rc != 0 )); then
+        (( failures += 1 ))
+        j_msg "-${err}" -p "Packaged CLI/service lookup paths updated: action status [$action_rc]; reporting bitmask [$report_rc]"
+    fi
+    j_msg "-${notice}" -p "No unlisted files in tarup source tree"
+    (( operations += 1 ))
+    if check_no_unlisted_files; then action_rc=0; else action_rc=$?; fi
+    j_msg "-${notice}" -p -n "No unlisted files in tarup source tree complete:"
+    report_rc=0
+    handle_result "$action_rc" "ok" "Release input check failed" "$notice" || report_rc=$?
+    if (( action_rc != 0 || report_rc != 0 )); then
+        (( failures += 1 ))
+        j_msg "-${err}" -p "No unlisted files in tarup source tree: action status [$action_rc]; reporting bitmask [$report_rc]"
+    fi
     j_msg "-${warn}" -p \
         'Also review headers of ALL curated source files, SPDX provenance,' \
         'relative documentation links, optional selected tests, and tarup output.'
@@ -575,7 +694,7 @@ while (( $# )); do
         --verify) mode=verify ;;
         --release-check) mode=release-check ;;
         -h|--help) usage; exit 0 ;;
-        *) printf 'Unknown option: %s\n' "$1" >&2; usage; exit 2 ;;
+        *) j_msg "-${err}" -p "Unknown option: [$1]" ; usage; exit 2 ;;
     esac
     shift
 done
@@ -584,14 +703,32 @@ done
 separator "$(hostname)" "${PN}-${BUILD}"
 # Initialization must succeed before any per-file operation; die terminates
 # with a nonzero status. The source and destination remain unmodified here.
-run_step 'Validate source/destination Git repositories' stage_paths ||
-    die 'Unexpected repositories, symlinks or missing rsync/cmp/stat' 1
+j_msg "-${notice}" -p "Validate source/destination Git repositories"
+(( operations += 1 ))
+if stage_paths; then action_rc=0; else action_rc=$?; fi
+j_msg "-${notice}" -p -n "Validate source/destination Git repositories complete:"
+report_rc=0
+handle_result "$action_rc" "ok" "Repository validation failed" "$notice" || report_rc=$?
+if (( action_rc != 0 || report_rc != 0 )); then
+    (( failures += 1 ))
+    j_msg "-${err}" -p "Validate source/destination Git repositories: action status [$action_rc]; reporting bitmask [$report_rc]"
+    die "Repository validation or reporting failed; action status [$action_rc]" "$(( report_rc != 0 ? report_rc : action_rc ))"
+fi
 # Reject malformed, duplicate, absolute or traversal-shaped manifest paths
 # and a symlinked MANIFEST before --apply creates backups or starts copying.
 # Each source/destination symlink is checked later by safe_file per entry.
 # This is a separate announce/act/report operation with its own status.
-run_step 'Validate project-root curated MANIFEST' load_manifest ||
-    die 'Unsafe, duplicate or missing curated MANIFEST' 1
+j_msg "-${notice}" -p "Validate project-root curated MANIFEST"
+(( operations += 1 ))
+if load_manifest; then action_rc=0; else action_rc=$?; fi
+j_msg "-${notice}" -p -n "Validate project-root curated MANIFEST complete:"
+report_rc=0
+handle_result "$action_rc" "ok" "MANIFEST validation failed" "$notice" || report_rc=$?
+if (( action_rc != 0 || report_rc != 0 )); then
+    (( failures += 1 ))
+    j_msg "-${err}" -p "Validate project-root curated MANIFEST: action status [$action_rc]; reporting bitmask [$report_rc]"
+    die "MANIFEST validation or reporting failed; action status [$action_rc]" "$(( report_rc != 0 ? report_rc : action_rc ))"
+fi
 j_msg "-${notice}" -p "Mode [$mode]"
 j_msg "-${notice}" -p "Source [$project_root]"
 j_msg "-${notice}" -p "Target [$target_root]"
@@ -604,8 +741,17 @@ if [[ $mode == apply ]]; then
     # A user umask of 077 protects any newly-created backup files.
     local_backup_root="$HOME/.local/state/joetoo-kwin-source-transfer/backups"
     umask 077
-    run_step 'Prepare off-repository backup parent' \
-        install -d -m 0700 -- "$local_backup_root" || die 'Cannot protect prior sources' 1
+    j_msg "-${notice}" -p "Prepare off-repository backup parent"
+    (( operations += 1 ))
+    if install -d -m 0700 -- "$local_backup_root"; then action_rc=0; else action_rc=$?; fi
+    j_msg "-${notice}" -p -n "Prepare off-repository backup parent complete:"
+    report_rc=0
+    handle_result "$action_rc" "ok" "Backup parent preparation failed" "$notice" || report_rc=$?
+    if (( action_rc != 0 || report_rc != 0 )); then
+        (( failures += 1 ))
+        j_msg "-${err}" -p "Prepare off-repository backup parent: action status [$action_rc]; reporting bitmask [$report_rc]"
+        die "Cannot establish backup parent readiness; action status [$action_rc]" "$(( report_rc != 0 ? report_rc : action_rc ))"
+    fi
     # mktemp -d creates a collision-resistant per-run backup DIRECTORY;
     # date supplies a readable timestamp, random Xs provide uniqueness.
     # The if-not form is only a success/failure gate; there is no need to

@@ -1,5 +1,7 @@
 # joetoo-kwin — architecture and version 1 requirements
 
+<!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
+
 This is the project-specific design record for `joetoo-ai/workspace/projects/joetoo-kwin/`.
 It distinguishes accepted requirements, implemented and accepted contracts, proposed
 future capabilities, and open design questions. The [project README](README.md)

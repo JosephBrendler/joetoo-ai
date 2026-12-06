@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-04): ACTIVE — R1–R6 and BI accepted; final runtime-integration evidence closure and PR/merge pending.** PR #39 merged
+**Status (2026-12-05): ACTIVE — source-release preparation after merged R1–R6/BI closure (PR #40).** PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -11,7 +11,9 @@ then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) merged the audit
 and its administrative closure into `main` at
 `abcbbc606de83236b508162b8eaf1c84ece8e480` on December 3 (EST).
-The active branch `task/joetoo-kwin-step1.9-runtime-integration` starts at `fd6b0e0`; R6 uses signed R1–R5 checkpoint `0b6209e2cf7200fd544677d08233b70171100d25`.
+PR #40 merged at `53671af1675e723115a87cb6270589e05001df1f`; the
+active branch is `task/joetoo-kwin-step1.9-source-release`. Historical R6 uses
+signed R1–R5 checkpoint `0b6209e2cf7200fd544677d08233b70171100d25`.
 The maintainer accepted all 27 production files, most recently
 native C++ #24–#26 (`6b972b9`, 2026-12-03). Shared Python #27 and persistence
 #14 remain accepted (`1349e43`, `0225234`, `865751c`).
@@ -55,9 +57,14 @@ source-tree validation.
   included. Transfer order can group each README after its corresponding file.
 - [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream)
   has default read-only `--plan`, opt-in `--apply`, byte/mode `--verify`, and
-  pre-tarup `--release-check`, all with Joetoo announce–act–report. The human
-  ran prior staging successfully; that is **not** proof that the present final
-  source tree is synchronized or has passed tarup.
+  pre-tarup `--release-check`, all with Joetoo announce–act–report. Initial
+  native transfer: plan 108/108, apply 268/268, verify 108/108; release-check
+  111/112. The December 5 direct-AAR refactoring removed transcript capture
+  and retained explicit operation/failure accounting. Native lint passed twice;
+  plan and verify passed 108/108 (53 unchanged/matching files); release-check
+  remained 111/112 with the CMake copyright-heading blocker. The update is
+  technically validated, awaiting explicit maintainer acceptance. See
+  [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md). No source archive is accepted yet.
 - Eight short configuration READMEs are **colocated with their respective
   configuration/example/module** under `conf.d/`, `user-conf.d/`,
   `account-conf.d/`, `config-examples/system/`, `config-examples/user/`,
@@ -306,7 +313,7 @@ before confirmation and did not block launch. See
 [exposure evidence](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md).
 This is development/native evidence, not packaged-path acceptance.
 
-## Remaining Step 1.9 stabilization work — resumed
+## Step 1.9 source-release and packaging work — completed and remaining
 
 1. **Native build integration (completed engineering increment).** B1–B4
    passed actual builds/staging and both mandatory development variants at
@@ -330,8 +337,10 @@ This is development/native evidence, not packaged-path acceptance.
    retain no automatic HOME initialization or service start by Portage.
 4. **Source release review.** Correct stale relative links in curated docs,
    final copyright/SPDX attribution and header exceptions, and source-only
-   README; run human `--plan` → `--apply` → `--release-check` and inspect
-   unlisted upstream files before executing `tarup joetoo-kwin -minor` from
+   README; the initial staging and AAR validation are complete as recorded
+   above. After resolving provenance, run human `--plan` → `--apply` →
+   `--verify` → `--release-check` and inspect unlisted upstream files before
+   executing `tarup joetoo-kwin -minor` from
    `joetoo-upstream/dev-util` (after checking for any prior archives).
 5. **Package/installation QA.** Implement the separate EAPI-8 ebuild with
    selected USE/dependency policy and package paths; inspect binary
@@ -399,17 +408,19 @@ installed-image QA remain Phase 2 gates.
 
 ## Current next transition
 
-Step 1.8 is [accepted and archived](../archive/task_step1.8/README.md).
-The 27/27 source-readability reviews and administrative closure are merged
-through PR #38. The original audit prompt and prior per-file candidate
-records are historical, not a new dispatch; the closed audit ledger records
-final acceptance. See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md).
-Step 1.9 remains active on `task/joetoo-kwin-step1.9-runtime-integration` from PR #39 merge `fd6b0e093870452f9c2f98bd7835e8b7c0b42131`.
-B1–B4 and its evidence are merged; R1–R5 is validated at the signed checkpoint.
-R1–R6 documentation-only closure is signed/pushed at `195cd2d`; BI
-functional and personal source acceptance is signed/pushed at `942e3c9`.
-Review/apply the final documentation-only BI closure, sign/push and complete
-runtime-integration PR/merge per HANDOFF; record the actual merge identity. Then complete packaging-contract review,
-source provenance, source staging, tarup, ebuild and packaged-path smoke QA
-as **separate** gates.
-The maintainer retains control of native operations, commits and publication.
+Step 1.8 remains accepted and archived. PR #38 closed the original 27/27
+source-readability reviews; PR #39 merged B1–B4. PR #40 merged the R1–R6/BI
+runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
+Current branch: `task/joetoo-kwin-step1.9-source-release`.
+
+Review and explicitly accept the technically validated staging-tool AAR
+update and [supporting evidence](step1.9-source-staging-aar-evidence-2026-12-05.md). Then resume final provenance,
+license/header-exception and release-relative link review of the 53 curated
+sources. CMake copyright heading still fails the native release check;
+source staging is not release acceptance. Transfer reviewed corrections,
+verify the curated tree and only then run tarup/archive inspection. Ebuild
+and packaged-path smoke QA remain separate subsequent gates. Deferred
+framework and staging validation-hardening investigations are documented
+in the evidence, not claimed resolved. The maintainer retains control of
+native operations, signed commits and publication. See [HANDOFF](HANDOFF.md)
+for the active ordered dispatch.

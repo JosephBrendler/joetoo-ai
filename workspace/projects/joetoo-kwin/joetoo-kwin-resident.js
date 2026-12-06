@@ -1,4 +1,6 @@
 // joetoo-kwin-resident.js
+// Copyright 2026 Joseph Brendler
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Resident KWin 6 bridge: observe windows and execute broker-authorized operations.
  *

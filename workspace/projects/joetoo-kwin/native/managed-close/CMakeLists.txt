@@ -1,3 +1,6 @@
+# Copyright 2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # native managed-close build configuration for joetoo-kwin
 # builds a KWin effect module and the disposable XCB close helper from source;
 # select the compositor SDK at configure time; use separate build directories
