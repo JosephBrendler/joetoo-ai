@@ -2,9 +2,9 @@
 
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Candidate sources remain
-in `joetoo-ai`, not yet the packaged version 1 application. See
-[ARCHITECTURE.md](ARCHITECTURE.md) for accepted and proposed product contracts,
-including managed-operation requirements.
+in `joetoo-ai`, not yet the packaged Version 1 application. See
+[ARCHITECTURE.md](ARCHITECTURE.md) for product contracts and
+[DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for the numbered development gates.
 
 ## Current status — December 5, 2026
 
@@ -56,15 +56,12 @@ exact Cppcheck report equivalence passed, Python 1,156 and JS 180 tests
 passed, and live native-X11 provenance matched. See
 [native build integration evidence](task_1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
 R1–R5 runtime integration is validated at `0b6209e`; see [acceptance evidence](task_1.9/step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md). R6A and R6B are now accepted at signed `2e269e5`; the previously blocked retention tests passed on the original mixed-ceiling registrations. All 1,175 Python and 180 JavaScript regressions, five static checks, 25 installed components and the bounded native R6B plan passed. The maintainer accepted all six changed production/configuration files. See [R6B acceptance evidence](task_1.9/step1.9-R6B-acceptance-evidence-2026-12-04.md). R1–R6 documentation-only closure was signed at `195cd2d`. Supplemental BI reporting and personal source review are accepted at signed `942e3c9`: 1,184 Python + 180 JavaScript = 1,364 regressions, three actual static checks, 25/25 POC components and native-X11 positive/negative reporting and startup/mutation enforcement. See [BI final acceptance evidence](task_1.9/step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). All bounded production-source reviews are complete; PR #40 merged runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
-The source-release branch is active. Staging-tool AAR maintenance and
-supporting evidence were accepted at signed `0445fa7`. The subsequent
-three-heading transfer passed plan 108/108, apply 268/268, verify 108/108
-and preliminary release-check 112/112. The native README heading was added
-at `f5f043d`. See the [provenance review ledger](task_1.9/step1.9-source-provenance-audit-ledger.md)
-for all 53 entries, maintainer-confirmed origin, targeted comparisons and
-review limits. Licensing reconciliation awaits maintainer acceptance;
-release-relative link review, final correction transfer and `tarup` remain
-open. Production ebuild and installed-package QA are not complete. See
+Provenance and licensing were accepted at signed `8d3a2fa`. Final transfer
+and initial 0.1.0 archive verification passed, including both license bytes.
+The maintainer approved separating architecture from development history
+before publication. See the [development plan](DEVELOPMENT_PLAN_V1.md) and
+[task evidence](task_1.9/README.md) for archive identity and release gates.
+Production ebuild and installed-package QA remain open. See
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),
 [architecture](ARCHITECTURE.md) and
@@ -202,7 +199,8 @@ or separately authorized, consistent with applicable repository policy.
 
 ## References
 
-- [Architecture and version 1 requirements](ARCHITECTURE.md)
+- [Version 1 architecture](ARCHITECTURE.md)
+- [Version 1 development plan](DEVELOPMENT_PLAN_V1.md)
 - [Project AI collaboration instructions](AGENTS.md)
 - [Historical POCs and probes](archive/README.md)
 - [Step 1.4 completion](archive/step1.4/HANDOFF.md)

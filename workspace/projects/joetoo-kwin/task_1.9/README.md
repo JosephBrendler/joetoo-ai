@@ -67,7 +67,7 @@ source-tree validation.
   Subsequent transfer of three header corrections passed all four modes
   (108/268/108/112 operations, zero failures). See
   [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
-  No source archive is accepted yet.
+  Initial archive verification subsequently passed; see current status below.
 - Eight short configuration READMEs are **colocated with their respective
   configuration/example/module** under `conf.d/`, `user-conf.d/`,
   `account-conf.d/`, `config-examples/system/`, `config-examples/user/`,
@@ -79,8 +79,8 @@ source-tree validation.
   records all 53 curated files, 50 conventional copyright/SPDX declarations
   and three justified metadata exceptions, maintainer-confirmed project
   origin, targeted comparisons and limitations. Reconciled licensing metadata
-  are ready for maintainer acceptance. The native Wayland KWin effect and
-  XWayland XCB helper remain core, separate from optional native X11.
+  were accepted at signed `8d3a2fa`. The Wayland effect and XCB helper
+  remain core, separate from optional native X11.
 
 ## Source readability audit acceptance — 2026-12-03
 
@@ -340,12 +340,10 @@ This is development/native evidence, not packaged-path acceptance.
    source/POC/production paths and both OpenRC defaults, and corrects docs.
    Installed-layout tests, POC lifecycle, lint and full regressions passed;
    retain no automatic HOME initialization or service start by Portage.
-4. **Source release review.** Review the provenance closure candidate and
-   complete the remaining release-relative documentation link review.
-   After acceptance, run human `--plan` → `--apply` → `--verify` →
-   `--release-check` and inspect unlisted upstream files before executing
-   `tarup joetoo-kwin -minor` from `joetoo-upstream/dev-util` (after
-   checking for any prior archives).
+4. **Source release review.** Provenance, relative documentation links,
+   initial transfer and archive checks passed. Review the approved architecture
+   separation, repeat transfer and regenerate the unpublished 0.1.0 archive;
+   verify the replacement before publication.
 5. **Package/installation QA.** Implement the separate EAPI-8 ebuild with
    selected USE/dependency policy and package paths; inspect binary
    artifact/installation image, licenses, OpenRC lifecycle and KWin plugin
@@ -417,14 +415,19 @@ source-readability reviews; PR #39 merged B1–B4. PR #40 merged the R1–R6/BI
 runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
 Current branch: `task/joetoo-kwin-step1.9-source-release`.
 
-Staging-tool AAR acceptance and the three heading corrections are committed
-at signed `0445fa7`; the last native preliminary release-check passed
-112/112. The final missing native README heading was added at signed
-`f5f043d`. Review and accept the bounded provenance/licensing closure in
-[the audit ledger](step1.9-source-provenance-audit-ledger.md). Complete
-release-relative documentation review, transfer the accepted corrections,
-verify the curated tree and inspect the archive after human-run tarup.
-Ebuild and packaged-path smoke QA remain separate gates. Deferred framework
-and staging validation-hardening investigations remain documented.
-The maintainer controls native operations, signed commits and publication.
-See [HANDOFF](HANDOFF.md) for the active ordered dispatch.
+Provenance and licensing were accepted and pushed at signed `8d3a2fa`.
+The subsequent curated transfer passed plan 108/108, apply 268/268, verify
+108/108 and release-check 112/112, with zero failures. The maintainer created
+`joetoo-kwin-0.1.0.tbz2` (53 curated files plus two license files); compression,
+source comparison, both license-byte comparisons and relative file-link review
+passed. Numbered broker source references were verified against the checkpoint.
+External historical URLs were not individually tested.
+The unpublished archive is the validated fallback, SHA-256:
+`a6aa78ac3a14686089c9c71e3fcadccbba72408efeb155a5cfa6391a67ab36ea`.
+The maintainer approved separating architecture from development history before
+publication. After accepting this documentation candidate, repeat source transfer
+and regenerate the unpublished 0.1.0 archive, retaining the old archive outside
+the release tree. Verify the replacement and record its new checksum before
+upstream publication. Production ebuild and installed-package QA remain open.
+See [HANDOFF](HANDOFF.md) for active dispatch and the
+[development plan](../DEVELOPMENT_PLAN_V1.md) for historical gates.

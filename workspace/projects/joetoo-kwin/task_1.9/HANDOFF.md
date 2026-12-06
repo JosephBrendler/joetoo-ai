@@ -34,12 +34,12 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** complete final source provenance and release-relative
-  documentation review, transfer reviewed corrections and inspect the source
-  archive before production ebuild/installed-image QA. The [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md)
-  preserves the original census; it is not a replacement release manifest.
-- **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
-  [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
+- **Current objective:** accept the architecture/development-plan separation,
+  regenerate and verify the unpublished source archive, then proceed to
+  production ebuild and installed-image QA.
+- **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md);
+  [Version 1 development plan](../DEVELOPMENT_PLAN_V1.md);
+  [project status](../README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
   [revised packaging inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
   The latter remains a **revised draft** until outstanding installed-image
@@ -47,14 +47,11 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   Source-to-source selection is the project-root [`MANIFEST`](../MANIFEST);
   the human-run staging/checking tool is
   [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream).
-- **Completed preparation:** initial human staging completed 268/268 apply
-  operations. Direct-AAR staging-tool maintenance and evidence were accepted
-  at signed `0445fa7`. After three heading corrections the maintainer ran
-  plan/apply/verify/release-check with 108/268/108/112 operations and no failures.
-  The last missing native README heading was corrected at signed `f5f043d`.
-  See [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md)
-  and [provenance ledger](step1.9-source-provenance-audit-ledger.md).
-  No accepted tarball, production ebuild or installed-image QA is claimed.
+- **Completed preparation:** provenance and licensing accepted at `8d3a2fa`;
+  see [provenance ledger](step1.9-source-provenance-audit-ledger.md) and
+  [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
+  Final transfer and initial archive verification passed. The unpublished
+  archive must be regenerated after the approved documentation separation.
 - **Reserved operations:** the maintainer controls authorization, commits,
   PR merges, native KWin/service tests, integration into `joetoo-upstream`
   and `joetoo`, `tarup`, Portage builds and publication. Neither this
@@ -269,27 +266,29 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — review and accept the bounded provenance and
-licensing closure candidate; finish release-relative documentation review.**
-Current signed source checkpoint:
-`f5f043d7245a6d143a2b192ec02dad960fed19e6`.
-The original production audit and staging-tool maintenance remain accepted.
+**Next actor: maintainer — review and accept the documentation separation.**
+Current signed source checkpoint: `8d3a2fa81ba3c3f8d1b1d803092535f23eeddfc5`.
 
-1. **Provenance and licensing:** the [provenance ledger](step1.9-source-provenance-audit-ledger.md)
-   records the 53-file attribution inventory, maintainer origin confirmation,
-   available history, targeted comparisons and limits of the review.
-   Review the reconciled `LICENSES.package` and `COPYRIGHT.exceptions`,
-   accept the bounded findings and sign the closure. No exhaustive
-   certification of AI-generated origins is claimed.
-2. **Release-relative documentation:** finish reviewing links and source-only
-   documentation against the curated destination layout. Preserve accepted
-   runtime behavior and the closed source-readability audit.
-3. **Transfer reviewed corrections:** human-run `--plan`, `--apply`,
-   `--verify` and `--release-check`; inspect exact curated files and links.
-   The last preliminary release-check passed 112/112 before the final native
-   README heading and this licensing reconciliation. **Do not run tarup
-   until the final reviewed tree passes all release gates.** Only the
-   maintainer runs tarup and inspects the archive and license contents.
+Provenance and licensing were accepted and pushed at signed `8d3a2fa`.
+The subsequent curated transfer passed plan 108/108, apply 268/268, verify
+108/108 and release-check 112/112, with zero failures. The maintainer created
+`joetoo-kwin-0.1.0.tbz2` (53 curated files plus two license files); compression,
+source comparison, both license-byte comparisons and relative file-link review
+passed. Numbered broker source references were verified against the checkpoint.
+External historical URLs were not individually tested.
+The unpublished archive is the validated fallback, SHA-256:
+`a6aa78ac3a14686089c9c71e3fcadccbba72408efeb155a5cfa6391a67ab36ea`.
+The maintainer approved separating architecture from development history before
+publication. After accepting this documentation candidate, repeat source transfer
+and regenerate the unpublished 0.1.0 archive, retaining the old archive outside
+the release tree. Verify the replacement and record its new checksum before
+upstream publication. Production ebuild and installed-package QA remain open.
+
+1. Review and accept the architecture and development plan; sign and push.
+2. Repeat human-run `--plan`, `--apply`, `--verify`, `--release-check`.
+3. Preserve the old archive off-repository; regenerate version 0.1.0,
+   verify its inventory, source and license bytes, and record its checksum.
+   Only the maintainer publishes the accepted upstream sources and archive.
 4. **Create and validate the production ebuild:** implement the settled Version 1
    `+x11` policy, minimum SDK dependency direction and source-only delivery
    requirement; verify Portage binpkg restrictions and dependency-root CPV
