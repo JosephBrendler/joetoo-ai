@@ -206,7 +206,17 @@ KWin at service start and CLI graphical mutations; revision drift warns,
 incompatible or stale runtime versions require remediation. Rebuild from source
 following KWin upgrades. The qualified development baseline is 6.7.6, not a
 permanent exact-version build dependency; newer SDKs require qualification.
-Plasma 6.8 qualification is not a prerequisite for the initial 0.1.0 release.
+Plasma 6.8 qualification is not a prerequisite for the initial Version 1 release.
+When the pinned same-user Wayland compositor denies `/proc/PID/exe`
+access, corroborate its D-Bus operation mode/version with readable
+procfs process identity. Installed executable metadata demonstrably
+newer than the estimated process start requires a graphical restart.
+The timestamp check is conservative, not inode proof, and wall-clock
+changes limit it. Matching required build/installed/running versions
+with protected executable freshness report WARN, not MATCH; known
+mismatch, missing records or failed identity checks still block.
+Restart the graphical session after KWin package changes, including
+same-version replacements. No elevated privileges are required.
 Unavailable native identity and close functionality must fail closed; ordinary
 KWin title-bar close buttons are unaffected. Native Wayland managed close and
 recovery identity depend on the effect as well as XWayland close.

@@ -146,6 +146,16 @@ before CLI graphical mutations. It compares the active compositor's record,
 installed CPV and running KWin version; revision-only drift warns, upstream
 mismatch or stale running executable errors. Read-only/dry-run/help operations
 remain available. KWin's loader and broker identity gates remain authoritative.
+For the pinned same-user Wayland owner, an EACCES/EPERM executable-link
+failure permits a bounded fallback: corroborate D-Bus operation mode
+and version with readable process identity and compare installed
+executable ctime with estimated process start. Newer metadata requires
+a graphical restart; otherwise matching required versions may proceed
+with WARN (executable freshness unverified). This is not inode or ABI
+proof; clock changes limit timestamp evidence. Restart after every
+KWin package change, including same-version replacement. Other lookup
+failures, inconsistent identity and missing production records remain
+errors; do not change kernel or compositor privileges.
 A source/POC invocation may set `JOETOO_KWIN_BUILD_INFO_DIR` to an absolute
 staged build-info directory (for OpenRC, export it in the POC user override);
 without an override or system build records it warns and permits development.

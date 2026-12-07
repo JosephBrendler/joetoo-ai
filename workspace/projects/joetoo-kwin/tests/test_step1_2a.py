@@ -257,7 +257,16 @@ class ServiceTests(unittest.TestCase):
             eerror() { printf 'failed\\n' >&2; }
             checkpath() { :; }
             . "$1"
-            start_pre
+
+            # Isolate the service lifecycle test from installed build records
+            # and the deliberately nonexistent graphical session bus.
+            checker_called=no
+            check_native_build_info() {
+                checker_called=yes
+                return 0
+            }
+
+            start_pre && [ "$checker_called" = yes ]
         '''
         with tempfile.TemporaryDirectory() as root:
             env = os.environ.copy()

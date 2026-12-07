@@ -95,8 +95,15 @@ Both `rc-service -U joetoo-kwind status` and `joetoo-kwin -s` report current
 KWin build provenance separately from service/registry state. A valid comparison
 shows the SDK package used to build, the exact installed Gentoo CPV and the
 running compositor version. MATCH is not proof of the loaded binary or ABI.
-Revision drift warns; incompatible/stale or unavailable production provenance
-reports ERROR. Missing development records report UNVERIFIED; native loader
+Revision drift warns; incompatible/stale or unavailable required production
+provenance reports ERROR. On Wayland, normal protection of the running
+executable link can prevent an inode/freshness check. Corroborated
+identity and matching required versions then report WARN, provided
+installed executable metadata does not indicate a newer replacement.
+Restart the graphical session after KWin package changes (even at the
+same version); timestamps are not inode proof. Do not relax kernel
+security or run the broker as root. Missing development records report
+UNVERIFIED; native loader
 checks still apply. Status retains the service or registry query exit code,
 not the checker exit code. Startup and graphical mutation guards still enforce
 incompatibility. No configuration plan is sourced for the CLI status report.
