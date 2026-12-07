@@ -22,8 +22,11 @@ accepted the final archive, SHA-256:
 `a2638067d3244da24709377ede6c4798fb69b78fde9d442d21a56556bf12dc87`.
 Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
 was verified locally and its publication confirmed by GitHub ancestry. P6
-production ebuild, installed-image QA and native installed-path acceptance
-remain open.
+0.1.0 build/image qualification and actual merges on gmki91 and q552u01
+passed; native startup qualification remains open. The maintainer approved
+the build-info compatibility correction and `-z` administrative checkpoint
+archival/reset for 0.1.1.
+See [P6 qualification evidence and corrective scope](task_1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
 See [consolidated source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md).
 The historical table below is retained unchanged; P6 is the active work.
 

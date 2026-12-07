@@ -2,8 +2,8 @@
 
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
-0.1.0 is published in `joetoo-upstream`; the production Gentoo package is
-not yet accepted. See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+0.1.0 is published and installed for qualification; 0.1.1 is the next
+production acceptance target (two approved source corrections pending). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
 ## Current status — December 6, 2026
@@ -45,7 +45,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — P6 production Gentoo packaging after accepted source delivery.** The original 27/27
+**Now active: Step 1.9 — P6 production qualification and 0.1.1 corrective source work.** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -68,8 +68,11 @@ accepted the final archive, SHA-256:
 `a2638067d3244da24709377ede6c4798fb69b78fde9d442d21a56556bf12dc87`.
 Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
 was verified locally and its publication confirmed by GitHub ancestry. P6
-production ebuild, installed-image QA and native installed-path acceptance
-remain open.
+0.1.0 build/image qualification and actual merges on gmki91 and q552u01
+passed; native startup qualification remains open. The maintainer approved
+the build-info compatibility correction and `-z` administrative checkpoint
+archival/reset for 0.1.1.
+See the [P6 qualification evidence](task_1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
 See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),

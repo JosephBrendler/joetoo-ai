@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-06): ACTIVE — P6 production ebuild; P1–P5 source delivery accepted and published.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-06): ACTIVE — P6 qualification; 0.1.0 build/image and source merge demonstrated; two approved source corrections for 0.1.1 remain.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -22,8 +22,9 @@ in `e44ec95` (2026-11-29). The earlier
 resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
 was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
-The 0.1.0 source archive is accepted and published. No accepted production
-ebuild, installed-image QA or packaged-path native acceptance is claimed.
+The 0.1.0 source archive and ebuild are published; both build configurations,
+installed-image QA and two source merges passed. Final packaged-path
+native acceptance is blocked. See [P6 qualification evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md).
 [HANDOFF.md](HANDOFF.md) remains the active dispatcher; see the
 [ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
@@ -31,8 +32,8 @@ ebuild, installed-image QA or packaged-path native acceptance is claimed.
 
 Package a **maintainable, tested KWin 6.7.6 Version 1** installation for
 Gentoo/OpenRC, preserving the accepted application/broker/KWin identity and
-remote-resource contracts. The intended release is
-`dev-util/joetoo-kwin-0.1.0`, with curated sources in `joetoo-upstream`,
+remote-resource contracts. Initial qualification was on 0.1.0; the intended
+acceptance release is `dev-util/joetoo-kwin-0.1.1`, with curated sources in `joetoo-upstream`,
 `tarup` archive, and an EAPI-8 ebuild in `joetoo`. `joetoo-upstream` and
 `joetoo` remain maintainer-integrated; the development checkout is not a
 production install image. KWin 6.8 support is subsequent compatibility work,
@@ -344,10 +345,10 @@ This is development/native evidence, not packaged-path acceptance.
 4. **Source release review (P1–P5 accepted).** Provenance, documentation
    separation, final transfer, archive verification and signed upstream
    publication completed. See [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
-5. **Package/installation QA.** Implement the separate EAPI-8 ebuild with
-   selected USE/dependency policy and package paths; inspect binary
-   artifact/installation image, licenses, OpenRC lifecycle and KWin plugin
-   variants. Only the maintainer runs native install/Wayland/X11 smoke tests.
+5. **Package/installation QA (P6 active).** The initial EAPI-8 package
+   built and merged; native qualification found two corrective objectives.
+   See [P6 evidence and 0.1.1 scope](step1.9-P6-production-qualification-evidence-2026-12-06.md). Only the
+   maintainer runs protected-repository and native install/smoke tests.
 
 The authoritative [Step 1.9 revised inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
 contains the source/install inventory, complete two-tree configuration
@@ -427,8 +428,28 @@ accepted the final archive, SHA-256:
 `a2638067d3244da24709377ede6c4798fb69b78fde9d442d21a56556bf12dc87`.
 Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
 was verified locally and its publication confirmed by GitHub ancestry. P6
-production ebuild, installed-image QA and native installed-path acceptance
-remain open.
+0.1.0 build/image qualification and actual merges on gmki91 and q552u01
+passed; native startup qualification remains open. The maintainer approved
+the build-info compatibility correction and `-z` administrative checkpoint
+archival/reset for 0.1.1.
+See [P6 qualification evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md).
 See [consolidated source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
 See [HANDOFF](HANDOFF.md) for active dispatch and the
 [development plan](../DEVELOPMENT_PLAN_V1.md) for historical gates.
+
+## P6 production qualification and corrective release (2026-12-06)
+
+0.1.0 both native USE variants built; image inventory, private runtime and
+license parity, isolated broker imports/SFTP restore intent, four-host POC
+quarantine, installed CLI planning and two source merges demonstrated.
+gmki91 native-X11 broker starts with matching SDKs, but stale prior-session
+checkpoint fences recovery. q552u01 Wayland startup fails on protected
+`/proc/PID/exe`: the new build-info checker repeats a known access
+restriction addressed in the earlier D-Bus identity implementation.
+0.1.0 is not accepted for fleet deployment. Both corrective objectives
+and 0.1.1 installed-path qualification remain open.
+
+The maintainer approved both source objectives; implementation remains pending.
+See [P6 evidence and bounded 0.1.1 scope](step1.9-P6-production-qualification-evidence-2026-12-06.md)
+for observed outputs, archive custody, detailed acceptance criteria and
+release sequence. The [HANDOFF](HANDOFF.md) dispatches the current work.
