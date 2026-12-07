@@ -108,7 +108,11 @@ errors still gate startup and graphical mutations. A match is not ABI proof. The
 read-only `-l` inventory includes original recipe lines at info verbosity;
 `-i MANAGED_ID` shows recorded recipe detail unconditionally. `-S [HISTORY_DEPTH]`
 saves the complete eligible arrangement; `-r` restores new instances after
-confirmation. The operator's `desktop_limit` is a validation ceiling, not a
+confirmation. `-z` is an explicit administrative reset of an obsolete
+different-compositor checkpoint; it archives the old private bytes,
+restarts the broker, and never closes application windows or changes saved
+recipes. See the user manual for refusal conditions and archive custody.
+The operator's `desktop_limit` is a validation ceiling, not a
 request to provision desktops. An explicit retention depth (1..1000) overrides
 normal configuration for that save; `-S` does not accept `-f`. Only differing
 valid original desktop ceilings are reconciled (maximum); other incompatible

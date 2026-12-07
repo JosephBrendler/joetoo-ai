@@ -69,6 +69,7 @@ usage() # Print the production CLI operation, option, argument and example guide
     usage_entry '-i MANAGED_ID' 'Inspect a managed record and its original recipe'
     usage_entry '-d MANAGED_ID' 'Confirmed graceful close or absence; verified registration/slot retired'
     usage_entry '-x' 'Confirmed progressive sweep; verified registrations/slots retired'
+    usage_entry '-z' 'Confirm archive/reset of an obsolete runtime checkpoint'
     usage_entry '-S [HISTORY_DEPTH]' 'Save the complete eligible arrangement and original policy'
     usage_entry '-r' 'Validate, confirm and restore last-good as new instances'
     usage_entry '-h|--help' 'Display this message (standalone --help)'
@@ -116,6 +117,7 @@ usage() # Print the production CLI operation, option, argument and example guide
     j_msg "-${notice}" -m "${Con-} (14) RDP: rdp://USER@HOST[:PORT].${Boff-}"
     j_msg "-${notice}" -m "${Con-} (15) VNC: ssh://[USER@]HOST[:SSH_PORT]/display/N or /port/P; forwarded endpoints use loopback.${Boff-}"
     j_msg "-${notice}" -m "${Con-} (16) -S refuses incomplete or ineligible arrangements; it never saves a partial selection.${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (17) -z requires an obsolete checkpoint and explicit RESET confirmation; no windows close.${Boff-}"
 }
 # @usage usage
 # @ret Returns final j_msg status; output follows header verbosity.
@@ -137,11 +139,11 @@ parse_cmdline() # Separate common options from the selected mission and operands
         move|--help)
             cli_operation=$1; shift; cli_args=("$@"); return 0 ;;
     esac
-    while getopts ':cmof:vqhLxdsSlir' _pc_opt; do
+    while getopts ':cmof:vqhLxdsSlirz' _pc_opt; do
         case $_pc_opt in
             v|q) cli_verbosity+=("$_pc_opt") ;;
             f) config=$OPTARG; CONFIG_SELECTED=$TRUE ;;
-            c|m|o|h|L|x|d|s|S|l|i|r)
+            c|m|o|h|L|x|d|s|S|l|i|r|z)
                 [[ -z $cli_operation ]] || { bad_args 'select exactly one operation'; return 2; }
                 cli_operation=-$_pc_opt
                 [[ $_pc_opt != m && $_pc_opt != L ]] || break ;;
@@ -1302,6 +1304,15 @@ checknotroot
 # Parsing validates command structure before the best-effort control capture.
 # Capture is a graphical query; even -c/-s/-l/-i may later restore activation.
 parse_cmdline "$@" || exit $?
+# Administrative reset never captures/restores focus or sources a launch plan.
+# Keep the Python client alive across confirmation to pin D-Bus identities.
+if [[ $cli_operation == -z ]]; then
+    apply_cli_verbosity || exit $?
+    check_native_build_info || exit $?
+    reset_dir=$(runtime_libexec_dir) || exit 2
+    python3 "$reset_dir/joetoo_kwin_recovery.py" --reset-checkpoint
+    exit $?
+fi
 case $cli_operation in
     -m|move|-o|-L|-r|-d|-x)
         check_native_build_info || exit $? ;;

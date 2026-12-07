@@ -23,8 +23,13 @@ from dataclasses import (
     asdict,                         # convert registration dataclasses to checkpoint data
     fields,                         # inspect declared fields for checkpoint validation
 )
+import fcntl  # serialize administrative reset clients
 import json
 import os
+from pathlib import Path  # inspect process arguments and archive paths
+import re  # validate historical compositor fingerprint
+import subprocess  # bounded OpenRC user-service calls
+import sys  # standalone reset entry point and diagnostics
 import time
 
 from joetoo_kwin_registry import (
@@ -38,6 +43,9 @@ from joetoo_kwin_registry import (
 from joetoo_kwin_persistence import (
     atomic_private,                 # securely and atomically write checkpoint files
     read_private,                   # read files subject to private-file safety checks
+    private_directory,              # validated directory descriptors for archival
+    read_private_at,                # verify exact private checkpoint/archive bytes
+    snapshot_path,                  # select the durable XDG state directory
     runtime_path,                   # locate the private runtime checkpoint file
     intent,                         # validate and normalize saved launch recipes
     snapshot_text,                  # render validated recipes as restorable Bash config
@@ -243,19 +251,11 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             raise PermissionError('compositor session changed')
         return self.session
 
-    def load(self):
-        """validate a private runtime checkpoint before publishing records
-
-        read_private() enforces private-file ownership, mode, type and size;
-        JSON and every recovered registration are validated before any
-        registry state is replaced
-
-        historical observations cannot prove current presence or ownership;
-        a pending placement is marked failed rather than resumed
-        """
-        # a checkpoint is a bounded private JSON document, not an executable
-        # restoration script or an authenticated current-window inventory
-        data = json.loads(read_private(self.path))
+    @staticmethod
+    def validate_checkpoint(data):
+        """Validate all checkpoint records without publishing registry authority."""
+        if not isinstance(data, dict):
+            raise ValueError('checkpoint schema')
         # require exact top-level fields, protocol version and session keys;
         # exact int checks reject bool and malformed counters; at most 512
         # registrations may be restored from a single checkpoint
@@ -340,6 +340,21 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             aliases.add(r.managed_id)
             requests.add(r.request_id)
             slots.add(slot)
+        return data, records
+
+    def load(self):
+        """validate a private runtime checkpoint before publishing records
+
+        read_private() enforces private-file ownership, mode, type and size;
+        JSON and every recovered registration are validated before any
+        registry state is replaced
+
+        historical observations cannot prove current presence or ownership;
+        a pending placement is marked failed rather than resumed
+        """
+        # a checkpoint is a bounded private JSON document, not an executable
+        # restoration script or an authenticated current-window inventory
+        data, records = self.validate_checkpoint(json.loads(read_private(self.path)))
         # publish only after complete structural validation; preserve an
         # unmodified candidate copy for later native reconciliation
         # all live records start uncertain regardless of saved presence
@@ -1636,3 +1651,296 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
         # the requesting process but does not terminate that process
         finally:
             caller.close()
+
+# Administrative reset is a client of the existing broker, not another
+# registry writer. Keep its dependencies lazy on ordinary broker startup.
+class ResetSession:
+    """Pin the live KWin and broker connections for an operator reset."""
+
+    def __init__(self, bus, interface, identity_factory):
+        self.bus = bus
+        self.interface = interface
+        self.identity_factory = identity_factory
+        self.daemon = interface(bus.get_object('org.freedesktop.DBus',
+                                '/org/freedesktop/DBus', introspect=False),
+                                'org.freedesktop.DBus')
+        self.kwin_owner, self.kwin_identity = self.pin('org.kde.KWin')
+        try:
+            self.session = {
+                'bus': str(self.daemon.GetId(timeout=3)),
+                'owner': self.kwin_owner, 'pid': self.kwin_identity.pid,
+                'start': self.kwin_identity.start, 'uid': os.geteuid(),
+            }
+            self.ensure_kwin()
+        except Exception:
+            self.kwin_identity.close()
+            raise
+
+    def close(self):
+        """Release the pinned compositor ProcessFD without signalling it."""
+        self.kwin_identity.close()
+
+    def owner(self, name):
+        """Resolve a unique service owner on this connection."""
+        return str(self.daemon.GetNameOwner(name, timeout=3))
+
+    def ensure_owner(self, name, owner, identity):
+        """Refuse owner replacement or loss of process continuity."""
+        if self.owner(name) != owner or not identity.alive():
+            raise ValueError('service owner changed during reset: ' + name)
+
+    def pin(self, name):
+        """Use the established same-user ProcessFD authentication contract."""
+        owner = self.owner(name)
+        identity = self.identity_factory(
+            self.daemon.GetConnectionCredentials(owner, timeout=3))
+        try:
+            self.ensure_owner(name, owner, identity)
+        except Exception:
+            identity.close()
+            raise
+        return owner, identity
+
+    def ensure_kwin(self):
+        """Require the original live compositor and session bus."""
+        self.ensure_owner('org.kde.KWin', self.kwin_owner, self.kwin_identity)
+        if str(self.daemon.GetId(timeout=3)) != self.session['bus']:
+            raise ValueError('session bus changed during reset')
+
+    def broker_present(self):
+        """Ask the bus daemon whether the broker name still has an owner."""
+        return bool(self.daemon.NameHasOwner('org.joetoo.KWinBridge', timeout=3))
+
+    def status(self, owner, identity):
+        """Read a bounded, validated registry status from the pinned broker."""
+        # The read-only helper already validates all public status fields.
+        # pylint: disable-next=import-outside-toplevel
+        from joetoo_kwin_readonly import unique_keys, validate_status
+        self.ensure_kwin()
+        name = 'org.joetoo.KWinBridge'
+        self.ensure_owner(name, owner, identity)
+        proxy = self.bus.get_object(owner, '/org/joetoo/KWinBridge', introspect=False)
+        reply = str(self.interface(proxy, name).RegistryStatus(timeout=3))
+        if len(reply.encode('utf-8')) > 65536:
+            raise ValueError('broker status exceeds size limit')
+        data = json.loads(reply, object_pairs_hook=unique_keys)
+        validate_status(data)
+        self.ensure_owner(name, owner, identity)
+        self.ensure_kwin()
+        return data
+
+
+def reset_checkpoint_data(text, session):
+    """Validate the historical file and require its original compositor gone."""
+    # pylint: disable-next=import-outside-toplevel
+    from joetoo_kwin_readonly import unique_keys
+    # Reuse the same full record validation used before broker publication.
+    # The process metadata helper deliberately does not inspect /proc/PID/exe.
+    # pylint: disable-next=import-outside-toplevel,protected-access
+    from joetoo_kwin_rdp_launch import _proc_info
+    data, records = Recovery.validate_checkpoint(json.loads(text, object_pairs_hook=unique_keys))
+    old = data['session']
+    # pylint: disable-next=too-many-boolean-expressions
+    if (not isinstance(old['bus'], str) or not re.fullmatch(r'[0-9a-fA-F]{32}', old['bus'])
+            or not isinstance(old['owner'], str) or not re.fullmatch(r':\d+\.\d+', old['owner'])
+            or any(not is_exact_int(old[key]) for key in ('pid', 'start', 'uid'))
+            or old['pid'] <= 0 or old['start'] <= 0 or old['uid'] != os.geteuid()):
+        raise ValueError('invalid historical compositor fingerprint')
+    # A bus/name change alone does not prove that the old KWin process is gone.
+    if all(old[key] == session[key] for key in ('pid', 'start', 'uid')):
+        raise ValueError('checkpoint belongs to the current compositor process')
+    try:
+        previous = _proc_info(old['pid'], include_executable=False)
+    except FileNotFoundError:
+        previous = None
+    if previous and all(old[key] == previous[key] for key in ('start', 'uid')):
+        raise ValueError('historical compositor process is still alive')
+    return len(records)
+
+
+def reset_status_ok(status, count, recovery):
+    """Require synchronization, expected count/state and no active work."""
+    # pylint: disable-next=too-many-boolean-expressions
+    return (status['recovery'] == recovery and status['managed_count'] == count
+            and status['observation']['synchronized'] is True
+            and status['presence_counts']['present'] == 0
+            and status['placement_transaction']['state'] in ('IDLE', 'OK', 'ERROR')
+            and not status['managed_close_active'] and not status['initial_layout_active']
+            and not status['viewer_cleanup_uncertain']
+            and not status['request_counts']['pending'] and not status['request_counts']['running'])
+
+
+def reset_service(action):
+    """Use only ordinary-user OpenRC service operations, with a finite timeout."""
+    return subprocess.run(['rc-service', '-U', 'joetoo-kwind', action],
+                          timeout=30, check=False).returncode
+
+
+def reset_processes():
+    """Find remaining same-user broker/supervisor arguments, never kill them."""
+    for entry in Path('/proc').iterdir():
+        if not entry.name.isdecimal():
+            continue
+        try:
+            if entry.stat().st_uid != os.geteuid():
+                continue
+            args = (entry / 'cmdline').read_bytes().split(b'\0')
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        # Exact basename, not a substring of the reset helper's filename.
+        if any(os.path.basename(arg) == b'joetoo-kwind' for arg in args):
+            return True
+    return False
+
+
+def reset_stopped(session, identity):
+    """Prove service stop and broker exit before touching the checkpoint."""
+    session.ensure_kwin()
+    if (reset_service('status') != 3 or identity.alive()
+            or session.broker_present() or reset_processes()):
+        raise ValueError('broker or supervisor still active; checkpoint preserved')
+
+
+def archive_checkpoint(parent, name, text, archive_dir, before_remove):
+    """Publish a private exact-byte archive before unlinking the active file."""
+    # Cross-filesystem copy is intentional; no rename across filesystems.
+    # A unique exclusive destination cannot overwrite a previous archive.
+    archive_name = ('managed-windows-abandoned-' + time.strftime('%Y%m%d-%H%M%S')
+                    + '-' + os.urandom(16).hex() + '.json')
+    destination = private_directory(archive_dir)
+    try:
+        fd = os.open(archive_name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=destination)
+        try:
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(text.encode('utf-8'))
+                stream.flush()
+                os.fsync(stream.fileno())
+            if read_private_at(destination, archive_name) != text:
+                raise ValueError('archive verification failed; checkpoint preserved')
+            os.fsync(destination)
+        except Exception:
+            # A failed copy is never eligible to replace the original.
+            # Remove only our own incomplete/unverified exclusive entry.
+            os.unlink(archive_name, dir_fd=destination)
+            raise
+        archive = archive_dir / archive_name
+        print(f'Archived checkpoint: {archive}', flush=True)
+        # A later failure intentionally leaves the verified archive intact.
+        before_remove()
+        if read_private_at(parent, name) != text:
+            raise ValueError('checkpoint changed after confirmation; active file preserved')
+        os.unlink(name, dir_fd=parent)
+        os.fsync(parent)
+        return archive
+    finally:
+        os.close(destination)
+
+
+def reset_wait_ready(session, old_owner):
+    """Bound readiness polling; require a new authenticated empty broker."""
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        session.ensure_kwin()
+        if session.broker_present():
+            owner, identity = session.pin('org.joetoo.KWinBridge')
+            try:
+                if owner == old_owner:
+                    raise ValueError('old broker owner unexpectedly returned')
+                if reset_status_ok(session.status(owner, identity), 0, 'ready'):
+                    return
+            finally:
+                identity.close()
+        time.sleep(0.1)
+    raise ValueError('broker did not reach empty synchronized recovery-ready state')
+
+
+def reset_checkpoint(session, checkpoint, archive_dir, confirm):
+    """Perform one confirmed obsolete-checkpoint archival and service restart."""
+    # A directory lock serializes -z clients. Other service administration
+    # must not be performed concurrently; the old recovery fence prevents
+    # ordinary managed mutations until the checkpoint is reset.
+    if not checkpoint.is_file() or checkpoint.is_symlink():
+        raise ValueError('expected private active checkpoint not found')
+    parent = private_directory(checkpoint.parent)
+    try:
+        fcntl.flock(parent, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        text = read_private_at(parent, checkpoint.name)
+        count = reset_checkpoint_data(text, session.session)
+        owner, identity = session.pin('org.joetoo.KWinBridge')
+        try:
+            if reset_service('status') != 0 or not reset_status_ok(
+                    session.status(owner, identity), count, 'different_compositor_session'):
+                raise ValueError('broker does not confirm an idle obsolete checkpoint')
+            if not confirm(count):
+                print('Reset declined; checkpoint and service unchanged.')
+                return False
+            # Revalidate all authorization inputs after the operator's prompt.
+            if (read_private_at(parent, checkpoint.name) != text
+                    or reset_checkpoint_data(text, session.session) != count
+                    or not reset_status_ok(session.status(owner, identity), count,
+                                           'different_compositor_session')):
+                raise ValueError('reset evidence changed; checkpoint preserved')
+            if reset_service('stop') != 0:
+                raise ValueError('service stop failed; checkpoint preserved')
+            reset_stopped(session, identity)
+            archive_checkpoint(parent, checkpoint.name, text, archive_dir,
+                               lambda: reset_stopped(session, identity))
+            if reset_service('start') != 0:
+                raise ValueError('service restart failed; verified archive retained')
+            reset_wait_ready(session, owner)
+            print('Broker ready: empty registry, synchronized observation; reset complete.')
+            return True
+        finally:
+            identity.close()
+    finally:
+        os.close(parent)
+
+
+def confirm_reset(count):
+    """Obtain a deliberate terminal confirmation, independent of verbosity."""
+    print(f'Archive obsolete runtime checkpoint ({count} retained registrations).')
+    print('No windows will be closed; durable snapshots and configurations remain unchanged.')
+    if not sys.stdin.isatty():
+        raise ValueError('reset requires interactive terminal confirmation')
+    return input('Type RESET to proceed: ') == 'RESET'
+
+
+def reset_main():
+    """Standalone administrative client invoked only by the -z operation."""
+    # pylint: disable-next=import-outside-toplevel
+    import dbus
+    # pylint: disable-next=import-outside-toplevel
+    from joetoo_kwin_rdp_launch import CallerIdentity
+    session = None
+    try:
+        if os.geteuid() == 0:
+            raise ValueError('reset must run as the graphical user, not root')
+        if not os.environ.get('DBUS_SESSION_BUS_ADDRESS'):
+            raise ValueError('graphical session bus required')
+        checkpoint = runtime_path()
+        archive_dir = snapshot_path().parent / 'checkpoint-archive'
+        if archive_dir.resolve().is_relative_to(checkpoint.parent.parent.resolve()):
+            raise ValueError('checkpoint archive must be outside the runtime directory')
+        session = ResetSession(dbus.SessionBus(), dbus.Interface, CallerIdentity)
+        reset_checkpoint(session, checkpoint, archive_dir, confirm_reset)
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, IndexError, EOFError,
+            NotImplementedError, subprocess.SubprocessError,
+            dbus.DBusException) as exc:
+        print(f'joetoo-kwin -z: {exc}; inspect service status and checkpoint archive.',
+              file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print('joetoo-kwin -z: interrupted; inspect service status and checkpoint archive.',
+              file=sys.stderr)
+        return 130
+    finally:
+        if session is not None:
+            session.close()
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] != ['--reset-checkpoint']:
+        sys.exit('usage: joetoo_kwin_recovery.py --reset-checkpoint')
+    sys.exit(reset_main())

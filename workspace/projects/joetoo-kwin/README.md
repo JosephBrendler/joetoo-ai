@@ -3,10 +3,10 @@
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
 0.1.0 is published and installed for qualification; 0.1.1 is the next
-production acceptance target (two approved source corrections pending). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+production acceptance target (Correction A accepted; Correction B under review). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
-## Current status — December 6, 2026
+## Current status — December 7, 2026
 
 **Step 1.5 is accepted and archived** (RDP [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29),
 `-L` and `-l` [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30),
@@ -73,6 +73,11 @@ passed; native startup qualification remains open. The maintainer approved
 the build-info compatibility correction and `-z` administrative checkpoint
 archival/reset for 0.1.1.
 See the [P6 qualification evidence](task_1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
+Correction A was accepted and published at `c5ae9f7`: Pylint 10.00,
+1,384 regressions passed, strict-record native X11 MATCH and Wayland WARN
+(both guards exit 0); gmki91 manual checkpoint reset and re-sanitization
+passed. See [Correction A evidence](task_1.9/step1.9-P6-build-info-correction-evidence-2026-12-07.md).
+Correction B (`-z`) is the current candidate; final package/native QA remains.
 See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),

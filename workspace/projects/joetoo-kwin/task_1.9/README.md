@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-06): ACTIVE — P6 qualification; 0.1.0 build/image and source merge demonstrated; two approved source corrections for 0.1.1 remain.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-07): ACTIVE — P6; Correction A accepted; Correction B candidate and 0.1.1 installed qualification remain open.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -449,7 +449,11 @@ restriction addressed in the earlier D-Bus identity implementation.
 0.1.0 is not accepted for fleet deployment. Both corrective objectives
 and 0.1.1 installed-path qualification remain open.
 
-The maintainer approved both source objectives; implementation remains pending.
+Correction A is accepted at signed/published `c5ae9f7`: Pylint 10.00,
+1,204 Python and 180 JS passes, actual strict production-record checker
+X11 MATCH/Wayland WARN (exit 0), successful manual stale checkpoint reset
+and account re-sanitization. See [Correction A evidence](step1.9-P6-build-info-correction-evidence-2026-12-07.md).
+Correction B (`-z`) is the current implementation candidate, not accepted.
 See [P6 evidence and bounded 0.1.1 scope](step1.9-P6-production-qualification-evidence-2026-12-06.md)
 for observed outputs, archive custody, detailed acceptance criteria and
 release sequence. The [HANDOFF](HANDOFF.md) dispatches the current work.

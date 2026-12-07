@@ -127,6 +127,7 @@ compatibility help form; use `-h` with ordinary short-option parsing.
 | `-i MANAGED_ID` | Read-only `GetManaged` detail for exactly one canonical managed ID, including its original recipe or unavailable indication regardless of verbosity. Last-known observation is not current authenticated-window proof. UNKNOWN is distinct from broker unavailability. |
 | `-d MANAGED_ID` | Confirm graceful close or verified absence of one managed window; retire its registration and reservation after verification, retain unresolved failures. Takes a managed ID, not raw UUID. |
 | `-x` | Confirm a fixed registered-set progressive sweep: retire positively absent records and verified graceful closes; retain failed/unresolved entries. This closes applications and releases verified reservations. |
+| `-z` | Confirm archival of an obsolete runtime checkpoint and reinitialize the broker; no application closure, no plan or operands. |
 | `-S [HISTORY_DEPTH]` | Save the complete eligible managed arrangement as a new private timestamped snapshot. Optional depth 1..1000 overrides configured retention; `-f` is not supported. No partial selection. |
 | `-r` | Validate latest last-good snapshot, preflight, confirm and launch **new instances**. No historical selector or `-f` operand is supported for `-r`. |
 | `-m ...` | Move the active window using the forms below. This does not enroll it or make it eligible for managed closure. |
@@ -315,6 +316,23 @@ Broker memory is authoritative while running; older checkpoints may omit optiona
 historical fields, and queries leave unknown fields absent. This is neither exact
 frame restoration nor authorization to close. `-l` and `GetManaged` do not grant
 ownership by displaying an ID.
+
+If `-s` reports `different_compositor_session` with an obsolete checkpoint,
+use `joetoo-kwin -z` in a graphical terminal as the ordinary user. Review
+the displayed retained-record count and type `RESET` to proceed. The old
+compositor must no longer be alive; the broker must confirm synchronized
+idle obsolete state. Empty and nonempty obsolete checkpoints are eligible;
+current-session, invalid, unknown or active state is refused. No launch
+configuration is sourced. Do not concurrently start/stop the service or
+run another administrative operation. The private exact-byte copy goes
+to `${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/checkpoint-archive/`
+(relative state paths use the default). The service is stopped before
+archival; only a verified copy permits active checkpoint removal. A
+successful restart must report an empty synchronized ready registry.
+If an error occurs after stopping, inspect `rc-service -U joetoo-kwind
+status`, `joetoo-kwin -s` and the reported archive before retrying; do
+not discard either file. No snapshots, configurations or application
+windows are modified by reset. `-z` is not `-x`, `-S` or `-r`.
 
 ### Timestamped last-good snapshots
 

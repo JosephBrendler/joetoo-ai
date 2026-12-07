@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-06): ACTIVE — P6 qualification; 0.1.0 build/image and source merge demonstrated; two approved source corrections for 0.1.1 remain.** PR #40 merged runtime-integration closure; PR #39 merged
+**Status (2026-12-07): ACTIVE — P6; Correction A accepted; Correction B candidate and 0.1.1 installed qualification remain open.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -269,10 +269,10 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 ## Current next actor and ordered actions
 
 **Next actor: maintainer with advisory AI assistance — P6 corrective source work, then 0.1.1 release qualification.**
-Published development documentation baseline: `f9e3568c7584bc86b241e2896737194d94e16e1a`;
-accepted 0.1.0 production source checkpoint: `c718af5d5530167e389604cb527ec68dd5d514d2`.
-The current documentation-only evidence update is a candidate for maintainer
-review/signing; no corrective source implementation is claimed.
+Signed/published Correction A engineering baseline: `c5ae9f724fd1425c483fed42d9971ec42ee4e037`.
+See [Correction A acceptance evidence](step1.9-P6-build-info-correction-evidence-2026-12-07.md).
+The current Correction B candidate must be reviewed, tested and accepted;
+no native `-z` or 0.1.1 package acceptance is claimed.
 
 0.1.0 both native USE variants built; image inventory, private runtime and
 license parity, isolated broker imports/SFTP restore intent, four-host POC
@@ -281,22 +281,20 @@ gmki91 native-X11 broker starts with matching SDKs, but stale prior-session
 checkpoint fences recovery. q552u01 Wayland startup fails on protected
 `/proc/PID/exe`: the new build-info checker repeats a known access
 restriction addressed in the earlier D-Bus identity implementation.
-0.1.0 is not accepted for fleet deployment. Both corrective objectives
-and 0.1.1 installed-path qualification remain open.
+0.1.0 is not accepted for fleet deployment. Manual gmki91 archival/reset
+and account re-sanitization passed. Correction A native checker results
+and all 1,384 regressions passed; Correction B and 0.1.1 QA remain open.
 
 See [P6 qualification evidence and approved corrective scope](step1.9-P6-production-qualification-evidence-2026-12-06.md)
 and [accepted P1–P5 source evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
 
-1. Archive gmki91's vestigial active runtime checkpoint under maintainer
-   control (explicitly approved); preserve its exact private bytes, all
-   durable snapshots and configurations, and record the outcome.
-2. In `joetoo-ai`, implement the two approved bounded source corrections:
-   build-info checker for protected compositor executable access, preserving
-   compatibility safeguards; and confirmed `-z` archival/reset of obsolete
-   registrations, preserving window lifecycles and persistent snapshots.
-   Use existing architecture and tests, resolve the safe stale-executable
-   evidence policy, update help/distributed docs and obtain maintainer review.
-   The detailed constraints/test cases are in the linked P6 evidence.
+1. Review and preflight the Correction B (`-z`) candidate on the pinned
+   Correction A baseline; verify CLI parsing, private archive custody,
+   refusal controls, stop/restart and bounded recovery readiness.
+2. Run actual lint and direct Python/JS regressions (not the POC restart
+   tool). Obtain maintainer review and source acceptance; record results.
+   Native `-z` qualification must use controlled obsolete checkpoints,
+   never live registrations, on fresh production sessions.
 3. After source acceptance, maintainer stages curated 0.1.1 sources to
    `joetoo-upstream` (plan/apply/verify/release-check), verifies provenance,
    builds/verifies `joetoo-kwin-0.1.1.tbz2` with `tarup`, signs and publishes.
