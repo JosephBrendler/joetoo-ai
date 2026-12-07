@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-07): ACTIVE — P6; Correction A accepted; Correction B candidate and 0.1.1 installed qualification remain open.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-07): ACTIVE — P6; Corrections A and B accepted at source level; 0.1.1 release and installed qualification next.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -24,7 +24,7 @@ was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
 The 0.1.0 source archive and ebuild are published; both build configurations,
 installed-image QA and two source merges passed. Final packaged-path
-native acceptance is blocked. See [P6 qualification evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md).
+acceptance awaits the corrected 0.1.1 release and native tests. See [P6 qualification evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md).
 [HANDOFF.md](HANDOFF.md) remains the active dispatcher; see the
 [ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
@@ -446,14 +446,22 @@ gmki91 native-X11 broker starts with matching SDKs, but stale prior-session
 checkpoint fences recovery. q552u01 Wayland startup fails on protected
 `/proc/PID/exe`: the new build-info checker repeats a known access
 restriction addressed in the earlier D-Bus identity implementation.
-0.1.0 is not accepted for fleet deployment. Both corrective objectives
-and 0.1.1 installed-path qualification remain open.
+0.1.0 is not accepted for fleet deployment. These findings led to the two
+approved corrective objectives; 0.1.1 installed qualification remains open.
 
 Correction A is accepted at signed/published `c5ae9f7`: Pylint 10.00,
 1,204 Python and 180 JS passes, actual strict production-record checker
 X11 MATCH/Wayland WARN (exit 0), successful manual stale checkpoint reset
 and account re-sanitization. See [Correction A evidence](step1.9-P6-build-info-correction-evidence-2026-12-07.md).
-Correction B (`-z`) is the current implementation candidate, not accepted.
+Correction B (`-z`) and combined source acceptance are complete at
+signed/published `7fb1257`: all 24 reset tests and full 1,228 Python +
+180 JS regressions passed, modified CLI/recovery lint passed, and
+validate_scripts 1.0.26 contextual libexec lint passed. The separate
+toolkit checker-argument fix is not part of the curated package. See
+[Correction B and combined source acceptance evidence](step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
+Proceed with 0.1.1 source transfer, archive, ebuild and installed native
+qualification under maintainer control. No native `-z` acceptance or
+final production acceptance is yet claimed.
 See [P6 evidence and bounded 0.1.1 scope](step1.9-P6-production-qualification-evidence-2026-12-06.md)
 for observed outputs, archive custody, detailed acceptance criteria and
 release sequence. The [HANDOFF](HANDOFF.md) dispatches the current work.

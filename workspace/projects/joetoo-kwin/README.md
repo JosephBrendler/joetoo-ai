@@ -3,7 +3,7 @@
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
 0.1.0 is published and installed for qualification; 0.1.1 is the next
-production acceptance target (Correction A accepted; Correction B under review). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+production acceptance target (Corrections A and B accepted at source level). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
 ## Current status — December 7, 2026
@@ -45,7 +45,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — P6 production qualification and 0.1.1 corrective source work.** The original 27/27
+**Now active: Step 1.9 — P6 release and installed qualification of 0.1.1.** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -77,7 +77,12 @@ Correction A was accepted and published at `c5ae9f7`: Pylint 10.00,
 1,384 regressions passed, strict-record native X11 MATCH and Wayland WARN
 (both guards exit 0); gmki91 manual checkpoint reset and re-sanitization
 passed. See [Correction A evidence](task_1.9/step1.9-P6-build-info-correction-evidence-2026-12-07.md).
-Correction B (`-z`) is the current candidate; final package/native QA remains.
+Correction B (`-z`) and combined corrective source work were accepted and
+published at `7fb1257`: 1,228 Python + 180 JavaScript = 1,408 passes;
+modified CLI/recovery lint and full contextual libexec lint passed.
+See [Correction B and combined source acceptance evidence](task_1.9/step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
+Next: curated 0.1.1 source transfer, tarball/ebuild publication, then
+installed native qualification. Step 1.9 remains active until acceptance.
 See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),

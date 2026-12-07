@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-07): ACTIVE — P6; Correction A accepted; Correction B candidate and 0.1.1 installed qualification remain open.** PR #40 merged runtime-integration closure; PR #39 merged
+**Status (2026-12-07): ACTIVE — P6; Corrections A and B accepted at source level; 0.1.1 release and installed qualification next.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -34,9 +34,9 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** complete P6 through the two approved source
-  corrections (build-info checker and `-z`), 0.1.1 source/ebuild release
-  and installed-path native acceptance. P1–P5 for 0.1.0 remain accepted.
+- **Current objective:** complete P6 through 0.1.1 source/ebuild release
+  and installed-path native acceptance. Both corrective source objectives
+  are accepted at `7fb1257`; P1–P5 for 0.1.0 remain accepted.
   [P6 evidence and corrective scope](step1.9-P6-production-qualification-evidence-2026-12-06.md).
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md);
   [Version 1 development plan](../DEVELOPMENT_PLAN_V1.md);
@@ -268,47 +268,58 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer with advisory AI assistance — P6 corrective source work, then 0.1.1 release qualification.**
-Signed/published Correction A engineering baseline: `c5ae9f724fd1425c483fed42d9971ec42ee4e037`.
-See [Correction A acceptance evidence](step1.9-P6-build-info-correction-evidence-2026-12-07.md).
-The current Correction B candidate must be reviewed, tested and accepted;
-no native `-z` or 0.1.1 package acceptance is claimed.
+**Next actor: maintainer with advisory AI assistance — P6 0.1.1 release and installed qualification.**
+Signed/published corrective engineering checkpoint:
+`7fb1257bf5b10c8815bbfe3ad578eddd0bea759e` (Correction A at `c5ae9f7`).
+See [Correction A acceptance evidence](step1.9-P6-build-info-correction-evidence-2026-12-07.md)
+and [Correction B and combined source acceptance evidence](step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
+Both source corrections are accepted: 24 focused reset tests, 1,408 full
+regressions (1,228 Python + 180 JS), modified CLI/recovery lint and contextual
+libexec lint using corrected validate_scripts 1.0.26 passed. The new
+`tools/regression_test` is development-only; direct suite commands supplied
+the evidence. No new curated runtime files or dependencies were introduced.
 
-0.1.0 both native USE variants built; image inventory, private runtime and
-license parity, isolated broker imports/SFTP restore intent, four-host POC
-quarantine, installed CLI planning and two source merges demonstrated.
-gmki91 native-X11 broker starts with matching SDKs, but stale prior-session
-checkpoint fences recovery. q552u01 Wayland startup fails on protected
-`/proc/PID/exe`: the new build-info checker repeats a known access
-restriction addressed in the earlier D-Bus identity implementation.
-0.1.0 is not accepted for fleet deployment. Manual gmki91 archival/reset
-and account re-sanitization passed. Correction A native checker results
-and all 1,384 regressions passed; Correction B and 0.1.1 QA remain open.
-
-See [P6 qualification evidence and approved corrective scope](step1.9-P6-production-qualification-evidence-2026-12-06.md)
+0.1.0 both native USE variants, image QA and two source merges passed.
+Manual gmki91 obsolete-checkpoint archival/reset and account re-sanitization
+passed. Correction A strict-record checker tests passed on X11 (MATCH)
+and Wayland (WARN, exit 0). Installed 0.1.0 still contains the old checker;
+0.1.0 is not accepted for fleet deployment. Native `-z`, installed 0.1.1
+broker startup and full packaged-path native acceptance remain open.
+See [original P6 evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md)
 and [accepted P1–P5 source evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
 
-1. Review and preflight the Correction B (`-z`) candidate on the pinned
-   Correction A baseline; verify CLI parsing, private archive custody,
-   refusal controls, stop/restart and bounded recovery readiness.
-2. Run actual lint and direct Python/JS regressions (not the POC restart
-   tool). Obtain maintainer review and source acceptance; record results.
-   Native `-z` qualification must use controlled obsolete checkpoints,
-   never live registrations, on fresh production sessions.
-3. After source acceptance, maintainer stages curated 0.1.1 sources to
-   `joetoo-upstream` (plan/apply/verify/release-check), verifies provenance,
-   builds/verifies `joetoo-kwin-0.1.1.tbz2` with `tarup`, signs and publishes.
-   Preserve the accepted 0.1.0 archive and historical evidence.
-4. Maintainer prepares and publishes `joetoo-kwin-0.1.1.ebuild` in `joetoo`;
-   regenerate Manifest/cache as appropriate, confirm dependencies, both USE
-   variants, image completeness, source-only policy and installed isolation.
-5. Emerge 0.1.1 from source; fresh graphical sessions; native X11/Wayland
-   and XWayland smoke QA, strict production provenance, `-z`, recovery,
-   managed window lifecycle, bounded snapshot/restore and upgrade checks.
-   Record evidence and accept/keyword only with maintainer approval.
-6. Only after functional acceptance, close Phase 2, archive `task_1.9/`
-   to `archive/task_step1.9/`, repair affected links and prepare the final
-   signed review/PR/merge under maintainer control.
+1. Review, sign and publish this documentation checkpoint in joetoo-ai.
+   Remain on the active branch; no final PR/merge yet. Use the accepted
+   curated sources at `7fb1257` (plus documentation-only closure).
+2. Maintainer stages curated sources to `joetoo-upstream` using
+   `tools/joetoo-kwin-stage-upstream --plan`, `--apply`, `--verify` and
+   `--release-check` (no version argument). Expect seven updated curated
+   files; verify actual inventory and all 53 entries. Resolve nonzero
+   operations or newer-target conflicts before tarup. Preserve 0.1.0.
+   Generate and verify separate `joetoo-kwin-0.1.1.tbz2` using tarup;
+   require archive membership, source/license byte parity, hash and
+   accepted signed publication. No tests/task records/tools in tarball.
+3. Maintainer prepares `joetoo-kwin-0.1.1.ebuild` in joetoo; preserve
+   source-only policy, automatic SDK selection, USE/dependency and install
+   inventory contracts. Correct duplicated binpkg-exclusion message;
+   regenerate Manifest/cache as appropriate, validate both USE variants,
+   installed-image completeness and isolation, then sign/publish.
+4. Emerge 0.1.1 from source, initially gmki91 X11 and q552u01 Wayland;
+   use fresh graphical sessions, installed paths and strict production
+   provenance. Verify native Wayland broker startup, X11/Wayland/XWayland
+   managed launch/placement/close, same-session recovery, bounded snapshot/
+   restore and upgrade behavior. Exercise `-z` current-session refusal
+   and confirmed archival/reset using controlled obsolete checkpoints;
+   verify exact private archive bytes, empty synchronized ready broker,
+   no unexpected application closure and unchanged durable snapshots.
+   Never overwrite an active registry to manufacture a fixture. Additional
+   slim2/iota01 coverage as directed; record unexercised cases explicitly.
+   Use direct headless tests if needed, not POC restart/install.
+5. After installed functional acceptance, record final release and native
+   evidence, close Phase 2, archive `task_1.9/` to `archive/task_step1.9/`,
+   repair affected links, sign and publish the final administrative closure,
+   then prepare final PR/merge under maintainer control. Do not accept or
+   keyword for the production fleet before the qualification gate.
 
 ## Completion and stop boundary
 
