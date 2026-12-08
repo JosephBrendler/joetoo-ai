@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-07): ACTIVE — P6; Corrections A and B accepted at source level; 0.1.1 release and installed qualification next.** PR #40 merged runtime-integration closure; PR #39 merged
+**Status (2026-12-07): ACTIVE — P6; 0.1.1 published and native-tested; corrective development B2/C/D/E for 0.1.2 next.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -34,10 +34,10 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** complete P6 through 0.1.1 source/ebuild release
-  and installed-path native acceptance. Both corrective source objectives
-  are accepted at `7fb1257`; P1–P5 for 0.1.0 remain accepted.
-  [P6 evidence and corrective scope](step1.9-P6-production-qualification-evidence-2026-12-06.md).
+- **Current objective:** complete P6 through B2/C/D/E corrective development,
+  0.1.2 source/ebuild release and installed acceptance. P1–P5 remain accepted.
+  Published engineering baseline: `542100f353d33ad8c3b89de1fe028c9bccaf4787`.
+  [0.1.1 native evidence and approved corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md);
   [Version 1 development plan](../DEVELOPMENT_PLAN_V1.md);
   [project status](../README.md).
@@ -268,65 +268,68 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer with advisory AI assistance — P6 0.1.1 release and installed qualification.**
-Signed/published corrective engineering checkpoint:
-`7fb1257bf5b10c8815bbfe3ad578eddd0bea759e` (Correction A at `c5ae9f7`).
-See [Correction A acceptance evidence](step1.9-P6-build-info-correction-evidence-2026-12-07.md)
-and [Correction B and combined source acceptance evidence](step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
-Both source corrections are accepted: 24 focused reset tests, 1,408 full
-regressions (1,228 Python + 180 JS), modified CLI/recovery lint and contextual
-libexec lint using corrected validate_scripts 1.0.26 passed. The new
-`tools/regression_test` is development-only; direct suite commands supplied
-the evidence. No new curated runtime files or dependencies were introduced.
+**Next actor: maintainer review/publication of this evidence checkpoint;
+then cloud/local corrective development as directed by the maintainer.**
+0.1.1 source and ebuild are published (`faf8e4f1`, `bf7037fc`); previous
+0.1.0 tarball restored (`9c9d1032`). 0.1.1 installed native testing on gmki91
+and q552u01 is sufficient to dispatch corrections, not to accept the release.
+See [0.1.1 native evidence and detailed B2/C/D/E scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+Historical source acceptance (1,408 headless regressions and contextual lint)
+remains recorded at `7fb1257`; [prior A/B evidence](step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
+Current source baseline is signed/published `542100f` (development tools only).
 
-0.1.0 both native USE variants, image QA and two source merges passed.
-Manual gmki91 obsolete-checkpoint archival/reset and account re-sanitization
-passed. Correction A strict-record checker tests passed on X11 (MATCH)
-and Wayland (WARN, exit 0). Installed 0.1.0 still contains the old checker;
-0.1.0 is not accepted for fleet deployment. Native `-z`, installed 0.1.1
-broker startup and full packaged-path native acceptance remain open.
-See [original P6 evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md)
-and [accepted P1–P5 source evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
-
-1. Review, sign and publish this documentation checkpoint in joetoo-ai.
-   Remain on the active branch; no final PR/merge yet. Use the accepted
-   curated sources at `7fb1257` (plus documentation-only closure).
-2. Maintainer stages curated sources to `joetoo-upstream` using
-   `tools/joetoo-kwin-stage-upstream --plan`, `--apply`, `--verify` and
-   `--release-check` (no version argument). Expect seven updated curated
-   files; verify actual inventory and all 53 entries. Resolve nonzero
-   operations or newer-target conflicts before tarup. Preserve 0.1.0.
-   Generate and verify separate `joetoo-kwin-0.1.1.tbz2` using tarup;
-   require archive membership, source/license byte parity, hash and
-   accepted signed publication. No tests/task records/tools in tarball.
-3. Maintainer prepares `joetoo-kwin-0.1.1.ebuild` in joetoo; preserve
-   source-only policy, automatic SDK selection, USE/dependency and install
-   inventory contracts. Correct duplicated binpkg-exclusion message;
-   regenerate Manifest/cache as appropriate, validate both USE variants,
-   installed-image completeness and isolation, then sign/publish.
-4. Emerge 0.1.1 from source, initially gmki91 X11 and q552u01 Wayland;
-   use fresh graphical sessions, installed paths and strict production
-   provenance. Verify native Wayland broker startup, X11/Wayland/XWayland
-   managed launch/placement/close, same-session recovery, bounded snapshot/
-   restore and upgrade behavior. Exercise `-z` current-session refusal
-   and confirmed archival/reset using controlled obsolete checkpoints;
-   verify exact private archive bytes, empty synchronized ready broker,
-   no unexpected application closure and unchanged durable snapshots.
-   Never overwrite an active registry to manufacture a fixture. Additional
-   slim2/iota01 coverage as directed; record unexercised cases explicitly.
-   Use direct headless tests if needed, not POC restart/install.
-5. After installed functional acceptance, record final release and native
-   evidence, close Phase 2, archive `task_1.9/` to `archive/task_step1.9/`,
-   repair affected links, sign and publish the final administrative closure,
-   then prepare final PR/merge under maintainer control. Do not accept or
-   keyword for the production fleet before the qualification gate.
+1. Maintainer reviews, signs and publishes this documentation-only checkpoint
+   on the active branch. No source changes, new deployment or merge in this
+   increment. Preserve the private genuine obsolete checkpoint fixture and
+   the current gmki91 failed-reset evidence; no further native test required
+   before corrective development.
+2. Redo B as B2: original zap script is the design reference. Prefer a Bash
+   function in `joetoo-kwin` and normal case dispatch, normal header
+   `confirm_continue_or_exit()`, AAR and readiness polling. Remove dependence
+   on the broken broker's pre-reset classification/availability, preserve
+   independent obsolete-file validation and safe archival. No unnecessary
+   checkpoint dump or new formatter. Address the explicitly rejected long
+   CLI condition, update matching help/manual/tests, and personally review
+   complete changed files. See detailed contract/QA in the evidence and
+   revised ARCHITECTURE §8.1. Investigate the recovery transition only where
+   independently necessary; do not add a second authorization subsystem.
+3. C: implement production OpenRC startup responsibility for native effect
+   activation and verified availability, including already-loaded behavior
+   and bounded readiness. A already works; C is not a protected-/proc fix.
+   D: assign package BUILD from a PVR-generated package-owned file; source
+   change in joetoo-ai, ebuild integration by maintainer in joetoo. E: bound
+   RDP mission retention, clean resolved successful directories without
+   disrupting active worker/viewer or unresolved ownership. Exact path,
+   retention bounds and code disposition to be reviewed during implementation.
+4. Apply the patching, header/CLI, AAR, source-maintainability and applicable
+   lint skills. Complete focused failure/success/dispatch tests, real per-file
+   static checks, full Python/JS suites and personal readability review.
+   Changes are limited to the affected CLI, recovery, service, RDP lifecycle,
+   related configuration/docs/tests and packaging advice; disclose and seek
+   maintainer direction before broadening the scope. No historical audit redo.
+5. Following source acceptance, maintainer performs curated stage plan/apply/
+   verify/release-check (53-entry baseline; reconcile any approved changes),
+   produces and verifies 0.1.2 tarball and ebuild, retains previous 0.1.1
+   source, updates Manifest/cache, validates both native USE variants and
+   image isolation. Preserve source-only per-host SDK policy. Correct the
+   duplicate binpkg informational message if still present. tarup-001 is a
+   separate maintenance issue, not part of this development increment.
+6. Source emerge on gmki91 and q552u01; use fresh graphical sessions and
+   production paths, no POC restart/install. Verify automatic effect startup,
+   package BUILD, B2 with the existing genuine historical fixture (no repeated
+   reboot ceremony), decline/current refusal, exact archive, empty ready
+   broker and post-reset launch/restore, and E cleanup without harming other
+   viewers. Repeat affected native tests on both backends; record gaps.
+7. Only after installed acceptance: final release/native evidence, Phase 2
+   closure, archive `task_1.9/` to `archive/task_step1.9/`, repair links,
+   signed publication and final PR/merge under maintainer control.
 
 ## Completion and stop boundary
 
-The release acceptance target is now `dev-util/joetoo-kwin-0.1.1` with KWin
-6.7.6 as the native qualification baseline; SDK selection remains automatic.
-No kernel/capability/ptrace weakening, root broker, development-mode bypass,
-KWin 6.8 qualification, Version 2 panel reflow, new viewer clients or
-wholesale historical audit is authorized. No protected-repository writes,
-publication, host changes or native service/build actions by agents. Passing
-0.1.0 builds and previous native POC tests are not 0.1.1 acceptance.
+Prospective release acceptance target: `dev-util/joetoo-kwin-0.1.2`, native
+baseline KWin 6.7.6 and automatic SDK selection. Neither 0.1.0 nor 0.1.1 is
+accepted for fleet deployment. No root broker, kernel/capability/ptrace
+weakening, POC bypass, KWin 6.8 qualification, Version 2 panel reflow,
+new clients or broad refactor. No protected-repository writes, commits,
+publication, host administration or native service/build actions by agents.
+The maintainer retains review, signing, publication and deployment authority.

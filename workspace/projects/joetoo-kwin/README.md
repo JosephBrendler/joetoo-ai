@@ -2,8 +2,9 @@
 
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
-0.1.0 is published and installed for qualification; 0.1.1 is the next
-production acceptance target (Corrections A and B accepted at source level). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+0.1.0 and 0.1.1 are published; installed native qualification of 0.1.1
+identified follow-up corrections. The prospective acceptance target is
+0.1.2. See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
 ## Current status — December 7, 2026
@@ -45,7 +46,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — P6 release and installed qualification of 0.1.1.** The original 27/27
+**Now active: Step 1.9 — P6 corrective development for 0.1.2.** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -81,8 +82,18 @@ Correction B (`-z`) and combined corrective source work were accepted and
 published at `7fb1257`: 1,228 Python + 180 JavaScript = 1,408 passes;
 modified CLI/recovery lint and full contextual libexec lint passed.
 See [Correction B and combined source acceptance evidence](task_1.9/step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
-Next: curated 0.1.1 source transfer, tarball/ebuild publication, then
-installed native qualification. Step 1.9 remains active until acceptance.
+0.1.1 was published upstream at `faf8e4f1` and in joetoo at `bf7037fc`;
+0.1.0 tarball retention was restored at `9c9d1032`. Installed X11 and Wayland
+source merges and extensive native operations passed with manual native-effect
+activation. Correction A passed; confirmed obsolete `-z` reset failed safely
+(B2). Automatic native-effect activation (C) and package BUILD reporting (D)
+remain defective. RDP workers exit but completed mission directories remain;
+E addresses bounded retention. The maintainer approved the original Bash zap
+workflow as B2's design reference, normal header confirmation and improved
+readability/QA. See [0.1.1 installed qualification and corrective scope](task_1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+Next: review/sign this evidence checkpoint at engineering baseline `542100f`,
+then implement B2/C/D/E for 0.1.2, validate and release under maintainer control.
+Step 1.9 remains active until installed acceptance; no fleet deployment yet.
 See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),

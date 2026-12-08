@@ -31,9 +31,14 @@ See [consolidated source-release acceptance evidence](task_1.9/step1.9-source-re
 Corrective development is accepted at signed/published `7fb1257`: both
 source corrections, 1,408 headless regressions, and contextual lint passed.
 See [Correction B and combined source acceptance evidence](task_1.9/step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
-P6 now proceeds to 0.1.1 source delivery, ebuild and installed native QA;
-0.1.0 is not accepted for fleet deployment. The historical table below
-is retained unchanged; the active HANDOFF dispatches remaining P6 work.
+0.1.1 source/ebuild publication and two-host installed native QA are complete
+for this testing round, not final acceptance. Correction A passed; confirmed
+obsolete reset failed safely (B2), production native-effect activation (C)
+and package BUILD (D) failed, and bounded RDP retention (E) is next.
+See [0.1.1 native qualification and corrective-development evidence](task_1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+P6 now returns to corrective development for 0.1.2. Neither 0.1.0 nor
+0.1.1 is accepted for fleet deployment. The historical table below remains
+unchanged; the active HANDOFF dispatches remaining P6 work.
 
 ## Numbered implementation and review gates — historical checkpoint
 

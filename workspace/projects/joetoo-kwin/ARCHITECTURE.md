@@ -628,18 +628,25 @@ A reboot/new KWin session is not an old-UUID recovery target; any later
 restore uses fresh instances through the explicitly requested `-r`.
 The durable last-good snapshot remains independent and unchanged by retirement.
 
-The confirmed ordinary-user `-z` operation archives a fully validated obsolete
-runtime checkpoint only when the pinned broker reports synchronized, idle
-`different_compositor_session` with the same record count and the historical
-compositor process is no longer live. It refuses current-process, invalid,
-unknown or active state. Recheck authority and checkpoint bytes after
-confirmation; stop OpenRC, verify no broker/supervisor remains, publish a
-private exclusive exact-byte archive under the XDG state
-`joetoo-kwin/checkpoint-archive/` directory, and only then remove the active
-file. Restart and boundedly verify a new empty synchronized ready broker.
-Do not perform concurrent service administration. A failed restart retains
-the archive. Reset never closes windows, changes focus or modifies snapshots,
+The confirmed ordinary-user `-z` operation is an administrative recovery
+operation based on the maintainer's original zap workflow: stop the broker,
+validate and archive its obsolete runtime checkpoint, restart the broker and
+wait for readiness. An obsolete checkpoint may contain retained registrations;
+its historical compositor must be independently established as no longer live.
+Reject current-process, live-historical, invalid or unproved checkpoints.
+The broken broker's pre-reset availability, inventory and recovery
+classification are not authorization prerequisites. Obtain normal operator
+confirmation with `confirm_continue_or_exit()` before mutation; revalidate
+checkpoint identity/bytes and verify the service and broker are stopped
+before archival. Publish a private, uniquely named exact-byte archive under
+XDG state `joetoo-kwin/checkpoint-archive/` before removing the active file.
+Restart and boundedly poll for an empty, synchronized, recovery-ready broker.
+Do not perform concurrent service administration. A failed archive preserves
+the active checkpoint; a failed restart retains the verified archive.
+Reset never closes windows, changes focus or modifies snapshots,
 configuration or history. It is not a general force-clear operation.
+The implementation and native qualification of this revised contract remain
+P6 work; a historical runtime checkpoint is not a durable restore recipe.
 
 ### 8.2 Durable last-good launch plan and fresh-instance restore
 

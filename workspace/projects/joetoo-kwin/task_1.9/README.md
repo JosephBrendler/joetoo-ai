@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-07): ACTIVE — P6; Corrections A and B accepted at source level; 0.1.1 release and installed qualification next.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-07): ACTIVE — P6; 0.1.1 published and native-tested; corrective development B2/C/D/E for 0.1.2 next.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -24,7 +24,8 @@ was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
 The 0.1.0 source archive and ebuild are published; both build configurations,
 installed-image QA and two source merges passed. Final packaged-path
-acceptance awaits the corrected 0.1.1 release and native tests. See [P6 qualification evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md).
+acceptance remains open after 0.1.1 native qualification. See
+[0.1.1 native evidence and corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 [HANDOFF.md](HANDOFF.md) remains the active dispatcher; see the
 [ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
@@ -32,8 +33,9 @@ acceptance awaits the corrected 0.1.1 release and native tests. See [P6 qualific
 
 Package a **maintainable, tested KWin 6.7.6 Version 1** installation for
 Gentoo/OpenRC, preserving the accepted application/broker/KWin identity and
-remote-resource contracts. Initial qualification was on 0.1.0; the intended
-acceptance release is `dev-util/joetoo-kwin-0.1.1`, with curated sources in `joetoo-upstream`,
+remote-resource contracts. Initial qualification was on 0.1.0 and continued
+on 0.1.1; the prospective acceptance release is `dev-util/joetoo-kwin-0.1.2`,
+with curated sources in `joetoo-upstream`,
 `tarup` archive, and an EAPI-8 ebuild in `joetoo`. `joetoo-upstream` and
 `joetoo` remain maintainer-integrated; the development checkout is not a
 production install image. KWin 6.8 support is subsequent compatibility work,
@@ -345,10 +347,10 @@ This is development/native evidence, not packaged-path acceptance.
 4. **Source release review (P1–P5 accepted).** Provenance, documentation
    separation, final transfer, archive verification and signed upstream
    publication completed. See [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
-5. **Package/installation QA (P6 active).** The initial EAPI-8 package
-   built and merged; native qualification found two corrective objectives.
-   See [P6 evidence and 0.1.1 scope](step1.9-P6-production-qualification-evidence-2026-12-06.md). Only the
-   maintainer runs protected-repository and native install/smoke tests.
+5. **Package/installation QA (P6 active).** 0.1.0 and 0.1.1 were released,
+   source-merged and tested. A passed; B2/C/D/E are the remaining bounded
+   corrective objectives for 0.1.2. See [current native evidence](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+   Only the maintainer runs protected-repository and native install/smoke tests.
 
 The authoritative [Step 1.9 revised inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
 contains the source/install inventory, complete two-tree configuration
@@ -459,9 +461,28 @@ signed/published `7fb1257`: all 24 reset tests and full 1,228 Python +
 validate_scripts 1.0.26 contextual libexec lint passed. The separate
 toolkit checker-argument fix is not part of the curated package. See
 [Correction B and combined source acceptance evidence](step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
-Proceed with 0.1.1 source transfer, archive, ebuild and installed native
-qualification under maintainer control. No native `-z` acceptance or
-final production acceptance is yet claimed.
+This source acceptance was followed by 0.1.1 transfer, archive, ebuild and
+installed native qualification under maintainer control. Positive native
+`-z` failed; no final production acceptance is claimed.
 See [P6 evidence and bounded 0.1.1 scope](step1.9-P6-production-qualification-evidence-2026-12-06.md)
 for observed outputs, archive custody, detailed acceptance criteria and
 release sequence. The [HANDOFF](HANDOFF.md) dispatches the current work.
+
+## P6 — 0.1.1 native qualification and second corrective round (2026-12-07)
+
+The 0.1.1 transfer checks passed (596 operations, zero failures), upstream
+release `faf8e4f1`, overlay `bf7037fc` and source merges on both native hosts
+completed; the previous tarball was restored at `9c9d1032`. Extensive
+native X11 and Wayland operations passed after manually loading the native
+effect. A passed; B positive reset failed safely, so B2 is a simplified redo
+using the maintainer's original zap script. C automatic effect loading and
+D package BUILD still require correction. E addresses intentional but
+unbounded RDP mission retention. The former failed-reset and accepted
+functional results, constraints, source references and QA matrix are recorded
+in [0.1.1 native qualification evidence](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+
+Current signed/published baseline `542100f353d33ad8c3b89de1fe028c9bccaf4787`
+contains only follow-up development-tool changes after `a38cb0c`. The active
+HANDOFF now dispatches corrective work for 0.1.2. The prior headless passes
+are historical evidence, not proof that B2 has been implemented. Preserve
+P1–P5 and original audit acceptance; no fleet release or task archival yet.

@@ -308,14 +308,25 @@ passed. Explicit maintainer acceptance and signed/pushed `942e3c9`; see
 The previously outstanding helper commentary item is closed. No remaining
 bounded production source-review item is recorded.
 
+## P6 supplemental corrective-review checkpoint (2026-12-07)
+
+The original 27/27 audit and merged follow-ups remain closed. The later
+0.1.1 A/B source increment passed its recorded lint/regressions, but native
+qualification identified B2/C/D/E. The maintainer explicitly rejected the
+new one-line compound verbosity guard in `joetoo-kwin` (line 1324 at the
+current baseline). B2 must use the original zap design, normal CLI case
+routing, header confirmation and readable control flow. Perform a focused
+maintainability audit of every changed production function, including the
+service and RDP worker/frontend lifecycle where changed; verify actual lint
+checks and direct regressions, and require maintainer personal review.
+This is new bounded corrective review, not reopening the historical audit.
+See [0.1.1 native evidence and QA requirements](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+
 ## Next operator sequence
 
-1. Original audit and B1–B4 closed/merged; R1–R6 and BI runtime integration
-   accepted and merged through PR #40 (`53671af1675e723115a87cb6270589e05001df1f`).
-2. Review and explicitly accept the validated development-tool AAR follow-up;
-   resume source provenance and release-relative documentation review on the
-   source-release branch. See [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md) and
-   [HANDOFF.md](HANDOFF.md).
-3. Complete upstream source staging, tarup/archive review, ebuild and
-   packaged-path QA as distinct gates. Deferred framework or historical lint
-   questions do not reopen accepted production source reviews.
+1. Review/sign/publish the P6 evidence checkpoint on the active branch.
+2. Complete B2/C/D/E bounded corrective development and QA, then maintainer
+   source acceptance. See [HANDOFF.md](HANDOFF.md) for the active dispatch.
+3. Maintainer publishes and qualifies 0.1.2. Final archival/PR remains gated
+   by installed acceptance; deferred framework or historical lint questions
+   do not reopen the accepted original source reviews.
