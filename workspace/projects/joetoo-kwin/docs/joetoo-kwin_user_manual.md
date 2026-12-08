@@ -336,7 +336,11 @@ registry. The default readiness polling is 50 ms for up to 200 checks
 `JOETOO_KWIN_RESET_POLL_MS` and `JOETOO_KWIN_RESET_MAX_ATTEMPTS` may override
 these bounds (1–999 each, product at most 60,000 ms). Individual bus queries
 are bounded, and elapsed polling is checked as well. These are administrative
-settings, not launch configuration values.
+settings, not launch configuration values. The Bash CLI uses the private
+checkpoint envelope and historical process start time, not the old
+broker recovery state or native build-info. The normal OpenRC startup
+compatibility check remains. An archival failure attempts to restart
+the service if it is still proved stopped, but reset reports failure.
 If an error occurs after stopping, inspect `rc-service -U joetoo-kwind
 status`, `joetoo-kwin -s` and the reported archive before retrying; do
 not discard either file. No snapshots, configurations or application

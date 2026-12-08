@@ -19,9 +19,19 @@ class ManagedLaunchCLITests(TestCase):
         start = source.index('launch_managed_window()')
         end = source.index('\n}\n', start) + 2
         impl = source[start:end]
+        # This fixture does not execute the CLI global initialization.
+        # Extract the actual defaults rather than duplicate their values.
+        defaults = []
+        for name in ("managed_registration_poll_attempts",
+                     "managed_registration_poll_interval_s"):
+            assignments = [line for line in source.splitlines()
+                           if line.startswith(name + "=")]
+            if len(assignments) != 1:
+                raise AssertionError(f"expected one CLI default for {name}")
+            defaults.extend(assignments)
         with TemporaryDirectory() as tmp:
             trace = Path(tmp) / 'transactions.txt'
-            script = r"""
+            script = "\n".join(defaults) + "\n" + r"""
                 PN=joetoo-kwin
                 notice=5
                 err=3

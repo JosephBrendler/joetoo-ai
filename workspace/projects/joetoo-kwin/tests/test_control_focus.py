@@ -259,6 +259,8 @@ usage() { mission_stub; }
                 self.assertEqual(lines, ['focus:capture', 'mission:'+args[0], 'focus:restore'])
 
     def test_reset_dispatch_has_no_control_focus_side_effect(self):
+        # A native build-info failure must not block the administrative reset.
+        (self.folder / "libexec/joetoo_kwin_build_info.py").write_text("raise SystemExit(99)\n")
         for rc in (0, 1, 2):
             with self.subTest(rc=rc):
                 lines, _ = self.run_cli(['-z'], rc=rc)
