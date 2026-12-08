@@ -117,7 +117,7 @@ usage() # Print the production CLI operation, option, argument and example guide
     j_msg "-${notice}" -m "${Con-} (14) RDP: rdp://USER@HOST[:PORT].${Boff-}"
     j_msg "-${notice}" -m "${Con-} (15) VNC: ssh://[USER@]HOST[:SSH_PORT]/display/N or /port/P; forwarded endpoints use loopback.${Boff-}"
     j_msg "-${notice}" -m "${Con-} (16) -S refuses incomplete or ineligible arrangements; it never saves a partial selection.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (17) -z requires an obsolete checkpoint and explicit RESET confirmation; no windows close.${Boff-}"
+    j_msg "-${notice}" -m "${Con-} (17) -z requires an obsolete checkpoint and normal confirmation; no windows close.${Boff-}"
 }
 # @usage usage
 # @ret Returns final j_msg status; output follows header verbosity.
@@ -1296,6 +1296,123 @@ report_broker_status() # Show registry state and current native build provenance
 # @deps readonly_managed_query, check_native_build_info
 # @rule Does not source launch configuration or grant window authority.
 
+# Administrative recovery is independent of the old broker's registry state.
+# A subshell owns the directory flock; exiting releases it automatically.
+reset_obsolete_checkpoint() # Archive obsolete runtime state and restart the broker
+(
+    local _zr_dir _zr_helper _zr_digest _zr_current _zr_owner _zr_status
+    local _zr_rc _zr_attempt _zr_deadline
+    local _zr_sleep_wait=${JOETOO_KWIN_RESET_POLL_MS:-50}
+    local _zr_max_attempts=${JOETOO_KWIN_RESET_MAX_ATTEMPTS:-200}
+    local READY=$FALSE
+
+    # Administrative timing is independent of the trusted launch configuration.
+    # Bound both the number of polls and the elapsed polling interval.
+    if [[ ! $_zr_sleep_wait =~ ^[1-9][0-9]{0,2}$ ||
+          ! $_zr_max_attempts =~ ^[1-9][0-9]{0,2}$ ]] ||
+       (( _zr_sleep_wait * _zr_max_attempts > 60000 )); then
+        j_msg "-${err}" -p 'Invalid reset polling limits'
+        return 2
+    fi
+    _zr_dir=$(runtime_libexec_dir) || return 2
+    _zr_helper="$_zr_dir/joetoo_kwin_recovery.py"
+    [[ ${DBUS_SESSION_BUS_ADDRESS:-} && ${XDG_RUNTIME_DIR:-} == /* ]] || {
+        j_msg "-${err}" -p 'Reset requires the graphical user session'
+        return 2
+    }
+
+    # Validate independently of RegistryStatus, including current/live old
+    # process refusal. The digest pins the exact bytes seen before consent.
+    _zr_digest=$(python3 "$_zr_helper" --validate-reset-checkpoint) || return $?
+    [[ $_zr_digest =~ ^[0-9a-f]{64}$ ]] || return 2
+    j_msg "-${notice}" -p 'Archive obsolete runtime checkpoint and restart joetoo-kwind; no windows will be closed or snapshots changed.'
+    [[ -t 0 ]] || {
+        j_msg "-${err}" -p 'Reset requires interactive terminal confirmation'
+        return 2
+    }
+    confirm_continue_or_exit || return 1
+
+    # Serialize reset clients. Do not pass this descriptor to OpenRC; a
+    # restarted supervisor must not inherit a lock held by the CLI.
+    if ! exec 9<"$XDG_RUNTIME_DIR/joetoo-kwin" || ! flock -n 9; then
+        j_msg "-${err}" -p 'Cannot lock runtime checkpoint; reset not performed'
+        return 2
+    fi
+    _zr_current=$(python3 "$_zr_helper" --validate-reset-checkpoint) || return $?
+    if [[ $_zr_current != "$_zr_digest" ]]; then
+        j_msg "-${err}" -p 'Checkpoint changed during confirmation; reset not performed'
+        return 2
+    fi
+
+    # A stopped/broken broker is an eligible recovery target. OpenRC status
+    # is used only for service lifecycle, never for registry authorization.
+    _zr_rc=0
+    timeout -k 1s 30s rc-service -U joetoo-kwind status 9<&- || _zr_rc=$?
+    if (( _zr_rc != 3 )); then
+        plan_stage "$notice" 'Stop joetoo-kwind' \
+            timeout -k 1s 30s rc-service -U joetoo-kwind stop 9<&- || return 2
+    fi
+    _zr_rc=0
+    timeout -k 1s 30s rc-service -U joetoo-kwind status 9<&- || _zr_rc=$?
+    _zr_owner=$(timeout -k 1s 3s qdbus6 org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.NameHasOwner "$bus") || return 2
+    if (( _zr_rc != 3 )) || [[ $_zr_owner != false ]]; then
+        j_msg "-${err}" -p 'Broker not proved stopped; checkpoint preserved'
+        return 2
+    fi
+
+    # The data helper revalidates identity and exact bytes, checks for a
+    # surviving broker/supervisor, and verifies its private archive before
+    # removing the active checkpoint. No live window operations are involved.
+    plan_stage "$notice" 'Archive obsolete runtime checkpoint' \
+        python3 "$_zr_helper" --archive-reset-checkpoint "$_zr_digest" || {
+        j_msg "-${err}" -p 'Archival stage failed; inspect stopped service, checkpoint and archive before retrying'
+        return 2
+    }
+    plan_stage "$notice" 'Start joetoo-kwind' \
+        timeout -k 1s 30s rc-service -U joetoo-kwind start 9<&- || {
+        j_msg "-${err}" -p 'Restart stage failed; verified archive retained'
+        return 2
+    }
+
+    # As in zap, RegistryStatus is a postcondition only. A bounded query
+    # and wall-clock guard prevent a stalled bus from stretching every poll.
+    # Allow one extra coarse clock second; the attempt limit remains exact.
+    _zr_deadline=$(( SECONDS + (_zr_sleep_wait * _zr_max_attempts + 999) / 1000 + 1 ))
+    j_msg "-${notice}" -p -n 'Wait for empty synchronized recovery-ready broker'
+    for (( _zr_attempt=1; _zr_attempt<=_zr_max_attempts; _zr_attempt++ )); do
+        if _zr_status=$(timeout -k 1s 1s qdbus6 "$bus" "$path" "$iface.RegistryStatus" 2>/dev/null) &&
+           jq -e '.recovery == "ready" and .observation.synchronized == true and
+                  .managed_count == 0' <<< "$_zr_status" >/dev/null 2>&1; then
+            READY=$TRUE
+            break
+        fi
+        if (( _zr_attempt == _zr_max_attempts || SECONDS >= _zr_deadline )); then
+            break
+        fi
+        milli_sleep "$_zr_sleep_wait" || break
+    done
+    if [[ $READY ]]; then
+        report_action 0 "$notice" || return 2
+        j_msg "-${notice}" -p "Broker ready on check [$_zr_attempt/$_zr_max_attempts] after $(( _zr_sleep_wait * (_zr_attempt - 1) )) ms of polling sleep"
+        return 0
+    fi
+    report_action 1 "$notice" || :
+    j_msg "-${err}" -p 'Broker did not become empty, synchronized and ready; verified archive retained'
+    return 2
+)
+# @usage reset_obsolete_checkpoint
+# @ret 0 on verified reset; 1 on operator decline; 2 on unsafe/failed reset.
+# @deps runtime_libexec_dir, python3, flock, rc-service, timeout, qdbus6, jq
+# @append confirm_continue_or_exit, plan_stage, report_action, milli_sleep, j_msg
+# @vars Reads session environment, bus/path/iface and optional administrative
+# @append JOETOO_KWIN_RESET_POLL_MS / JOETOO_KWIN_RESET_MAX_ATTEMPTS.
+# @rule The prior broker need not respond or classify its recovery state.
+# @rule Only an independently validated obsolete private file may be archived.
+# @rule Never close windows, change focus or alter durable snapshots/configs.
+# @note No concurrent service administration; failures after stop may leave
+# @append the service stopped. Inspect the reported checkpoint/archive.
+
 # Main dispatch follows all definitions. Ordinary returns reach the explicit
 # focus completion below; direct header exits use EXIT, signals retain cleanup.
 # run as regular user, not root
@@ -1304,24 +1421,23 @@ checknotroot
 # Parsing validates command structure before the best-effort control capture.
 # Capture is a graphical query; even -c/-s/-l/-i may later restore activation.
 parse_cmdline "$@" || exit $?
-# Administrative reset never captures/restores focus or sources a launch plan.
-# Keep the Python client alive across confirmation to pin D-Bus identities.
-if [[ $cli_operation == -z ]]; then
-    apply_cli_verbosity || exit $?
-    check_native_build_info || exit $?
-    reset_dir=$(runtime_libexec_dir) || exit 2
-    python3 "$reset_dir/joetoo_kwin_recovery.py" --reset-checkpoint
-    exit $?
-fi
 case $cli_operation in
     -m|move|-o|-L|-r|-d|-x)
         check_native_build_info || exit $? ;;
 esac
-control_focus_capture
-trap 'control_focus_on_exit "$?"' EXIT
+# Administrative reset never captures/restores focus or sources a launch plan.
+if [[ $cli_operation != -z ]]; then
+    control_focus_capture
+    trap 'control_focus_on_exit "$?"' EXIT
+fi
 # Config-sensitive missions apply verbosity after their own configuration load.
 # Other missions apply it here; preserve the order of repeated -v/-q options.
-if [[ $cli_operation != -S && $cli_operation != -c && $cli_operation != -o && $cli_operation != -r && $cli_operation != -L && $cli_operation != -m && $cli_operation != move ]]; then apply_cli_verbosity || exit $?; fi
+case $cli_operation in
+    -S|-c|-o|-r|-L|-m|move) ;;
+    *)
+        apply_cli_verbosity || exit $?
+        ;;
+esac
 set -- "$cli_operation" "${cli_args[@]}"
 case ${1:-} in
     -m|move)
@@ -1342,6 +1458,9 @@ case ${1:-} in
         open_plan "$@" ;;
     -d|-x)
         close_managed_windows "${1}" "${2:-}" ;;
+    -z)
+        check_native_build_info || exit $?
+        reset_obsolete_checkpoint ;;
     -c) action="check";   # validate configuration
         check_plan ;;
     -s) action="status";   # read-only broker snapshot
@@ -1359,5 +1478,7 @@ esac
 # Capture the mission result before reporting/restoration can overwrite $?.
 # Restoration consumes its handle, so the EXIT hook cannot activate twice.
 mission_rc=$?
-control_focus_restore
+if [[ $cli_operation != -z ]]; then
+    control_focus_restore
+fi
 exit "$mission_rc"

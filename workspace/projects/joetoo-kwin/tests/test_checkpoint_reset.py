@@ -1,27 +1,28 @@
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Headless administrative reset tests; no live D-Bus or OpenRC actions."""
+"""Headless reset data and Bash workflow tests; no live D-Bus/OpenRC actions."""
+import fcntl
+import hashlib
+from contextlib import redirect_stdout, redirect_stderr
+from io import StringIO
 import json
 import os
 from pathlib import Path
+import pty
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'libexec'))
-import joetoo_kwin_recovery as recovery
-
-
-def fingerprint(pid):
-    return {'bus': 'a' * 32, 'owner': ':1.10', 'pid': pid, 'start': 12345,
-            'uid': os.geteuid()}
 
 
 def checkpoint_data(count=0):
-    data = {'protocol': 1, 'source': 'old-source', 'session': fingerprint(222),
+    data = {'protocol': 1, 'source': 'old-source',
+            'session': {'bus': 'a' * 32, 'owner': ':1.10', 'pid': 222,
+                        'start': 12345, 'uid': os.geteuid()},
             'next_id': count + 1, 'records': []}
     if count:
         uuid = '12345678-1234-1234-1234-123456789abc'
@@ -36,283 +37,396 @@ def checkpoint_data(count=0):
     return data
 
 
-def status(count, state='different_compositor_session'):
-    return {'recovery': state, 'managed_count': count,
-            'observation': {'synchronized': True},
-            'presence_counts': {'present': 0, 'missing': count, 'uncertain': 0},
-            'placement_transaction': {'state': 'IDLE'},
-            'managed_close_active': False, 'initial_layout_active': False,
-            'viewer_cleanup_uncertain': False, 'request_counts': {'pending': 0, 'running': 0}}
-
-
-class CheckpointResetTests(unittest.TestCase):
+class CheckpointDataTests(unittest.TestCase):
     def setUp(self):
+        # Import only for data tests; isolated Bash tests use a fake helper.
+        import joetoo_kwin_recovery as recovery
+        self.recovery = recovery
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name)
-        self.runtime = root / 'runtime'
-        self.runtime.mkdir(mode=0o700)
+        self.runtime = root / 'runtime' / 'joetoo-kwin'
+        self.runtime.mkdir(mode=0o700, parents=True)
         self.checkpoint = self.runtime / 'managed-windows.json'
-        self.archive = root / 'state' / 'joetoo-kwin' / 'checkpoint-archive'
+        self.archive = root / 'state' / 'checkpoint-archive'
         self.archive.mkdir(parents=True, mode=0o700)
         self.snapshot = self.archive.parent / 'last-session.conf'
         self.snapshot.write_bytes(b'untouched snapshot\n')
-        self.session = Mock()
-        self.session.session = fingerprint(333)
-        self.identity = Mock()
-        self.identity.alive.return_value = False
-        self.session.pin.return_value = (':1.20', self.identity)
-        self.session.broker_present.return_value = False
-        self.proc = self.start_patch('joetoo_kwin_rdp_launch._proc_info',
-                                     side_effect=FileNotFoundError)
-        self.processes = self.start_patch('joetoo_kwin_recovery.reset_processes',
-                                          return_value=False)
-        self.service = self.start_patch('joetoo_kwin_recovery.reset_service',
-                                        side_effect=[0, 0, 3, 3, 0])
-        self.wait = self.start_patch('joetoo_kwin_recovery.reset_wait_ready')
-
-    def start_patch(self, target, **kwargs):
-        replacement = patch(target, **kwargs)
-        self.addCleanup(replacement.stop)
-        return replacement.start()
+        self.proc = self.enterContext(patch('joetoo_kwin_rdp_launch._proc_info',
+                                            side_effect=FileNotFoundError))
+        self.processes = self.enterContext(patch.object(recovery, 'reset_processes',
+                                                       return_value=False))
 
     def prepare(self, count=0):
         raw = (json.dumps(checkpoint_data(count), indent=2) + '\r\n').encode()
         self.checkpoint.write_bytes(raw)
         self.checkpoint.chmod(0o600)
-        self.session.status.return_value = status(count)
         return raw
 
-    def reset(self, confirm=lambda count: True):
-        return recovery.reset_checkpoint(self.session, self.checkpoint, self.archive, confirm)
+    def validate(self):
+        return self.recovery.reset_checkpoint_file(self.checkpoint)
+
+    def archive_file(self, digest):
+        return self.recovery.reset_checkpoint_file(self.checkpoint, self.archive, digest)
 
     def assert_preserved(self, raw):
         self.assertEqual(self.checkpoint.read_bytes(), raw)
         self.assertEqual(self.snapshot.read_bytes(), b'untouched snapshot\n')
 
-    def test_empty_and_nonempty_checkpoint_validation(self):
+    def test_empty_and_nonempty_exact_byte_archive(self):
         for count in (0, 1):
             with self.subTest(count=count):
                 raw = self.prepare(count)
-                self.assertEqual(recovery.reset_checkpoint_data(raw.decode(), self.session.session),
-                                 count)
+                digest = self.validate()
+                self.assertEqual(digest, hashlib.sha256(raw).hexdigest())
+                self.assert_preserved(raw)
+                dest = self.archive_file(digest)
+                self.assertEqual(dest.read_bytes(), raw)
+                self.assertEqual(dest.stat().st_mode & 0o777, 0o600)
+                self.assertFalse(self.checkpoint.exists())
+                self.assertEqual(self.snapshot.read_bytes(), b'untouched snapshot\n')
+        self.assertEqual(len(list(self.archive.iterdir())), 2)
 
-    def test_confirmed_nonempty_archive_exact_bytes_and_restart(self):
-        raw = self.prepare(1)
-        confirm = Mock(return_value=True)
-        self.assertTrue(self.reset(confirm))
-        confirm.assert_called_once_with(1)
-        self.assertFalse(self.checkpoint.exists())
-        backups = list(self.archive.iterdir())
-        self.assertEqual(len(backups), 1)
-        self.assertEqual(backups[0].read_bytes(), raw)
-        self.assertEqual(backups[0].stat().st_mode & 0o777, 0o600)
-        self.assertEqual(self.snapshot.read_bytes(), b'untouched snapshot\n')
-        self.assertEqual([call.args[0] for call in self.service.call_args_list],
-                         ['status', 'stop', 'status', 'status', 'start'])
-        self.wait.assert_called_once_with(self.session, ':1.20')
-
-    def test_confirmed_empty_archive(self):
-        raw = self.prepare()
-        self.assertTrue(self.reset())
-        self.assertEqual(next(self.archive.iterdir()).read_bytes(), raw)
-
-    def test_decline_preserves_service_and_file(self):
-        raw = self.prepare(1)
-        self.assertFalse(self.reset(lambda count: False))
-        self.assert_preserved(raw)
-        self.service.assert_called_once_with('status')
-        self.assertEqual(list(self.archive.iterdir()), [])
-
-    def test_current_compositor_refuses_even_if_bus_name_differs(self):
-        raw = self.prepare(1)
-        self.session.session = {**fingerprint(222), 'owner': ':1.99'}
-        with self.assertRaisesRegex(ValueError, 'current compositor'):
-            self.reset()
-        self.assert_preserved(raw)
-        self.service.assert_not_called()
-
-    def test_other_live_compositor_refuses(self):
+    def test_matching_live_process_refuses_current_or_historical(self):
         raw = self.prepare(1)
         self.proc.side_effect = None
         self.proc.return_value = {'start': 12345, 'uid': os.geteuid()}
-        with self.assertRaisesRegex(ValueError, 'still alive'):
-            self.reset()
+        with self.assertRaisesRegex(ValueError, 'live compositor'):
+            self.validate()
+        self.assert_preserved(raw)
+        self.assertFalse(list(self.archive.iterdir()))
+
+    def test_reused_pid_is_not_old_process(self):
+        raw = self.prepare()
+        self.proc.side_effect = None
+        self.proc.return_value = {'start': 12346, 'uid': os.geteuid()}
+        self.assertEqual(self.validate(), hashlib.sha256(raw).hexdigest())
+
+    def test_permission_denied_is_not_proof_of_death(self):
+        raw = self.prepare()
+        self.proc.side_effect = PermissionError('protected')
+        with self.assertRaises(PermissionError):
+            self.validate()
         self.assert_preserved(raw)
 
     def test_invalid_json_duplicate_and_record(self):
-        cases = ('{', '{"protocol":1,"protocol":1}',
-                 json.dumps({**checkpoint_data(), 'records': [{}]}))
-        for data in cases:
+        for data in ('{', '{"protocol":1,"protocol":1}',
+                     json.dumps({**checkpoint_data(), 'records': [{}]})):
             with self.subTest(data=data), self.assertRaises((ValueError, KeyError)):
-                recovery.reset_checkpoint_data(data, self.session.session)
+                self.recovery.reset_checkpoint_data(data)
 
-    def test_unknown_or_active_state_refuses(self):
-        raw = self.prepare(1)
-        for bad in ({'recovery': 'checkpoint_invalid'}, {'managed_count': 0},
-                    {'managed_close_active': True}, {'initial_layout_active': True},
-                    {'presence_counts': {'present': 1, 'missing': 0, 'uncertain': 0}},
-                    {'observation': {'synchronized': False}},
-                    {'request_counts': {'pending': 1, 'running': 0}}):
-            self.service.side_effect = None
-            self.service.return_value = 0
-            self.session.status.return_value = {**status(1), **bad}
-            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'does not confirm'):
-                self.reset()
-            self.assert_preserved(raw)
-        self.assertEqual(list(self.archive.iterdir()), [])
+    def test_missing_checkpoint_refuses(self):
+        with self.assertRaisesRegex(ValueError, 'not found'):
+            self.validate()
+        self.assertFalse(list(self.archive.iterdir()))
 
-    def test_checkpoint_change_during_confirmation(self):
-        self.prepare(1)
-        def change(count):
-            self.checkpoint.write_bytes(b'changed')
-            return True
-        with self.assertRaisesRegex(ValueError, 'evidence changed'):
-            self.reset(change)
-        self.assert_preserved(b'changed')
-        self.service.assert_called_once_with('status')
-
-    def test_failed_stop_preserves_checkpoint(self):
+    def test_symlink_and_nonprivate_file_refuse(self):
+        self.checkpoint.symlink_to(self.snapshot)
+        with self.assertRaisesRegex(ValueError, 'not found'):
+            self.validate()
+        self.checkpoint.unlink()
         raw = self.prepare()
-        self.service.side_effect = [0, 1]
-        with self.assertRaisesRegex(ValueError, 'stop failed'):
-            self.reset()
+        self.checkpoint.chmod(0o644)
+        with self.assertRaises(ValueError):
+            self.validate()
         self.assert_preserved(raw)
 
-    def test_remaining_process_refuses(self):
+    def test_digest_change_preserves_new_bytes(self):
+        self.prepare()
+        digest = self.validate()
+        raw = self.prepare(1)
+        with self.assertRaisesRegex(ValueError, 'changed after confirmation'):
+            self.archive_file(digest)
+        self.assert_preserved(raw)
+        self.assertFalse(list(self.archive.iterdir()))
+
+    def test_revalidate_process_before_archive(self):
         raw = self.prepare()
+        digest = self.validate()
+        self.proc.side_effect = None
+        self.proc.return_value = {'start': 12345, 'uid': os.geteuid()}
+        with self.assertRaisesRegex(ValueError, 'live compositor'):
+            self.archive_file(digest)
+        self.assert_preserved(raw)
+
+    def test_surviving_broker_refuses(self):
+        raw = self.prepare()
+        digest = self.validate()
         self.processes.return_value = True
         with self.assertRaisesRegex(ValueError, 'still active'):
-            self.reset()
+            self.archive_file(digest)
         self.assert_preserved(raw)
+        self.assertFalse(list(self.archive.iterdir()))
 
     def test_archive_failure_preserves_checkpoint(self):
         raw = self.prepare(1)
+        digest = self.validate()
         self.archive.chmod(0o755)
         with self.assertRaises((ValueError, OSError)):
-            self.reset()
+            self.archive_file(digest)
         self.assert_preserved(raw)
+
+    def test_helper_dispatch_and_no_obsolete_client_flag(self):
+        # Exercise the new private helper CLI boundary without host state.
+        digest = 'a' * 64
+        with patch.object(self.recovery.os, 'geteuid', return_value=1000), \
+                patch.object(self.recovery, 'runtime_path', return_value=self.checkpoint), \
+                patch.object(self.recovery, 'snapshot_path', return_value=self.snapshot), \
+                patch.object(self.recovery, 'reset_checkpoint_file', return_value=digest) as file_op:
+            with patch.object(sys, 'argv', ['helper', '--validate-reset-checkpoint']), \
+                    redirect_stdout(StringIO()) as out:
+                self.assertEqual(self.recovery.reset_main(), 0)
+                self.assertEqual(out.getvalue().strip(), digest)
+                file_op.assert_called_once_with(self.checkpoint)
+            file_op.reset_mock()
+            with patch.object(sys, 'argv', ['helper', '--archive-reset-checkpoint', digest]):
+                self.assertEqual(self.recovery.reset_main(), 0)
+                file_op.assert_called_once_with(self.checkpoint, self.archive, digest)
+            file_op.reset_mock()
+            with patch.object(sys, 'argv', ['helper', '--reset-checkpoint']), \
+                    redirect_stderr(StringIO()):
+                self.assertEqual(self.recovery.reset_main(), 2)
+                file_op.assert_not_called()
 
     def test_changed_checkpoint_after_archive_is_preserved(self):
         raw = self.prepare(1)
         parent = os.open(self.runtime, os.O_RDONLY | os.O_DIRECTORY)
         self.addCleanup(os.close, parent)
+
         def change():
             self.checkpoint.write_bytes(b'new bytes')
+
         with self.assertRaisesRegex(ValueError, 'changed after confirmation'):
-            recovery.archive_checkpoint(parent, self.checkpoint.name, raw.decode(),
-                                        self.archive, change)
+            self.recovery.archive_checkpoint(parent, self.checkpoint.name, raw.decode(),
+                                             self.archive, change)
         self.assert_preserved(b'new bytes')
         self.assertEqual(next(self.archive.iterdir()).read_bytes(), raw)
 
-    def test_failed_restart_retains_archive(self):
-        raw = self.prepare(1)
-        self.service.side_effect = [0, 0, 3, 3, 1]
-        with self.assertRaisesRegex(ValueError, 'restart failed'):
-            self.reset()
-        self.assertFalse(self.checkpoint.exists())
-        self.assertEqual(next(self.archive.iterdir()).read_bytes(), raw)
-
-    def test_failed_readiness_retains_archive(self):
+    def test_reappearing_broker_after_archive_preserves_both(self):
         raw = self.prepare()
-        self.wait.side_effect = ValueError('readiness timeout')
-        with self.assertRaisesRegex(ValueError, 'readiness timeout'):
-            self.reset()
-        self.assertFalse(self.checkpoint.exists())
-        self.assertEqual(next(self.archive.iterdir()).read_bytes(), raw)
-
-    def test_no_checkpoint_does_not_create_archive(self):
-        with self.assertRaisesRegex(ValueError, 'not found'):
-            self.reset()
-        self.service.assert_not_called()
-        self.assertEqual(list(self.archive.iterdir()), [])
-
-    def test_permission_denied_old_process_is_not_assumed_dead(self):
-        raw = self.prepare()
-        self.proc.side_effect = PermissionError('protected')
-        with self.assertRaises(PermissionError):
-            self.reset()
+        digest = self.validate()
+        self.processes.side_effect = [False, True]
+        with self.assertRaisesRegex(ValueError, 'still active'):
+            self.archive_file(digest)
         self.assert_preserved(raw)
-        self.service.assert_not_called()
-
-    def test_symlink_checkpoint_refuses(self):
-        self.checkpoint.symlink_to(self.snapshot)
-        with self.assertRaisesRegex(ValueError, 'not found'):
-            self.reset()
-        self.assertTrue(self.checkpoint.is_symlink())
-        self.assertEqual(self.snapshot.read_bytes(), b'untouched snapshot\n')
-
-    def test_wait_ready_new_owner_and_timeout(self):
-        self.session.broker_present.return_value = True
-        self.session.status.return_value = status(0, 'ready')
-        # setUp mocks the public wait entry; use the saved original function.
-        with patch.object(recovery.time, 'monotonic', side_effect=[0, 1]), \
-                patch.object(recovery, 'reset_wait_ready', wraps=ORIGINAL_WAIT):
-            recovery.reset_wait_ready(self.session, ':1.19')
-        with patch.object(recovery.time, 'monotonic', side_effect=[0, 16]):
-            with self.assertRaisesRegex(ValueError, 'did not reach'):
-                ORIGINAL_WAIT(self.session, ':1.19')
+        self.assertEqual(next(self.archive.iterdir()).read_bytes(), raw)
 
 
-ORIGINAL_WAIT = recovery.reset_wait_ready
+# The actual Bash function, plan_stage and report_action are extracted from
+# the candidate source. Every service/bus/helper action is a local test double.
+# No live header, installed package, /run directory or real OpenRC is touched.
+FAKE_SERVICE = r'''#!/bin/bash
+printf 'service:%s\n' "$3" >> "$TRACE"
+# The service/supervisor must never inherit the reset directory lock.
+[[ ! -e /proc/$$/fd/9 ]] || exit 9
+case "$3" in
+    status) [[ $(cat "$STATE") == stopped ]] && exit 3; exit 0 ;;
+    stop) [[ ${FAIL_STOP:-} != yes ]] || exit 1
+          printf stopped > "$STATE"
+          if [[ ${CHANGE_ON_STOP:-} == yes ]]; then printf changed > "$CHECKPOINT"; fi ;;
+    start) [[ ${FAIL_START:-} != yes ]] || exit 1
+           printf started > "$STATE" ;;
+    *) exit 9 ;;
+esac
+'''
+FAKE_BUS = r'''#!/bin/bash
+case "$3" in
+    org.freedesktop.DBus.NameHasOwner)
+        printf 'bus:owner\n' >> "$TRACE"
+        if [[ ${OWNER_REMAINS:-} == yes ]]; then echo true; else echo false; fi ;;
+    *.RegistryStatus)
+        printf 'bus:ready\n' >> "$TRACE"
+        [[ $(cat "$STATE") == started && -f "$ARCHIVE" ]] || exit 9
+        case ${NOT_READY:-} in
+            transient)
+                [[ $(grep -c '^bus:ready$' "$TRACE") -gt 1 ]] || exit 1
+                echo '{"recovery":"ready","managed_count":0,"observation":{"synchronized":true}}' ;;
+            yes) echo '{"recovery":"awaiting_authenticated_inventory","managed_count":0,"observation":{"synchronized":true}}' ;;
+            nonempty) echo '{"recovery":"ready","managed_count":1,"observation":{"synchronized":true}}' ;;
+            unsynced) echo '{"recovery":"ready","managed_count":0,"observation":{"synchronized":false}}' ;;
+            *) echo '{"recovery":"ready","managed_count":0,"observation":{"synchronized":true}}' ;;
+        esac ;;
+    *) exit 9 ;;
+esac
+'''
+FAKE_HELPER = r'''import hashlib, os, pathlib, sys
+p = pathlib.Path(os.environ['CHECKPOINT'])
+with open(os.environ['TRACE'], 'a') as trace:
+    trace.write('helper:' + sys.argv[1] + '\n')
+if not p.is_file() or os.environ.get('INVALID') == 'yes':
+    sys.exit(2)
+digest = hashlib.sha256(p.read_bytes()).hexdigest()
+if sys.argv[1:] == ['--validate-reset-checkpoint']:
+    print(digest)
+elif sys.argv[1:] == ['--archive-reset-checkpoint', digest]:
+    if pathlib.Path(os.environ['STATE']).read_text() != 'stopped':
+        sys.exit(9)
+    if os.environ.get('FAIL_ARCHIVE') == 'yes':
+        sys.exit(2)
+    p.rename(os.environ['ARCHIVE'])
+else:
+    sys.exit(2)
+'''
+HEADER = r'''
+TRUE=0; FALSE=''; notice=5; err=3; PN=joetoo-kwin
+bus=org.joetoo.KWinBridge; path=/org/joetoo/KWinBridge; iface=$bus
+j_msg() { printf '%s\n' "${*: -1}"; }
+handle_result() { return "$1"; }
+decode_right_status() { :; }
+milli_sleep() { :; }
+runtime_libexec_dir() { printf '%s\n' "$FAKE_LIBEXEC"; }
+confirm_continue_or_exit() {
+    printf 'confirm\n' >> "$TRACE"
+    [[ ${DECLINE:-} != yes ]] || exit 1
+    if [[ ${CHANGE_ON_CONFIRM:-} == yes ]]; then printf changed > "$CHECKPOINT"; fi
+    return 0
+}
+'''
 
 
-class ResetSessionTests(unittest.TestCase):
-    def test_pinned_owner_change_refuses(self):
-        daemon = Mock()
-        daemon.GetNameOwner.return_value = ':1.10'
-        daemon.GetId.return_value = 'a' * 32
-        identity = Mock(pid=333, start=12345)
-        identity.alive.return_value = True
-        session = recovery.ResetSession(Mock(), Mock(return_value=daemon),
-                                        Mock(return_value=identity))
-        self.addCleanup(session.close)
-        self.assertEqual(session.session, fingerprint(333))
-        daemon.GetNameOwner.return_value = ':1.11'
-        with self.assertRaisesRegex(ValueError, 'owner changed'):
-            session.ensure_kwin()
+class ResetWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        runtime = root / 'runtime'
+        (runtime / 'joetoo-kwin').mkdir(parents=True)
+        self.checkpoint = runtime / 'joetoo-kwin/managed-windows.json'
+        self.checkpoint.write_bytes(b'old checkpoint\n')
+        self.archive = root / 'archive.json'
+        self.trace = root / 'trace'
+        self.state = root / 'state'
+        self.state.write_text('started')
+        self.env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
+                        TRACE=str(self.trace), STATE=str(self.state),
+                        CHECKPOINT=str(self.checkpoint), ARCHIVE=str(self.archive),
+                        FAKE_LIBEXEC=str(root), DBUS_SESSION_BUS_ADDRESS='test-only',
+                        XDG_RUNTIME_DIR=str(runtime), JOETOO_KWIN_RESET_POLL_MS='50',
+                        JOETOO_KWIN_RESET_MAX_ATTEMPTS='3')
+        for name, source in (('rc-service', FAKE_SERVICE), ('qdbus6', FAKE_BUS)):
+            f = root / name
+            f.write_text(source)
+            f.chmod(0o755)
+        (root / 'joetoo_kwin_recovery.py').write_text(FAKE_HELPER)
+        cli = (ROOT / 'joetoo-kwin').read_text()
+        functions = []
+        for name in ('plan_stage', 'report_action', 'reset_obsolete_checkpoint'):
+            start = cli.index(name + '()')
+            end = cli.index('\n# @usage ' + name, start)
+            functions.append(cli[start:end])
+        self.script = HEADER + '\n'.join(functions) + '\nreset_obsolete_checkpoint\n'
 
-    def test_owner_replacement_during_pin_releases_processfd(self):
-        daemon = Mock()
-        daemon.GetNameOwner.side_effect = [':1.10', ':1.11']
-        identity = Mock()
-        with self.assertRaisesRegex(ValueError, 'owner changed'):
-            recovery.ResetSession(Mock(), Mock(return_value=daemon),
-                                  Mock(return_value=identity))
-        identity.close.assert_called_once()
+    def run_reset(self, rc, tty=True, **values):
+        master, slave = pty.openpty()
+        try:
+            result = subprocess.run(['bash', '-c', self.script],
+                                    stdin=slave if tty else subprocess.DEVNULL,
+                                    env={**self.env, **values}, capture_output=True,
+                                    text=True, timeout=15, check=False)
+        finally:
+            os.close(slave)
+            os.close(master)
+        self.assertEqual(result.returncode, rc, result.stdout + result.stderr)
+        return self.trace.read_text().splitlines() if self.trace.exists() else []
 
-    def test_status_from_pinned_broker_and_duplicate_refusal(self):
-        daemon = Mock()
-        broker = Mock()
-        daemon.GetNameOwner.side_effect = lambda name, **kw: (
-            ':1.10' if name == 'org.kde.KWin' else ':1.20')
-        daemon.GetId.return_value = 'a' * 32
-        identity = Mock(pid=333, start=12345)
-        identity.alive.return_value = True
-        interface = Mock(side_effect=lambda proxy, name: (
-            daemon if name == 'org.freedesktop.DBus' else broker))
-        bus = Mock()
-        session = recovery.ResetSession(bus, interface, Mock(return_value=identity))
-        self.addCleanup(session.close)
-        data = status(0)
-        data.update(request_count=0, managed_close_protocol=1,
-                    recovery_snapshot_protocol=1, viewer_protocol=1,
-                    initial_layout_protocol=1, single_raise_protocol=1,
-                    single_lower_protocol=1)
-        data['request_counts'].update(succeeded=0, failed=0, timeout=0, ambiguous=0)
-        data['observation'].update(source='source', revision=0, observed_count=0)
-        data['placement_transaction']['id'] = None
-        broker.RegistryStatus.return_value = json.dumps(data)
-        self.assertEqual(session.status(':1.20', identity), data)
-        bus.get_object.assert_called_with(':1.20', '/org/joetoo/KWinBridge', introspect=False)
-        broker.RegistryStatus.return_value = '{"recovery":"ready","recovery":"ready"}'
-        with self.assertRaisesRegex(ValueError, 'duplicate key'):
-            session.status(':1.20', identity)
+    def assert_no_archive(self):
+        self.assertTrue(self.checkpoint.exists())
+        self.assertFalse(self.archive.exists())
 
-    def test_noninteractive_confirmation_refused(self):
-        with patch.object(recovery.sys.stdin, 'isatty', return_value=False):
-            with self.assertRaisesRegex(ValueError, 'interactive'):
-                recovery.confirm_reset(1)
+    def test_success_no_pre_reset_registry_query(self):
+        lines = self.run_reset(0)
+        self.assertEqual(lines, ['helper:--validate-reset-checkpoint', 'confirm',
+                                 'helper:--validate-reset-checkpoint', 'service:status',
+                                 'service:stop', 'service:status', 'bus:owner',
+                                 'helper:--archive-reset-checkpoint', 'service:start', 'bus:ready'])
+        self.assertFalse(self.checkpoint.exists())
+        self.assertEqual(self.archive.read_bytes(), b'old checkpoint\n')
+
+    def test_initially_stopped_broker(self):
+        self.state.write_text('stopped')
+        lines = self.run_reset(0)
+        self.assertNotIn('service:stop', lines)
+        self.assertEqual(lines[-2:], ['service:start', 'bus:ready'])
+
+    def test_transient_post_restart_bus_unavailable(self):
+        lines = self.run_reset(0, NOT_READY='transient')
+        self.assertEqual(lines[-3:], ['service:start', 'bus:ready', 'bus:ready'])
+        self.assertTrue(self.archive.is_file())
+
+    def test_concurrent_reset_lock_refuses_before_stop(self):
+        fd = os.open(self.checkpoint.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(self.run_reset(2),
+                             ['helper:--validate-reset-checkpoint', 'confirm'])
+        finally:
+            os.close(fd)
+        self.assert_no_archive()
+
+    def test_decline_header_status_and_no_mutation(self):
+        self.assertEqual(self.run_reset(1, DECLINE='yes'),
+                         ['helper:--validate-reset-checkpoint', 'confirm'])
+        self.assert_no_archive()
+        self.assertEqual(self.state.read_text(), 'started')
+
+    def test_noninteractive_refusal(self):
+        self.assertEqual(self.run_reset(2, tty=False), ['helper:--validate-reset-checkpoint'])
+        self.assert_no_archive()
+
+    def test_invalid_checkpoint_refuses_before_confirmation(self):
+        self.assertEqual(self.run_reset(2, INVALID='yes'), ['helper:--validate-reset-checkpoint'])
+        self.assert_no_archive()
+
+    def test_change_during_confirmation_refuses_before_stop(self):
+        lines = self.run_reset(2, CHANGE_ON_CONFIRM='yes')
+        self.assertNotIn('service:stop', lines)
+        self.assertEqual(self.checkpoint.read_bytes(), b'changed')
+        self.assertFalse(self.archive.exists())
+
+    def test_change_during_stop_preserves_new_bytes(self):
+        lines = self.run_reset(2, CHANGE_ON_STOP='yes')
+        self.assertEqual(lines[-1], 'helper:--archive-reset-checkpoint')
+        self.assertEqual(self.checkpoint.read_bytes(), b'changed')
+        self.assertFalse(self.archive.exists())
+
+    def test_stop_failure_preserves_checkpoint(self):
+        lines = self.run_reset(2, FAIL_STOP='yes')
+        self.assertEqual(lines[-1], 'service:stop')
+        self.assert_no_archive()
+
+    def test_owner_remaining_blocks_archive(self):
+        lines = self.run_reset(2, OWNER_REMAINS='yes')
+        self.assertEqual(lines[-1], 'bus:owner')
+        self.assert_no_archive()
+
+    def test_archive_failure_preserves_checkpoint(self):
+        lines = self.run_reset(2, FAIL_ARCHIVE='yes')
+        self.assertEqual(lines[-1], 'helper:--archive-reset-checkpoint')
+        self.assert_no_archive()
+        self.assertEqual(self.state.read_text(), 'stopped')
+
+    def test_restart_failure_keeps_archive(self):
+        lines = self.run_reset(2, FAIL_START='yes')
+        self.assertEqual(lines[-1], 'service:start')
+        self.assertTrue(self.archive.is_file())
+        self.assertFalse(self.checkpoint.exists())
+
+    def test_readiness_failure_keeps_archive(self):
+        for state in ('yes', 'nonempty', 'unsynced'):
+            with self.subTest(state=state):
+                self.state.write_text('started')
+                self.checkpoint.write_bytes(b'old checkpoint\n')
+                self.archive.unlink(missing_ok=True)
+                self.trace.unlink(missing_ok=True)
+                lines = self.run_reset(2, NOT_READY=state)
+                self.assertIn('bus:ready', lines)
+                self.assertLessEqual(lines.count('bus:ready'), 3)
+                self.assertTrue(self.archive.is_file())
+                self.assertFalse(self.checkpoint.exists())
+
+    def test_invalid_poll_bounds(self):
+        self.assertEqual(self.run_reset(2, JOETOO_KWIN_RESET_POLL_MS='0'), [])
+        self.assert_no_archive()
 
 
 class ResetCliTests(unittest.TestCase):
@@ -320,7 +434,7 @@ class ResetCliTests(unittest.TestCase):
         cli = (ROOT / 'joetoo-kwin').read_text()
         start = cli.index('parse_cmdline()')
         end = cli.index('\n# @usage parse_cmdline', start)
-        shell = ('TRUE=yes; FALSE=; bad_args() { :; };\n' + cli[start:end]
+        shell = ('TRUE=0; FALSE=; bad_args() { :; };\n' + cli[start:end]
                  + '\nparse_cmdline "$@" || exit $?\nprintf "%s" "$cli_operation"')
         for args, expected in ((['-z'], 0), (['-v', '-z'], 0), (['-z', 'extra'], 2),
                                (['-z', '-s'], 2), (['-f', 'plan', '-z'], 2)):

@@ -317,18 +317,26 @@ historical fields, and queries leave unknown fields absent. This is neither exac
 frame restoration nor authorization to close. `-l` and `GetManaged` do not grant
 ownership by displaying an ID.
 
-If `-s` reports `different_compositor_session` with an obsolete checkpoint,
-use `joetoo-kwin -z` in a graphical terminal as the ordinary user. Review
-the displayed retained-record count and type `RESET` to proceed. The old
-compositor must no longer be alive; the broker must confirm synchronized
-idle obsolete state. Empty and nonempty obsolete checkpoints are eligible;
-current-session, invalid, unknown or active state is refused. No launch
-configuration is sourced. Do not concurrently start/stop the service or
-run another administrative operation. The private exact-byte copy goes
-to `${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/checkpoint-archive/`
-(relative state paths use the default). The service is stopped before
-archival; only a verified copy permits active checkpoint removal. A
-successful restart must report an empty synchronized ready registry.
+Use `joetoo-kwin -z` in a graphical terminal as the ordinary user when
+an obsolete runtime checkpoint prevents normal recovery. The historical
+compositor must independently be established as no longer live. Empty and
+nonempty obsolete checkpoints are eligible; current/live, invalid or
+unproved checkpoints are refused. The old broker need not be running or
+report any particular recovery classification. Confirm using the normal
+`Do you want to continue?` prompt; a negative answer exits with status 1
+without changing the service or files. No launch configuration is sourced.
+Do not concurrently start/stop the service or run another administrative
+operation. The private exact-byte copy goes to
+`${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/checkpoint-archive/`
+(relative state paths use the default). The service and broker must be
+stopped before archival; only a verified copy permits active checkpoint
+removal. A successful restart must report an empty synchronized ready
+registry. The default readiness polling is 50 ms for up to 200 checks
+(nominal 10 seconds); command-line environment assignments
+`JOETOO_KWIN_RESET_POLL_MS` and `JOETOO_KWIN_RESET_MAX_ATTEMPTS` may override
+these bounds (1–999 each, product at most 60,000 ms). Individual bus queries
+are bounded, and elapsed polling is checked as well. These are administrative
+settings, not launch configuration values.
 If an error occurs after stopping, inspect `rc-service -U joetoo-kwind
 status`, `joetoo-kwin -s` and the reported archive before retrying; do
 not discard either file. No snapshots, configurations or application
