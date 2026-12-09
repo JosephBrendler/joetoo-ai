@@ -164,7 +164,14 @@ or a text console. CMake finds the installed KWin SDK's headers, libraries and
 CMake package metadata; the build does not inspect the caller's `DISPLAY` or
 require a session bus. Only *loading and using* the finished effect requires a
 compatible running KWin compositor. The effect is not loaded automatically by
-compilation or package installation.
+compilation or package installation. At explicit OpenRC user-service startup,
+after the build-info guard, the service pins the unique KWin D-Bus owner,
+checks support and loaded state, loads `joetoo_managed_close` only if needed,
+and boundedly verifies loaded state and matching ownership of
+`org.joetoo.KWinCloseNative`. Failure blocks broker startup. A lost load reply
+is not proof of failure; readback determines readiness. Ordinary broker stop
+and restart do not unload the effect. This is not an ebuild hook or an
+implicit graphical login configuration change.
 
 **Control and identity boundaries:**
 
@@ -645,8 +652,9 @@ Do not perform concurrent service administration. A failed archive preserves
 the active checkpoint; a failed restart retains the verified archive.
 Reset never closes windows, changes focus or modifies snapshots,
 configuration or history. It is not a general force-clear operation.
-The implementation and native qualification of this revised contract remain
-P6 work; a historical runtime checkpoint is not a durable restore recipe.
+The revised Bash reset source is accepted; installed native qualification
+remains P6 work. A historical runtime checkpoint is not a durable restore
+recipe.
 
 ### 8.2 Durable last-good launch plan and fresh-instance restore
 
@@ -830,6 +838,30 @@ best effort: a temporary marked viewer can survive the eligibility interval.
 A subsequent replacement UUID must never be silently adopted. Renderer handover,
 local registration and authenticated remote usability are distinct outcomes.
 
+**Local RDP mission-directory lifecycle:** configured frontend/worker files
+under `$XDG_RUNTIME_DIR/joetoo-rdp-*` are private temporary coordination and
+diagnostic data, not registry or durable restore state. Retain active
+missions. The worker may publish final `mission_resolved` evidence only
+when its owned child has been reaped (or was never created) and resources
+released; the frontend's matching `frontend_done` record establishes that
+it no longer needs the files and whether handoff completed. A normal resolved
+and consumed mission is removed by the worker; a bounded wait accommodates
+fast exit before frontend receipt consumption. Subsequent actual launches
+sweep positively resolved completed missions and bound resolved unsuccessful
+diagnostics by `rdp_mission_retention_seconds=86400` and
+`rdp_mission_retention_limit=20` (either zero retains none). These defaults
+are temporarily parked in `plan_defaults()` and passed as scoped policy,
+not as saved launch-recipe or registration-bound fields. Preflight is not
+housekeeping; no scheduled service is required. Positive PID absence,
+start-time mismatch or pidfd exit is distinct from failed inspection.
+Missing final release evidence, unsafe contents or failed inspection do not
+authorize deletion; report unresolved cases rather than prune by age alone.
+Directory cleanup checks private identity and expected entries, does not
+signal viewers, modify reservations or grant continuation authority. A
+failed broker outcome does not by itself preclude resolved local cleanup.
+Legacy directories without proof are not age-pruned. The retention threshold
+is opportunistic, not a guaranteed time of deletion in an idle session.
+
 RDP `negotiate` omits `/sec:` and `prompt` omits `/cert:`; neither weakens the
 strict built-in defaults unless explicitly chosen. There is no forced TLS 1.3
 default. See the [configuration reference](docs/configuration-reference.md).
@@ -934,6 +966,14 @@ merely because related maintainability improvements are listed here.
    - Version 1 should maintain consistency between existing definitions,
    templates and documentation, with explicit parity checks where useful.
     Centralization is a Version 2 design consideration.
+   - Resolve the temporary pending-configuration-disposition settings in
+     `joetoo-kwin`, `plan_defaults()` and the OpenRC service: reset/service/
+     D-Bus/readiness budgets, ordinary placement and registration polling,
+     detail reply size and maximum history depth, RDP diagnostic age/count,
+     and native effect startup bounds. Decide which are configurable policy
+     versus internal safety constants; reconcile duplicate defaults, bounds,
+     validation, templates and documentation. Do not add housekeeping policy
+     to durable launch recipes or require launch config for administrative reset.
 
 11. **Recovery and snapshot implementation boundaries:**
     Version 1 keeps checkpoint durability, authenticated compositor identity,
@@ -970,6 +1010,29 @@ merely because related maintainability improvements are listed here.
       decomposition. Complexity thresholds alone do not justify restructuring.
     - Demonstrated descriptor leaks or incorrect failure handling are Version 1
       correctness issues, not Version 2 deferrals.
+
+### Additional P6 maintainability considerations (Version 2)
+
+- Evaluate common CLI operand validation/normalization for `-m` and `-L`
+  (including `validate_move_operands` / `validate_launch_operands` concepts)
+  and a clearer `getopts` grammar for required `-d`/`-i` operands and optional
+  `-S` history depth. Preserve signed coordinates, existing argument forms,
+  confirmation and exit statuses; no Version 1 grammar change is implied.
+- Consider a shared Joetoo announce-act-report helper rather than duplicating
+  action/reporting status handling; preserve AAR bitmask semantics and
+  distinguish action failure from reporting failure. Evaluate better move
+  refusal diagnostics where recovery/placement Busy is currently generic.
+- Consider targeted decomposition of RDP `_prune_resolved_missions()`
+  (24 branches, 20 locals, 68 statements before local lint suppressions),
+  `_finish_worker_mission()`, `configured_worker()` and
+  `configured_frontend()`. Preserve positive exit/resource proof, frontend
+  receipt consumption, identity and locking, diagnostic classification,
+  bounds and no destructive authority over active viewers. Evaluate RDP/VNC
+  cleanup asymmetry only with concrete lifecycle evidence; no speculative
+  common supervisor or permanent archive. Verified Version 1 cleanup defects
+  still require correction before acceptance.
+- Legacy POC path retirement is an optional future evaluation, not an
+  approved removal or a Version 1 release prerequisite.
 
 ### Project-wide terminology consistency (Version 2)
 
@@ -1024,6 +1087,11 @@ The package-owned build records live in `/usr/share/joetoo-kwin/build-info/`
 as `kwin-wayland.json` and, when installed, `kwin-x11.json`; the full Gentoo
 CPV must describe the selected build dependency, not an unrelated host root.
 The records are compatibility evidence, not proof of the loaded effect ABI.
+The CLI separately sources package-owned `/usr/share/joetoo-kwin/BUILD`
+(with `0.0.0` when absent); the ebuild must generate this file from `${PVR}`
+including the package revision and install it as data, not configuration.
+The BUILD file is not curated source or KWin SDK provenance. Installed
+0.1.2 image and banner verification remain required.
 
 All required Python siblings must reside together in the private runtime helper
 directory; CLI Bash/Python helper lookup and restore resource validation must

@@ -136,8 +136,9 @@ and packaged-path QA remain unaccepted; this contract remains a revised draft.
 | `libexec/joetoo_kwin_rdp_{launch,target}.py`, `joetoo_kwin_vnc_{launch,target,identity}.py` | RDP/VNC validation, launch and identity correlation | `L/`, 0644 |
 | `libexec/joetoo_kwin_sftp_{target,advisory,capability}.py`, `joetoo_kwin_launch_resources.py`, `joetoo-kwin-exposure.py` | SFTP preflight, desktop resources and visibility | `L/`, 0644 |
 | `joetoo-kwin-resident.js` | KWin resident placement/observation | `/usr/share/joetoo-kwin/`, 0644 |
-| `native/managed-close/` sources | Build Wayland KWin effect plus XWayland XCB close helper, optional separate native-X11 effect | Compiled plugin(s) under respective KWin effect directories; helper under KDE libexec; no auto-load; see §3 |
+| `native/managed-close/` sources | Build Wayland KWin effect plus XWayland XCB close helper, optional separate native-X11 effect | Compiled plugin(s) under respective KWin effect directories; helper under KDE libexec; no load at package install; explicit user-service startup loads/verifies; see §3 |
 | Generated per-variant JSON | Actual SDK/version, compositor and full CPV; not curated source or configuration | `/usr/share/joetoo-kwin/build-info/kwin-wayland.json` and optional `kwin-x11.json`, 0644 |
+| Generated package BUILD | Package version/revision `${PVR}`; not curated source or config | `/usr/share/joetoo-kwin/BUILD`, 0644 |
 | `user-init.d/joetoo-kwind` | OpenRC **user** service | `/etc/user/init.d/joetoo-kwind`, 0755 |
 | `conf.d/joetoo-kwind` | Global OpenRC service config | `/etc/conf.d/joetoo-kwind`, 0644, config protected |
 | `user-conf.d/joetoo-kwind`, `account-conf.d/joetoo-kwind` | Optional administrator and account service overrides | Install as *inactive examples only*; never create `/etc/user/conf.d/` or account active file automatically |
@@ -443,7 +444,15 @@ SFTP worker, not Dolphin's underlying local-file capability.
 - **Migrations:** existing `~/.local/bin/joetoo-kwin` may shadow `/usr/bin`; existing account override from the POC may direct OpenRC to user `~/.local/libexec`; user active `joetoo-kwin.conf` may be a regular file and selector refuses to overwrite it. Provide explicit read-only diagnosis and opt-in instructions; never change a user config automatically.
 - **Private state:** preserve existing mode-700 runtime directories, mode-600 snapshots and history across package operations; do not adopt stale UUIDs after a new compositor session.
 - **`eselect` and documentation:** ship complete functional *examples*, short per-role README files, configuration-reference.md and user manual, and the always-installed (user-optional) selector; show exact source vs installed paths. If docs compressed by Portage, avoid broken paths and explain where to read them; optional explicit no-compress policy is a maintainer choice.
-- **Native effect:** install matching binary plugin(s), never auto-load. Confirm exact SDK build, compositor version and namespace, configured versus staged installation destinations (Section 3), compiled helper path versus actual installed location, and lack of duplicate install conflicts. If incompatible, close commands must fail non-destructively and show an actionable warning when reliable evidence exists.
+- **Native effect:** install matching binary plugin(s), never load during
+  package installation. Explicit OpenRC user-service startup now loads the
+  supported effect if needed and verifies actual loaded state and pinned KWin
+  owner after the build-info check. Ordinary service stop does not unload it. Confirm exact SDK build, compositor version and namespace, configured versus staged installation destinations (Section 3), compiled helper path versus actual installed location, and lack of duplicate install conflicts. If incompatible, close commands must fail non-destructively and show an actionable warning when reliable evidence exists.
+- **Package BUILD (0.1.2):** generate `BUILD="${PVR}"` in the ebuild's
+  temporary build area and `doins` into `/usr/share/${PN}` in `src_install`;
+  verify the package-owned mode, bytes and installed CLI banner. The CLI
+  fallback `0.0.0` is tested; do not ship a manually maintained BUILD in the
+  source archive or use the toolkit BUILD file.
 - **QA before any native run:** `tar -tjf`; licensing manifest; ebuild/pkgcheck/Manifest; `${D}`/`${ED}` staged file/mode/path audit; imports plus Bash/Python tests; CMake build for Wayland and (when x11 enabled) X11; inspect `IUSE` permutations and legacy POC interactions.
 - **Native acceptance later, human-run:** minimal Wayland and X11 packaged-path smoke checks: CLI help and safe `-c` with reviewed config; broker `rc-service -U` start/status/stop; KWin resident inventory; disposable managed launch/close and one bounded `-S`/`-r` path, where appropriate. Preserve the existing accepted Step 1.7 evidence; do not rerun the entire historical RDP/VNC suite for packaging-only edits.
 
@@ -468,10 +477,19 @@ SFTP worker, not Dolphin's underlying local-file capability.
 ### Remaining Step 1.9 choices and sequence
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
-2. **Continue Step 1.9:** original 27/27 audits merged, B1–B4 validated at `34f353e`; PR #39 merged. Validate the runtime integration candidate, then complete final documentation/provenance. Run focused regression/static checks for changes actually made. Tests/fixtures remain excluded from production audit scope.
-3. Run `joetoo-kwin-stage-upstream --plan` / `--apply` / `--release-check`, review the final curated tree, resolve headers/provenance and stale relative links, then human-run `tarup`; archive inspection precedes ebuild integration.
-4. Implement Version 1 `+x11` in the ebuild; XWayland close requires the **Wayland effect and XCB helper regardless**.
-5. **Defer KWin 6.8 compatibility** until after a working 0.1.0 package targeting the accepted 6.7.6 implementation; do not turn the upgrade into a Step 1.9 release gate.
+2. **Continue Step 1.9:** original 27/27 audits and runtime integration are
+   accepted/merged. P1–P5 accepted; B2/C/D/E source work accepted at `ed02a51`.
+   See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md). No new source path is required. Tests/fixtures remain excluded
+   from the production source inventory.
+3. Maintainer runs the curated 0.1.2 stage plan/apply/verify/release-check,
+   verifies archive contents, preserves 0.1.1 and publishes the new tarball.
+4. Integrate the 0.1.2 ebuild, generate/install BUILD, validate both existing
+   native USE variants (default-on `+x11`, common Wayland/XWayland helper),
+   Manifest/cache, source-only policy and installed image. Correct duplicate
+   binpkg guidance if still present; retain explicit user activation.
+5. Source merge and native B2/C/D/E qualification on gmki91 and q552u01;
+   final closure only on installed acceptance. See [HANDOFF](HANDOFF.md).
+   KWin 6.8 qualification remains subsequent work, not a Step 1.9 gate.
 
 Publishing into `joetoo-upstream`, running `tarup`, modifying `joetoo` ebuilds, installing or testing native binaries remain the maintainer's explicit operations, never an agent side effect.
 

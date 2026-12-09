@@ -322,11 +322,25 @@ checks and direct regressions, and require maintainer personal review.
 This is new bounded corrective review, not reopening the historical audit.
 See [0.1.1 native evidence and QA requirements](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 
+## P6 supplemental corrective source acceptance (2026-12-08 EST)
+
+**ACCEPTED by the maintainer; signed and pushed.** B2 at `cac08d4`, combined
+B2/C/D/E at `ed02a51`. The CLI/readability review and Bash reset supersede the
+rejected B implementation; ten Python fixture consumers and the shared test
+header were reconciled without weakening assertions. The accepted C/D/E
+production changes cover the CLI, plan/launch libraries, RDP Python module and
+OpenRC user service. Actual CLI/service/shell-library contextual lint passed;
+RDP Pylint was remediated from 9.89 to 10.00 (6 corrections, 7 function-local
+complexity suppressions across four functions), with complete AST comparison
+allowing precisely three dictionary-literal conversions. Actual 1,248 Python
+and 180 JavaScript tests passed. The maintainer explicitly accepted the
+combined source changes. See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md) for exact evidence and limitations.
+The original 27/27 ledger remains closed; no repeat audit is required.
+
 ## Next operator sequence
 
-1. Review/sign/publish the P6 evidence checkpoint on the active branch.
-2. Complete B2/C/D/E bounded corrective development and QA, then maintainer
-   source acceptance. See [HANDOFF.md](HANDOFF.md) for the active dispatch.
-3. Maintainer publishes and qualifies 0.1.2. Final archival/PR remains gated
-   by installed acceptance; deferred framework or historical lint questions
-   do not reopen the accepted original source reviews.
+1. Review/sign/publish this documentation-only evidence checkpoint.
+2. Maintainer publishes and qualifies 0.1.2 (including D's ebuild action).
+   See [HANDOFF.md](HANDOFF.md) for active dispatch.
+3. Final archival/PR remains gated by installed acceptance; deferred
+   framework or historical lint questions do not reopen accepted reviews.

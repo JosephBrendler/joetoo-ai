@@ -101,6 +101,12 @@ joetoo-kwin -o -f /path/to/your/plan.conf
 # End of commands
 ```
 
+Explicit OpenRC user-service startup checks the native build records and
+loads/verifies the native managed-close effect when needed; package installation
+itself never loads an effect or starts the service. The CLI banner reports
+package version/revision from the ebuild-generated `/usr/share/joetoo-kwin/BUILD`
+(with `0.0.0` fallback when absent).
+
 Use `joetoo-kwin -h` for the production operation/argument guide.
 `rc-service -U joetoo-kwind status` and `joetoo-kwin -s` also display current
 KWin build-info independently of service/registry exit status; compatibility

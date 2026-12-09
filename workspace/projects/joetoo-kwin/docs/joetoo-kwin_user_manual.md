@@ -76,11 +76,16 @@ Start the user service explicitly from the graphical account's session with
 `rc-service -U joetoo-kwind start` after completing the setup. The service can
 also use the existing `$XDG_RUNTIME_DIR/bus` socket if no address is inherited.
 
-The native effect must match the running KWin/kwin-x11 SDK/ABI and be explicitly
-loaded through supported KWin mechanisms. Follow the
-[native component instructions](../native/managed-close/README.md); do not reuse
-an incompatible plugin binary or substitute an unsafe close mechanism. The new
-snapshot/history code does not require a native API expansion.
+The native effect must match the running KWin/kwin-x11 SDK/ABI. On explicit
+OpenRC user-service startup, the service checks build compatibility, loads
+`joetoo_managed_close` if supported but not loaded, and verifies that the
+loaded effect's private D-Bus service belongs to the same KWin owner. Startup
+fails with a diagnostic if readiness cannot be established. Normal service
+stop does not unload the effect. Follow the
+[native component instructions](../native/managed-close/README.md) for build
+or diagnostic operations; routine production startup does not require a
+manual load. Do not reuse an incompatible plugin binary or substitute an
+unsafe close mechanism. Snapshot/history does not require a native API expansion.
 
 Read-only service check (after installation by the operator):
 
@@ -90,6 +95,10 @@ joetoo-kwin -h
 # End of commands
 
 ```
+
+The CLI startup banner reports the package version/revision from
+`/usr/share/joetoo-kwin/BUILD`; a missing file gives `0.0.0` (for example,
+an uninstalled development copy). This is distinct from the native SDK records.
 
 Both `rc-service -U joetoo-kwind status` and `joetoo-kwin -s` report current
 KWin build provenance separately from service/registry state. A valid comparison

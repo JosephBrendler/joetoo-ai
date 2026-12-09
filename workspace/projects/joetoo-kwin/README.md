@@ -7,7 +7,7 @@ identified follow-up corrections. The prospective acceptance target is
 0.1.2. See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
-## Current status — December 7, 2026
+## Current status — December 8, 2026 (EST)
 
 **Step 1.5 is accepted and archived** (RDP [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29),
 `-L` and `-l` [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30),
@@ -46,7 +46,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — P6 corrective development for 0.1.2.** The original 27/27
+**Now active: Step 1.9 — P6 release integration and native qualification for 0.1.2.** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -87,13 +87,19 @@ See [Correction B and combined source acceptance evidence](task_1.9/step1.9-P6-c
 source merges and extensive native operations passed with manual native-effect
 activation. Correction A passed; confirmed obsolete `-z` reset failed safely
 (B2). Automatic native-effect activation (C) and package BUILD reporting (D)
-remain defective. RDP workers exit but completed mission directories remain;
+were defective in 0.1.1. RDP workers exited but completed mission directories remained;
 E addresses bounded retention. The maintainer approved the original Bash zap
 workflow as B2's design reference, normal header confirmation and improved
 readability/QA. See [0.1.1 installed qualification and corrective scope](task_1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
-Next: review/sign this evidence checkpoint at engineering baseline `542100f`,
-then implement B2/C/D/E for 0.1.2, validate and release under maintainer control.
-Step 1.9 remains active until installed acceptance; no fleet deployment yet.
+B2 source acceptance was signed/pushed at `cac08d4`; combined B2/C/D/E
+source acceptance at `ed02a51`. The Bash reset, OpenRC effect activation,
+package-specific CLI BUILD lookup and RDP mission housekeeping passed full
+source preflight and actual contextual lint/regressions (1,248 Python +
+180 JavaScript); see [0.1.2 corrective source acceptance evidence](task_1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
+Next: review/sign this documentation checkpoint, then the maintainer performs
+curated 0.1.2 transfer, archive, ebuild (including generated BUILD), source
+merges and installed native qualification. Step 1.9 remains active until
+installed acceptance; no fleet deployment yet.
 See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),

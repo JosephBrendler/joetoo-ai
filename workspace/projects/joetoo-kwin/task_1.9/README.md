@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-07): ACTIVE — P6; 0.1.1 published and native-tested; corrective development B2/C/D/E for 0.1.2 next.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-08 EST): ACTIVE — P6; B2/C/D/E source development accepted at `ed02a51`; 0.1.2 release integration and installed native qualification next.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -348,8 +348,11 @@ This is development/native evidence, not packaged-path acceptance.
    separation, final transfer, archive verification and signed upstream
    publication completed. See [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
 5. **Package/installation QA (P6 active).** 0.1.0 and 0.1.1 were released,
-   source-merged and tested. A passed; B2/C/D/E are the remaining bounded
-   corrective objectives for 0.1.2. See [current native evidence](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+   source-merged and tested; A passed. B2/C/D/E corrective development in
+   joetoo-ai is accepted at `ed02a51` (1,248 Python and 180 JS passes,
+   actual contextual lint clean). Remaining: 0.1.2 release integration,
+   including D's ebuild BUILD file, and installed native qualification.
+   See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
    Only the maintainer runs protected-repository and native install/smoke tests.
 
 The authoritative [Step 1.9 revised inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
@@ -481,8 +484,27 @@ unbounded RDP mission retention. The former failed-reset and accepted
 functional results, constraints, source references and QA matrix are recorded
 in [0.1.1 native qualification evidence](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 
-Current signed/published baseline `542100f353d33ad8c3b89de1fe028c9bccaf4787`
-contains only follow-up development-tool changes after `a38cb0c`. The active
-HANDOFF now dispatches corrective work for 0.1.2. The prior headless passes
-are historical evidence, not proof that B2 has been implemented. Preserve
-P1–P5 and original audit acceptance; no fleet release or task archival yet.
+At that checkpoint, signed/published `542100f353d33ad8c3b89de1fe028c9bccaf4787`
+contained only follow-up development-tool changes after `a38cb0c`. The
+December 7 HANDOFF dispatched B2/C/D/E; those results are superseded for
+current source status by the following acceptance checkpoint.
+
+## P6 — 0.1.2 corrective source acceptance (2026-12-08 EST)
+
+The maintainer accepted B2 at `cac08d4`, following the Bash reset rewrite,
+AAR/readability review and fixture repair. B2's 1,232 Python + 180 JS
+regressions passed. The subsequent combined C/D/E candidate added automatic
+verified OpenRC effect activation, package-specific CLI BUILD lookup and
+bounded RDP mission housekeeping. One old OpenRC test fixture required
+updating; the v2 candidate passed 1,248 Python + 180 JS tests. The final
+one-file Pylint correction fixed six findings and locally suppressed seven
+complexity findings with adjacent explanations. Actual Pylint 10.00/10 and
+full regressions passed again. The maintainer accepted and signed/pushed
+`ed02a51549b60b71dbf37bfabd17348a1fbc7f09` (nine files, +775/-29).
+
+See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md) for chronology, selected output, hashes, disposition of
+failures, and the release/native qualification checklist. No new production
+source path or MANIFEST entry is required. D's ebuild BUILD installation,
+0.1.2 curated transfer/archive/image QA, and installed native B2/C/D/E tests
+remain open. The active HANDOFF dispatches those human-run operations.
+Neither fleet acceptance nor Step 1.9 archival has occurred.

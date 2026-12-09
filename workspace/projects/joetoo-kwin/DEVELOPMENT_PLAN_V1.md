@@ -8,7 +8,7 @@ controls current task dispatch; the [project README](README.md) reports status.
 Historical gates and acceptance statements below are retained as they stood at
 `8d3a2fa`; the current status supersedes the old Step 1.9 table entry.
 
-## Current source delivery status (2026-12-07)
+## Current source delivery status (2026-12-08 EST)
 
 P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
 architecture/development-plan separation at `c718af5`. Final maintainer-run
@@ -36,9 +36,13 @@ for this testing round, not final acceptance. Correction A passed; confirmed
 obsolete reset failed safely (B2), production native-effect activation (C)
 and package BUILD (D) failed, and bounded RDP retention (E) is next.
 See [0.1.1 native qualification and corrective-development evidence](task_1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
-P6 now returns to corrective development for 0.1.2. Neither 0.1.0 nor
-0.1.1 is accepted for fleet deployment. The historical table below remains
-unchanged; the active HANDOFF dispatches remaining P6 work.
+B2 source acceptance at `cac08d4` and combined B2/C/D/E source acceptance
+at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09` are signed/published. Actual contextual lint and
+1,248 Python + 180 JS regressions passed. See [0.1.2 corrective source acceptance evidence](task_1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
+P6 now proceeds to 0.1.2 source/ebuild integration (including D's generated
+BUILD) and installed native qualification. Neither 0.1.0 nor 0.1.1 is
+accepted for fleet deployment. The historical table below remains unchanged;
+the active HANDOFF dispatches remaining P6 work.
 
 ## Numbered implementation and review gates — historical checkpoint
 

@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-07): ACTIVE — P6; 0.1.1 published and native-tested; corrective development B2/C/D/E for 0.1.2 next.** PR #40 merged runtime-integration closure; PR #39 merged
+**Status (2026-12-08 EST): ACTIVE — P6; B2/C/D/E source development accepted at `ed02a51`; 0.1.2 release integration and installed native qualification next.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -34,10 +34,13 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** complete P6 through B2/C/D/E corrective development,
-  0.1.2 source/ebuild release and installed acceptance. P1–P5 remain accepted.
-  Published engineering baseline: `542100f353d33ad8c3b89de1fe028c9bccaf4787`.
-  [0.1.1 native evidence and approved corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+- **Current objective:** complete P6 through maintainer-controlled 0.1.2
+  source/ebuild release and installed acceptance. P1–P5 remain accepted.
+  B2 source accepted at `cac08d4`; B2/C/D/E combined source acceptance
+  signed and pushed at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`. D's package BUILD installation
+  remains an ebuild integration action; native qualification remains open.
+  [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md);
+  [0.1.1 native findings and original corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md);
   [Version 1 development plan](../DEVELOPMENT_PLAN_V1.md);
   [project status](../README.md).
@@ -268,61 +271,40 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer review/publication of this evidence checkpoint;
-then cloud/local corrective development as directed by the maintainer.**
-0.1.1 source and ebuild are published (`faf8e4f1`, `bf7037fc`); previous
-0.1.0 tarball restored (`9c9d1032`). 0.1.1 installed native testing on gmki91
-and q552u01 is sufficient to dispatch corrections, not to accept the release.
-See [0.1.1 native evidence and detailed B2/C/D/E scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
-Historical source acceptance (1,408 headless regressions and contextual lint)
-remains recorded at `7fb1257`; [prior A/B evidence](step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
-Current source baseline is signed/published `542100f` (development tools only).
+**Next actor: maintainer — review/sign/publish this administrative checkpoint,
+then integrate and qualify 0.1.2 in the protected repositories.**
+B2 accepted at `cac08d4`; combined B2/C/D/E source acceptance signed and pushed
+at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`. Actual contextual lint is clean, with
+1,248 Python and 180 JS regressions passed. No additional corrective source
+patch or repeat historical audit is currently required. See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
+0.1.1 remains the last reported published release (`faf8e4f1`, `bf7037fc`),
+not accepted for fleet deployment. A's native acceptance is preserved.
 
-1. Maintainer reviews, signs and publishes this documentation-only checkpoint
-   on the active branch. No source changes, new deployment or merge in this
-   increment. Preserve the private genuine obsolete checkpoint fixture and
-   the current gmki91 failed-reset evidence; no further native test required
-   before corrective development.
-2. Redo B as B2: original zap script is the design reference. Prefer a Bash
-   function in `joetoo-kwin` and normal case dispatch, normal header
-   `confirm_continue_or_exit()`, AAR and readiness polling. Remove dependence
-   on the broken broker's pre-reset classification/availability, preserve
-   independent obsolete-file validation and safe archival. No unnecessary
-   checkpoint dump or new formatter. Address the explicitly rejected long
-   CLI condition, update matching help/manual/tests, and personally review
-   complete changed files. See detailed contract/QA in the evidence and
-   revised ARCHITECTURE §8.1. Investigate the recovery transition only where
-   independently necessary; do not add a second authorization subsystem.
-3. C: implement production OpenRC startup responsibility for native effect
-   activation and verified availability, including already-loaded behavior
-   and bounded readiness. A already works; C is not a protected-/proc fix.
-   D: assign package BUILD from a PVR-generated package-owned file; source
-   change in joetoo-ai, ebuild integration by maintainer in joetoo. E: bound
-   RDP mission retention, clean resolved successful directories without
-   disrupting active worker/viewer or unresolved ownership. Exact path,
-   retention bounds and code disposition to be reviewed during implementation.
-4. Apply the patching, header/CLI, AAR, source-maintainability and applicable
-   lint skills. Complete focused failure/success/dispatch tests, real per-file
-   static checks, full Python/JS suites and personal readability review.
-   Changes are limited to the affected CLI, recovery, service, RDP lifecycle,
-   related configuration/docs/tests and packaging advice; disclose and seek
-   maintainer direction before broadening the scope. No historical audit redo.
-5. Following source acceptance, maintainer performs curated stage plan/apply/
-   verify/release-check (53-entry baseline; reconcile any approved changes),
-   produces and verifies 0.1.2 tarball and ebuild, retains previous 0.1.1
-   source, updates Manifest/cache, validates both native USE variants and
-   image isolation. Preserve source-only per-host SDK policy. Correct the
-   duplicate binpkg informational message if still present. tarup-001 is a
-   separate maintenance issue, not part of this development increment.
-6. Source emerge on gmki91 and q552u01; use fresh graphical sessions and
-   production paths, no POC restart/install. Verify automatic effect startup,
-   package BUILD, B2 with the existing genuine historical fixture (no repeated
-   reboot ceremony), decline/current refusal, exact archive, empty ready
-   broker and post-reset launch/restore, and E cleanup without harming other
-   viewers. Repeat affected native tests on both backends; record gaps.
-7. Only after installed acceptance: final release/native evidence, Phase 2
-   closure, archive `task_1.9/` to `archive/task_step1.9/`, repair links,
-   signed publication and final PR/merge under maintainer control.
+1. Review the documentation-only patch and sign/push the evidence checkpoint
+   on the active branch. Retain the genuine obsolete checkpoint fixture and
+   prior failed-reset evidence privately. Do not archive the task yet.
+2. Maintainer performs curated stage plan/apply/verify/release-check
+   (53-entry baseline; no new production source paths), reviews byte/mode
+   parity and archive contents, retains 0.1.1 and publishes the 0.1.2 tarball.
+   Reconcile any actual staging finding; tarup-001 remains separate.
+3. Maintainer integrates the 0.1.2 ebuild: generate/install package BUILD
+   from `${PVR}` in `/usr/share/joetoo-kwin/`, correct duplicate binpkg
+   guidance if still present, update Manifest/cache, validate both native
+   USE variants, image isolation, package paths/modes and source-only
+   per-host SDK policy. D is not installed-accepted until this is verified.
+4. Source emerge on gmki91 and q552u01; use fresh graphical sessions and
+   production paths, no POC restart/install. Demonstrate C automatic effect
+   startup and matching owner without manual load; D package-owned BUILD and
+   banner; B2 using the genuine obsolete checkpoint (no repeated reboot
+   ceremony), decline/current refusal, exact private archive, empty ready
+   broker and subsequent launch/restore; E normal viewer/worker exit removes
+   its mission directory without another launch, preserves other active
+   missions, and bounds resolved unsuccessful diagnostics. Repeat affected
+   native behavior on applicable backends, record actual failures and gaps.
+   The evidence file contains the qualification checklist and limits.
+5. Only after installed acceptance: final native evidence and status update,
+   Phase 2 closure, archive `task_1.9/` to `archive/task_step1.9/`, repair
+   links, signed publication and final PR/merge under maintainer control.
 
 ## Completion and stop boundary
 
