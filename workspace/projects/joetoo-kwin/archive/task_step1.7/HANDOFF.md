@@ -4,7 +4,7 @@
 > through [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33),
 > merge commit `df118da`. The task branch was deleted locally/remotely;
 > this HANDOFF is historical, **not an active task dispatcher**. The current
-> task is [Step 1.9 packaging](../../task_1.9/HANDOFF.md). See the
+> task is [Step 1.9 packaging](../task_step1.9/HANDOFF.md). See the
 > [merge closure evidence](step1.7-pr33-merge-closure-2026-11-19.md).
 
 ## Source, scope and authority
@@ -80,7 +80,7 @@ PR #33 was merged, the remote/local task branch deleted and `q552u01` updated
 to `main` at `df118da`; see the [merge record](step1.7-pr33-merge-closure-2026-11-19.md).
 
 **Next actor: maintainer**, to review the documentation-only archive/kickoff
-transition and authorize the separate [Step 1.9 packaging task](../../task_1.9/HANDOFF.md).
+transition and authorize the separate [Step 1.9 packaging task](../task_step1.9/HANDOFF.md).
 The version 1 packaging work is not an extension of Step 1.7, and neither
 Version 2 features nor a full RDP/VNC retest are closure prerequisites.
 

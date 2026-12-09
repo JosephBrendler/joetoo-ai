@@ -23,7 +23,7 @@ confirmation, stops the broker, verifies private archive custody before removing
 its active checkpoint, restarts and checks readiness. It preserves application
 windows, configuration and durable last-good recipes. External concurrent
 OpenRC administration is not interlocked and must not occur during reset.
-See [architecture](../ARCHITECTURE.md) and the [user manual](../docs/joetoo-kwin_user_manual.md).
+See [architecture](../../ARCHITECTURE.md) and the [user manual](../../docs/joetoo-kwin_user_manual.md).
 
 The changes are confined to the CLI, recovery module, focused tests and
 associated documentation. No new runtime file, dependency, native component,

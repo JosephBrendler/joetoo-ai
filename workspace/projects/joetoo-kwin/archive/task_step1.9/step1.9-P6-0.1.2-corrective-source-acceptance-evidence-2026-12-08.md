@@ -329,7 +329,7 @@ and native evidence, Step 1.9 archive/link repair, signed checkpoint and PR/merg
 
 ## 6. Deferred maintainability and workflow lessons
 
-[ARCHITECTURE §12](../ARCHITECTURE.md#12-version-2-considerations) records
+[ARCHITECTURE §12](../../ARCHITECTURE.md#12-version-2-considerations) records
 configuration parking-lot disposition, common CLI validation/option grammar,
 shared AAR semantics, RDP lifecycle decomposition and VNC/RDP asymmetry
 considerations. These are evaluations, not new authorized Version 1 work.

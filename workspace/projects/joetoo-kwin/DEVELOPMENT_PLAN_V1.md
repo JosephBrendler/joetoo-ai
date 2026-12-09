@@ -3,10 +3,9 @@
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
 Development-only record, not part of the curated source distribution. The
-[architecture](ARCHITECTURE.md) defines the product. The [active HANDOFF](task_1.9/HANDOFF.md)
-controls current task dispatch; the [project README](README.md) reports status.
-Historical gates and acceptance statements below are retained as they stood at
-`8d3a2fa`; the current status supersedes the old Step 1.9 table entry.
+[architecture](ARCHITECTURE.md) defines the product. The [archived HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure; the
+[project README](README.md) reports status. Historical gates are retained
+from `8d3a2fa`, with Step 1.9 updated to its final branch acceptance.
 
 ## Current source delivery status (2026-12-09 EST)
 
@@ -26,19 +25,19 @@ was verified locally and its publication confirmed by GitHub ancestry. P6
 passed in that initial round; native startup qualification was then open. The maintainer approved
 the build-info compatibility correction and `-z` administrative checkpoint
 archival/reset for 0.1.1.
-See [P6 qualification evidence and corrective scope](task_1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
-See [consolidated source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md).
+See [P6 qualification evidence and corrective scope](archive/task_step1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
+See [consolidated source-release acceptance evidence](archive/task_step1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md).
 Corrective development is accepted at signed/published `7fb1257`: both
 source corrections, 1,408 headless regressions, and contextual lint passed.
-See [Correction B and combined source acceptance evidence](task_1.9/step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
+See [Correction B and combined source acceptance evidence](archive/task_step1.9/step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
 0.1.1 source/ebuild publication and two-host installed native QA are complete
 for this testing round, not final acceptance. Correction A passed; confirmed
 obsolete reset failed safely (B2), production native-effect activation (C)
 and package BUILD (D) failed, and bounded RDP retention (E) is next.
-See [0.1.1 native qualification and corrective-development evidence](task_1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+See [0.1.1 native qualification and corrective-development evidence](archive/task_step1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 B2 source acceptance at `cac08d4` and combined B2/C/D/E source acceptance
 at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09` are signed/published. Actual contextual lint and
-1,248 Python + 180 JS regressions passed. See [0.1.2 corrective source acceptance evidence](task_1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
+1,248 Python + 180 JS regressions passed. See [0.1.2 corrective source acceptance evidence](archive/task_step1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
 The 0.1.2 source transfer passed 596 operations with zero failures; signed
 upstream release `e1c94bf7`, overlay `2497227f` and guidance correction
 `28b29337` are published. Installed native qualification passed on gmki91
@@ -49,13 +48,13 @@ verification false-negative risk, transient startup readiness, KIO diagnostics
 and separate SDL registration diagnostic retention. No further V1 corrective
 release is required for this acceptance. Fleet deployment remains a separate
 maintainer decision.
-See [0.1.2 final release and native acceptance evidence](task_1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
-Neither 0.1.0 nor 0.1.1 is accepted for fleet deployment. The historical table
-below remains unchanged. The active HANDOFF dispatches only evidence review,
-archival/link repair and final PR/merge; these administrative actions remain
-open until completed by the maintainer.
+See [0.1.2 final release and native acceptance evidence](archive/task_step1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
+Neither 0.1.0 nor 0.1.1 is accepted for fleet deployment. Final P6 evidence
+was signed and pushed at `124b0c4`. Step 1.9 and V1 development are accepted
+and archived on the task branch; only final maintainer review/publication
+and PR/merge remain. No V2 task or fleet rollout is authorized.
 
-## Numbered implementation and review gates — historical checkpoint
+## Numbered implementation and review gates — V1 closure checkpoint
 
 Completion history is maintained in README and task evidence. Each gate
 identifies a product objective; it is **not** independent permission for an
@@ -79,7 +78,7 @@ accepted decisions refine older scope outlines without rewriting history.
 | **1.6** | Managed `-d MANAGED_ID` and `-x` graceful close/retirement | **ACCEPTED, CLOSED AND MERGED (2026-11-18, [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32), `a6999e2`)**; authenticated close, progressive retirement, retained failed/unresolved records and no force killing; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md). |
 | **1.7 (includes former 1.8)** | Private same-session checkpoint/reconciliation plus durable `.conf` last-good snapshot, `-S` and `-r` | **ACCEPTED, CLOSED AND MERGED (2026-11-19, [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33), `df118da`)**; verified recovery, private snapshot/history and fresh-instance restore; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md). |
 | **1.8 (new CLI completion)** | Read-only `-s` broker status, `-i MANAGED_ID` detail and verified one-shot `-L ... under`; `-L ... panel` remains Version 2 | **ACCEPTED, CLOSED AND MERGED (2026-11-23, [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36), `67c054c`)**; native X11/Wayland and regression evidence, accepted Version 1 controller-return focus policy and deferred competing-activation limitation; [archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md). |
-| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACTIVE — Phase 1 source-release preparation (2026-12-04)**; production-source review and native build integration merged in PRs #38/#39; R1–R6 installed runtime integration and supplemental BI reporting accepted at signed `942e3c9` (final evidence closure and runtime-integration PR/merge pending). Final provenance, source transfer/archive and Phase 2 ebuild/installed-image QA remain; [Step 1.9 HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md). |
+| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACCEPTED AND ARCHIVED (2026-12-09; final PR/merge pending)**; P1–P6 accepted, 0.1.2 production baseline on gmki91 X11 and q552u01 Wayland/XWayland with documented limits; [final evidence](archive/task_step1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) and [closure record](archive/task_step1.9/HANDOFF.md). |
 
 
 ## Historical design and verification context
@@ -93,8 +92,8 @@ future capabilities, and open design questions. The [project README](README.md)
 records current implementation status. The [accepted Step 1.6 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md)
 and [Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md), plus the
 [Step 1.8 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md), preserve their merged
-results and evidence. The [active Step 1.9 HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md)
-tracks version 1 packaging/integration; [Step 1.5c.4 native closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c4-native-acceptance.md)
+results and evidence. The [archived Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md)
+records accepted version 1 packaging/integration; [Step 1.5c.4 native closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c4-native-acceptance.md)
 and other task evidence retain the earlier acceptance history.
 
 Repository-root, workspace and project `AGENTS.md` instructions govern AI collaboration.
@@ -122,7 +121,7 @@ Wayland tests, including failed-save preservation and retained missing-record
 history, are documented in the [Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md).
 A fresh KWin session must never inherit destructive authority over old UUIDs.
 
-Step 1.9 packaging is the next distinct version 1 workstream; these accepted
+Step 1.9 packaging was the final distinct version 1 workstream; these accepted
 Step 1.7 decisions are not Version 2 deferrals.
 
 The accepted detailed requirements and their chronological decisions are
@@ -206,9 +205,9 @@ place for runnable commands and current harness entry points.
    POC checks, headless tests and native *development-tree* results cannot
    substitute for this final gate.
 
-The detailed current install inventory, stage gates and remaining Step 1.9
-obligations are in the [revised packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
-and [active HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md). `joetoo-upstream` and `joetoo`
+The historical install inventory and stage gates for completed Step 1.9
+are in the [revised packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/archive/task_step1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
+and [archived HANDOFF](archive/task_step1.9/HANDOFF.md). `joetoo-upstream` and `joetoo`
 retain their separate repository policies and human-maintainer integration
 boundaries. Development tools and test fixtures are not included in the
 release merely because they exist in `joetoo-ai`.

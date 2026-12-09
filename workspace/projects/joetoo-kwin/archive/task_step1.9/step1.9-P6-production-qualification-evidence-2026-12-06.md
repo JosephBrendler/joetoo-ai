@@ -191,7 +191,7 @@ and `win-090` missing, with historical slots retained. The 4994-byte
 mode-0600 runtime checkpoint `managed-windows.json` is dated Dec 4 21:35;
 there is also an older `.abandoned-20261123T015555` file. The graphical
 session changed but its XDG runtime directory survived. The observed refusal
-is consistent with [accepted same-session recovery](../archive/task_step1.7/README.md):
+is consistent with [accepted same-session recovery](../task_step1.7/README.md):
 no old compositor authority may be adopted automatically. Do not change
 that invariant. Current operator explicitly authorized removal of the
 vestigial active checkpoint; archive its bytes privately, after stopping
@@ -243,9 +243,9 @@ Historical root cause: [signed Nov 9 commit `0c9aad7`](https://github.com/Joseph
 explicitly corrected the unnecessary executable lookup in D-Bus
 `CallerIdentity` (`include_executable=False`), retaining PIDFD/UID/PID/start
 and strict SDL child executable checks. Current RDP code retains the fix.
-Archived [Step 1.5](../archive/task_step1.5/README.md),
-[1.6](../archive/task_step1.6/README.md), [1.7](../archive/task_step1.7/README.md)
-and [1.8](../archive/task_step1.8/README.md) records demonstrate prior native
+Archived [Step 1.5](../task_step1.5/README.md),
+[1.6](../task_step1.6/README.md), [1.7](../task_step1.7/README.md)
+and [1.8](../task_step1.8/README.md) records demonstrate prior native
 Wayland/X11 functionality. The [Dec 4 BI acceptance](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md#L283)
 expressly limits live build-info tests to native X11; ordinary POC mode
 without records intentionally returns UNVERIFIED. The new mandatory packaged

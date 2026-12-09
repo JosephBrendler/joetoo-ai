@@ -430,7 +430,16 @@ checkpoint. Both restored nine-window arrangements may remain in use.
    completes the final PR/merge. Do not claim merged before actual merge.
    Fleet deployment and V2 work remain separate maintainer decisions.
 
-Current dispatcher: [HANDOFF](HANDOFF.md). See [task README](README.md),
-[project status](../README.md), [development plan](../DEVELOPMENT_PLAN_V1.md)
-and [architecture](../ARCHITECTURE.md). The production source-release
+Dispatcher at the evidence checkpoint: [HANDOFF](HANDOFF.md). See [task README](README.md),
+[project status](../../README.md), [development plan](../../DEVELOPMENT_PLAN_V1.md)
+and [architecture](../../ARCHITECTURE.md). The production source-release
 MANIFEST and protected repositories remain unchanged by this record.
+
+## Archival note (2026-12-09 EST)
+
+The maintainer reviewed, signed and pushed this evidence at
+`124b0c4cd69cec082173abe88e73032361675a67`. The sequence in Section 10 is the
+historical plan at that checkpoint. The separate administrative closure
+archives the task, repairs references and records V1 completion on the branch.
+See [historical closure](HANDOFF.md); final PR/merge remains a maintainer action.
+The original acceptance results and evidence limits are unchanged.

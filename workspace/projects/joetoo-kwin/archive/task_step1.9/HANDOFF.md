@@ -1,8 +1,8 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-09 EST): ACTIVE — P6 installed functional qualification complete; 0.1.2 V1 production baseline accepted with documented limitations; evidence review and administrative archival/PR remain.** PR #40 merged runtime-integration closure; PR #39 merged
+**Status (2026-12-09 EST): ACCEPTED AND ARCHIVED — Step 1.9 and Version 1 development complete on the task branch; final maintainer PR/merge pending. 0.1.2 is the accepted V1 production baseline within the recorded qualification limits.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
-This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
+This is a **historical closure record, not an active task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
 (`b61655a`). The source-readability audit and its closure records were merged
 through [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38).
@@ -13,7 +13,7 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 - **Repository:** `JosephBrendler/joetoo-ai`;
   `workspace/projects/joetoo-kwin/`.
-- **Active branch:** `task/joetoo-kwin-step1.9-source-release`, created
+- **Closure branch:** `task/joetoo-kwin-step1.9-source-release`, created
   from PR #40 merge `53671af1675e723115a87cb6270589e05001df1f`.
   Historical runtime-integration checkpoints:
   R1–R5 signed checkpoint: `0b6209e2cf7200fd544677d08233b70171100d25`;
@@ -34,8 +34,9 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** review and publish the final P6 evidence checkpoint,
-  then archive Step 1.9 and close V1 administratively. P1–P5 remain accepted.
+- **Completed objective:** final P6 evidence was reviewed, signed and pushed
+  at `124b0c4`; P1–P6 are accepted. This administrative checkpoint archives
+  Step 1.9 and records V1 completion on the task branch.
   B2 source accepted at `cac08d4`; B2/C/D/E combined source acceptance
   signed and pushed at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`.
   Pre-release documentation checkpoint `58f20dd960bf1218e95ba4cb12cfb736cac33f65`.
@@ -44,17 +45,17 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) records the maintainer's accepted dispositions and evidence limits.
   [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md);
   [0.1.1 native findings and original corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
-- **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md);
-  [Version 1 development plan](../DEVELOPMENT_PLAN_V1.md);
-  [project status](../README.md).
+- **Design:** [ARCHITECTURE §9/§11/§12](../../ARCHITECTURE.md);
+  [Version 1 development plan](../../DEVELOPMENT_PLAN_V1.md);
+  [project status](../../README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
   [revised packaging inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
   The latter retains its historical revised-draft filename; the final
   0.1.2 evidence supersedes its earlier open release gates. Version 1
   default-on `+x11` remains decided.
-  Source-to-source selection is the project-root [`MANIFEST`](../MANIFEST);
+  Source-to-source selection is the project-root [`MANIFEST`](../../MANIFEST);
   the human-run staging/checking tool is
-  [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream).
+  [`tools/joetoo-kwin-stage-upstream`](../../tools/joetoo-kwin-stage-upstream).
 - **Completed source delivery:** provenance/licensing at `8d3a2fa`,
   architecture separation at `c718af5`, final source transfer and accepted
   archive, and signed upstream publication at `344fbe7d`. See
@@ -273,29 +274,21 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   OpenRC default paths, SFTP capability/advisory distinction and RDP initial
   dimensions. Evidence and local validation are separate from package QA.
 
-## Current next actor and ordered actions
+## Administrative closure and remaining maintainer action
 
-**Next actor: maintainer — review/sign/publish the final evidence checkpoint,
-then review the separate archival and administrative closure patch.**
-0.1.2 native functional qualification is complete on gmki91 X11 and
-q552u01 Wayland/XWayland. The maintainer accepted the residual findings on
-2026-12-09. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) for the actual release and native
-results, deferred work and unproved cases. No further V1 corrective source
-release or repeat native testing is required solely for administrative closure.
+The final P6 evidence checkpoint was reviewed, signed and pushed at
+`124b0c4cd69cec082173abe88e73032361675a67`. The subsequent patch-delivery skill
+update is `9d8342e`. This closure records the agreed archive relocation from
+`task_1.9/` to `archive/task_step1.9/`, live link repair and carry-forward of
+accepted deferred findings to Architecture Section 12. All prior evidence
+and protected-repository boundaries remain in force.
 
-1. Review and sign/publish this documentation-only checkpoint while the
-   evidence remains under `task_1.9/`. Retain the genuine obsolete checkpoint
-   fixture privately. No runtime data or raw private logs are added here.
-2. From that accepted commit, prepare a separate administrative patch:
-   move `task_1.9/` to `archive/task_step1.9/`, repair live relative links
-   (including paths from the deeper archive), preserve pinned historical URLs,
-   and mark Step 1.9/V1 complete in project status and development plan.
-   Carry the agreed deferred findings forward to V2 considerations without
-   changing the accepted runtime or qualification boundary. The archived
-   HANDOFF becomes historical, not a dispatcher for future work.
-3. Maintainer reviews, signs and publishes the archival checkpoint, then
-   completes final PR/merge. No merged state is claimed before actual merge.
-   Fleet deployment and any V2 implementation remain separate decisions.
+P1–P6 and V1 development are accepted on this branch. No further V1 source
+work or native tests are required solely to close the task. The maintainer
+retains review, signing, publication and final PR/merge authority. No merged
+state, fleet deployment, KWin 6.8 qualification or V2 implementation is claimed.
+Retain the genuine obsolete-checkpoint fixture privately. This archived record
+is not an instruction to begin any further task.
 
 ## Completion and stop boundary
 

@@ -39,8 +39,8 @@ subsequent documentation-only administrative commit.
   limits. No exhaustive proof of third-party/AI provenance is claimed.
 - P3: relative source-release file destinations and numbered broker source
   references reviewed; external historical URLs were not individually tested.
-- P3B: approved separation of distributed [architecture](../ARCHITECTURE.md)
-  and development-only [plan](../DEVELOPMENT_PLAN_V1.md). Complete-source
+- P3B: approved separation of distributed [architecture](../../ARCHITECTURE.md)
+  and development-only [plan](../../DEVELOPMENT_PLAN_V1.md). Complete-source
   isolated preflight verified six baseline identities and modes, generated
   the patch, and applied it in a disposable nested fixture. The maintainer's
   actual nested application reported all six intended paths applied cleanly;

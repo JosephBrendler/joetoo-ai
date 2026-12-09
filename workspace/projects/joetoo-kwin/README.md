@@ -4,7 +4,7 @@ Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
 0.1.0 and 0.1.1 were published and qualified as corrective-round baselines.
 0.1.2 is the accepted V1 production baseline on the tested KWin 6.7.6 hosts,
-with documented limitations; administrative closure is pending. See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+with documented limitations; Step 1.9 and V1 development are complete on the task branch (final PR/merge pending). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
 ## Current status — December 9, 2026 (EST)
@@ -46,7 +46,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — final P6 evidence and administrative closure.** The original 27/27
+**Step 1.9 and Version 1 development are accepted and archived (2026-12-09; final PR/merge pending).** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -55,8 +55,8 @@ Cppcheck wrapper review are accepted and signed/pushed at `34f353e`
 compiled and staged, one common helper installed in the staging image,
 exact Cppcheck report equivalence passed, Python 1,156 and JS 180 tests
 passed, and live native-X11 provenance matched. See
-[native build integration evidence](task_1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
-R1–R5 runtime integration is validated at `0b6209e`; see [acceptance evidence](task_1.9/step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md). R6A and R6B are now accepted at signed `2e269e5`; the previously blocked retention tests passed on the original mixed-ceiling registrations. All 1,175 Python and 180 JavaScript regressions, five static checks, 25 installed components and the bounded native R6B plan passed. The maintainer accepted all six changed production/configuration files. See [R6B acceptance evidence](task_1.9/step1.9-R6B-acceptance-evidence-2026-12-04.md). R1–R6 documentation-only closure was signed at `195cd2d`. Supplemental BI reporting and personal source review are accepted at signed `942e3c9`: 1,184 Python + 180 JavaScript = 1,364 regressions, three actual static checks, 25/25 POC components and native-X11 positive/negative reporting and startup/mutation enforcement. See [BI final acceptance evidence](task_1.9/step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). All bounded production-source reviews are complete; PR #40 merged runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
+[native build integration evidence](archive/task_step1.9/step1.9-native-build-acceptance-evidence-2026-12-04.md).
+R1–R5 runtime integration is validated at `0b6209e`; see [acceptance evidence](archive/task_step1.9/step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md). R6A and R6B are now accepted at signed `2e269e5`; the previously blocked retention tests passed on the original mixed-ceiling registrations. All 1,175 Python and 180 JavaScript regressions, five static checks, 25 installed components and the bounded native R6B plan passed. The maintainer accepted all six changed production/configuration files. See [R6B acceptance evidence](archive/task_step1.9/step1.9-R6B-acceptance-evidence-2026-12-04.md). R1–R6 documentation-only closure was signed at `195cd2d`. Supplemental BI reporting and personal source review are accepted at signed `942e3c9`: 1,184 Python + 180 JavaScript = 1,364 regressions, three actual static checks, 25/25 POC components and native-X11 positive/negative reporting and startup/mutation enforcement. See [BI final acceptance evidence](archive/task_step1.9/step1.9-BI-build-info-acceptance-evidence-2026-12-04.md). All bounded production-source reviews are complete; PR #40 merged runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
 P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
 architecture/development-plan separation at `c718af5`. Final maintainer-run
 source transfer passed plan 108/108, apply 268/268, verify 108/108 and
@@ -73,15 +73,15 @@ was verified locally and its publication confirmed by GitHub ancestry. P6
 passed in that initial round; native startup qualification was then open. The maintainer approved
 the build-info compatibility correction and `-z` administrative checkpoint
 archival/reset for 0.1.1.
-See the [P6 qualification evidence](task_1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
+See the [P6 qualification evidence](archive/task_step1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
 Correction A was accepted and published at `c5ae9f7`: Pylint 10.00,
 1,384 regressions passed, strict-record native X11 MATCH and Wayland WARN
 (both guards exit 0); gmki91 manual checkpoint reset and re-sanitization
-passed. See [Correction A evidence](task_1.9/step1.9-P6-build-info-correction-evidence-2026-12-07.md).
+passed. See [Correction A evidence](archive/task_step1.9/step1.9-P6-build-info-correction-evidence-2026-12-07.md).
 Correction B (`-z`) and combined corrective source work were accepted and
 published at `7fb1257`: 1,228 Python + 180 JavaScript = 1,408 passes;
 modified CLI/recovery lint and full contextual libexec lint passed.
-See [Correction B and combined source acceptance evidence](task_1.9/step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
+See [Correction B and combined source acceptance evidence](archive/task_step1.9/step1.9-P6-corrective-source-acceptance-evidence-2026-12-07.md).
 0.1.1 was published upstream at `faf8e4f1` and in joetoo at `bf7037fc`;
 0.1.0 tarball retention was restored at `9c9d1032`. Installed X11 and Wayland
 source merges and extensive native operations passed with manual native-effect
@@ -90,12 +90,12 @@ activation. Correction A passed; confirmed obsolete `-z` reset failed safely
 were defective in 0.1.1. RDP workers exited but completed mission directories remained;
 E addresses bounded retention. The maintainer approved the original Bash zap
 workflow as B2's design reference, normal header confirmation and improved
-readability/QA. See [0.1.1 installed qualification and corrective scope](task_1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+readability/QA. See [0.1.1 installed qualification and corrective scope](archive/task_step1.9/step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 B2 source acceptance was signed/pushed at `cac08d4`; combined B2/C/D/E
 source acceptance at `ed02a51`. The Bash reset, OpenRC effect activation,
 package-specific CLI BUILD lookup and RDP mission housekeeping passed full
 source preflight and actual contextual lint/regressions (1,248 Python +
-180 JavaScript); see [0.1.2 corrective source acceptance evidence](task_1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
+180 JavaScript); see [0.1.2 corrective source acceptance evidence](archive/task_step1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
 The 0.1.2 source transfer passed 596 operations with zero failures; signed
 upstream release `e1c94bf7`, overlay `2497227f` and guidance correction
 `28b29337` are published. Installed native qualification passed on gmki91
@@ -106,13 +106,14 @@ verification false-negative risk, transient startup readiness, KIO diagnostics
 and separate SDL registration diagnostic retention. No further V1 corrective
 release is required for this acceptance. Fleet deployment remains a separate
 maintainer decision.
-See [0.1.2 final release and native acceptance evidence](task_1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
-Next: review/sign/publish this evidence checkpoint, then archive the task
-and repair live references in a separate administrative checkpoint before
-final PR/merge. No fleet deployment is claimed.
-See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
-[active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
-[merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),
+See [0.1.2 final release and native acceptance evidence](archive/task_step1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
+The final evidence was reviewed, signed and pushed at `124b0c4`. This
+administrative checkpoint archives Step 1.9, repairs live references and
+records V1 development completion; final maintainer PR/merge remains pending.
+No active V1 task or fleet deployment is claimed.
+See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
+[historical Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md), [task scope/history](archive/task_step1.9/README.md),
+[merge evidence](archive/task_step1.9/step1.9-pr38-merge-closure-2026-12-03.md),
 [architecture](ARCHITECTURE.md) and
 [Version 2 Considerations](ARCHITECTURE.md#12-version-2-considerations).
 
@@ -228,7 +229,7 @@ The list below is a development quick reference, not a release inventory.
 - `archive/task_step1.6/`: accepted and merged Step 1.6 records and supporting originals.
 - `archive/task_step1.7/`: accepted and merged Step 1.7 evidence, logs and closure.
 - `archive/task_step1.8/`: accepted and merged Step 1.8 evidence, screenshots and closure.
-- `task_1.9/`: active version 1 packaging/integration task and handoff.
+- `archive/task_step1.9/`: accepted V1 packaging/integration evidence and historical handoff; final PR/merge pending.
 - `tools/joetoo-kwind-install-poc`: user-owned installation/checking helper.
 
 From the project directory, suitable headless checks include:
@@ -257,10 +258,11 @@ or separately authorized, consistent with applicable repository policy.
 - [Step 1.5c.4 native evidence](archive/task_step1.5/step1.5c4-native-acceptance.md)
 - [Step 1.5c.4 merge-readiness audit](archive/task_step1.5/step1.5c4-review.md)
 - [Step 1.8 accepted CLI completion and closure](archive/task_step1.8/README.md)
+- [Step 1.9 accepted packaging and V1 closure](archive/task_step1.9/README.md)
 
 Historical proposals and illustrative targets do not authorize new work.
-The [active Step 1.9 HANDOFF](task_1.9/HANDOFF.md) records current scope and
-next decisions. [Archived Step 1.7](archive/task_step1.7/README.md) and
+The [archived Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure.
+There is no active V1 task dispatcher; any further work requires maintainer scope. [Archived Step 1.7](archive/task_step1.7/README.md) and
 [Step 1.6](archive/task_step1.6/README.md), and
 [Step 1.8](archive/task_step1.8/README.md) preserve acceptance evidence,
 not new authorization.

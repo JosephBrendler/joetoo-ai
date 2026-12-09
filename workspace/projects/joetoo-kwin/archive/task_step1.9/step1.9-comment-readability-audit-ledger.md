@@ -345,10 +345,10 @@ corrective review remain accepted. The maintainer dispositioned the intermittent
 fractional geometry timeout for targeted follow-up; no additional V1 source
 or lint remediation is authorized by this record. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
 
-## Next operator sequence
+## Administrative closure (2026-12-09 EST)
 
-1. Review/sign/publish this documentation-only evidence checkpoint.
-2. Archive the task and repair live documentation links in a separate reviewed
-   administrative checkpoint; see [HANDOFF.md](HANDOFF.md) for dispatch.
-3. Maintainer completes final PR/merge; deferred framework or historical lint
-   questions do not reopen accepted reviews.
+Final P6 evidence was signed/pushed at `124b0c4`. The accepted 27/27 original
+production audit and supplemental corrective review remain closed. The task
+is archived; final PR/merge is reserved to the maintainer. See
+[historical HANDOFF](HANDOFF.md). No repeat audit or additional source/lint
+work is authorized by this record.

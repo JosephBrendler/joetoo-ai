@@ -8,7 +8,7 @@
 > `main` commit `67c054c`. No further Step 1.8 implementation or acceptance
 > gate remains. [Merge-closure record](step1.8-pr36-merge-closure-2026-11-23.md)
 > and [archived HANDOFF](HANDOFF.md) document the transition to
-> [active Step 1.9 packaging](../../task_1.9/HANDOFF.md).
+> [active Step 1.9 packaging](../task_step1.9/HANDOFF.md).
 
 **Accepted result:** `-s`, `-i MANAGED_ID`, and one-shot `-L ... under`
 passed native X11/Wayland validation; `-L over` and configured `-o`
@@ -294,7 +294,7 @@ same commit. These are maintainer-reported actions, not new automated tests.
 
 See the [PR merge-closure record](step1.8-pr36-merge-closure-2026-11-23.md)
 for primary terminal evidence and the pointer to the active
-[Step 1.9 HANDOFF](../../task_1.9/HANDOFF.md).
+[Step 1.9 HANDOFF](../task_step1.9/HANDOFF.md).
 
 The original technical investigations below remain historical; superseded
 "not accepted" language in their dated sections describes earlier checkpoints.
@@ -325,4 +325,4 @@ focus policy and regression results were accepted with the limitations above;
 
 Packaging paths, installed-image completeness/isolation, source audit,
 curated staging, `tarup` and ebuild QA are active
-[Step 1.9](../../task_1.9/HANDOFF.md).
+[Step 1.9](../task_step1.9/HANDOFF.md).

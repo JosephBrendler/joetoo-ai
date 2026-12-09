@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-09 EST): ACTIVE — P6 installed functional qualification complete; 0.1.2 V1 production baseline accepted with documented limitations; evidence review and administrative archival/PR remain.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-09 EST): ACCEPTED AND ARCHIVED — Step 1.9 and Version 1 development complete on the task branch; final maintainer PR/merge pending. 0.1.2 is the accepted V1 production baseline within the recorded qualification limits.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -27,7 +27,7 @@ installed-image QA and two source merges passed in the initial round. 0.1.1
 native qualification identified corrective work, now superseded by accepted
 0.1.2 installed functional qualification. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) and
 [0.1.1 native evidence and corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
-[HANDOFF.md](HANDOFF.md) remains the active dispatcher; see the
+[HANDOFF.md](HANDOFF.md) is the historical closure record; see the
 [ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
 
 ## Objective and release boundary
@@ -45,21 +45,21 @@ not a prerequisite for delivering the accepted 6.7.6 implementation.
 The previously missing Version 1 CLI commands are now accepted:
 read-only `-s`, read-only `-i MANAGED_ID`, and verified one-shot
 `-L ... under`. The `-L panel`/live-reflow feature remains deferred to
-Version 2. See the [Step 1.8 acceptance archive](../archive/task_step1.8/README.md),
+Version 2. See the [Step 1.8 acceptance archive](../task_step1.8/README.md),
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) and
-[ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md) for the accepted scope.
+[ARCHITECTURE §9/§11/§12](../../ARCHITECTURE.md) for the accepted scope.
 Production packaging and installation of these helpers were separate Step 1.9
 obligations. The final 0.1.2 evidence records installed functional acceptance,
 not an inference from source-tree validation.
 
 ## Completed source-preparation and source-release acceptance
 
-- Project-root [`MANIFEST`](../MANIFEST) is now the **single** explicit curated
+- Project-root [`MANIFEST`](../../MANIFEST) is now the **single** explicit curated
   source-to-source allowlist, with reporting group, source-relative path and
   optional upstream-relative destination. Source `release/README.md` is mapped
   to upstream root `README.md`; `ARCHITECTURE.md` and license metadata are
   included. Transfer order can group each README after its corresponding file.
-- [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream)
+- [`tools/joetoo-kwin-stage-upstream`](../../tools/joetoo-kwin-stage-upstream)
   has default read-only `--plan`, opt-in `--apply`, byte/mode `--verify`, and
   pre-tarup `--release-check`, all with Joetoo announce–act–report. Initial
   native transfer: plan 108/108, apply 268/268, verify 108/108; release-check
@@ -323,7 +323,7 @@ before confirmation and did not block launch. See
 [exposure evidence](step1.9-exposure-readability-panel-warning-evidence-2026-11-28.md).
 This is development/native evidence, not packaged-path acceptance.
 
-## Step 1.9 source-release and packaging work — completed and remaining
+## Step 1.9 source-release and packaging work — completed
 
 1. **Native build integration (completed engineering increment).** B1–B4
    passed actual builds/staging and both mandatory development variants at
@@ -348,7 +348,7 @@ This is development/native evidence, not packaged-path acceptance.
 4. **Source release review (P1–P5 accepted).** Provenance, documentation
    separation, final transfer, archive verification and signed upstream
    publication completed. See [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
-5. **Package/installation QA (P6 accepted, administrative closure pending).**
+5. **Package/installation QA (P6 accepted and archived).**
    0.1.0 and 0.1.1 were released, source-merged and tested; A passed.
    B2/C/D/E source development is accepted at `ed02a51` (1,248 Python and
    180 JS passes, actual contextual lint clean). 0.1.2 curated transfer,
@@ -416,12 +416,12 @@ At that checkpoint, packaged records, actual loaded-effect verification and
 native Wayland/X11 installed-image QA remained Phase 2 gates. See the final
 0.1.2 evidence for their later disposition.
 
-## Current next transition
+## Historical release transition
 
 Step 1.8 remains accepted and archived. PR #38 closed the original 27/27
 source-readability reviews; PR #39 merged B1–B4. PR #40 merged the R1–R6/BI
 runtime-integration closure at `53671af1675e723115a87cb6270589e05001df1f`.
-Current branch: `task/joetoo-kwin-step1.9-source-release`.
+Closure branch: `task/joetoo-kwin-step1.9-source-release`.
 
 P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
 architecture/development-plan separation at `c718af5`. Final maintainer-run
@@ -441,8 +441,8 @@ the build-info compatibility correction and `-z` administrative checkpoint
 archival/reset for 0.1.1.
 See [P6 qualification evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md).
 See [consolidated source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
-See [HANDOFF](HANDOFF.md) for active dispatch and the
-[development plan](../DEVELOPMENT_PLAN_V1.md) for historical gates.
+See [HANDOFF](HANDOFF.md) for historical closure and the
+[development plan](../../DEVELOPMENT_PLAN_V1.md) for historical gates.
 
 ## P6 production qualification and corrective release (2026-12-06)
 
@@ -524,7 +524,8 @@ and separate SDL registration diagnostic retention. No further V1 corrective
 release is required for this acceptance. Fleet deployment remains a separate
 maintainer decision.
 See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) for release hashes, exact native outcomes,
-known findings, accepted scope and evidence limits. The maintainer's agreed
-next sequence is to review/sign/publish this evidence while `task_1.9/`
-remains live, then archive it and close Step 1.9/V1 in a separate reviewed
-administrative commit before PR/merge. See [HANDOFF](HANDOFF.md).
+known findings, accepted scope and evidence limits. The maintainer reviewed,
+signed and pushed that evidence at `124b0c4`. This separate administrative
+checkpoint archives the task and records Step 1.9/V1 completion on the branch.
+Final review, signing, publication and PR/merge remain maintainer actions.
+See [historical HANDOFF](HANDOFF.md).

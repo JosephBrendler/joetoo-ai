@@ -652,8 +652,8 @@ Do not perform concurrent service administration. A failed archive preserves
 the active checkpoint; a failed restart retains the verified archive.
 Reset never closes windows, changes focus or modifies snapshots,
 configuration or history. It is not a general force-clear operation.
-The revised Bash reset source is accepted; installed native qualification
-remains P6 work. A historical runtime checkpoint is not a durable restore
+The revised Bash reset is accepted in 0.1.2; installed P6 functional
+qualification is complete on the tested KWin 6.7.6 hosts. A historical runtime checkpoint is not a durable restore
 recipe.
 
 ### 8.2 Durable last-good launch plan and fresh-instance restore
@@ -1034,6 +1034,37 @@ merely because related maintainability improvements are listed here.
 - Legacy POC path retirement is an optional future evaluation, not an
   approved removal or a Version 1 release prerequisite.
 
+### Accepted 0.1.2 residual findings (targeted follow-up, not V1 release blockers)
+
+The maintainer accepted the tested KWin 6.7.6 production baseline on
+2026-12-09 with the following bounded limitations. These dispositions do
+not authorize V2 implementation or relax the existing safety contracts.
+
+- **Fractional geometry verification:** one native Wayland optional move
+  timed out with height `992.9999999999999` rather than the intended 993;
+  seven following moves and the integrated layouts passed. Exact geometry
+  equality in `_advance_placement()` is a plausible false-negative mechanism,
+  not a reproduced root-cause proof. Retain for targeted remediation; inspect
+  affected comparisons and establish tightly bounded numeric-precision handling
+  with positive and negative tests. Preserve exact UUID/desktop/identity and
+  genuine mismatch rejection; do not merely lengthen the timeout or accept
+  broad pixel rounding/tolerance.
+- **OpenRC/broker startup readiness:** immediate `RegistryStatus` can fail
+  after OpenRC reports started, while subsequent operations succeed. Separate
+  service-started and broker-ready semantics; evaluate bounded readiness
+  reporting/waiting without weakening owner or recovery checks. Cause and
+  duration of the observed transient gap remain unmeasured.
+- **SDL registration diagnostic lifecycle:** `/tmp/joetoo-sdl-registration-*`
+  holds registration/backend diagnostic evidence separate from the XDG-runtime
+  RDP mission directories. Correction E does not prune these directories.
+  Evaluate useful retention, bounded ownership-aware cleanup and evidence
+  custody; never delete active or unproved resources indiscriminately.
+
+The observed KIO diagnostics are nonblocking notes with unconfirmed cause,
+not an established product defect. The protected `/proc/PID/exe` compatibility
+WARN remains accepted when the other version evidence agrees; executable
+freshness is not independently proved and kernel protections remain intact.
+
 ### Project-wide terminology consistency (Version 2)
 
 Apply the glossary in §4 across implementation comments, user and developer
@@ -1091,7 +1122,7 @@ The CLI separately sources package-owned `/usr/share/joetoo-kwin/BUILD`
 (with `0.0.0` when absent); the ebuild must generate this file from `${PVR}`
 including the package revision and install it as data, not configuration.
 The BUILD file is not curated source or KWin SDK provenance. Installed
-0.1.2 image and banner verification remain required.
+0.1.2 BUILD and banner verification passed on both qualification hosts.
 
 All required Python siblings must reside together in the private runtime helper
 directory; CLI Bash/Python helper lookup and restore resource validation must

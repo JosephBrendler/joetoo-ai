@@ -15,8 +15,8 @@ open acceptance gates.
 This contract retains the maintainer's earlier Step 1.9 release decisions
 and supplements them with the accepted Step 1.8 CLI implementation.
 The former Step 1.8 pause is over; its
-[archived evidence](../archive/task_step1.8/README.md) and
-[merge closure](../archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md)
+[archived evidence](../task_step1.8/README.md) and
+[merge closure](../task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md)
 are references, not new implementation gates. "Settled" or "approved"
 designates a maintainer decision, not evidence of successful installed-tree,
 provenance, tarball or package QA. The human maintainer retains integration,
@@ -125,7 +125,7 @@ and packaged-path QA remain unaccepted; this contract remains a revised draft.
 
 ## 2. Current curated source inventory and proposed installed ownership
 
-**Two different manifests must not be conflated.** The authoritative **source-to-source** selection is the versioned project-root [`MANIFEST`](../MANIFEST), processed by [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream); it includes an optional third field to rename `release/README.md` to upstream root `README.md`. The ebuild's **source-to-installed-file** inventory below is a separate install policy. Presence in the source tarball never implies automatic activation under `/etc`, HOME, or a graphical session.
+**Two different manifests must not be conflated.** The authoritative **source-to-source** selection is the versioned project-root [`MANIFEST`](../../MANIFEST), processed by [`tools/joetoo-kwin-stage-upstream`](../../tools/joetoo-kwin-stage-upstream); it includes an optional third field to rename `release/README.md` to upstream root `README.md`. The ebuild's **source-to-installed-file** inventory below is a separate install policy. Presence in the source tarball never implies automatic activation under `/etc`, HOME, or a graphical session.
 
 **Runtime path contract:** `L=/usr/libexec/joetoo-kwin` is the application-private directory. Root-owned package files only; user-owned launch configs, snapshots and other account state are never written by Portage. The table records intended destinations, **not completed ebuild QA**.
 
@@ -171,7 +171,7 @@ that decision.
 ## 3. Native C++ output, plugin compatibility and X11/XWayland distinctions
 
 This contract relies on the authoritative, illustrated explanation in
-[ARCHITECTURE §3](../ARCHITECTURE.md#3-components-and-ownership): there are
+[ARCHITECTURE §3](../../ARCHITECTURE.md#3-components-and-ownership): there are
 **two potential C++ plugin variants, and one separate protocol helper executable**.
 Neither plugin is identical to the helper, nor is an object file (`adapter.o`
 or `x11.o`) an installable effect.
@@ -481,7 +481,7 @@ SFTP worker, not Dolphin's underlying local-file capability.
 ### Historical Step 1.9 choices and sequence
 
 The following records the preceding release plan, now executed for 0.1.2.
-The current dispatcher is [HANDOFF](HANDOFF.md); see [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
+The historical closure record is [HANDOFF](HANDOFF.md); see [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
 2. **Continue Step 1.9:** original 27/27 audits and runtime integration are
