@@ -59,7 +59,7 @@ git --no-pager status --short
 # End of commands
 ```
 
-For `joetoo-ai`, `workspace/projects/joetoo-kwin/` is a **project directory within a larger Git repository**. A patch for `libexec/foo.py` must normally use `a/workspace/projects/joetoo-kwin/libexec/foo.py` and `b/workspace/projects/joetoo-kwin/libexec/foo.py`, including when the maintainer runs `git apply` from the project directory.
+For `joetoo-ai`, directories directly under `workspace/projects/` such as joetoo-kwin are each a **project directory within a larger Git repository**. A patch for `libexec/foo.py` must normally use `a/workspace/projects/<project>/libexec/foo.py` and `b/workspace/projects/<project>/libexec/foo.py`, including when the maintainer runs `git apply` from the project directory.
 
 For a patch that touches **both** the project and root-level paths such as
 `.agents/skills/`, apply from the **Git repository root**. Applying that patch
@@ -217,7 +217,12 @@ A `SHA256SUMS` check detects corrupted or mismatched bundle contents; it does no
 
 If offering a standalone patch as an alternative, use a separately complete, tested path from that download to application. **Never** tell a ZIP-only recipient to run `git apply` on a hypothetical standalone download path, and do not refer to a bundled Python script as if it were already in `~/Downloads` outside the extraction directory.
 
-## 6. Recipient workflow: preflight first, then apply within a subshell
+## 6. Maintainer workflow: 
+1. extraction and preflight within a subsell first (maintainer will copy results to return to ai assistant for confirmationthen). Do not include maintainer-preview diff commands in the preflight snippet.
+2. maintainer preview diff using a separate copy/paste snippet, if accepted, then - 
+3. apply patch within a subshell (maintainer will copy results to return to ai assistant for confirmationthen)
+4. run post-application validation (maintainer will copy results to return to ai assistant for confirmationthen)
+5. submit copy/pasted output with results from relevant steps to ai assistanc with clarifying observatons or further instructions for next step
 
 ### Mandatory conversational delivery of runnable commands
 
@@ -229,6 +234,7 @@ Present the applicable phases separately and in execution order:
 
 1. **Download:** provide the verified artifact link and identify its expected download location.
 2. **Extraction and preflight:** verify archive integrity and checksums, extract into a fresh directory, and run the isolated preflight without modifying the maintainer's checkout.
+3. **Preview diff** provide copy/pasteable command(s) in separate snippent
 3. **Actual application:** explicitly condition this phase on successful preflight. Verify the required working-source state, inspect the patch, perform `git apply --check`, apply with verbose output, reject skipped paths, and verify resulting files and hashes.
 4. **Post-application validation:** provide the applicable syntax, lint, regression, whitespace, file-permission, and working-tree checks as independently repeatable commands.
 5. **Maintainer review:** provide commands for examining the complete changes, including new or untracked files that ordinary `git diff` does not display.
@@ -260,6 +266,7 @@ Every prerequisite check that can terminate a recipient command block must emit 
 )
 
 # End of commands
+
 ```
 
 For actual application, use a subshell so a failure does not terminate the maintainer's interactive Bash session. Check both Git's exit status **and** its `--verbose` messages, including skipped-patch detection; verify each expected target after each step. A template for **one** patch:
@@ -290,6 +297,7 @@ For actual application, use a subshell so a failure does not terminate the maint
 )
 
 # End of commands
+
 ```
 
 **Template caveats:** use the **actual expected path(s)** in the applied-message checks; this example is only for an update to `joetoo-kwind`. For a series, loop over the exact ordered filenames, and check all expected paths for each patch. Do not rely on `git apply --stat` alone, a broad `*.patch` glob, or the presence of a preflight output message to claim real application.
@@ -302,7 +310,7 @@ For simple single patches without a preflight, the recipient instructions must s
 
 When delivering a ZIP, **lead with the ZIP link** and state clearly that it must be unzipped. Supply the following **two separate runnable phases** with actual filenames substituted. The names below are templates, not user-ready instructions.
 
-**Phase 1 — extract, verify checksums, run isolated preflight; no checkout edits:**
+**Phase 1a — extract, verify checksums, run isolated preflight; no checkout edits:**
 
 ```bash
 (
@@ -326,6 +334,17 @@ When delivering a ZIP, **lead with the ZIP link** and state clearly that it must
 )
 
 # End of commands
+
+
+```
+
+**Phase 1b - only after a preflight PASS, maintainer previews diff**
+```bash
+# command(s) to present diff to maintainer for preview
+
+# End of commands
+
+
 ```
 
 **Phase 2 — only after preflight PASS, apply the verified extracted patch:**
@@ -355,6 +374,7 @@ When delivering a ZIP, **lead with the ZIP link** and state clearly that it must
 )
 
 # End of commands
+
 ```
 
 The two examples use one broker file, one patch, and a bundled `SHA256SUMS`. Replace all names and expected paths for the actual delivery; adapt the path check for multiple files, new files, or deletions. If the bundle contains multiple ordered patches, apply and verify them one by one, in the documented order. Do not make successful preflight *automatically* apply anything to the real checkout.
