@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-08 EST): ACTIVE — P6; B2/C/D/E source development accepted at `ed02a51`; 0.1.2 release integration and installed native qualification next.** PR #40 merged runtime-integration closure; PR #39 merged
+**Status (2026-12-09 EST): ACTIVE — P6 installed functional qualification complete; 0.1.2 V1 production baseline accepted with documented limitations; evidence review and administrative archival/PR remain.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -34,11 +34,14 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** complete P6 through maintainer-controlled 0.1.2
-  source/ebuild release and installed acceptance. P1–P5 remain accepted.
+- **Current objective:** review and publish the final P6 evidence checkpoint,
+  then archive Step 1.9 and close V1 administratively. P1–P5 remain accepted.
   B2 source accepted at `cac08d4`; B2/C/D/E combined source acceptance
-  signed and pushed at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`. D's package BUILD installation
-  remains an ebuild integration action; native qualification remains open.
+  signed and pushed at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`.
+  Pre-release documentation checkpoint `58f20dd960bf1218e95ba4cb12cfb736cac33f65`.
+  0.1.2 upstream `e1c94bf7`, overlay `2497227f` plus guidance correction
+  `28b29337`; installed BUILD and native qualification passed on both hosts.
+  [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) records the maintainer's accepted dispositions and evidence limits.
   [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md);
   [0.1.1 native findings and original corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 - **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md);
@@ -46,8 +49,9 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   [project status](../README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
   [revised packaging inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
-  The latter remains a **revised draft** until outstanding installed-image
-  and ebuild verification. Version 1 default-on `+x11` is already decided.
+  The latter retains its historical revised-draft filename; the final
+  0.1.2 evidence supersedes its earlier open release gates. Version 1
+  default-on `+x11` remains decided.
   Source-to-source selection is the project-root [`MANIFEST`](../MANIFEST);
   the human-run staging/checking tool is
   [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream).
@@ -271,45 +275,33 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 ## Current next actor and ordered actions
 
-**Next actor: maintainer — review/sign/publish this administrative checkpoint,
-then integrate and qualify 0.1.2 in the protected repositories.**
-B2 accepted at `cac08d4`; combined B2/C/D/E source acceptance signed and pushed
-at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`. Actual contextual lint is clean, with
-1,248 Python and 180 JS regressions passed. No additional corrective source
-patch or repeat historical audit is currently required. See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
-0.1.1 remains the last reported published release (`faf8e4f1`, `bf7037fc`),
-not accepted for fleet deployment. A's native acceptance is preserved.
+**Next actor: maintainer — review/sign/publish the final evidence checkpoint,
+then review the separate archival and administrative closure patch.**
+0.1.2 native functional qualification is complete on gmki91 X11 and
+q552u01 Wayland/XWayland. The maintainer accepted the residual findings on
+2026-12-09. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) for the actual release and native
+results, deferred work and unproved cases. No further V1 corrective source
+release or repeat native testing is required solely for administrative closure.
 
-1. Review the documentation-only patch and sign/push the evidence checkpoint
-   on the active branch. Retain the genuine obsolete checkpoint fixture and
-   prior failed-reset evidence privately. Do not archive the task yet.
-2. Maintainer performs curated stage plan/apply/verify/release-check
-   (53-entry baseline; no new production source paths), reviews byte/mode
-   parity and archive contents, retains 0.1.1 and publishes the 0.1.2 tarball.
-   Reconcile any actual staging finding; tarup-001 remains separate.
-3. Maintainer integrates the 0.1.2 ebuild: generate/install package BUILD
-   from `${PVR}` in `/usr/share/joetoo-kwin/`, correct duplicate binpkg
-   guidance if still present, update Manifest/cache, validate both native
-   USE variants, image isolation, package paths/modes and source-only
-   per-host SDK policy. D is not installed-accepted until this is verified.
-4. Source emerge on gmki91 and q552u01; use fresh graphical sessions and
-   production paths, no POC restart/install. Demonstrate C automatic effect
-   startup and matching owner without manual load; D package-owned BUILD and
-   banner; B2 using the genuine obsolete checkpoint (no repeated reboot
-   ceremony), decline/current refusal, exact private archive, empty ready
-   broker and subsequent launch/restore; E normal viewer/worker exit removes
-   its mission directory without another launch, preserves other active
-   missions, and bounds resolved unsuccessful diagnostics. Repeat affected
-   native behavior on applicable backends, record actual failures and gaps.
-   The evidence file contains the qualification checklist and limits.
-5. Only after installed acceptance: final native evidence and status update,
-   Phase 2 closure, archive `task_1.9/` to `archive/task_step1.9/`, repair
-   links, signed publication and final PR/merge under maintainer control.
+1. Review and sign/publish this documentation-only checkpoint while the
+   evidence remains under `task_1.9/`. Retain the genuine obsolete checkpoint
+   fixture privately. No runtime data or raw private logs are added here.
+2. From that accepted commit, prepare a separate administrative patch:
+   move `task_1.9/` to `archive/task_step1.9/`, repair live relative links
+   (including paths from the deeper archive), preserve pinned historical URLs,
+   and mark Step 1.9/V1 complete in project status and development plan.
+   Carry the agreed deferred findings forward to V2 considerations without
+   changing the accepted runtime or qualification boundary. The archived
+   HANDOFF becomes historical, not a dispatcher for future work.
+3. Maintainer reviews, signs and publishes the archival checkpoint, then
+   completes final PR/merge. No merged state is claimed before actual merge.
+   Fleet deployment and any V2 implementation remain separate decisions.
 
 ## Completion and stop boundary
 
-Prospective release acceptance target: `dev-util/joetoo-kwin-0.1.2`, native
-baseline KWin 6.7.6 and automatic SDK selection. Neither 0.1.0 nor 0.1.1 is
+Accepted V1 production baseline: `dev-util/joetoo-kwin-0.1.2`, native
+baseline KWin 6.7.6 and automatic SDK selection, with the documented
+limitations and evidence boundaries. Neither 0.1.0 nor 0.1.1 is
 accepted for fleet deployment. No root broker, kernel/capability/ptrace
 weakening, POC bypass, KWin 6.8 qualification, Version 2 panel reflow,
 new clients or broad refactor. No protected-repository writes, commits,

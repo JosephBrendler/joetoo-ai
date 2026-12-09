@@ -2,12 +2,12 @@
 
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
-0.1.0 and 0.1.1 are published; installed native qualification of 0.1.1
-identified follow-up corrections. The prospective acceptance target is
-0.1.2. See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+0.1.0 and 0.1.1 were published and qualified as corrective-round baselines.
+0.1.2 is the accepted V1 production baseline on the tested KWin 6.7.6 hosts,
+with documented limitations; administrative closure is pending. See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
-## Current status — December 8, 2026 (EST)
+## Current status — December 9, 2026 (EST)
 
 **Step 1.5 is accepted and archived** (RDP [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29),
 `-L` and `-l` [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30),
@@ -46,7 +46,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Now active: Step 1.9 — P6 release integration and native qualification for 0.1.2.** The original 27/27
+**Now active: Step 1.9 — final P6 evidence and administrative closure.** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -70,7 +70,7 @@ accepted the final archive, SHA-256:
 Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
 was verified locally and its publication confirmed by GitHub ancestry. P6
 0.1.0 build/image qualification and actual merges on gmki91 and q552u01
-passed; native startup qualification remains open. The maintainer approved
+passed in that initial round; native startup qualification was then open. The maintainer approved
 the build-info compatibility correction and `-z` administrative checkpoint
 archival/reset for 0.1.1.
 See the [P6 qualification evidence](task_1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
@@ -96,10 +96,20 @@ source acceptance at `ed02a51`. The Bash reset, OpenRC effect activation,
 package-specific CLI BUILD lookup and RDP mission housekeeping passed full
 source preflight and actual contextual lint/regressions (1,248 Python +
 180 JavaScript); see [0.1.2 corrective source acceptance evidence](task_1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
-Next: review/sign this documentation checkpoint, then the maintainer performs
-curated 0.1.2 transfer, archive, ebuild (including generated BUILD), source
-merges and installed native qualification. Step 1.9 remains active until
-installed acceptance; no fleet deployment yet.
+The 0.1.2 source transfer passed 596 operations with zero failures; signed
+upstream release `e1c94bf7`, overlay `2497227f` and guidance correction
+`28b29337` are published. Installed native qualification passed on gmki91
+X11 and q552u01 Wayland/XWayland for A/B2/C/D/E and the nine-window
+launch/save/sweep/restore workflow on each host. The maintainer accepted
+the documented residual findings on 2026-12-09: fractional geometry
+verification false-negative risk, transient startup readiness, KIO diagnostics
+and separate SDL registration diagnostic retention. No further V1 corrective
+release is required for this acceptance. Fleet deployment remains a separate
+maintainer decision.
+See [0.1.2 final release and native acceptance evidence](task_1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
+Next: review/sign/publish this evidence checkpoint, then archive the task
+and repair live references in a separate administrative checkpoint before
+final PR/merge. No fleet deployment is claimed.
 See the [source-release acceptance evidence](task_1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [active HANDOFF](task_1.9/HANDOFF.md), [task scope/history](task_1.9/README.md),
 [merge evidence](task_1.9/step1.9-pr38-merge-closure-2026-12-03.md),

@@ -8,7 +8,7 @@ controls current task dispatch; the [project README](README.md) reports status.
 Historical gates and acceptance statements below are retained as they stood at
 `8d3a2fa`; the current status supersedes the old Step 1.9 table entry.
 
-## Current source delivery status (2026-12-08 EST)
+## Current source delivery status (2026-12-09 EST)
 
 P1–P5 are accepted. Provenance/licensing was signed at `8d3a2fa` and
 architecture/development-plan separation at `c718af5`. Final maintainer-run
@@ -23,7 +23,7 @@ accepted the final archive, SHA-256:
 Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
 was verified locally and its publication confirmed by GitHub ancestry. P6
 0.1.0 build/image qualification and actual merges on gmki91 and q552u01
-passed; native startup qualification remains open. The maintainer approved
+passed in that initial round; native startup qualification was then open. The maintainer approved
 the build-info compatibility correction and `-z` administrative checkpoint
 archival/reset for 0.1.1.
 See [P6 qualification evidence and corrective scope](task_1.9/step1.9-P6-production-qualification-evidence-2026-12-06.md).
@@ -39,10 +39,21 @@ See [0.1.1 native qualification and corrective-development evidence](task_1.9/st
 B2 source acceptance at `cac08d4` and combined B2/C/D/E source acceptance
 at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09` are signed/published. Actual contextual lint and
 1,248 Python + 180 JS regressions passed. See [0.1.2 corrective source acceptance evidence](task_1.9/step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
-P6 now proceeds to 0.1.2 source/ebuild integration (including D's generated
-BUILD) and installed native qualification. Neither 0.1.0 nor 0.1.1 is
-accepted for fleet deployment. The historical table below remains unchanged;
-the active HANDOFF dispatches remaining P6 work.
+The 0.1.2 source transfer passed 596 operations with zero failures; signed
+upstream release `e1c94bf7`, overlay `2497227f` and guidance correction
+`28b29337` are published. Installed native qualification passed on gmki91
+X11 and q552u01 Wayland/XWayland for A/B2/C/D/E and the nine-window
+launch/save/sweep/restore workflow on each host. The maintainer accepted
+the documented residual findings on 2026-12-09: fractional geometry
+verification false-negative risk, transient startup readiness, KIO diagnostics
+and separate SDL registration diagnostic retention. No further V1 corrective
+release is required for this acceptance. Fleet deployment remains a separate
+maintainer decision.
+See [0.1.2 final release and native acceptance evidence](task_1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
+Neither 0.1.0 nor 0.1.1 is accepted for fleet deployment. The historical table
+below remains unchanged. The active HANDOFF dispatches only evidence review,
+archival/link repair and final PR/merge; these administrative actions remain
+open until completed by the maintainer.
 
 ## Numbered implementation and review gates — historical checkpoint
 

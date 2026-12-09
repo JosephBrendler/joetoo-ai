@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-08 EST): ACTIVE — P6; B2/C/D/E source development accepted at `ed02a51`; 0.1.2 release integration and installed native qualification next.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-09 EST): ACTIVE — P6 installed functional qualification complete; 0.1.2 V1 production baseline accepted with documented limitations; evidence review and administrative archival/PR remain.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -22,9 +22,10 @@ in `e44ec95` (2026-11-29). The earlier
 resource-helper acceptance was `fbce73f`; the `eselect` `configs/` update
 was committed in `0dd2ba3`; selector and user-service comment
 audits were accepted in `fe35801` and `875d8ca`, respectively.
-The 0.1.0 source archive and ebuild are published; both build configurations,
-installed-image QA and two source merges passed. Final packaged-path
-acceptance remains open after 0.1.1 native qualification. See
+The 0.1.0 source archive and ebuild were published; both build configurations,
+installed-image QA and two source merges passed in the initial round. 0.1.1
+native qualification identified corrective work, now superseded by accepted
+0.1.2 installed functional qualification. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) and
 [0.1.1 native evidence and corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
 [HANDOFF.md](HANDOFF.md) remains the active dispatcher; see the
 [ordered audit ledger](step1.9-comment-readability-audit-ledger.md).
@@ -34,7 +35,7 @@ acceptance remains open after 0.1.1 native qualification. See
 Package a **maintainable, tested KWin 6.7.6 Version 1** installation for
 Gentoo/OpenRC, preserving the accepted application/broker/KWin identity and
 remote-resource contracts. Initial qualification was on 0.1.0 and continued
-on 0.1.1; the prospective acceptance release is `dev-util/joetoo-kwin-0.1.2`,
+on 0.1.1; the accepted production baseline is `dev-util/joetoo-kwin-0.1.2`,
 with curated sources in `joetoo-upstream`,
 `tarup` archive, and an EAPI-8 ebuild in `joetoo`. `joetoo-upstream` and
 `joetoo` remain maintainer-integrated; the development checkout is not a
@@ -47,9 +48,9 @@ read-only `-s`, read-only `-i MANAGED_ID`, and verified one-shot
 Version 2. See the [Step 1.8 acceptance archive](../archive/task_step1.8/README.md),
 [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36) and
 [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md) for the accepted scope.
-Production packaging and installation of these new helpers are still
-Step 1.9 obligations, not assumed complete merely because the CLI passed
-source-tree validation.
+Production packaging and installation of these helpers were separate Step 1.9
+obligations. The final 0.1.2 evidence records installed functional acceptance,
+not an inference from source-tree validation.
 
 ## Completed source-preparation and source-release acceptance
 
@@ -347,12 +348,12 @@ This is development/native evidence, not packaged-path acceptance.
 4. **Source release review (P1–P5 accepted).** Provenance, documentation
    separation, final transfer, archive verification and signed upstream
    publication completed. See [source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md).
-5. **Package/installation QA (P6 active).** 0.1.0 and 0.1.1 were released,
-   source-merged and tested; A passed. B2/C/D/E corrective development in
-   joetoo-ai is accepted at `ed02a51` (1,248 Python and 180 JS passes,
-   actual contextual lint clean). Remaining: 0.1.2 release integration,
-   including D's ebuild BUILD file, and installed native qualification.
-   See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md).
+5. **Package/installation QA (P6 accepted, administrative closure pending).**
+   0.1.0 and 0.1.1 were released, source-merged and tested; A passed.
+   B2/C/D/E source development is accepted at `ed02a51` (1,248 Python and
+   180 JS passes, actual contextual lint clean). 0.1.2 curated transfer,
+   archive, ebuild BUILD installation and two-host native functional
+   qualification passed. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
    Only the maintainer runs protected-repository and native install/smoke tests.
 
 The authoritative [Step 1.9 revised inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
@@ -411,8 +412,9 @@ signed/pushed `942e3c983894913a618aa4d70b6ff4614a7288c5`. See
 [BI baseline evidence](step1.9-BI-build-info-baseline-evidence-2026-12-04.md).
 All source-readability reviews are complete; the final regression baseline
 is 1,364 tests. No changes to runtime inventory or MANIFEST selection.
-Packaged records, actual loaded-effect verification and native Wayland/X11
-installed-image QA remain Phase 2 gates.
+At that checkpoint, packaged records, actual loaded-effect verification and
+native Wayland/X11 installed-image QA remained Phase 2 gates. See the final
+0.1.2 evidence for their later disposition.
 
 ## Current next transition
 
@@ -434,7 +436,7 @@ accepted the final archive, SHA-256:
 Signed upstream commit [`344fbe7d`](https://github.com/JosephBrendler/joetoo-upstream/commit/344fbe7d0a721c6a651a98a1632d1769cd1ad9bf)
 was verified locally and its publication confirmed by GitHub ancestry. P6
 0.1.0 build/image qualification and actual merges on gmki91 and q552u01
-passed; native startup qualification remains open. The maintainer approved
+passed in that initial round; native startup qualification was then open. The maintainer approved
 the build-info compatibility correction and `-z` administrative checkpoint
 archival/reset for 0.1.1.
 See [P6 qualification evidence](step1.9-P6-production-qualification-evidence-2026-12-06.md).
@@ -506,5 +508,23 @@ See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-so
 failures, and the release/native qualification checklist. No new production
 source path or MANIFEST entry is required. D's ebuild BUILD installation,
 0.1.2 curated transfer/archive/image QA, and installed native B2/C/D/E tests
-remain open. The active HANDOFF dispatches those human-run operations.
-Neither fleet acceptance nor Step 1.9 archival has occurred.
+were still open at that checkpoint. Neither fleet deployment nor Step 1.9
+archival had occurred.
+
+## P6 — 0.1.2 final release and installed native acceptance (2026-12-09 EST)
+
+The 0.1.2 source transfer passed 596 operations with zero failures; signed
+upstream release `e1c94bf7`, overlay `2497227f` and guidance correction
+`28b29337` are published. Installed native qualification passed on gmki91
+X11 and q552u01 Wayland/XWayland for A/B2/C/D/E and the nine-window
+launch/save/sweep/restore workflow on each host. The maintainer accepted
+the documented residual findings on 2026-12-09: fractional geometry
+verification false-negative risk, transient startup readiness, KIO diagnostics
+and separate SDL registration diagnostic retention. No further V1 corrective
+release is required for this acceptance. Fleet deployment remains a separate
+maintainer decision.
+See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) for release hashes, exact native outcomes,
+known findings, accepted scope and evidence limits. The maintainer's agreed
+next sequence is to review/sign/publish this evidence while `task_1.9/`
+remains live, then archive it and close Step 1.9/V1 in a separate reviewed
+administrative commit before PR/merge. See [HANDOFF](HANDOFF.md).

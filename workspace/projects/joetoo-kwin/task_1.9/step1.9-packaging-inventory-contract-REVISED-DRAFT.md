@@ -1,11 +1,15 @@
 # Step 1.9 — joetoo-kwin 0.1.0 source-release and Gentoo packaging contract
 
-**REVISED DRAFT — release and installed-image verification remain open (status updated 2026-12-04).**
+**Historical revised draft — 0.1.2 release and installed functional acceptance recorded 2026-12-09.**
+The filename and historical inventory/design chronology are preserved. The
+final acceptance record, not every provisional statement below, establishes
+observed production QA and its limits: see [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
 PR #38 merged the original 27/27 production-source audit at `abcbbc6`.
 Native build integration B1–B4 is validated and signed/pushed at `34f353e`;
 see [native build integration evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md) and [HANDOFF.md](HANDOFF.md) for PR #39 merged acceptance and runtime integration next actions.
-This records approved policy and observed development/staging results, not
-Portage installed-image acceptance.
+The original draft recorded approved policy and development/staging results,
+not installed-image acceptance. The linked final evidence supersedes its
+open acceptance gates.
 **Intended first Portage package:** `dev-util/joetoo-kwin-0.1.0`.
 
 This contract retains the maintainer's earlier Step 1.9 release decisions
@@ -474,7 +478,10 @@ SFTP worker, not Dolphin's underlying local-file capability.
 | Test/source contents | **Settled:** no historical archives/POC installers or test fixtures in the current curated source tarball; none installed in production. New **human maintainability-comment review** covers every shipped executable/interpreted script, even modules installed as data, excluding tests/fixtures. |
 | Version 1 CLI completion | **Accepted and merged 2026-11-23, PR #36 (`67c054c`):** `-s` via broker status, `-i MANAGED_ID` via managed detail, verified one-shot `-L under`; `-L panel` remains Version 2. Include the read-only helper and run real installed-tree QA in Step 1.9. |
 
-### Remaining Step 1.9 choices and sequence
+### Historical Step 1.9 choices and sequence
+
+The following records the preceding release plan, now executed for 0.1.2.
+The current dispatcher is [HANDOFF](HANDOFF.md); see [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
 
 1. **Accepted Step 1.8 baseline:** do not redo the Step 1.8 CLI implementation or native acceptance. Include its read-only helper and one-shot lower behavior in source release and installed QA; preserve accepted Step 1.7, `-o` and Version 2 boundaries.
 2. **Continue Step 1.9:** original 27/27 audits and runtime integration are

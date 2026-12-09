@@ -337,10 +337,18 @@ and 180 JavaScript tests passed. The maintainer explicitly accepted the
 combined source changes. See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md) for exact evidence and limitations.
 The original 27/27 ledger remains closed; no repeat audit is required.
 
+## P6 final installed acceptance (2026-12-09 EST)
+
+0.1.2 release integration and the planned two-host installed functional
+qualification are complete. The original 27/27 source audit and supplemental
+corrective review remain accepted. The maintainer dispositioned the intermittent
+fractional geometry timeout for targeted follow-up; no additional V1 source
+or lint remediation is authorized by this record. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
+
 ## Next operator sequence
 
 1. Review/sign/publish this documentation-only evidence checkpoint.
-2. Maintainer publishes and qualifies 0.1.2 (including D's ebuild action).
-   See [HANDOFF.md](HANDOFF.md) for active dispatch.
-3. Final archival/PR remains gated by installed acceptance; deferred
-   framework or historical lint questions do not reopen accepted reviews.
+2. Archive the task and repair live documentation links in a separate reviewed
+   administrative checkpoint; see [HANDOFF.md](HANDOFF.md) for dispatch.
+3. Maintainer completes final PR/merge; deferred framework or historical lint
+   questions do not reopen accepted reviews.
