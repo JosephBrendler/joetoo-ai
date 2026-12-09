@@ -114,9 +114,9 @@ class XdgDiscoveryTests(PlannerHarness, unittest.TestCase):
 
     def test_user_discovery_for_layout_move_and_no_config_for_numeric_move(self):
         self.user.write_text(self.config.read_text())
-        self.client.write_text(self.client.read_text().replace('#-----[ main script ]', r'''
+        self.client.write_text(self.client.read_text().replace('#-----[ test fixture injection marker ]', r'''
 qdbus6() { printf 'CALL:%s\n' "$*" >> "$TRACE"; case $3 in *.SubmitMove) printf 'rid\n';; *.Status) printf 'OK verified\n';; esac; }
-#-----[ main script ]'''))
+#-----[ test fixture injection marker ]'''))
         result = subprocess.run(['bash', str(self.client), '-m', 'r'], env=self.env, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('SubmitMove', self.calls.read_text())

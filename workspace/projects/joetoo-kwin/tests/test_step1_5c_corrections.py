@@ -13,7 +13,7 @@ class CorrectionsTests(configured.ConfiguredLaunchTests):
         self.write_config(['1|konsole|local|btop', '2|konsole|local|btop', '3|konsole|local|btop'])
         text = self.client.read_text().replace("launch_managed_window() {\n    printf 'launch:",
                                                "unused_launch_double() {\n    printf 'launch:")
-        text = text.replace('#-----[ main script ]', r'''
+        text = text.replace('#-----[ test fixture injection marker ]', r'''
 confirm_continue_or_exit() {
     printf 'confirm\n' >> "$TRACE"
     if [[ ${WAIT_CONFIRM:-} == yes ]]; then read -r reply; [[ $reply == y ]];
@@ -47,7 +47,7 @@ qdbus6() {
     *) preflight_bus "$@" ;;
     esac
 }
-#-----[ main script ]''')
+#-----[ test fixture injection marker ]''')
         # Do not wait 15s on the intentionally unresolved request in this test.
         text = text.replace('_wr_limit=150', '_wr_limit=1')
         self.client.write_text(text)

@@ -56,7 +56,7 @@ launch_resource() {
             'placement_transaction': {'state': 'IDLE'}, 'recovery_snapshot_protocol': 1, 'initial_layout_protocol': 1, 'initial_layout_active': False})
         self.env['MANAGED'] = '{"windows":[]}'
         self.write_config(['1|konsole|local|btop', '2|konsole|local|btop'])
-        self.client.write_text(self.client.read_text().replace('#-----[ main script ]', r'''
+        self.client.write_text(self.client.read_text().replace('#-----[ test fixture injection marker ]', r'''
 warn=4
 confirm_continue_or_exit() { printf 'confirm\n' >> "$TRACE"; [[ ${CANCEL:-} != yes ]]; }
 qdbus6() {
@@ -75,7 +75,7 @@ launch_managed_window() {
     launch_registration_id=reg; launch_placement_id=place
     [[ ${FAIL_FIRST:-} != yes || $3 != 1 ]]
 }
-#-----[ main script ]'''))
+#-----[ test fixture injection marker ]'''))
 
     def execute(self, expected=0):
         result = subprocess.run(['bash', str(self.client), '-o', '-f', str(self.config)],

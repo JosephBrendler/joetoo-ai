@@ -637,7 +637,7 @@ print(json.dumps(result)); sys.exit(2 if result['state']!='completed' else 0)
         helper.write_text('from rdp_contract import settings, DEFAULTS, X11_DEFAULTS, X11_PROFILE\n' +
                           "if __name__ == '__main__':\n" + textwrap.indent(cli, ' '))
         self.client.write_text(self.client.read_text().replace('qdbus6() {', 'baseline_qdbus6() {', 1).replace(
-            '#-----[ main script ]', r'''
+            '#-----[ test fixture injection marker ]', r'''
 qdbus6() {
     if [[ $3 == *.RegistryStatus && -f $BROKER_HEALTH ]]; then
         cat -- "$BROKER_HEALTH"
@@ -662,7 +662,7 @@ INNER
         baseline_qdbus6 "$@"
     fi
 }
-#-----[ main script ]''', 1))
+#-----[ test fixture injection marker ]''', 1))
 
     def test_two_rdp_and_local_entries_use_one_common_ordered_cohort(self):
         self.write_config(['1|sdl-freerdp|rdp|rdp://joe@host|under',
