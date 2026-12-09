@@ -87,5 +87,5 @@ the maintainer's pasted terminal output. No CI checks were reported; this is
 **Disposition:** Step 1.7 is accepted, merged and closed. Preserve this task's
 original evidence and transcripts as the archive; do not rerun native tests
 for administrative closure. The new active dispatcher is
-[Step 1.9](../../task_1.9/HANDOFF.md), whose packaging scope and authorization
+[Step 1.9](../task_step1.9/HANDOFF.md), whose packaging scope and authorization
 remain separate from the already-completed Step 1.7 milestone.

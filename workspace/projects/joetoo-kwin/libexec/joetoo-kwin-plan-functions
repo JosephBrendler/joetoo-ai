@@ -59,6 +59,11 @@ plan_defaults() # Reset built-in launch, geometry and operation-policy defaults
     vnc_dbus_timeout_ms=3000
     vnc_identity_start_timeout_ms=1000
     vnc_placement_timeout_ms=15000
+    #-----[ pending configuration disposition: RDP diagnostic retention ]
+    # resolved unsuccessful missions only; zero retains none;
+    # not part of saved launch intent or registration bounds
+    rdp_mission_retention_seconds=86400
+    rdp_mission_retention_limit=20
     rdp_registration_timeout_ms=300000
     rdp_registration_poll_ms=100
     rdp_registration_event_limit=4096

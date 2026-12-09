@@ -80,6 +80,62 @@ def parse_running(text):
     return versions[0]
 
 
+# Linux /proc/stat reports boot time in whole seconds; /proc/PID/stat field
+# 22 reports start time in clock ticks since boot. Use the upper end of that
+# precision interval, rather than treating a rounded timestamp as an inode.
+def wayland_start_bound(pid):
+    """Estimate the latest process start time from readable procfs metadata."""
+    raw = Path(f'/proc/{pid}/stat').read_text(encoding='ascii')
+    prefix, separator, tail = raw.rpartition(')')
+    fields = tail.split()
+    # Field 2 is the parenthesized command name; field 3 starts the tail.
+    if not separator or prefix != f'{pid} (kwin_wayland' or len(fields) < 20:
+        raise ValueError('cannot corroborate protected Wayland process identity')
+    ticks = int(fields[19])
+    boot = re.findall(r'^btime[ \t]+([0-9]+)$',
+                      Path('/proc/stat').read_text(encoding='ascii'), re.M)
+    hz = os.sysconf('SC_CLK_TCK')
+    if len(boot) != 1 or ticks <= 0 or hz <= 0:
+        raise ValueError('cannot determine protected Wayland process start time')
+    # Round up both kernel time units; wall-clock changes remain a limitation.
+    return (int(boot[0]) + 1) * 10**9 + ((ticks + 1) * 10**9 + hz - 1) // hz
+
+
+def protected_wayland(pid, text):
+    """Corroborate Wayland identity without requiring a readable exe link."""
+    # The caller queried the pinned same-user KWin D-Bus owner. Its reported
+    # operation mode must agree with the process name in /proc/PID/stat.
+    modes = re.findall(r'^Operation Mode:[ \t]*([^\r\n]*)$', text, re.M)
+    if modes != ['Wayland']:
+        raise ValueError('cannot corroborate protected Wayland operation mode')
+    latest_start = wayland_start_bound(pid)
+    # Gentoo installs the compositor here. ctime is metadata-change time, not
+    # creation time; a newer value is a conservative restart signal only.
+    installed_ctime = Path('/usr/bin/kwin_wayland').stat().st_ctime_ns
+    if installed_ctime >= latest_start:
+        raise ValueError('installed KWin executable metadata postdates the running '
+                         'process; restart graphical session before retrying')
+    # Older metadata cannot prove inode continuity (e.g. clock changes or
+    # same-version replacement). Report that limitation even on a version match.
+
+
+def executable_identity(pid, text):
+    """Return compositor and replacement state (None means unverified)."""
+    try:
+        executable = os.readlink(f'/proc/{pid}/exe')
+    except PermissionError:
+        # KWin Wayland may hold CAP_SYS_NICE; same UID does not grant ptrace
+        # access. Only the specific permission denial has a bounded fallback.
+        protected_wayland(pid, text)
+        return 'kwin_wayland', None
+    # A running executable replaced by emerge may retain the old inode.
+    replaced = executable.endswith(' (deleted)')
+    compositor = Path(executable.removesuffix(' (deleted)')).name
+    if compositor not in VARIANTS:
+        raise ValueError('unrecognized running KWin executable')
+    return compositor, replaced
+
+
 def running():
     """Identify the actual session-bus KWin owner, not a new executable."""
     # dbus-python is already a broker dependency; offline policy tests need not import it.
@@ -95,16 +151,11 @@ def running():
         # Bind the procfs lookup to the session bus's reported local UID.
         if pid <= 0 or int(daemon.GetConnectionUnixUser(owner, timeout=2)) != os.getuid():
             raise ValueError('KWin owner is not a local graphical user process')
-        executable = os.readlink(f'/proc/{pid}/exe')
-        # A running executable replaced by emerge may retain the old inode.
-        replaced = executable.endswith(' (deleted)')
-        compositor = Path(executable.removesuffix(' (deleted)')).name
-        if compositor not in VARIANTS:
-            raise ValueError('unrecognized running KWin executable')
         # Query the pinned unique owner and recheck ownership afterwards.
         proxy = bus.get_object(owner, '/KWin', introspect=False)
         text = str(dbus.Interface(proxy, 'org.kde.KWin').supportInformation(timeout=3))
         version = parse_running(text)
+        compositor, replaced = executable_identity(pid, text)
         if daemon.GetNameOwner('org.kde.KWin', timeout=2) != owner:
             raise ValueError('KWin owner changed during version check')
     except dbus.DBusException as exc:
@@ -124,9 +175,17 @@ def compare(data, current, version, replaced=False):
     if version != current_version or replaced:
         suffix = (' ' + REBUILD + ' before restarting.' if current != data['package'] else '')
         return 2, f'Running KWin is stale ({identity}). Restart graphical session.{suffix}'
+    # A protected executable is not a proven match or a proven mismatch.
+    # Preserve version/CPV checks above; expose the remaining freshness limit.
+    freshness = (' Executable freshness unverified (protected /proc/PID/exe); '
+                 'restart graphical session after KWin package changes.'
+                 if replaced is None else '')
     # Revision-only drift is advisory, not evidence of a new upstream ABI.
     if current != data['package']:
-        return 1, f'KWin package revision changed ({identity}). {REBUILD} recommended.'
+        message = f'KWin package revision changed ({identity}). {REBUILD} recommended.'
+        return 1, message + freshness
+    if freshness:
+        return 1, identity + ';' + freshness
     return 0, identity
 
 
@@ -176,7 +235,8 @@ def main():
     try:
         severity, message = check(directory)
     except (OSError, ValueError, ImportError, subprocess.SubprocessError) as exc:
-        severity, message = 2, f'Cannot establish KWin build compatibility: {exc}. {REBUILD}'
+        # Observation failures are not proof that rebuilding would help.
+        severity, message = 2, f'Cannot establish KWin build compatibility: {exc}'
     return emit_result(severity, message, args.report)
 
 

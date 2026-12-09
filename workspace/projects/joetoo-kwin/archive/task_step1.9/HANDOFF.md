@@ -1,8 +1,8 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-04): ACTIVE — R1–R6 and supplemental BI accepted; final runtime-integration evidence closure and PR/merge pending.** PR #39 merged
+**Status (2026-12-09 EST): ACCEPTED AND ARCHIVED — Step 1.9 and Version 1 development complete on the task branch; final maintainer PR/merge pending. 0.1.2 is the accepted V1 production baseline within the recorded qualification limits.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
-This is the **sole active joetoo-kwin task dispatcher**. Step 1.8 was accepted
+This is a **historical closure record, not an active task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
 (`b61655a`). The source-readability audit and its closure records were merged
 through [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38).
@@ -13,7 +13,9 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
 
 - **Repository:** `JosephBrendler/joetoo-ai`;
   `workspace/projects/joetoo-kwin/`.
-- **Active branch:** `task/joetoo-kwin-step1.9-runtime-integration`.
+- **Closure branch:** `task/joetoo-kwin-step1.9-source-release`, created
+  from PR #40 merge `53671af1675e723115a87cb6270589e05001df1f`.
+  Historical runtime-integration checkpoints:
   R1–R5 signed checkpoint: `0b6209e2cf7200fd544677d08233b70171100d25`;
   previous merged baseline `fd6b0e0` (PR #39).
   Prior engineering commit `34f353e` and admin closure `2d732c5` accepted;
@@ -32,24 +34,34 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   1,364 regressions, three actual static checks, 25/25 POC components, all
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
-- **Current objective:** review this final documentation-only closure, sign/push
-  and complete runtime-integration PR/merge; then finish Phase 1 provenance,
-  curated upstream transfer and archive preparation. The [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md)
-  preserves the original census; it is not a replacement release manifest.
-- **Design:** [ARCHITECTURE §9/§11/§12](../ARCHITECTURE.md); the
-  [project status](../README.md); [Step 1.8 archived acceptance](../archive/task_step1.8/README.md).
+- **Completed objective:** final P6 evidence was reviewed, signed and pushed
+  at `124b0c4`; P1–P6 are accepted. This administrative checkpoint archives
+  Step 1.9 and records V1 completion on the task branch.
+  B2 source accepted at `cac08d4`; B2/C/D/E combined source acceptance
+  signed and pushed at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`.
+  Pre-release documentation checkpoint `58f20dd960bf1218e95ba4cb12cfb736cac33f65`.
+  0.1.2 upstream `e1c94bf7`, overlay `2497227f` plus guidance correction
+  `28b29337`; installed BUILD and native qualification passed on both hosts.
+  [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) records the maintainer's accepted dispositions and evidence limits.
+  [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md);
+  [0.1.1 native findings and original corrective scope](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+- **Design:** [ARCHITECTURE §9/§11/§12](../../ARCHITECTURE.md);
+  [Version 1 development plan](../../DEVELOPMENT_PLAN_V1.md);
+  [project status](../../README.md).
 - **Detailed packaging scope:** [Step 1.9 README](README.md) and
   [revised packaging inventory/contract](step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
-  The latter remains a **revised draft** until outstanding installed-image
-  and ebuild verification. Version 1 default-on `+x11` is already decided.
-  Source-to-source selection is the project-root [`MANIFEST`](../MANIFEST);
+  The latter retains its historical revised-draft filename; the final
+  0.1.2 evidence supersedes its earlier open release gates. Version 1
+  default-on `+x11` remains decided.
+  Source-to-source selection is the project-root [`MANIFEST`](../../MANIFEST);
   the human-run staging/checking tool is
-  [`tools/joetoo-kwin-stage-upstream`](../tools/joetoo-kwin-stage-upstream).
-- **Completed preparation:** MANIFEST and staging script committed; eight
-  colocated configuration READMEs, three inactive configuration examples,
-  `release/README.md`, initial licensing metadata and the native close
-  sources are in the development checkout. No current upstream parity,
-  accepted tarball, production ebuild or installed-image QA is claimed.
+  [`tools/joetoo-kwin-stage-upstream`](../../tools/joetoo-kwin-stage-upstream).
+- **Completed source delivery:** provenance/licensing at `8d3a2fa`,
+  architecture separation at `c718af5`, final source transfer and accepted
+  archive, and signed upstream publication at `344fbe7d`. See
+  [consolidated source-release acceptance evidence](step1.9-source-release-acceptance-evidence-2026-12-06.md),
+  [provenance ledger](step1.9-source-provenance-audit-ledger.md) and
+  [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
 - **Reserved operations:** the maintainer controls authorization, commits,
   PR merges, native KWin/service tests, integration into `joetoo-upstream`
   and `joetoo`, `tarup`, Portage builds and publication. Neither this
@@ -82,8 +94,10 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   `libexec/joetoo_python.py` (`1349e43`, 2026-12-02); and
   `native/managed-close/adapter.cpp`, `x11.cpp`, `channel.h` (`6b972b9`,
   2026-12-03). **All 27 production files are accepted.**
-  `tools/joetoo-kwin-stage-upstream` is an accepted development/reference
-  tool outside the release inventory.
+  `tools/joetoo-kwin-stage-upstream` is an accepted historical development/
+  reference tool outside the release inventory; its December 5 AAR update
+  is technically validated, pending explicit maintainer acceptance.
+  See [staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
 - **Authoritative ordered review checklist:**
   [step1.9-comment-readability-audit-ledger.md](step1.9-comment-readability-audit-ledger.md).
   It enumerates **27 production source files**, including the Python broker,
@@ -260,47 +274,29 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   OpenRC default paths, SFTP capability/advisory distinction and RDP initial
   dimensions. Evidence and local validation are separate from package QA.
 
-## Current next actor and ordered actions
+## Administrative closure and remaining maintainer action
 
-**Next actor: maintainer — review/apply the final BI evidence closure, sign/commit/push and complete runtime-integration PR/merge.**
-[R1–R5 runtime acceptance evidence](step1.9-R1-R5-runtime-acceptance-evidence-2026-12-04.md) records the signed checkpoint.
-The 16 planned native checks completed for installed-path objectives; RDP reached
-the remote graphical login screen, not a proven logged-in desktop.
-The 169-file census and local filesystem evidence are complete; [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md).
-No runtime or native effects are installed by the patch generator. B1–B4 and
-supplemental Cppcheck wrapper acceptance are merged; do not repeat them.
+The final P6 evidence checkpoint was reviewed, signed and pushed at
+`124b0c4cd69cec082173abe88e73032361675a67`. The subsequent patch-delivery skill
+update is `9d8342e`. This closure records the agreed archive relocation from
+`task_1.9/` to `archive/task_step1.9/`, live link repair and carry-forward of
+accepted deferred findings to Architecture Section 12. All prior evidence
+and protected-repository boundaries remain in force.
 
-1. **Runtime-integration final closure:** R1–R6 admin closure signed/pushed
-   at `195cd2d`; BI technical and personal source acceptance signed/pushed at
-   `942e3c9`. Review the documentation-only BI closure against that exact
-   checkpoint; require unchanged accepted source/test/config/MANIFEST bytes.
-   Sign off and sign the closure commit, push and review the runtime-integration
-   PR. The maintainer alone merges after review; record actual PR/merge identity
-   and start subsequent work from the merged baseline. No repeat R6/BI native
-   matrix or reopen of the original 27-file audit is required.
-2. **Provenance and documentation:** after runtime-integration PR/merge,
-   all bounded source-commentary reviews are complete; carry forward
-   [BI final acceptance evidence](step1.9-BI-build-info-acceptance-evidence-2026-12-04.md).
-   Reconcile final copyright/SPDX, third-party provenance and header
-   exceptions (including the now-attributed `metadata.json`), plus the
-   remaining release-relative link and provenance review. Do not reopen accepted source
-   comments; record intentional functional or dependency changes separately.
-3. **Curate and validate source transfer:** human-run `--plan`, `--apply`,
-   `--verify`/`--release-check`, inspect stale/unlisted files and links,
-   review the source archive and run `tarup` only when ready.
-4. **Create and validate the production ebuild (Phase 2):** implement the
-   settled Version 1 `+x11` policy, minimum SDK dependency direction and
-   source-only delivery requirement; verify Portage binpkg restrictions and
-   dependency-root CPV queries. Inspect `${ED}` against the installed contract
-   including SFTP restore intent, generated records and native helper path;
-   then run maintainer-operated installed-path native Wayland/X11 smoke QA.
+P1–P6 and V1 development are accepted on this branch. No further V1 source
+work or native tests are required solely to close the task. The maintainer
+retains review, signing, publication and final PR/merge authority. No merged
+state, fleet deployment, KWin 6.8 qualification or V2 implementation is claimed.
+Retain the genuine obsolete-checkpoint fixture privately. This archived record
+is not an instruction to begin any further task.
 
 ## Completion and stop boundary
 
-The first target remains `dev-util/joetoo-kwin-0.1.0` with an accepted
-KWin 6.7.6 development baseline. KWin 6.8, Version 2 panel reflow,
-parallel remote authentication, new viewer clients and general focus-policy
-redesign are **not** release prerequisites. No release succeeds by merely
-passing source-tree or POC-installer tests; actual source provenance,
-`tarup`, Portage installed-image completeness, path/isolation and appropriate
-native package smoke checks require separate maintainer verification.
+Accepted V1 production baseline: `dev-util/joetoo-kwin-0.1.2`, native
+baseline KWin 6.7.6 and automatic SDK selection, with the documented
+limitations and evidence boundaries. Neither 0.1.0 nor 0.1.1 is
+accepted for fleet deployment. No root broker, kernel/capability/ptrace
+weakening, POC bypass, KWin 6.8 qualification, Version 2 panel reflow,
+new clients or broad refactor. No protected-repository writes, commits,
+publication, host administration or native service/build actions by agents.
+The maintainer retains review, signing, publication and deployment authority.

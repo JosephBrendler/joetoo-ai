@@ -205,10 +205,10 @@ class RdpPlannerTests(PlannerHarness, unittest.TestCase):
         # A regressed resource call must hit a poison fixture, never real D-Bus.
         (self.folder / 'libexec/joetoo_kwin_launch_resources.py').write_text(
             "import os\nwith open(os.environ['TRACE'], 'a') as f: f.write('resource\\n')\nraise SystemExit(99)\n")
-        self.client.write_text(self.client.read_text().replace('#-----[ main script ]', r'''
+        self.client.write_text(self.client.read_text().replace('#-----[ test fixture injection marker ]', r'''
 confirm_continue_or_exit() { printf 'confirm\n' >> "$TRACE"; return 99; }
 launch_managed_window() { printf 'application-launch\n' >> "$TRACE"; return 99; }
-#-----[ main script ]''', 1))
+#-----[ test fixture injection marker ]''', 1))
         output = self.run_cli('-o', '-f', str(self.config), expected=2)
         self.assertIn('RDP preflight refused', output)
         # run_cli also rejects any trace from qdbus6 (including a broker launch

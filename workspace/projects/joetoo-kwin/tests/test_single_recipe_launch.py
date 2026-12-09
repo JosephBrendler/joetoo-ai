@@ -31,7 +31,7 @@ class SingleRecipeTests(configured.ConfiguredLaunchTests):
             # must not use the real bus or start a process. Worker suites cover it.
             text=text.rsplit('if __name__',1)[0]+"if __name__ == '__main__': print('{}')\n"
             (self.folder/'libexec'/name).write_text(text)
-        self.client.write_text(self.client.read_text().replace('#-----[ main script ]',r'''
+        self.client.write_text(self.client.read_text().replace('#-----[ test fixture injection marker ]',r'''
 eval "$(declare -f qdbus6 | sed '1s/qdbus6/single_base_bus/')"
 qdbus6() {
     case $3 in
@@ -57,7 +57,7 @@ _test_single_configured_window() {
     launch_rdp_result='{"state":"completed","remote_session":"unverified","registration":{"state":"registered","request_id":"reg","managed_id":"win-999","window_uuid":"aaaaaaaa-0000-0000-0000-000000000001"},"placement":{"placement":"succeeded","request_id":"place","managed_id":"win-999","window_uuid":"aaaaaaaa-0000-0000-0000-000000000001"}}'
     launch_managed_window "$@"
 }
-#-----[ main script ]''',1))
+#-----[ test fixture injection marker ]''',1))
 
         helper=self.folder/'libexec/joetoo-kwin-launch-functions'
         helper.write_text(helper.read_text()+'\nlaunch_configured_window() { _test_single_configured_window "$@"; }\n')

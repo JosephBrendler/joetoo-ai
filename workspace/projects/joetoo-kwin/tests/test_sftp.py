@@ -203,12 +203,12 @@ if __name__ == '__main__':
         self.assertNotIn('submit:4', self.calls.read_text())
 
     def test_missing_dolphin_rejects_before_confirmation(self):
-        self.client.write_text(self.client.read_text().replace('#-----[ main script ]', r'''
+        self.client.write_text(self.client.read_text().replace('#-----[ test fixture injection marker ]', r'''
 command() {
     if [[ $1 == -v && ${2:-} == dolphin ]]; then return 1; fi
     builtin command "$@"
 }
-#-----[ main script ]'''))
+#-----[ test fixture injection marker ]'''))
         result = self.run_client()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('missing executable [dolphin]', result.stdout + result.stderr)

@@ -8,6 +8,8 @@
 TRUE=0; FALSE=''; notice=5; info=6; debug=7; err=3
 BCon=''; BGon=''; Boff=''
 checknotroot() { :; }
+# omit the decorative startup banner in headless mission-output tests
+separator() { :; }
 j_msg() {
     local level=5 arg
     for arg in "$@"; do [[ $arg =~ ^-([0-7])$ ]] && level=${BASH_REMATCH[1]}; done

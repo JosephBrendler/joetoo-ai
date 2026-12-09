@@ -345,6 +345,20 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(result['state'], 'cancelled')
         self.assertEqual(result['phase'], 'placement')
 
+    def test_final_release_proof_does_not_require_broker_outcome(self):
+        def registration(*_args, **kwargs):
+            kwargs["on_released"](True)
+            raise ValueError("broker result unavailable")
+        with patch.object(rdp, "configured_preflight", return_value=self.job), \
+             patch.object(rdp, "launch_registration", registration):
+            rdp.configured_worker(self.folder, lambda: self.bus, lambda o, i: o, None)
+        status = rdp._read_private_json(self.folder / "status")
+        self.assertEqual(status["state"], "unresolved")
+        self.assertFalse(status["cleanup_confirmed"])
+        resolved = rdp._read_private_json(self.folder / "mission_resolved")
+        self.assertEqual(resolved["nonce"], self.nonce)
+        self.assertIs(resolved["normal"], False)
+
     def test_known_cleanup_is_bound_to_original_worker_mission(self):
         self.outcome='clean_timeout'
         result=self.run_worker()
@@ -438,11 +452,16 @@ if mode=='foreign': value['nonce']='f'*32
 if mode=='wrong_uuid': place['window_uuid']='ffffffff-ffff-ffff-ffff-ffffffffffff'
 if mode=='exit': sys.exit(1)
 if mode!='silent': r._private_json(p/'status',value)
-if mode in ('success','bad_receipt','no_receipt'):
+if mode in ('success','bad_receipt','no_receipt','finish_success'):
  while not (p/'ack').exists() and not (p/'cancel').exists(): time.sleep(.005)
  if (p/'ack').exists() and mode!='no_receipt':
   r._private_json(p/'handoff',dict(nonce=('d'*32 if mode=='bad_receipt' else e['nonce']),worker_pid=os.getpid(),worker_start=value['worker_start'],acknowledged=True))
 sys.stdin.read()
+if mode=='finish_success':
+ (p/'fd9').unlink()
+ identity=dict(nonce=e['nonce'],worker_pid=os.getpid(),worker_start=value['worker_start'])
+ r._private_json(p/'worker_exited',identity)
+ r._finish_worker_mission(p,e,identity,True,1,.01)
 ''')
 
     def cleanup(self):
@@ -465,6 +484,19 @@ sys.stdin.read()
         folder, = self.runtime.glob('joetoo-rdp-*')
         self.assertEqual(rdp._read_private_json(folder / 'ack')['nonce'], result['nonce'])
         self.assertEqual((folder / 'fd9').read_text(), 'False')
+        done = rdp._read_private_json(folder / 'frontend_done')
+        self.assertEqual(done['nonce'], result['nonce'])
+        self.assertIs(done['completed'], True)
+
+    def test_real_frontend_handoff_then_worker_final_cleanup(self):
+        self.mode = 'finish_success'
+        result = rdp.configured_frontend(resolved_job(), spawn=self.spawn)
+        self.assertEqual(result['state'], 'completed')
+        folder, = self.runtime.glob('joetoo-rdp-*')
+        self.assertIsNone(self.children[-1].poll())
+        self.children[-1].stdin.close()
+        self.assertEqual(self.children[-1].wait(timeout=5), 0)
+        self.assertFalse(folder.exists())
 
     def test_diagnostic_survives_authenticated_frontend_receipt_without_changing_cleanup(self):
         self.mode='clean_nla'
@@ -637,7 +669,7 @@ print(json.dumps(result)); sys.exit(2 if result['state']!='completed' else 0)
         helper.write_text('from rdp_contract import settings, DEFAULTS, X11_DEFAULTS, X11_PROFILE\n' +
                           "if __name__ == '__main__':\n" + textwrap.indent(cli, ' '))
         self.client.write_text(self.client.read_text().replace('qdbus6() {', 'baseline_qdbus6() {', 1).replace(
-            '#-----[ main script ]', r'''
+            '#-----[ test fixture injection marker ]', r'''
 qdbus6() {
     if [[ $3 == *.RegistryStatus && -f $BROKER_HEALTH ]]; then
         cat -- "$BROKER_HEALTH"
@@ -662,7 +694,7 @@ INNER
         baseline_qdbus6 "$@"
     fi
 }
-#-----[ main script ]''', 1))
+#-----[ test fixture injection marker ]''', 1))
 
     def test_two_rdp_and_local_entries_use_one_common_ordered_cohort(self):
         self.write_config(['1|sdl-freerdp|rdp|rdp://joe@host|under',

@@ -1,19 +1,18 @@
-# joetoo-kwin — architecture and version 1 requirements
+# joetoo-kwin — Version 1 architecture
 
-This is the project-specific design record for `joetoo-ai/workspace/projects/joetoo-kwin/`.
-It distinguishes accepted requirements, implemented and accepted contracts, proposed
-future capabilities, and open design questions. The [project README](README.md)
-records current implementation status. The [accepted Step 1.6 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md)
-and [Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md), plus the
-[Step 1.8 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md), preserve their merged
-results and evidence. The [active Step 1.9 HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md)
-tracks version 1 packaging/integration; [Step 1.5c.4 native closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c4-native-acceptance.md)
-and other task evidence retain the earlier acceptance history.
+<!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
-Repository-root, workspace and project `AGENTS.md` instructions govern AI collaboration.
-Official sources and Gentoo packaging belong in `joetoo-upstream` and `joetoo`,
-respectively. Their repository-specific AI restrictions take precedence; no new
-write authorization is granted by this architecture.
+This document defines the architecture, design requirements, component
+responsibilities, interfaces, operational contracts and safety invariants
+of joetoo-kwin Version 1. It describes the system independently of its
+incremental development sequence. Section 12 records Version 2 considerations,
+not an approved implementation plan.
+
+The [source distribution README](README.md), [user manual](docs/joetoo-kwin_user_manual.md)
+and [configuration reference](docs/configuration-reference.md) describe usage
+and configuration. The Version 1 development plan, historical acceptance
+records and active assignments are maintained separately in the
+[joetoo-ai development repository](https://github.com/JosephBrendler/joetoo-ai/tree/main/workspace/projects/joetoo-kwin).
 
 ## 1. Purpose and release boundary
 
@@ -24,15 +23,15 @@ multi-desktop launches, independently manageable SSH and graphical windows,
 and conservative managed closure.
 
 Version 1 requires an OpenRC-supervised `joetoo-kwind` management daemon and
-reliable activation/reconnection of resident KWin JavaScript. Intermediate
-prototypes are permitted; these are not deferred beyond version 1.
+reliable activation/reconnection of resident KWin JavaScript.
 
-## 2. Supported development environment
+## 2. Supported operating environments
 
-Development and acceptance address Gentoo Linux, KDE Plasma/KWin on X11 and
-Wayland, and an OpenRC user session. Native host and version information is
-reported in the README and task evidence, not imposed as permanent product
-requirements.
+The target is Gentoo Linux with KDE Plasma/KWin and an OpenRC user session.
+Wayland and XWayland are core; legacy native X11 is supported when the separate
+native-X11 effect is built and installed. See §3 for SDK compatibility and §13
+for distribution requirements.
+
 
 ## 3. Components and ownership
 
@@ -62,8 +61,7 @@ calculation from launch dispatch:
 These helpers do not grant ownership of an existing window merely from a
 class, caption or PID. The broker and KWin-side verification retain their
 separate authority. Source-checkout and installed private-helper lookup must
-both work; the required install destinations and installed-image checks are
-specified in the [active Step 1.9 packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md).
+both work; see §13 for installed-system isolation requirements.
 
 ### Python runtime modules and their boundaries
 
@@ -93,9 +91,8 @@ processes, but they cannot promote ambiguous observations into authorization.
 OpenRC supervises the broker, **not** managed SSH, Konsole, VNC or RDP clients;
 a broker restart must not close those clients. Offline validators must not
 initiate network or graphical side effects. The source selection is maintained
-in the [single curated `MANIFEST`](MANIFEST); the separate install inventory
-and required sibling-module completeness checks belong to Step 1.9, not to
-this architecture table.
+in the [single curated `MANIFEST`](MANIFEST); the installed-file mapping and
+required sibling-module completeness are separate requirements (see §13).
 
 ### Incubating shared Joetoo Python infrastructure
 
@@ -125,9 +122,8 @@ configuration and its administrator/account overrides. `eselect` selects a
 user launch profile; it does not start the broker or authorize changing a live
 window. No package installation may create/overwrite HOME configuration,
 select a profile automatically or start/enable a user service. The effective
-layering, inactive examples and installation locations are defined by the
-[Step 1.9 configuration and packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
-and the [configuration reference](docs/configuration-reference.md).
+layering, inactive examples and configuration interfaces are defined by the
+[configuration reference](docs/configuration-reference.md) and §13.
 
 ### Principal control and evidence paths
 
@@ -168,7 +164,14 @@ or a text console. CMake finds the installed KWin SDK's headers, libraries and
 CMake package metadata; the build does not inspect the caller's `DISPLAY` or
 require a session bus. Only *loading and using* the finished effect requires a
 compatible running KWin compositor. The effect is not loaded automatically by
-compilation or package installation.
+compilation or package installation. At explicit OpenRC user-service startup,
+after the build-info guard, the service pins the unique KWin D-Bus owner,
+checks support and loaded state, loads `joetoo_managed_close` only if needed,
+and boundedly verifies loaded state and matching ownership of
+`org.joetoo.KWinCloseNative`. Failure blocks broker startup. A lost load reply
+is not proof of failure; readback determines readiness. Ordinary broker stop
+and restart do not unload the effect. This is not an ebuild hook or an
+implicit graphical login configuration change.
 
 **Control and identity boundaries:**
 
@@ -189,7 +192,7 @@ compilation or package installation.
 The effect's four private methods are `Inspect(uuid)` (positive original-window
 identity/closeability), `Terminal(pid)` (unique terminal hint), `Close(...)`
 (authenticated single-window graceful dispatch) and `Status(token)` (native
-outcome). **Step 1.7 same-session recovery also calls `Inspect()`**; losing
+outcome). **Same-session recovery also calls `Inspect()`**; losing
 this plugin affects authenticated recovery verification as well as managed
 close, *including native Wayland windows*. The KWin resident JavaScript is a
 separate component responsible for observation, placement and focus.
@@ -203,26 +206,36 @@ C++ effect and accepts authenticated broker requests.
 
 **SDK ABI and transition:** KWin effect factories carry version-specific
 loader identity, so a plugin built against one KWin release may be rejected
-by another. The accepted development baseline is 6.7.6; select the installed
-SDK automatically, with one optional exact-version override for controlled
-tests. Persist each effect's SDK version and Gentoo package revision as
-package-owned build data. Check installed and running KWin at service start
-and CLI graphical mutations; revision drift warns, incompatible or stale
-runtime versions require remediation. Rebuild from source following KWin
-upgrades. Native qualification of 6.8 is deferred beyond Version 1.
-Unavailable native identity
-and close functionality must fail closed; ordinary KWin title-bar close buttons
-are unaffected. A warning limited to XWayland would be misleading because
-native Wayland managed close and recovery identity also depend on the effect.
+by another. Select the installed SDK automatically, with an optional exact
+version override for controlled tests. Persist each effect's SDK version and
+Gentoo package revision as package-owned build data. Check installed and running
+KWin at service start and CLI graphical mutations; revision drift warns,
+incompatible or stale runtime versions require remediation. Rebuild from source
+following KWin upgrades. The qualified development baseline is 6.7.6, not a
+permanent exact-version build dependency; newer SDKs require qualification.
+Plasma 6.8 qualification is not a prerequisite for the initial Version 1 release.
+When the pinned same-user Wayland compositor denies `/proc/PID/exe`
+access, corroborate its D-Bus operation mode/version with readable
+procfs process identity. Installed executable metadata demonstrably
+newer than the estimated process start requires a graphical restart.
+The timestamp check is conservative, not inode proof, and wall-clock
+changes limit it. Matching required build/installed/running versions
+with protected executable freshness report WARN, not MATCH; known
+mismatch, missing records or failed identity checks still block.
+Restart the graphical session after KWin package changes, including
+same-version replacements. No elevated privileges are required.
+Unavailable native identity and close functionality must fail closed; ordinary
+KWin title-bar close buttons are unaffected. Native Wayland managed close and
+recovery identity depend on the effect as well as XWayland close.
 
-**Plasma 6.8 and XWayland:** retiring the standalone `kwin_x11` desktop
-session does *not* retire XWayland. The **Wayland plugin plus the standalone
-X11 protocol helper remain required** for managed XWayland close. If retained,
-a temporary `USE=x11` would govern **only** the *separate legacy native-X11
-plugin variant*, never the Wayland plugin or the helper. Whether to ship that
-legacy variant at all in `0.1.0` remains a packaging choice; no extra plugin
-is needed for XWayland. The accepted protocol and safety requirements remain
-in [native/managed-close/README.md](native/managed-close/README.md).
+**Wayland, XWayland and legacy native X11:** retirement of the standalone
+`kwin_x11` desktop does not retire XWayland. The Wayland effect and the common
+XCB helper are mandatory. The separate legacy native-X11 effect is controlled
+by the default-on Version 1 `x11` USE flag. CMake builds the helper unconditionally
+in the Wayland configuration; `JOETOO_KWIN_X11_BUILD_HELPER` permits explicit
+inclusion in a native-X11 development build and defaults to OFF. Production
+installs one helper, not one copy per compositor. No extra plugin is needed
+for XWayland. See [native managed-close](native/managed-close/README.md).
 
 **D-Bus compatibility:** The service `org.joetoo.KWinBridge`, object
 `/org/joetoo/KWinBridge`, and established method signatures are compatibility
@@ -233,8 +246,8 @@ clients, close their windows, or relaunch them as a side effect. The resident
 and broker shall synchronize a complete observed-window inventory on startup
 and reconnection without adopting observations as managed windows. The manual
 `joetoo_bridge_observe` shortcut remains diagnostic. Private same-session
-checkpoint/reconciliation is implemented and accepted in Step 1.7; this does
-not authorize adoption of stale identities after a new KWin session.
+checkpoint/reconciliation does not authorize adoption of stale identities
+after a new KWin session.
 The CLI must not invoke root-level SSH or require root for GUI management.
 
 **Configuration discovery (accepted and implemented):** Explicit `-f FILE`
@@ -246,11 +259,10 @@ need not be set; its standard default is `$HOME/.config`.
 
 **Control surface versus managed windows:** joetoo-kwin's control surface is not inherently a managed window, and it is not inherently singular. The OpenRC service and its broker must be initialized by an entity the broker does not manage, but afterward, any terminal or command line interface with access to the user's login shell can be used to control additional joetoo-kwin actions. "Managed" is an attribute assigned to positively identified application windows through authorized launch transactions. An existing Konsole, KDE application launcher, panel shortcut, or future graphical control interface may initiate those transactions without becoming managed itself. Explicit enrollment of preexisting windows, if implemented later, requires a separately approved identity and ownership contract. Graphical launch entry points must preserve the established confirmation and reporting safeguards.
 
-**Packaging obligation (Step 1.9):** Distribute a documented configuration
-template and provide ebuild post-install guidance for optional per-user
-configuration. Do not populate HOME, overwrite user configurations, or modify
-shell login files during package installation. Final template installation
-paths and Gentoo dependency arrangements remain packaging decisions.
+**Packaging obligation:** Distribute documented configuration templates and
+provide ebuild post-install guidance for optional per-user configuration.
+Do not populate HOME, overwrite user configurations, or modify shell login
+files during package installation. See §13 for the package boundary.
 
 ## 4. Identity, ownership, launch configuration, and transactions
 
@@ -386,15 +398,14 @@ performed to realize focus. After initialization, KWin and the user control
 raising, movement, resizing, focus and desktop assignment without continuous
 layout restoration.
 
-**Version 1 mission-completion control focus (maintainer decision,
-2026-11-23):** The preferred `panel`/`over` focus chosen for configured
+**Version 1 mission-completion control focus:** The preferred `panel`/`over`
+focus chosen for configured
 initial layout is a temporary, verified layout outcome, not the operator's
 final focus destination. Launch operations are serialized; blocking
 VNC/RDP authentication occurs on the launch desktop. At normal CLI
 mission completion, an eligible original control Konsole is restored
 to usable keyboard focus, including following configured `-o`, with
-no automatic move to a target layout desktop. This supersedes the
-earlier proposed preference-preservation requirement. The request
+no automatic move to a target layout desktop. The request
 is best-effort and must not change the original mission return code
 or select a new arbitrary window. The current implementation has
 no independent veto for user activation of another window during
@@ -462,7 +473,7 @@ structures are implementation choices. The broker observes changes and
 processes explicit operations; it does not automatically restore planned
 geometry after a manual change.
 
-### Registry invariants (established in Step 1.4)
+### Registry invariants
 
 1. Registration requires a synchronized prelaunch inventory, unambiguous
    correlation with a new UUID, no material observation gap and confirmation
@@ -501,10 +512,10 @@ geometry after a manual change.
 
 Actual API representations and transitions follow the implemented registry;
 these are architectural dimensions, not a requirement for a new general
-state-machine framework. Broker-lifetime IDs and the accepted Step 1.7
-same-session checkpoint/recovery remain distinct from fresh-instance restore.
-A window may support multiple application sessions over its life; generalized
-transport telemetry was not implemented by Step 1.5c.4.
+state-machine framework. Broker-lifetime IDs and same-session checkpoint/recovery
+remain distinct from fresh-instance restore. A window may support multiple
+application sessions over its life; generalized transport telemetry is not
+part of Version 1.
 
 ## 6. Shared geometry, layers and visibility
 
@@ -581,19 +592,14 @@ ownership or transaction ambiguity stops further submissions. Preserve
 already created windows and report partial success; do not automatically roll
 back. Layout completeness means positively registered and placed requested
 windows regardless of SSH connection availability. An unregistered or unplaced
-required window makes the layout incomplete. Step 1.7 `-r` creates new
+required window makes the layout incomplete. `-r` creates new
 connections/windows; it cannot revive old SSH processes. Application
 connection and window management remain independent.
 
-## 8. Recovery and restorable layout (combined version 1 Step 1.7)
+## 8. Recovery and restorable layout
 
-**ACCEPTED AND MERGED (2026-11-19, [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33),
-`df118da`).** The maintainer combined the formerly separate Steps 1.7 and 1.8
-into one delivered recovery/snapshot milestone. The two responsibilities retain
-**distinct data representations, trust and verification contracts**. See the
-[Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md),
-[formal acceptance](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/step1.7-maintainer-acceptance-2026-11-19.md)
-and [PR #33 merge closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/step1.7-pr33-merge-closure-2026-11-19.md).
+Same-session reconciliation and fresh-instance restoration retain distinct
+data representations, trust and verification contracts.
 
 ### 8.1 Private same-session checkpoint and reconciliation
 
@@ -606,9 +612,8 @@ UUIDs and observations never become standalone destructive authority.
 
 On broker restart **within the same still-running KWin session**, reconcile
 against the current authenticated compositor/source and exact live UUIDs.
-**Step 1.9 maintainer decision (2026-12-01):** supersede indefinite
-retention of verified-absent registrations. Reconcile each historical
-registration according to the strength of current evidence:
+Reconcile each historical registration according to the strength of current
+evidence; verified-absent registrations do not retain slots indefinitely:
 
 | Evidence | Outcome | Slot |
 | --- | --- | --- |
@@ -629,6 +634,27 @@ Neither broker stop nor checkpoint replay closes or relaunches applications.
 A reboot/new KWin session is not an old-UUID recovery target; any later
 restore uses fresh instances through the explicitly requested `-r`.
 The durable last-good snapshot remains independent and unchanged by retirement.
+
+The confirmed ordinary-user `-z` operation is an administrative recovery
+operation based on the maintainer's original zap workflow: stop the broker,
+validate and archive its obsolete runtime checkpoint, restart the broker and
+wait for readiness. An obsolete checkpoint may contain retained registrations;
+its historical compositor must be independently established as no longer live.
+Reject current-process, live-historical, invalid or unproved checkpoints.
+The broken broker's pre-reset availability, inventory and recovery
+classification are not authorization prerequisites. Obtain normal operator
+confirmation with `confirm_continue_or_exit()` before mutation; revalidate
+checkpoint identity/bytes and verify the service and broker are stopped
+before archival. Publish a private, uniquely named exact-byte archive under
+XDG state `joetoo-kwin/checkpoint-archive/` before removing the active file.
+Restart and boundedly poll for an empty, synchronized, recovery-ready broker.
+Do not perform concurrent service administration. A failed archive preserves
+the active checkpoint; a failed restart retains the verified archive.
+Reset never closes windows, changes focus or modifies snapshots,
+configuration or history. It is not a general force-clear operation.
+The revised Bash reset is accepted in 0.1.2; installed P6 functional
+qualification is complete on the tested KWin 6.7.6 hosts. A historical runtime checkpoint is not a durable restore
+recipe.
 
 ### 8.2 Durable last-good launch plan and fresh-instance restore
 
@@ -659,51 +685,44 @@ identifiers and remote connections. A correctly placed unreachable-SSH
 placeholder may be an eligible recipe; transport success remains independent
 of layout validity. Restore never revives an old remote process.
 
-### Accepted Step 1.7 boundary and evidence
+### Recovery and restore boundary
 
-The delivered contract uses authenticated KWin source/UUID reconciliation for
-an unchanged session and complete managed launch recipes for new-instance
-restore. It refuses incomplete snapshots and occupied desktop/slot restores;
-manual frame adjustments are not promised by `-r`. The accepted native X11 and
-Wayland tests, including failed-save preservation and retained missing-record
-history, are documented in the [Step 1.7 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md).
-A fresh KWin session must never inherit destructive authority over old UUIDs.
+The contract uses authenticated KWin source/UUID reconciliation for an unchanged
+session and complete managed launch recipes for new-instance restore. It refuses
+incomplete snapshots and occupied desktop/slot restores; manual frame adjustments
+are not promised by `-r`. A fresh KWin session must never inherit destructive
+authority over old UUIDs.
 
-Step 1.9 packaging is the next distinct version 1 workstream; these accepted
-Step 1.7 decisions are not Version 2 deferrals.
+## 9. CLI contract
 
-## 9. CLI contract (accepted Version 1 behavior)
-
-| Invocation | Acceptance status and Intended action |
+| Invocation | Intended action |
 | --- | --- |
-| `-c [-f CONFIG]` | **Accepted 1.5a:** Validate config and display a colorized dry-run plan without launching |
-| `-f FILE` | **Accepted 1.5a:** Explicit configuration precedence, no implicit symlink edits |
-| `-o [-f CONFIG]` | **Accepted 1.5c:** Confirm then launch and positively register/position managed windows |
-| `-L DESKTOP PROGRAM MODE TARGET [LAYER]` | **Accepted 1.5d/1.8:** omitted/explicit `over` and verified one-shot `under`; `panel` unsupported, no live-desktop reflow |
-| `-m l`, `-m r` | **Accepted 1.5b:** Two-panel active-window geometry on current desktop |
-| `-m DESKTOP` | **Accepted 1.5b:** Change active window's desktop, preserve geometry |
-| `-m DESKTOP l (or r)` | **Accepted 1.5b:** Two-panel placement on specified desktop |
-| `-m DESKTOP X Y` | **Accepted 1.5b:** Change desktop/position and preserve size |
-| `-m X Y WIDTH HEIGHT` | **Accepted 1.5b:** Change position/size and preserve desktop |
-| `-m DESKTOP X Y WIDTH HEIGHT` | **Accepted 1.5b:** Specify desktop, position and size |
-| `-x` | **Accepted 1.6:** confirmed fixed-set progressive retirement of authenticated absences and verified graceful closes; retain failed/unresolved entries |
-| `-d MANAGED_ID` | **Revised in Step 1.9:** confirmed graceful close or verified absence of one authenticated managed registration; retire verified record/slot; retain failures/unresolved entries |
+| `-c [-f CONFIG]` | Validate config and display a colorized dry-run plan without launching |
+| `-f FILE` | Explicit configuration precedence, no implicit symlink edits |
+| `-o [-f CONFIG]` | Confirm then launch and positively register/position managed windows |
+| `-L DESKTOP PROGRAM MODE TARGET [LAYER]` | omitted/explicit `over` and verified one-shot `under`; `panel` unsupported, no live-desktop reflow |
+| `-m l`, `-m r` | Two-panel active-window geometry on current desktop |
+| `-m DESKTOP` | Change active window's desktop, preserve geometry |
+| `-m DESKTOP l (or r)` | Two-panel placement on specified desktop |
+| `-m DESKTOP X Y` | Change desktop/position and preserve size |
+| `-m X Y WIDTH HEIGHT` | Change position/size and preserve desktop |
+| `-m DESKTOP X Y WIDTH HEIGHT` | Specify desktop, position and size |
+| `-x` | confirmed fixed-set progressive retirement of authenticated absences and verified graceful closes; retain failed/unresolved entries |
+| `-z` | confirmed archival of obsolete different-compositor checkpoint and verified broker reinitialization; no window closure |
+| `-d MANAGED_ID` | confirmed graceful close or verified absence of one authenticated managed registration; retire verified record/slot; retain failures/unresolved entries |
 | `-l` | Read-only fixed-width managed inventory; indented original recipe at info verbosity |
 | `-i MANAGED_ID` | Read-only detail for one validated managed ID; always displays original recipe or unavailable |
-| `-s` | **Accepted Step 1.8:** read-only broker/registry status |
+| `-s` | read-only broker/registry status |
 | `-S [HISTORY_DEPTH]` | Complete verified private last-good launch intent and timestamped history; optional retention override; rejects `-f`; refuse incomplete saves |
-| `-r` | **Accepted Step 1.7:** preflight and confirm restore of saved recipes as **new** managed instances, never adopting old UUIDs or PIDs |
-| `-v`, `-q` | **Accepted 1.5a:** Adjust verbosity using established joetoo CLI conventions |
+| `-r` | preflight and confirm restore of saved recipes as **new** managed instances, never adopting old UUIDs or PIDs |
+| `-v`, `-q` | Adjust verbosity using established joetoo CLI conventions |
 
-**Step 1.5d CLI decisions, refined in Step 1.8.** `-L` uses the same
-logical fields as one `-o` recipe, supplied as **separate positional
-arguments**: `DESKTOP PROGRAM MODE TARGET [LAYER]`. An omitted layer
-still defaults to `over`; both explicit `over` and the Step 1.8 one-shot
-`under` are implemented and native-validated on X11/Wayland. Only `panel`
-remains unsupported for `-L`, with refusal before launch. Configured `-o`
-retains its `under`/`panel`/`over` classifications and implicit `panel`
-default. Step 1.8 was merged through [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36);
-see its [archived acceptance record](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md).
+`-L` uses the same logical fields as one `-o` recipe, supplied as **separate
+positional arguments**: `DESKTOP PROGRAM MODE TARGET [LAYER]`. An omitted layer
+defaults to `over`; explicit `over` and one-shot `under` are supported. Only
+`panel` remains unsupported for `-L`, with refusal before launch. Configured
+`-o` retains its `under`/`panel`/`over` classifications and implicit `panel`
+default.
 
 `-L` launches **one** new window, using the existing program/mode/target
 validators, graphical-region geometry, confirmation, broker reservation,
@@ -721,9 +740,8 @@ redact sensitive input, and fail closed if identity, source, placement or
 stacking readback cannot be verified. Do not silently substitute `over` for
 an unsupported `under` attempt.
 
-Live reflow (needed to `panel` an additional window) beyond accepted `-L` behavior is deferred; see
-[Version 2 Considerations](#12-version-2-considerations) and the archived
-Step 1.5 task evidence for the earlier investigation.
+Live reflow (needed to `panel` an additional window) beyond the `-L` contract
+is deferred; see [Version 2 Considerations](#12-version-2-considerations).
 
 The `-l` command displays the broker's **managed** inventory read-only as
 aligned, fixed-width columns, **one row per managed record**. At minimum
@@ -744,10 +762,9 @@ Keep internal `-L` free-slot selection independent of display detail.
 Retain `j_msg`, announce/act/report, `separator`, color styling, effective
 `varlist`/`show_config`, and the script-header joetoo CLI conventions. A
 configured launch presents its effective configuration/plan and seeks
-confirmation **before** any application/network side effects. The table
-contains targets for later milestones as well as accepted features; see README
-for the implemented subset. Preserve `mw` and legacy convenience shorthands
-without introducing a second geometry implementation.
+confirmation **before** any application/network side effects. Preserve `mw`
+and legacy convenience shorthands without introducing a second geometry
+implementation.
 
 ## 10. Supervision, safety and identity invariants
 
@@ -763,38 +780,10 @@ without introducing a second geometry implementation.
 6. Window, launch transaction and remote-session state remain independent.
 7. Do not leak private credentials, host secrets or bearer tokens in public
    sources, arguments, D-Bus diagnostics or logs.
-8. Preserve established POCs as historical references; don't rewrite them
-   without separate authorization.
-9. New remote viewers and tunnels must fail conservatively on uncertain
+8. New remote viewers and tunnels must fail conservatively on uncertain
    ownership or authentication and clean up only processes they own.
 
-## 11. Numbered implementation and review gates
-
-Completion history is maintained in README and task evidence. Each gate
-identifies a product objective; it is **not** independent permission for an
-AI agent to edit code, deploy, connect to remote hosts, or merge. Later
-accepted decisions refine older scope outlines without rewriting history.
-
-| Gate | Deliverable | Acceptance / status |
-| --- | --- | --- |
-| **1.1–1.4d** | Architecture, OpenRC user service, resident KWin observation, UUID correlation, managed registry/queries, multiwindow placement | **ACCEPTED, CLOSED AND MERGED (through 2026-10-28, PRs [#19](https://github.com/JosephBrendler/joetoo-ai/pull/19)–[#22](https://github.com/JosephBrendler/joetoo-ai/pull/22))**; native X11/Wayland validation and [Step 1.4 closure](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/step1.4/HANDOFF.md). Earlier Steps 1.1–1.3 are included in the accepted baseline. |
-| **1.5a** | Configuration precedence, shared planner, colorized `-c`, initial `-f`, `-v` and `-q` | **ACCEPTED, CLOSED AND MERGED (2026-10-29, [PR #23](https://github.com/JosephBrendler/joetoo-ai/pull/23))**; grouped/repeated verbosity modifiers and CLI parsing foundation established. |
-| **1.5b** | All six interactive `-m` forms, independent preservation of omitted desktop/position/size values, shared left/right geometry | **ACCEPTED, CLOSED AND MERGED (2026-10-29, [PR #24](https://github.com/JosephBrendler/joetoo-ai/pull/24))**; all six forms verified on native X11 and Wayland, including preservation of the legacy five-integer form and native `-v`/`-q` behavior; [acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5b-native-validation.md). |
-| **1.5c.1** | Configured `-o` preflight, validated launch plan, confirmation and invalid-plan refusal | **ACCEPTED, CLOSED AND MERGED (2026-10-31, [PR #25](https://github.com/JosephBrendler/joetoo-ai/pull/25))**; first configured-launch increment. |
-| **1.5c.2** | Sequential managed launches, positive UUID registration, geometry and duplicate-slot safety | **ACCEPTED, CLOSED AND MERGED (2026-10-31, [PR #25](https://github.com/JosephBrendler/joetoo-ai/pull/25))**; confirmed registration and placement with retained identity safeguards. |
-| **1.5c.3** | Original local Bash, `ssh_wrapper` and unavailable-SSH placeholders | **ACCEPTED, CLOSED AND MERGED (2026-10-31, [PR #25](https://github.com/JosephBrendler/joetoo-ai/pull/25))**; original interactive-shell behavior and transport/placement separation preserved. |
-| **1.5c.4** | Desktop capacity, Dolphin local launches, XDG discovery, application-independent `under/panel/over`, grouped launches, bounded initial stack/focus | **ACCEPTED, CLOSED AND MERGED (2026-11-01, [PR #26](https://github.com/JosephBrendler/joetoo-ai/pull/26))**; native X11/Wayland closure; [acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c4-native-acceptance.md). |
-| **1.5c.5a** | Dolphin SFTP integration | **ACCEPTED, CLOSED AND MERGED (2026-11-02 merge, [PR #27](https://github.com/JosephBrendler/joetoo-ai/pull/27))**; managed X11/Wayland SFTP launches and remote browsing demonstrated; optional NSS/TCP advisories remain non-enforcing diagnostics. |
-| **1.5c.5b** | TigerVNC viewer over authenticated SSH | **ACCEPTED, CLOSED AND MERGED (2026-11-02 merge, [PR #27](https://github.com/JosephBrendler/joetoo-ai/pull/27))**; native X11 and Wayland/XWayland viewer identity, placement, owned SSH tunnel and teardown verified. |
-| **1.5c.5c** | Comparative RDP feasibility and implementation decision | **ACCEPTED, CLOSED AND MERGED (2026-11-05, [PR #28](https://github.com/JosephBrendler/joetoo-ai/pull/28))**; affirmative feasibility; SDL3 FreeRDP selected as the first RDP implementation, not as the preferred/default client. |
-| **1.5c.5d** | Managed SDL FreeRDP under configured `-o`; layered configuration and profile selection | **ACCEPTED, CLOSED AND MERGED (2026-11-11, [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29))**; exact UUID/placement/lifecycle on native X11/Wayland, layered configuration, bounded clean-failure continuation, strict `/sec:nla /cert:deny` defaults, successful trusted GDM connection and invalid-certificate refusal with verified cleanup; [final acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md). |
-| **1.5d** | Single-recipe `-L` launch (`over` only, no reflow), read-only `-l` inventory and integrated native regression | **ACCEPTED, CLOSED AND MERGED (2026-11-12, [PR #30](https://github.com/JosephBrendler/joetoo-ai/pull/30))**; safe unused-slot reservation, exact-UUID placement, verified one-shot raise, existing-window preservation and accepted `-o` semantics; [native acceptance evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5d-native-acceptance-2026-11-12.md). |
-| **1.6** | Managed `-d MANAGED_ID` and `-x` graceful close/retirement | **ACCEPTED, CLOSED AND MERGED (2026-11-18, [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32), `a6999e2`)**; authenticated close, progressive retirement, retained failed/unresolved records and no force killing; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md). |
-| **1.7 (includes former 1.8)** | Private same-session checkpoint/reconciliation plus durable `.conf` last-good snapshot, `-S` and `-r` | **ACCEPTED, CLOSED AND MERGED (2026-11-19, [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33), `df118da`)**; verified recovery, private snapshot/history and fresh-instance restore; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md). |
-| **1.8 (new CLI completion)** | Read-only `-s` broker status, `-i MANAGED_ID` detail and verified one-shot `-L ... under`; `-L ... panel` remains Version 2 | **ACCEPTED, CLOSED AND MERGED (2026-11-23, [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36), `67c054c`)**; native X11/Wayland and regression evidence, accepted Version 1 controller-return focus policy and deferred competing-activation limitation; [archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md). |
-| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACTIVE — Phase 1 source-release preparation (2026-12-04)**; production-source review and native build integration merged in PRs #38/#39; R1–R6 installed runtime integration and supplemental BI reporting accepted at signed `942e3c9` (final evidence closure and runtime-integration PR/merge pending). Final provenance, source transfer/archive and Phase 2 ebuild/installed-image QA remain; [Step 1.9 HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md). |
-
-### Accepted remote-resource contract (Step 1.5; historical detail archived)
+## 11. Remote-resource integration contracts
 
 Every supported `program|mode|target` recipe retains exact input validation,
 separately bounded launch/placement/transport outcomes, positive managed
@@ -831,38 +820,72 @@ recipes fail before confirmation and network/application side effects.
   are explicit configuration choices and do not turn permissive TLS into a
   default. Registration and local geometry never prove remote login or trust.
 
-The accepted detailed requirements and their chronological decisions are
-preserved in [Step 1.5 archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/README.md),
-[final managed RDP acceptance](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.5/step1.5c5d-increment5-final-native-acceptance-2026-11-11.md),
-and the current [configuration reference](docs/configuration-reference.md).
-No superseded Option C/diagnostic-gate text is an active requirement.
+### Serial readiness, ownership and failure boundaries
 
-**Step 1.6 accepted contract, revised in Step 1.9:** A confirmed
-`-d MANAGED_ID` gracefully closes one exact managed window or verifies its
-absence, then retires its record and slot. A confirmed `-x` uses a fixed
-set and retires verified targets progressively. Both retain failed or
-uncertain targets without force kill or false rollback. The original
-Step 1.6 evidence documents its historical retention behavior. The native
-adapter and X11 fence are
-specified in [native managed-close](native/managed-close/README.md); evidence
-and qualifications are in [the archived Step 1.6 task](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md).
+The configurable defaults `rdp_registration_timeout_ms` and
+`vnc_viewer_ready_timeout_ms` are both 300000 ms (five minutes). They bound
+positive viewer identification, not a demonstrated password-entry state.
+D-Bus, placement/readback and cleanup have separate finite bounds. Known-clean
+failure permits continuation; Busy, unproved identity or unresolved cleanup
+stops further submissions. Initial cohort stacking/focus includes successful
+registrations only. Overall reporting distinguishes completed, failed and
+skipped recipes; partial completion is not full success.
+
+SDL registration uses one persistent authenticated launcher connection, the
+original direct child and transferred private evidence descriptor. Numeric PID
+reuse is not proof of identity. The stock native-X11 viewer-role selector is
+best effort: a temporary marked viewer can survive the eligibility interval.
+A subsequent replacement UUID must never be silently adopted. Renderer handover,
+local registration and authenticated remote usability are distinct outcomes.
+
+**Local RDP mission-directory lifecycle:** configured frontend/worker files
+under `$XDG_RUNTIME_DIR/joetoo-rdp-*` are private temporary coordination and
+diagnostic data, not registry or durable restore state. Retain active
+missions. The worker may publish final `mission_resolved` evidence only
+when its owned child has been reaped (or was never created) and resources
+released; the frontend's matching `frontend_done` record establishes that
+it no longer needs the files and whether handoff completed. A normal resolved
+and consumed mission is removed by the worker; a bounded wait accommodates
+fast exit before frontend receipt consumption. Subsequent actual launches
+sweep positively resolved completed missions and bound resolved unsuccessful
+diagnostics by `rdp_mission_retention_seconds=86400` and
+`rdp_mission_retention_limit=20` (either zero retains none). These defaults
+are temporarily parked in `plan_defaults()` and passed as scoped policy,
+not as saved launch-recipe or registration-bound fields. Preflight is not
+housekeeping; no scheduled service is required. Positive PID absence,
+start-time mismatch or pidfd exit is distinct from failed inspection.
+Missing final release evidence, unsafe contents or failed inspection do not
+authorize deletion; report unresolved cases rather than prune by age alone.
+Directory cleanup checks private identity and expected entries, does not
+signal viewers, modify reservations or grant continuation authority. A
+failed broker outcome does not by itself preclude resolved local cleanup.
+Legacy directories without proof are not age-pruned. The retention threshold
+is opportunistic, not a guaranteed time of deletion in an idle session.
+
+RDP `negotiate` omits `/sec:` and `prompt` omits `/cert:`; neither weakens the
+strict built-in defaults unless explicitly chosen. There is no forced TLS 1.3
+default. See the [configuration reference](docs/configuration-reference.md).
+
+### Managed close and retirement
+
+A confirmed `-d MANAGED_ID` gracefully closes one exact managed window or
+verifies its absence, then retires its record and slot. A confirmed `-x` uses
+a fixed set and retires verified targets progressively. Both retain failed or
+uncertain targets without force kill or false rollback. See §8.1 and
+[native managed-close](native/managed-close/README.md).
 
 ## 12. Version 2 Considerations
 
-This section is the **single current holding place** for explicitly deferred
-or exploratory changes. These are **not** version 1 requirements, release
-blockers, or implicitly authorized development tasks. The accepted original
-decisions remain traceable in archived Step 1.5/1.6/1.7 evidence; historical
-files should not be rewritten to imply different past outcomes. Accepted
-Step 1.7 recovery and snapshot work is complete; Step 1.9 packaging remains
-version 1 work, **not** deferred to Version 2.
+These explicitly deferred or exploratory changes are not Version 1 requirements,
+release blockers or an approved Version 2 implementation plan. Current Version 1
+contracts remain authoritative; demonstrated correctness defects are not deferred
+merely because related maintainability improvements are listed here.
 
 ### Settled deferrals and design principles
 
-1. **Individual close-and-retire `-D MANAGED_ID`:** unnecessary following
-   the Step 1.9 decision that `-d` retires a verified closed/absent
-   registration. `-L` already supplies one-window launch; the earlier
-   proposed `-a` is also unnecessary.
+1. **Individual close-and-retire `-D MANAGED_ID`:** unnecessary because `-d`
+   retires a verified closed/absent registration. `-L` already supplies
+   one-window launch; a separate `-a` is unnecessary.
 2. **Concurrent interactive remote launches (historical Option D):** consider
    independently keyed pending VNC/RDP viewer registrations so human
    authentication can finish in an order different from recipe order. Any
@@ -876,15 +899,11 @@ version 1 work, **not** deferred to Version 2.
    `-o` layer with authority to rearrange windows later. A future explicit
    reset-to-intended-layout action requires separate user intent and rules for
    changed geometry/slots.
-4. **Broader managed applications:** assess additional GUI/terminal clients
-   individually, not from installed status alone. Reported on `gmki91` in
-   November 2026: QTerminal 2.4.0; Krusader 2.9.0; FileZilla 3.70.6;
-   Nautilus 49.6-r1; Nemo 6.6.4; KRDC 26.04.3; and `mc` 4.8.33 (reported
-   without SFTP). Evaluate Remmina, KRDC and other RDP/VNC clients as
-   independent peers, with real launch/window role/transport trust proofs.
-   `mc` is text-mode and would run *inside* a managed terminal, not own a
-   KWin window by itself. Versions are historical observations, not current
-   platform requirements.
+4. **Broader managed applications:** assess QTerminal, Krusader, FileZilla,
+   Nautilus, Nemo, Remmina, KRDC and other clients individually, not from
+   installed status alone. Require real launch/window role/transport trust
+   proofs. `mc` is text-mode and would run inside a managed terminal, not own
+   a KWin window by itself.
 5. **Optional broader session status/reconnect:** distinguish one window
    across multiple remote/application sessions and fresh reconnects from the
    live KWin window. Never claim remote usability merely from local placement;
@@ -903,10 +922,10 @@ version 1 work, **not** deferred to Version 2.
    select whichever window is active when captured. An intervening click may
    change such a command's target, interrupt a guarded layout step, or be
    overridden by final restoration of the originating Konsole's focus.
-   The maintainer accepts this limitation for Version 1 (2026-11-23).
+    This is an accepted Version 1 limitation.
    Consider stronger activity-aware coordination in Version 2 if needed.
 
-9. **Managed-close implementation boundaries (Step 1.9 audit #12):**
+9. **Managed-close implementation boundaries:**
    Version 1 intentionally keeps `CloseRuntime`'s authenticated preparation,
    exact identity matching, native dispatch and uncertain-cleanup rules in one
    auditable broker-owned state machine. Extensive documentation and multiline
@@ -924,7 +943,7 @@ version 1 work, **not** deferred to Version 2.
    regression and native X11/Wayland evidence before adoption. This is a
    maintainer decision for Version 2, not an approved Version 1 refactor.
 
-10. **Centralized configuration defaults and validation bounds (Step 1.9 audit #12):**
+10. **Centralized configuration defaults and validation bounds:**
    - Version 1 duplicates the six `managed_close_*` built-in
    defaults in Bash `plan_defaults()` and Python `DEFAULTS`, and their
    permitted numeric ranges in Bash `validate_close_settings()` and Python
@@ -946,10 +965,17 @@ version 1 work, **not** deferred to Version 2.
    user-configurable policy and internal protocol or safety constants.
    - Version 1 should maintain consistency between existing definitions,
    templates and documentation, with explicit parity checks where useful.
-   Centralization is a Version 2 design consideration, not authorization
-   to change current configuration behavior during Step 1.9.
+    Centralization is a Version 2 design consideration.
+   - Resolve the temporary pending-configuration-disposition settings in
+     `joetoo-kwin`, `plan_defaults()` and the OpenRC service: reset/service/
+     D-Bus/readiness budgets, ordinary placement and registration polling,
+     detail reply size and maximum history depth, RDP diagnostic age/count,
+     and native effect startup bounds. Decide which are configurable policy
+     versus internal safety constants; reconcile duplicate defaults, bounds,
+     validation, templates and documentation. Do not add housekeeping policy
+     to durable launch recipes or require launch config for administrative reset.
 
-11. **Recovery and snapshot implementation boundaries (Step 1.9 audit #13):**
+11. **Recovery and snapshot implementation boundaries:**
     Version 1 keeps checkpoint durability, authenticated compositor identity,
     revision/generation fencing, native inspection and recipe-only export in
     the broker-owned `Recovery` adapter. For Version 2, evaluate smaller
@@ -961,14 +987,12 @@ version 1 work, **not** deferred to Version 2.
     compatibility and regression evidence. Preserve exact ProcessFD identity,
     fail-closed checkpoint writes, native KWin owner pinning, historical-only
     reservations and the distinction between `ready` and verified presence.
-    These are future maintainability/design evaluations, not authorization to
-    alter Version 1 behavior during the Step 1.9 source audit. Any demonstrated
-    `inventory().received()` partial-update inconsistency or loss of a
-    `cleanup_uncertain` close reservation is a **Version 1 correctness issue**
-    to investigate and, if confirmed, address before release—not a Version 2
-    deferral.
+     These are future maintainability/design evaluations. Any demonstrated
+     `inventory().received()` partial-update inconsistency or loss of a
+     `cleanup_uncertain` close reservation is a Version 1 correctness issue,
+     not a Version 2 deferral.
 
-12. **Persistence validation and publication cohesion (Step 1.9 audit #14):**
+12. **Persistence validation and publication cohesion:**
 
     - Evaluate decomposition of `joetoo_kwin_persistence.intent()` into
       smaller helpers for recipe schema and logical reservation validation,
@@ -986,6 +1010,60 @@ version 1 work, **not** deferred to Version 2.
       decomposition. Complexity thresholds alone do not justify restructuring.
     - Demonstrated descriptor leaks or incorrect failure handling are Version 1
       correctness issues, not Version 2 deferrals.
+
+### Additional P6 maintainability considerations (Version 2)
+
+- Evaluate common CLI operand validation/normalization for `-m` and `-L`
+  (including `validate_move_operands` / `validate_launch_operands` concepts)
+  and a clearer `getopts` grammar for required `-d`/`-i` operands and optional
+  `-S` history depth. Preserve signed coordinates, existing argument forms,
+  confirmation and exit statuses; no Version 1 grammar change is implied.
+- Consider a shared Joetoo announce-act-report helper rather than duplicating
+  action/reporting status handling; preserve AAR bitmask semantics and
+  distinguish action failure from reporting failure. Evaluate better move
+  refusal diagnostics where recovery/placement Busy is currently generic.
+- Consider targeted decomposition of RDP `_prune_resolved_missions()`
+  (24 branches, 20 locals, 68 statements before local lint suppressions),
+  `_finish_worker_mission()`, `configured_worker()` and
+  `configured_frontend()`. Preserve positive exit/resource proof, frontend
+  receipt consumption, identity and locking, diagnostic classification,
+  bounds and no destructive authority over active viewers. Evaluate RDP/VNC
+  cleanup asymmetry only with concrete lifecycle evidence; no speculative
+  common supervisor or permanent archive. Verified Version 1 cleanup defects
+  still require correction before acceptance.
+- Legacy POC path retirement is an optional future evaluation, not an
+  approved removal or a Version 1 release prerequisite.
+
+### Accepted 0.1.2 residual findings (targeted follow-up, not V1 release blockers)
+
+The maintainer accepted the tested KWin 6.7.6 production baseline on
+2026-12-09 with the following bounded limitations. These dispositions do
+not authorize V2 implementation or relax the existing safety contracts.
+
+- **Fractional geometry verification:** one native Wayland optional move
+  timed out with height `992.9999999999999` rather than the intended 993;
+  seven following moves and the integrated layouts passed. Exact geometry
+  equality in `_advance_placement()` is a plausible false-negative mechanism,
+  not a reproduced root-cause proof. Retain for targeted remediation; inspect
+  affected comparisons and establish tightly bounded numeric-precision handling
+  with positive and negative tests. Preserve exact UUID/desktop/identity and
+  genuine mismatch rejection; do not merely lengthen the timeout or accept
+  broad pixel rounding/tolerance.
+- **OpenRC/broker startup readiness:** immediate `RegistryStatus` can fail
+  after OpenRC reports started, while subsequent operations succeed. Separate
+  service-started and broker-ready semantics; evaluate bounded readiness
+  reporting/waiting without weakening owner or recovery checks. Cause and
+  duration of the observed transient gap remain unmeasured.
+- **SDL registration diagnostic lifecycle:** `/tmp/joetoo-sdl-registration-*`
+  holds registration/backend diagnostic evidence separate from the XDG-runtime
+  RDP mission directories. Correction E does not prune these directories.
+  Evaluate useful retention, bounded ownership-aware cleanup and evidence
+  custody; never delete active or unproved resources indiscriminately.
+
+The observed KIO diagnostics are nonblocking notes with unconfirmed cause,
+not an established product defect. The protected `/proc/PID/exe` compatibility
+WARN remains accepted when the other version evidence agrees; executable
+freshness is not independently proved and kernel protections remain intact.
 
 ### Project-wide terminology consistency (Version 2)
 
@@ -1021,74 +1099,42 @@ interface is required for Version 1.
 Version 2 decisions should be taken from concrete usage and evidence,
 not from previously explored but superseded design alternatives.
 
-## 13. Development, verification and release tooling architecture
+## 13. Distribution and installed-system architecture
 
-The development checkout contains runtime source, tests, diagnostic helpers,
-legacy proofs of concept and release-preparation tools. They serve different
-purposes and are not interchangeable with an installed Gentoo package.
-The [project README](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/README.md#development-files-and-checks) lists practical
-checks and current validation platforms; task archives preserve dated results.
-This section records durable verification **boundaries**, not test counts,
-host-specific commands or an additional curated-file inventory.
+The curated source distribution and the installed Gentoo package are distinct
+artifacts. The [MANIFEST](MANIFEST) is the source-to-source allowlist; it is
+not the installed-file inventory. Development plans, task evidence, fixtures,
+POCs and development tools are not production runtime dependencies.
 
-### Headless checks and isolation
+The Gentoo ebuild owns source-to-installed-file mapping, dependencies, native
+plugin variants, system configuration protection, OpenRC lifecycle and licensing.
+The initial package is source-only; precompiled joetoo-kwin binary packages
+are not an accepted distribution path; the ebuild must enforce this policy.
+Native effects are built from source
+against the selected on-disk SDKs; the
+mandatory Wayland effect and common XCB helper are separate from the optional
+native-X11 effect. SDK selection is independent of a running display (see §3).
+The package-owned build records live in `/usr/share/joetoo-kwin/build-info/`
+as `kwin-wayland.json` and, when installed, `kwin-x11.json`; the full Gentoo
+CPV must describe the selected build dependency, not an unrelated host root.
+The records are compatibility evidence, not proof of the loaded effect ABI.
+The CLI separately sources package-owned `/usr/share/joetoo-kwin/BUILD`
+(with `0.0.0` when absent); the ebuild must generate this file from `${PVR}`
+including the package revision and install it as data, not configuration.
+The BUILD file is not curated source or KWin SDK provenance. Installed
+0.1.2 BUILD and banner verification passed on both qualification hosts.
 
-- `tests/` contains Python `unittest` and Node.js tests for state,
-  configuration, parsing, launch/recovery contracts, and KWin/broker protocol
-  behavior with controlled fixtures or mocks where appropriate. The Bash CLI,
-  helper scripts, and native sources also require suitable syntax/static/build
-  checks. A headless PASS establishes only the behavior exercised by that test.
-- Negative and uncertain outcomes are first-class cases: malformed targets,
-  mismatched identities, changed session owners, missing installed helpers,
-  timeouts, cleanup uncertainty, and refusal without unsafe fallback.
-- Tests must not rely accidentally on a developer checkout, user's HOME,
-  ambient `PYTHONPATH`, running compositor, or reachable remote endpoint when
-  they purport to verify an isolated production installation. A mock cannot
-  establish real KWin identity, client readiness or network authentication.
+All required Python siblings must reside together in the private runtime helper
+directory; CLI Bash/Python helper lookup and restore resource validation must
+work without a development checkout or developer `PYTHONPATH`. In particular,
+SFTP restore requires its target validator. Package installation must not write
+user HOME, select profiles, or automatically enable/start services or effects.
+System configuration and user configuration remain separate; inactive examples
+and templates do not overwrite active user settings.
 
-### Native session verification
-
-Real KDE/KWin X11 and Wayland/XWayland sessions are needed to validate observed
-window identity, broker/resident reconnection, focus/stacking/geometry,
-managed close and resource-specific viewer behavior. Verify the actual loaded
-native effect and helper variant for the compositor/SDK rather than inferring
-compatibility from successful compilation. Distinguish local registration and
-placement from remote connection, authentication and usability. Service stop
-or restart must leave managed applications running; unresolved identities
-must fail conservatively. These are maintainer-operated or expressly
-separately authorized tests, not automatic headless checks.
-
-`tools/joetoo-kwind-install-poc` is a **development-only user-local** installer
-and checker, not the production source archive or an ebuild installed-image
-completeness test. Session restart/diagnostic tools likewise are not proof of
-safe package installation and can affect a real graphical session. The
-[project README](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/README.md#development-files-and-checks) is the appropriate
-place for runnable commands and current harness entry points.
-
-### Source transfer, archive and package acceptance
-
-1. The project-root [`MANIFEST`](MANIFEST) is the sole explicit curated
-   **source-to-source** allowlist. Human-operated
-   [`tools/joetoo-kwin-stage-upstream`](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/tools/joetoo-kwin-stage-upstream)
-   separates default planning from deliberate transfer, byte/mode verification
-   and release checks. It does not create the tarball or certify installation.
-2. The maintainer audits curated source, links, modes, comments, copyright,
-   SPDX/provenance and unexpected files before `tarup` creates a source archive
-   under `joetoo-upstream`. The archive is not a development-directory copy.
-3. A separate `joetoo` ebuild owns **source-to-installed-file** mapping,
-   dependencies, KWin plugin variants, system configuration protection,
-   OpenRC lifecycle and licensing. The actual installed image must include
-   every required private helper and resolve imports/paths without the source
-   checkout, including restore resource dependencies; no installer may mutate
-   user HOME or auto-enable an effect/service.
-4. Only after installed-image isolation and package checks pass can native
-   **packaged-path** X11/Wayland smoke tests establish release acceptance.
-   POC checks, headless tests and native *development-tree* results cannot
-   substitute for this final gate.
-
-The detailed current install inventory, stage gates and remaining Step 1.9
-obligations are in the [revised packaging contract](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/step1.9-packaging-inventory-contract-REVISED-DRAFT.md)
-and [active HANDOFF](https://github.com/JosephBrendler/joetoo-ai/blob/main/workspace/projects/joetoo-kwin/task_1.9/HANDOFF.md). `joetoo-upstream` and `joetoo`
-retain their separate repository policies and human-maintainer integration
-boundaries. Development tools and test fixtures are not included in the
-release merely because they exist in `joetoo-ai`.
+Source archives include the applicable license texts, source documentation and
+curated sources, not compiled native artifacts. Installed-image completeness,
+correct native plugin/helper paths and modes, license payload and isolation are
+required independently of source-tree tests. Native packaged-path verification
+must establish actual effect/helper compatibility, service lifecycle and
+conservative identity handling; successful compilation alone is insufficient.

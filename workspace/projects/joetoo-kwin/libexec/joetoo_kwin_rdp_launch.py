@@ -58,6 +58,7 @@ import signal                 # handle cancellation signals and signal owned pro
 import subprocess             # spawn and reap direct viewer/worker processes
 import sys                    # arguments, streams, module references and exception state
 import tempfile               # create private temporary evidence/control directories
+import shutil                 # remove verified private mission directories
 import xml.etree.ElementTree as ET  # parse D-Bus interface introspection XML
 
 from joetoo_python import is_exact_int  # shared strict numerical type validation
@@ -1823,7 +1824,8 @@ def launch_registration(
         sleep=time.sleep, clock=time.monotonic, cancelled=lambda: False,
         profile=None, on_registered=None,
         argv_builder=None, connection_factory=None, on_cleanup=None,
-        registered_cancelled=None, on_diagnostic=None, restore_intent=None):
+        registered_cancelled=None, on_diagnostic=None, restore_intent=None,
+        on_released=None):
     """coordinate SDL FreeRDP registration and persistent child supervision
 
     Args:
@@ -1859,6 +1861,9 @@ def launch_registration(
             identifier
         restore_intent: optional persistence metadata identifying a restored
             managed launch intent
+        on_released: optional callback receiving true only after the owned
+            child was reaped (or never created) and resources released;
+            this is local lifecycle evidence, not broker eligibility
 
     Returns:
         int: 0 after normal exit of a positively registered child;
@@ -2750,6 +2755,11 @@ def launch_registration(
         # require preliminary broker/slot eligibility, successful cleanup
         # and absence of positive or protective registration state
         receipt['eligible'] = receipt['eligible'] and cleanup_okay and not registered
+
+        # local resource completion applies to registered and unregistered
+        # children; do not change the existing continuation receipt contract
+        if on_released is not None:
+            on_released(receipt['child_reaped'] and receipt['resources_released'])
 
         # deliver the final cleanup receipt for an unregistered outcome;
         # registered or protected-child reconciliation uses the earlier
@@ -3863,10 +3873,287 @@ def _failure_code(error):
     # if no recognized name is available, report only the exception class name
     return dbus_error_name(error) or type(error).__name__
 
+# -------------------------------------------------------------------
+# configured RDP mission retention; pending configuration disposition
+# -------------------------------------------------------------------
+# these settings affect temporary diagnostics only, not launch recipes,
+# broker registration, remote authentication or snapshot history
+MISSION_RETENTION_SECONDS = 86400
+MISSION_RETENTION_LIMIT = 20
+
+
+def mission_retention_policy():
+    """read bounded housekeeping settings from the configured caller"""
+    values = []
+    for name, default, maximum in (
+            ('JOETOO_RDP_MISSION_RETENTION_SECONDS', MISSION_RETENTION_SECONDS, 31536000),
+            ('JOETOO_RDP_MISSION_RETENTION_LIMIT', MISSION_RETENTION_LIMIT, 1000)):
+        raw = os.environ.get(name, str(default))
+        # reject signs, leading zeroes and excessive digits before int conversion;
+        # zero means retain no resolved unsuccessful missions
+        if not re.fullmatch(r'0|[1-9][0-9]{0,8}', raw) or int(raw) > maximum:
+            raise ConfiguredError('invalid_mission_retention_policy')
+        values.append(int(raw))
+    return tuple(values)
+
+
+def _mission_warning(message):
+    """report a fixed housekeeping diagnostic without changing launch outcome"""
+    try:
+        print('joetoo-kwin: RDP mission cleanup: ' + message, file=sys.stderr, flush=True)
+    except OSError:
+        pass
+
+
+def _mission_process_identity(record, role):
+    """extract positive PID and nonnegative start time from a private record"""
+    pid, start = record[role + '_pid'], record[role + '_start']
+    if not is_exact_int(pid) or pid <= 0 or not is_exact_int(start) or start < 0:
+        raise ConfiguredError('invalid_mission_process_identity')
+    return pid, start
+
+
+def _mission_process_gone(pid, start):
+    """return True for ended, False for live, None for failed inspection"""
+    try:
+        fd = os.pidfd_open(pid)
+    except ProcessLookupError:
+        # kernel ESRCH establishes that this PID does not identify a process
+        return True
+    except (OSError, OverflowError):
+        return None
+    try:
+        if _exited(fd):
+            return True
+        if _pidfd_pid(fd) != pid:
+            return None
+        # a different start time positively excludes the historical process;
+        # do not require access to /proc/PID/exe on hardened systems
+        return (_proc_info(pid, include_executable=False)['start'] != start
+                or _exited(fd))
+    except (OSError, ValueError, IndexError):
+        return True if _exited(fd) else None
+    finally:
+        os.close(fd)
+
+
+def _mission_frontend_done(folder, envelope):
+    """return a matching frontend completion record, or None if unavailable"""
+    try:
+        value = _read_private_json(folder / 'frontend_done')
+        expected = {
+            'nonce': envelope['nonce'],
+            'frontend_pid': envelope['frontend_pid'],
+            'frontend_start': envelope['frontend_start'],
+        }
+        if isinstance(value.get('completed'), bool) and value == dict(
+                expected, completed=value['completed']):
+            return value
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ConfiguredError):
+        pass
+    return None
+
+
+def _mission_resolution(folder, envelope):
+    """require matching final worker identity and positive resource release proof"""
+    result = _read_private_json(folder / 'mission_resolved')
+    if result.get('frontend_only') is True:
+        # a frontend that never attempted spawn owns the only resources;
+        # no worker exit record can exist in this case
+        expected = {
+            'nonce': envelope['nonce'],
+            'frontend_pid': envelope['frontend_pid'],
+            'frontend_start': envelope['frontend_start'],
+            'frontend_only': True,
+            'normal': False,
+        }
+        if result != expected:
+            raise ConfiguredError('invalid_frontend_only_resolution')
+        return result
+    exited = _read_private_json(folder / 'worker_exited')
+    pid, start = _mission_process_identity(result, 'worker')
+    expected = {
+        'nonce': envelope['nonce'],
+        'worker_pid': pid,
+        'worker_start': start,
+    }
+    if (not isinstance(result.get('normal'), bool) or exited != expected
+            or result != dict(expected, normal=result['normal'])):
+        raise ConfiguredError('invalid_mission_resolution')
+    return result
+
+
+def _remove_mission_directory(folder, nonce):
+    """remove only a private, flat, known coordination directory"""
+    # keep unrelated files and unexpected filesystem objects out of cleanup;
+    # never follow links, descend into subdirectories or delete another mission
+    _runtime_directory(folder.parent)
+    _runtime_directory(folder)
+    if not re.fullmatch(r'joetoo-rdp-[a-z0-9_]{8}', folder.name):
+        raise ConfiguredError('invalid_mission_directory_name')
+    # serialize cooperating worker/sweeper cleanup of this exact directory;
+    # recheck its inode and mission nonce after taking the directory lock
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        held, current = os.fstat(fd), folder.lstat()
+        if ((held.st_dev, held.st_ino) != (current.st_dev, current.st_ino)
+                or _read_private_json(folder / 'job').get('nonce') != nonce):
+            raise ConfiguredError('mission_directory_identity_changed')
+        _remove_mission_files(folder)
+    finally:
+        os.close(fd)
+
+
+def _remove_mission_files(folder):
+    """inspect expected private entries and remove the locked mission"""
+    names = {'job', 'status', 'ack', 'cancel', 'handoff', 'supervision',
+             'worker_exited', 'worker.stderr', 'mission_resolved', 'frontend_done'}
+    for entry in folder.iterdir():
+        st = entry.lstat()
+        base = re.sub(r'\.tmp-[0-9a-f]{16}$', '', entry.name)
+        if (base not in names or not stat.S_ISREG(st.st_mode)
+                or st.st_uid != os.geteuid() or st.st_nlink != 1
+                or stat.S_IMODE(st.st_mode) & 0o077):
+            raise ConfiguredError('unexpected_mission_entry')
+    # Linux's descriptor-based rmtree does not follow symlinks;
+    # refuse the operation on platforms without that protection
+    if not shutil.rmtree.avoids_symlink_attacks:
+        raise ConfiguredError('safe_mission_removal_unavailable')
+    shutil.rmtree(folder)
+
+
+# keep the existing worker identity, outcome and bounded wait parameters explicit;
+# the six-argument call is also exercised directly by the lifecycle tests;
+# grouping them into an artificial container would obscure the caller contract
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def _finish_worker_mission(folder, envelope, identity, normal, timeout, interval):
+    """publish final cleanup proof and remove a successful consumed mission
+
+    called only after the owned child has been reaped (or was never created)
+    and the registration workflow has released its resources;
+    the frontend's final record proves it no longer needs any mission files;
+    the bounded wait accommodates a fast viewer exit during the handoff;
+    if the frontend disappeared or did not finish, leave a resolved diagnostic
+    for later housekeeping rather than claim a successful handoff
+    """
+    try:
+        _private_json(folder / 'mission_resolved', dict(identity, normal=normal))
+        if not normal:
+            return
+        deadline = time.monotonic() + timeout
+        while True:
+            done = _mission_frontend_done(folder, envelope)
+            if done is not None:
+                if done['completed']:
+                    _remove_mission_directory(folder, identity['nonce'])
+                return
+            if (_mission_process_gone(*_mission_process_identity(envelope, 'frontend'))
+                    or time.monotonic() >= deadline):
+                return
+            time.sleep(min(interval, max(0, deadline - time.monotonic())))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ConfiguredError):
+        _mission_warning('final record or removal failed; retained available evidence')
+
+
+# keep per-directory identity checks, live/unproved classifications and
+# diagnostic selection in one traversal; the counters distinguish missing
+# lifecycle proof from failed process inspection; apply age/count limits
+# only after resolution; preserve the existing exception and continue order
+# pylint: disable-next=too-many-locals,too-many-branches,too-many-statements
+def _prune_resolved_missions(runtime, retention):
+    """remove resolved successful missions and bound resolved diagnostics
+
+    no broker/UUID query is needed to establish whether the owned processes
+    still need these local coordination files; deletion never changes a
+    broker reservation, authorizes continuation or signals a viewer;
+    require a final worker cleanup record and ended worker identity;
+    require frontend completion or positive evidence of its process exit;
+    age and count select only among such positively resolved missions
+    """
+    age, limit = retention
+    diagnostics = []
+    incomplete = 0
+    inspection_failed = 0
+    now = time.time()
+    try:
+        folders = list(runtime.glob('joetoo-rdp-*'))
+    except OSError:
+        _mission_warning('runtime enumeration failed')
+        return
+    for folder in folders:
+        if not re.fullmatch(r'joetoo-rdp-[a-z0-9_]{8}', folder.name):
+            continue
+        try:
+            _runtime_directory(folder)
+            envelope = _read_private_json(folder / 'job')
+            if not re.fullmatch(r'[0-9a-f]{32}', envelope['nonce']):
+                raise ConfiguredError('invalid_job_nonce')
+            frontend = _mission_process_identity(envelope, 'frontend')
+            done = _mission_frontend_done(folder, envelope)
+            if done is None:
+                frontend_gone = _mission_process_gone(*frontend)
+                if frontend_gone is not True:
+                    inspection_failed += frontend_gone is None
+                    continue  # live frontend or failed identity inspection
+            try:
+                resolved = _mission_resolution(folder, envelope)
+            except FileNotFoundError:
+                # absence of final proof is expected during worker supervision;
+                # distinguish an active worker from a missing/ended identity
+                try:
+                    status = _read_private_json(folder / 'status')
+                    if status.get('nonce') == envelope['nonce']:
+                        worker_gone = _mission_process_gone(
+                            *_mission_process_identity(status, 'worker'))
+                        if worker_gone is False:
+                            continue
+                        if worker_gone is None:
+                            inspection_failed += 1
+                            continue
+                except (OSError, ValueError, KeyError, TypeError, AttributeError, ConfiguredError):
+                    pass
+                incomplete += 1
+                continue
+            if not resolved.get('frontend_only'):
+                worker_gone = _mission_process_gone(*_mission_process_identity(resolved, 'worker'))
+                if worker_gone is not True:
+                    inspection_failed += worker_gone is None
+                    continue  # worker live or identity inspection failed
+            if resolved['normal'] and done is not None and done['completed']:
+                _remove_mission_directory(folder, envelope['nonce'])
+            else:
+                finished = (folder / 'mission_resolved').stat().st_mtime
+                diagnostics.append((finished, folder, envelope['nonce']))
+        except FileNotFoundError:
+            # a concurrent successful cleanup may already have removed it
+            if folder.exists():
+                incomplete += 1
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ConfiguredError):
+            incomplete += 1
+    # sort newest first; use age and count only after ownership was resolved;
+    # time is used for housekeeping, never for process or handoff authority
+    for index, (finished, folder, nonce) in enumerate(sorted(diagnostics, reverse=True)):
+        if index >= limit or now - finished >= age:
+            try:
+                _remove_mission_directory(folder, nonce)
+            except FileNotFoundError:
+                pass
+            except (OSError, ValueError, ConfiguredError):
+                _mission_warning('resolved diagnostic removal failed')
+    if incomplete:
+        _mission_warning(
+            f'{incomplete} directory(s) retained without verifiable final lifecycle evidence')
+    if inspection_failed:
+        _mission_warning(
+            f'{inspection_failed} directory(s) retained because process inspection failed')
+
+
 # retain the worker mission, original connection/child ownership,
 # callback state and handoff publication together; consider version 2
-# decomposition without changing these lifetimes
-# pylint: disable-next=too-many-locals,too-many-statements
+# decomposition without changing these lifetimes; the final release
+# proof adds a branch without changing existing viewer protection
+# pylint: disable-next=too-many-locals,too-many-statements,too-many-branches
 def configured_worker(folder, bus_factory, interface, unix_fd):
     """execute and supervise a configured RDP launch as a persistent worker
 
@@ -4024,6 +4311,16 @@ def configured_worker(folder, bus_factory, interface, unix_fd):
 
     # retain optional allowlisted registration failure diagnosis
     diagnostic = {}
+
+    # before registration orchestration is entered there is no owned viewer;
+    # once entered, only its final resource-release callback proves completion
+    resources_finished = True
+    normal_return = False
+
+    def released(complete):
+        """retain local resource-release proof without changing broker state"""
+        nonlocal resources_finished
+        resources_finished = complete is True
 
     def diagnosed(code):
         """retain a recognized optional RDP failure diagnostic
@@ -4467,8 +4764,10 @@ def configured_worker(folder, bus_factory, interface, unix_fd):
         #
         # include persistence restore intent only when present in the job;
         # the shared registration workflow validates and submits it
-        launch_registration(
-            bus_factory(), interface, unix_fd, sys.modules[__name__],
+        registration_bus = bus_factory()
+        resources_finished = False
+        normal_return = launch_registration(
+            registration_bus, interface, unix_fd, sys.modules[__name__],
             endpoint['host'], endpoint['port'],
             endpoint['user'], job['desktop'], job['slot'], bounds,
             call_timeout=job['mechanical']['call_timeout_ms'] / 1000,
@@ -4477,7 +4776,8 @@ def configured_worker(folder, bus_factory, interface, unix_fd):
             connection_factory=connection_factory, on_cleanup=cleaned,
             on_diagnostic=diagnosed, registered_cancelled=lambda: explicit_stop[0],
             cancelled=lambda: explicit_stop[0] if registered else pending_cancel(),
-            **({'restore_intent': job['intent']} if 'intent' in job else {}))
+            on_released=released,
+            **({'restore_intent': job['intent']} if 'intent' in job else {})) == 0
 
         # -----------------------------------------------------------
         # classify an outcome not already handled through publication
@@ -4552,11 +4852,18 @@ def configured_worker(folder, bus_factory, interface, unix_fd):
         # worker process identity;
         # this record does not independently prove actual process exit,
         # successful viewer cleanup or release of broker reservations
-        _private_json(folder / 'worker_exited', {
-            'nonce': nonce,
-            'worker_pid': os.getpid(),
-            'worker_start': own_start,
-        })
+        identity = {'nonce': nonce, 'worker_pid': os.getpid(),
+                    'worker_start': own_start}
+        _private_json(folder / 'worker_exited', identity)
+
+        # final process/resource proof is independent of broker registration
+        # certainty; preserve diagnostics if the frontend did not consume
+        # a successful handoff or the worker did not return normally
+        if resources_finished:
+            _finish_worker_mission(
+                folder, envelope, identity, normal_return,
+                job['mechanical']['call_timeout_ms'] / 1000,
+                job['bounds']['rdp_registration_poll_ms'] / 1000)
 
 def clean_registration_receipt(value, job):
     """validate private worker evidence of clean unsuccessful registration
@@ -4670,10 +4977,12 @@ def clean_registration_receipt(value, job):
 
 # retain frontend worker identity, status, cancellation, receipt and
 # cleanup verification as one bounded mission; review decomposition
-# in version 2 without changing ownership or continuation gates
-# pylint: disable-next=too-many-locals,too-many-branches,too-many-statements
+# in version 2 without changing ownership or continuation gates;
+# retention is a separate keyword-only policy, not part of the job
+# or injected process, clock, sleep and verification collaborators
+# pylint: disable-next=too-many-locals,too-many-branches,too-many-statements,R0913
 def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
-                        sleep=time.sleep, verify_cleanup=None):
+                        sleep=time.sleep, verify_cleanup=None, retention=None):
     """coordinate a bounded configured RDP launch through a persistent worker
 
     Args:
@@ -4685,6 +4994,7 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
         sleep: callable implementing frontend polling delays
         verify_cleanup: optional callable independently verifying
             the worker's cleanup evidence against current broker state
+        retention: optional validated (age seconds, count) diagnostic policy
 
     Returns:
         dict: validated worker outcome or locally constructed unresolved
@@ -4722,8 +5032,9 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
     restore frontend signal handlers and release the retained worker
     process descriptor when leaving the protected workflow;
 
-    retain private mission evidence and control records for subsequent
-    inspection; do not recursively remove the mission directory
+    publish frontend completion only after the last coordination read;
+    retain active or unproved mission resources; remove resolved normal
+    missions and bound resolved unsuccessful diagnostics
     """
 
     # ---------------------------------------------------------------
@@ -4734,6 +5045,8 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
     # require an existing absolute directory owned by the effective user
     # with exactly 0700 permissions
     runtime = _runtime_directory(os.environ.get('XDG_RUNTIME_DIR', ''))
+    retention = mission_retention_policy() if retention is None else retention
+    _prune_resolved_missions(runtime, retention)
 
     # create a unique mission directory within the verified runtime directory;
     # explicitly enforce owner-only directory permissions
@@ -4749,12 +5062,11 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
     # include the complete runtime-qualified job and mission nonce;
     # include the frontend's numerical PID and process start time so the
     # worker can establish the identity of its initiating frontend
-    _private_json(folder / 'job', {
-        'job': job,
-        'nonce': nonce,
-        'frontend_pid': os.getpid(),
-        'frontend_start': _proc_info(os.getpid(), include_executable=False)['start'],
-    })
+    frontend_identity = {'nonce': nonce, 'frontend_pid': os.getpid(),
+                         'frontend_start': _proc_info(
+                             os.getpid(), include_executable=False)['start']}
+    _private_json(folder / 'job', dict(frontend_identity, job=job))
+    completed = False
 
     # ---------------------------------------------------------------
     # initialize worker ownership and frontend interruption state
@@ -4765,6 +5077,7 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
     worker = None
     worker_fd = None
     result = None
+    spawn_attempted = False
 
     # retain a mutable interruption flag shared with the signal handlers;
     # signal handlers record interruption rather than perform cleanup directly
@@ -4828,6 +5141,7 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
                 # close unrelated inherited descriptors, including any caller
                 # coordination descriptor such as FD 9, rather than retain
                 # them for the lifetime of the worker or viewer
+                spawn_attempted = True
                 worker = spawn(
                     [sys.executable, str(Path(__file__).resolve()), '--worker', str(folder)],
                     stdin=None, stdout=subprocess.DEVNULL, stderr=log,
@@ -5093,6 +5407,9 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
             # the next broker Begin remains the authoritative eligibility gate
             result['continuation_eligible'] = True
 
+        # mark a successful frontend return only after all receipt reads;
+        # the finally block publishes that fact before returning
+        completed = result['state'] == 'completed'
         # return the accepted frontend outcome with locally determined
         # unsuccessful-registration continuation eligibility
         return result
@@ -5143,7 +5460,20 @@ def configured_frontend(job, *, spawn=subprocess.Popen, clock=time.monotonic,
         if worker is not None and worker.poll() is not None:
             worker.wait(timeout=timeout)
 
-        # private evidence/control records are retained, never deleted recursively
+        # no further frontend reads or writes follow this completion record;
+        # failure to publish housekeeping evidence must not change the
+        # already-established launch result or terminate a viewer
+        try:
+            if not spawn_attempted:
+                # no worker or viewer could have been created; retain
+                # this definite local failure only as a bounded diagnostic
+                _private_json(folder / 'mission_resolved', dict(
+                    frontend_identity, frontend_only=True, normal=False))
+            _private_json(folder / 'frontend_done',
+                          dict(frontend_identity, completed=completed))
+        except (OSError, ValueError, ConfiguredError):
+            _mission_warning('frontend completion record unavailable')
+        _prune_resolved_missions(runtime, retention)
 
 # -------------------------------------------------------------------
 # configured RDP command-line entry point
@@ -5286,6 +5616,9 @@ def main(argv=None):
     # decode the supplied JSON and validate the configured job schema,
     # target, settings, registration bounds and intended destination
     job = configured_job(json.loads(raw))
+    # validate local housekeeping policy even during preflight;
+    # no directory is changed by preflight-only execution
+    retention = mission_retention_policy()
 
     # ---------------------------------------------------------------
     # establish current runtime prerequisites
@@ -5377,7 +5710,8 @@ def main(argv=None):
             # mission records;
             # supply independent cleanup verification for the frontend's
             # unsuccessful-registration continuation decision
-            result = configured_frontend(job, verify_cleanup=verify_cleanup)
+            result = configured_frontend(job, verify_cleanup=verify_cleanup,
+                                         retention=retention)
 
         # convert frontend failures to the existing unresolved result contract
         # pylint: disable-next=broad-exception-caught

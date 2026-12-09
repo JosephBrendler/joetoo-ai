@@ -76,11 +76,16 @@ Start the user service explicitly from the graphical account's session with
 `rc-service -U joetoo-kwind start` after completing the setup. The service can
 also use the existing `$XDG_RUNTIME_DIR/bus` socket if no address is inherited.
 
-The native effect must match the running KWin/kwin-x11 SDK/ABI and be explicitly
-loaded through supported KWin mechanisms. Follow the
-[native component instructions](../native/managed-close/README.md); do not reuse
-an incompatible plugin binary or substitute an unsafe close mechanism. The new
-snapshot/history code does not require a native API expansion.
+The native effect must match the running KWin/kwin-x11 SDK/ABI. On explicit
+OpenRC user-service startup, the service checks build compatibility, loads
+`joetoo_managed_close` if supported but not loaded, and verifies that the
+loaded effect's private D-Bus service belongs to the same KWin owner. Startup
+fails with a diagnostic if readiness cannot be established. Normal service
+stop does not unload the effect. Follow the
+[native component instructions](../native/managed-close/README.md) for build
+or diagnostic operations; routine production startup does not require a
+manual load. Do not reuse an incompatible plugin binary or substitute an
+unsafe close mechanism. Snapshot/history does not require a native API expansion.
 
 Read-only service check (after installation by the operator):
 
@@ -91,12 +96,23 @@ joetoo-kwin -h
 
 ```
 
+The CLI startup banner reports the package version/revision from
+`/usr/share/joetoo-kwin/BUILD`; a missing file gives `0.0.0` (for example,
+an uninstalled development copy). This is distinct from the native SDK records.
+
 Both `rc-service -U joetoo-kwind status` and `joetoo-kwin -s` report current
 KWin build provenance separately from service/registry state. A valid comparison
 shows the SDK package used to build, the exact installed Gentoo CPV and the
 running compositor version. MATCH is not proof of the loaded binary or ABI.
-Revision drift warns; incompatible/stale or unavailable production provenance
-reports ERROR. Missing development records report UNVERIFIED; native loader
+Revision drift warns; incompatible/stale or unavailable required production
+provenance reports ERROR. On Wayland, normal protection of the running
+executable link can prevent an inode/freshness check. Corroborated
+identity and matching required versions then report WARN, provided
+installed executable metadata does not indicate a newer replacement.
+Restart the graphical session after KWin package changes (even at the
+same version); timestamps are not inode proof. Do not relax kernel
+security or run the broker as root. Missing development records report
+UNVERIFIED; native loader
 checks still apply. Status retains the service or registry query exit code,
 not the checker exit code. Startup and graphical mutation guards still enforce
 incompatibility. No configuration plan is sourced for the CLI status report.
@@ -120,6 +136,7 @@ compatibility help form; use `-h` with ordinary short-option parsing.
 | `-i MANAGED_ID` | Read-only `GetManaged` detail for exactly one canonical managed ID, including its original recipe or unavailable indication regardless of verbosity. Last-known observation is not current authenticated-window proof. UNKNOWN is distinct from broker unavailability. |
 | `-d MANAGED_ID` | Confirm graceful close or verified absence of one managed window; retire its registration and reservation after verification, retain unresolved failures. Takes a managed ID, not raw UUID. |
 | `-x` | Confirm a fixed registered-set progressive sweep: retire positively absent records and verified graceful closes; retain failed/unresolved entries. This closes applications and releases verified reservations. |
+| `-z` | Confirm archival of an obsolete runtime checkpoint and reinitialize the broker; no application closure, no plan or operands. |
 | `-S [HISTORY_DEPTH]` | Save the complete eligible managed arrangement as a new private timestamped snapshot. Optional depth 1..1000 overrides configured retention; `-f` is not supported. No partial selection. |
 | `-r` | Validate latest last-good snapshot, preflight, confirm and launch **new instances**. No historical selector or `-f` operand is supported for `-r`. |
 | `-m ...` | Move the active window using the forms below. This does not enroll it or make it eligible for managed closure. |
@@ -308,6 +325,35 @@ Broker memory is authoritative while running; older checkpoints may omit optiona
 historical fields, and queries leave unknown fields absent. This is neither exact
 frame restoration nor authorization to close. `-l` and `GetManaged` do not grant
 ownership by displaying an ID.
+
+Use `joetoo-kwin -z` in a graphical terminal as the ordinary user when
+an obsolete runtime checkpoint prevents normal recovery. The historical
+compositor must independently be established as no longer live. Empty and
+nonempty obsolete checkpoints are eligible; current/live, invalid or
+unproved checkpoints are refused. The old broker need not be running or
+report any particular recovery classification. Confirm using the normal
+`Do you want to continue?` prompt; a negative answer exits with status 1
+without changing the service or files. No launch configuration is sourced.
+Do not concurrently start/stop the service or run another administrative
+operation. The private exact-byte copy goes to
+`${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/checkpoint-archive/`
+(relative state paths use the default). The service and broker must be
+stopped before archival; only a verified copy permits active checkpoint
+removal. A successful restart must report an empty synchronized ready
+registry. The default readiness polling is 50 ms for up to 200 checks
+(nominal 10 seconds); command-line environment assignments
+`JOETOO_KWIN_RESET_POLL_MS` and `JOETOO_KWIN_RESET_MAX_ATTEMPTS` may override
+these bounds (1–999 each, product at most 60,000 ms). Individual bus queries
+are bounded, and elapsed polling is checked as well. These are administrative
+settings, not launch configuration values. The Bash CLI uses the private
+checkpoint envelope and historical process start time, not the old
+broker recovery state or native build-info. The normal OpenRC startup
+compatibility check remains. An archival failure attempts to restart
+the service if it is still proved stopped, but reset reports failure.
+If an error occurs after stopping, inspect `rc-service -U joetoo-kwind
+status`, `joetoo-kwin -s` and the reported archive before retrying; do
+not discard either file. No snapshots, configurations or application
+windows are modified by reset. `-z` is not `-x`, `-S` or `-r`.
 
 ### Timestamped last-good snapshots
 

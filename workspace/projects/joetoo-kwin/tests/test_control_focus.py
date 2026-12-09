@@ -227,6 +227,7 @@ mission_stub() { printf 'mission:%s\n' "$cli_operation" >> "$TRACE"; return "${M
 move_window() { mission_stub; }
 open_plan() { mission_stub; }
 close_managed_windows() { mission_stub; }
+reset_obsolete_checkpoint() { mission_stub; }
 check_plan() { mission_stub; }
 readonly_managed_query() { mission_stub; }
 save_managed_snapshot() { mission_stub; }
@@ -256,6 +257,14 @@ usage() { mission_stub; }
             with self.subTest(args=args):
                 lines,_ = self.run_cli(args)
                 self.assertEqual(lines, ['focus:capture', 'mission:'+args[0], 'focus:restore'])
+
+    def test_reset_dispatch_has_no_control_focus_side_effect(self):
+        # A native build-info failure must not block the administrative reset.
+        (self.folder / "libexec/joetoo_kwin_build_info.py").write_text("raise SystemExit(99)\n")
+        for rc in (0, 1, 2):
+            with self.subTest(rc=rc):
+                lines, _ = self.run_cli(['-z'], rc=rc)
+                self.assertEqual(lines, ['mission:-z'])
 
     def test_ordinary_failure_decline_status_preserved_and_restored(self):
         for rc in (1,2,7):

@@ -65,7 +65,7 @@ status here follows those documented actions, not a claimed CI gate.
   not prove production `${ED}` completeness or installed-path resolution.
 - **Step 1.8 is closed.** This directory is an archival evidence resource,
   not an active task dispatcher. The active work is
-  [Step 1.9 source stabilization and Gentoo packaging](../../task_1.9/HANDOFF.md),
+  [Step 1.9 source stabilization and Gentoo packaging](../task_step1.9/HANDOFF.md),
   retaining its human maintainability-comment review, curated staging,
   `tarup`, installed-image isolation, and native packaged-path QA gates.
 

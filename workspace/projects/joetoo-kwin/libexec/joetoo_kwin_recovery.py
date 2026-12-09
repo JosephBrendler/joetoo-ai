@@ -243,19 +243,11 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             raise PermissionError('compositor session changed')
         return self.session
 
-    def load(self):
-        """validate a private runtime checkpoint before publishing records
-
-        read_private() enforces private-file ownership, mode, type and size;
-        JSON and every recovered registration are validated before any
-        registry state is replaced
-
-        historical observations cannot prove current presence or ownership;
-        a pending placement is marked failed rather than resumed
-        """
-        # a checkpoint is a bounded private JSON document, not an executable
-        # restoration script or an authenticated current-window inventory
-        data = json.loads(read_private(self.path))
+    @staticmethod
+    def validate_checkpoint(data):
+        """Validate all checkpoint records without publishing registry authority."""
+        if not isinstance(data, dict):
+            raise ValueError('checkpoint schema')
         # require exact top-level fields, protocol version and session keys;
         # exact int checks reject bool and malformed counters; at most 512
         # registrations may be restored from a single checkpoint
@@ -340,6 +332,21 @@ class Recovery:  # pylint: disable=too-many-instance-attributes
             aliases.add(r.managed_id)
             requests.add(r.request_id)
             slots.add(slot)
+        return data, records
+
+    def load(self):
+        """validate a private runtime checkpoint before publishing records
+
+        read_private() enforces private-file ownership, mode, type and size;
+        JSON and every recovered registration are validated before any
+        registry state is replaced
+
+        historical observations cannot prove current presence or ownership;
+        a pending placement is marked failed rather than resumed
+        """
+        # a checkpoint is a bounded private JSON document, not an executable
+        # restoration script or an authenticated current-window inventory
+        data, records = self.validate_checkpoint(json.loads(read_private(self.path)))
         # publish only after complete structural validation; preserve an
         # unmodified candidate copy for later native reconciliation
         # all live records start uncertain regardless of saved presence

@@ -8,7 +8,7 @@
 > [merge closure record](step1.7-pr33-merge-closure-2026-11-19.md),
 > [formal acceptance](step1.7-maintainer-acceptance-2026-11-19.md), and
 > [archived HANDOFF](HANDOFF.md). The active task is
-> [Step 1.9 packaging](../../task_1.9/HANDOFF.md).
+> [Step 1.9 packaging](../task_step1.9/HANDOFF.md).
 
 ## What this milestone covers
 
@@ -298,4 +298,4 @@ The final [PR #33 merge record](step1.7-pr33-merge-closure-2026-11-19.md)
 confirms `main` at `df118da` and the deleted task branch. Project status and
 architecture language were reconciled in the documentation-only Step 1.7
 closure/Step 1.9 kickoff transition. Packaging proceeds under the distinct
-[Step 1.9 active HANDOFF](../../task_1.9/HANDOFF.md); Version 2 remains deferred.
+[Step 1.9 active HANDOFF](../task_step1.9/HANDOFF.md); Version 2 remains deferred.

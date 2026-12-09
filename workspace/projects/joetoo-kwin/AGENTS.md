@@ -62,7 +62,7 @@ AI policies.
 
 ## Milestone workflow and review handoff
 
-Use the numbered gates from `ARCHITECTURE.md` (e.g. 1.1, 1.2a, 1.3b)
+Use the numbered gates from `DEVELOPMENT_PLAN_V1.md` (e.g. 1.1, 1.2a, 1.3b)
 and corresponding named task branches such as
 `task/joetoo-kwin-step1.2a-openrc`. Start each branch from the latest
 accepted baseline after maintainer feedback. Preserve POCs and human
@@ -84,6 +84,8 @@ and include its effect on tests and later milestones in the review.
 - `ARCHITECTURE.md` describes the intended product: accepted requirements,
   design contracts, invariants, acceptance criteria, and unresolved design
   questions. It is not a running development log. When appropriate/needed, present agent recommendations for changes (in the text of agent responses) to maintainer who will normally make those changes personlly.
+- `DEVELOPMENT_PLAN_V1.md` preserves Version 1 development gates and history;
+  it is not a distributed source file or an active task dispatcher.
 - Project `README.md` records current project status, significant milestone
   outcomes, native validation summaries, and references to accepted decisions.
   Prefer links to PRs and detailed validation records over duplicated history.

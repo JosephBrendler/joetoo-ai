@@ -101,6 +101,12 @@ joetoo-kwin -o -f /path/to/your/plan.conf
 # End of commands
 ```
 
+Explicit OpenRC user-service startup checks the native build records and
+loads/verifies the native managed-close effect when needed; package installation
+itself never loads an effect or starts the service. The CLI banner reports
+package version/revision from the ebuild-generated `/usr/share/joetoo-kwin/BUILD`
+(with `0.0.0` fallback when absent).
+
 Use `joetoo-kwin -h` for the production operation/argument guide.
 `rc-service -U joetoo-kwind status` and `joetoo-kwin -s` also display current
 KWin build-info independently of service/registry exit status; compatibility
@@ -108,7 +114,11 @@ errors still gate startup and graphical mutations. A match is not ABI proof. The
 read-only `-l` inventory includes original recipe lines at info verbosity;
 `-i MANAGED_ID` shows recorded recipe detail unconditionally. `-S [HISTORY_DEPTH]`
 saves the complete eligible arrangement; `-r` restores new instances after
-confirmation. The operator's `desktop_limit` is a validation ceiling, not a
+confirmation. `-z` is an explicit administrative reset of an obsolete
+different-compositor checkpoint; it archives the old private bytes,
+restarts the broker, and never closes application windows or changes saved
+recipes. See the user manual for refusal conditions and archive custody.
+The operator's `desktop_limit` is a validation ceiling, not a
 request to provision desktops. An explicit retention depth (1..1000) overrides
 normal configuration for that save; `-S` does not accept `-f`. Only differing
 valid original desktop ceilings are reconciled (maximum); other incompatible
@@ -168,10 +178,12 @@ record of all historical acceptance tests.
 
 Licensing and copyright information is recorded in individual source
 headers, [`LICENSES.package`](LICENSES.package), and
-[`COPYRIGHT.exceptions`](COPYRIGHT.exceptions). The `tarup` release process
-adds the repository `LICENSE` and applicable `LICENSES/` texts to the
-staged archive. These metadata files do not replace the maintainer's
-final source-provenance and copyright audit before publication.
+[`COPYRIGHT.exceptions`](COPYRIGHT.exceptions). The release provenance
+finding and its review limitations are stated in `LICENSES.package`;
+detailed evidence is retained in the development repository. The `tarup`
+release process adds the repository `LICENSE` and applicable `LICENSES/`
+texts. The maintainer separately inspects the actual archive and licenses
+before publication.
 
 For development history, tests, and task-specific evidence, consult the
 separate [joetoo-ai project](https://github.com/JosephBrendler/joetoo-ai/tree/main/workspace/projects/joetoo-kwin).

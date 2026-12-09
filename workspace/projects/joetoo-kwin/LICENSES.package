@@ -5,16 +5,21 @@
 # copies their texts from joetoo-upstream/LICENSES/, and adds the root LICENSE.
 # joetoo_license_src_install later installs the staged texts in the ebuild.
 #
-# PROVISIONAL PROVENANCE REVIEW (2026-11-20): the reviewed joetoo-kwin
-# project software (CLI, Python, KWin C++ effect and protocol helper, resident
-# JS) carries SPDX-License-Identifier: GPL-3.0-or-later.
-# The eselect/joetoo-kwin.eselect module uses Gentoo's documented interface
-# and conventions. A source comparison with published Gentoo module examples
-# and joetoolkit's earlier selector showed those conventions but did not find
-# substantial matching copied implementation sequences. Its own SPDX remains
-# GPL-3.0-or-later; attribution acknowledges the Gentoo API and AI assistance.
+# FINAL PROVENANCE REVIEW (2026-12-05):
+# Every file selected for the curated joetoo-kwin source distribution was
+# included in the copyright and licensing inventory.
+# All 53 files originated within this project, with no pre-existing
+# source file incorporated from another project. The project sources were
+# developed by Joseph Brendler, with AI assistance where applicable.
+# Published external APIs and interface conventions are used where required.
 #
-# IMPORTANT: Review every file in the FINAL curated upstream distribution,
-# including any third-party or adapted code, before tarup. Add any additional
-# actually applicable SPDX identifiers; this is NOT a completed release audit.
+# The eselect module is a project-specific implementation of Gentoo's
+# documented module interface; its attribution acknowledges that interface
+# and AI assistance.
+#
+# The applicable license for the reviewed distribution is GPL-3.0-or-later.
+# Documented copyright-header exceptions are listed in COPYRIGHT.exceptions.
+# Detailed review evidence and maintainer acceptance records are retained in
+# the joetoo-ai development repository under the joetoo-kwin Step 1.9
+# source-release audit records.
 GPL-3.0-or-later

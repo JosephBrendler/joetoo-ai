@@ -13,7 +13,7 @@ class MoveTests(PlannerHarness, unittest.TestCase):
         # Assert exact move rectangles only against explicit reference inputs.
         self.write_config(reference_geometry=True)
         self.client.write_text(self.client.read_text().replace(
-            '#-----[ main script ]', '''
+            '#-----[ test fixture injection marker ]', '''
 qdbus6() {
     case $3 in
         *.ControlFocus) return 1 ;;
@@ -31,7 +31,7 @@ qdbus6() {
         *) printf 'CALL:%s\\n' "$*" >> "$TRACE" ;;
     esac
 }
-#-----[ main script ]'''))
+#-----[ test fixture injection marker ]'''))
 
     def run_move(self, args, expected=0):
         import subprocess
@@ -94,7 +94,7 @@ qdbus6() {
     def test_auxiliary_reporting_fault_stops_before_shortcut(self):
         # Inject only the reporting fault; other tests use the real installed helper.
         self.client.write_text(self.client.read_text().replace(
-            '#-----[ main script ]', 'handle_result() { return 32; }\n#-----[ main script ]'))
+            '#-----[ test fixture injection marker ]', 'handle_result() { return 32; }\n#-----[ test fixture injection marker ]'))
         calls = self.run_move(['-m', '2'], 1)
         self.assertEqual(len(calls), 1)
         self.assertIn('result reporting failed [32]', self.result.stdout + self.result.stderr)

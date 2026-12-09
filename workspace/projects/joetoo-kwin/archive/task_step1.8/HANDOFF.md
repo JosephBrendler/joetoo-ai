@@ -7,7 +7,7 @@
 > into `main` at `67c054c`. The whole task directory, including its original
 > evidence and screenshots, is retained here as history. This HANDOFF is
 > **not an active task dispatcher**. The current dispatcher is
-> [Step 1.9 packaging](../../task_1.9/HANDOFF.md).
+> [Step 1.9 packaging](../task_step1.9/HANDOFF.md).
 >
 > [PR #36 merge and closure record](step1.8-pr36-merge-closure-2026-11-23.md) ·
 > [Step 1.8 evidence index](README.md) ·
@@ -70,7 +70,7 @@ not rerun native tests.
 
 The [PR #36 closure record](step1.8-pr36-merge-closure-2026-11-23.md)
 records merged ancestry, known limitations and next-task boundaries.
-The **active** HANDOFF is [Step 1.9](../../task_1.9/HANDOFF.md): human
+The **active** HANDOFF is [Step 1.9](../task_step1.9/HANDOFF.md): human
 maintainability-comment audit, installed helper/path integration, staged
 source transfer, provenance and tarball review, and Gentoo package QA.
 
@@ -241,6 +241,6 @@ The maintainer accepted the tested Version 1 behavior and merged
 `main` commit `67c054c`. All earlier review and stop-boundary discussions
 above are historical. See the [closure record](step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Next active dispatcher:** [Step 1.9](../../task_1.9/HANDOFF.md).
+**Next active dispatcher:** [Step 1.9](../task_step1.9/HANDOFF.md).
 No KWin 6.8 upgrade or Version 2 panel feature is required for the initial
 0.1.0 package release.

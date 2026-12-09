@@ -279,8 +279,8 @@ class PlannerTests(PlannerHarness, unittest.TestCase):
     def test_move_grammar_preserves_negative_coordinates_without_loading_config(self):
         # Replace only the action in a temporary client; never move a real window.
         self.client.write_text(self.client.read_text().replace(
-            '#-----[ main script ]',
-            'move_active_window() { printf "MOVE:%s\\n" "$*"; }\n#-----[ main script ]'))
+            '#-----[ test fixture injection marker ]',
+            'move_active_window() { printf "MOVE:%s\\n" "$*"; }\n#-----[ test fixture injection marker ]'))
         self.config.unlink()
         for args in (('-m', '1', '-19', '-54', '816', '918'),
                      ('-v', '-m', '1', '-19', '-54', '816', '918'),

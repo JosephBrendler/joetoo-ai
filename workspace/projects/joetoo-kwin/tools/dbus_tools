@@ -1,0 +1,72 @@
+#!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# tools/regression_test - run only and all of the joetoo-kwin regresstion tests
+
+# shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_var_stub
+# shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_func_stub
+source /usr/sbin/script_header_joetoo
+
+set -o pipefail   # capture proper status from pipelines
+
+#-----[ variables ]------------------------------------------------------------------------
+
+PN=${0##*/}   #  like =$(basename $0) but w/o subshell and function call
+
+BUILD=$(date +%Y%m%d)
+
+[ -z "$verbosity" ] && verbosity="${notice}"  # assign default if null; allow calling program to dictate
+
+user="joe"
+project_dir="/home/${user}/joetoo-ai/workspace/projects/joetoo-kwin"
+fdbus="org.freedesktop.DBus"
+fdpath="/org/freedesktop/DBus"
+jbus="org.joetoo.KWinBridge"
+jpath="/org/joetoo/KWinBridge"
+kbus="org.kde.KWin"
+kpath="/org/kde/KWin"
+cbus="org.joetoo.KWinCloseNative"
+cpath="/org/joetoo/KWinCloseNative"
+tempdir="/var/tmp"
+
+
+#-----[ functions ]------------------------------------------------------------------------
+
+#-----[ main script ]----------------------------------------------------------------------
+checknotroot
+separator "${PN}" "(dbus tools)"
+
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -p "Make these abbreviation assignments to facilitate use of these methods"
+j_msg "-${notice}" -mp "jbus=\"$jbus\";  jpath=\"$jpath\""
+j_msg "-${notice}" -mp "kbus=\"$kbus\";  kpath=\"$kpath\""
+j_msg "-${notice}" -mp "cbus=\"$cbus\";  cpath=\"$cpath\""
+j_msg "-${notice}" -mp "fdbus=\"$fdbus\";  fdpath=\"$fdpath\""
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -p "Use these to list all interface/methods for each service"
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath"
+j_msg "-${notice}" -mp "qdbus6 \$kbus \$kpath"
+j_msg "-${notice}" -mp "qdbus6 \$cbus \$cpath"
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -p "Use these for more focused queries in the joetoo KWinBridge service"
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.ListManaged"
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.RegistryStatus"
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.ListManaged | jq ."
+j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.RegistryStatus | jq ."
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -mp "busctl --user introspect \$jbus \$jpath"
+j_msg "-${notice}" -mp "busctl --user introspect \$kbus \$kpath"
+j_msg "-${notice}" -mp "busctl --user introspect \$cbus \$cpath"
+j_msg "-${notice}" -mp "busctl --user introspect \$fdbus \$fdpath"
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -p "Use these to load/unload scripts"
+j_msg "-${notice}" -mp "qdbus6 \$kbus /Scripting"
+j_msg "-${notice}" -mp "qdbus6 \$kbus /Scripting \${kbus}.Scripting.unloadScript joetoo-bridge"
+j_msg "-${notice}" -mp "qdbus6 \$kbus /Scripting \${kbus}.Scripting.loadScript joetoo-bridge"
+j_msg "-${notice}" -mp ""
+j_msg "-${notice}" -p "Use these to load/unload effects"
+j_msg "-${notice}" -mp "qdbus6 \$kbus /Effects org.kde.kwin.Effects.listOfEffects"
+j_msg "-${notice}" -mp "qdbus6 \$kbus /Effects org.kde.kwin.Effects.loadEffect joetoo_managed_close"
+

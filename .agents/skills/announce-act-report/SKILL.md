@@ -5,6 +5,8 @@ description: Use announce–act–report idioms in development, review, and debu
 
 # Joetoo announce–act–report
 
+<!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
+
 ## Purpose
 
 Make script execution understandable to its human operator: announce what is about to happen, perform the operation, report its result immediately, and apply an explicit failure policy. Prefer the facilities already provided by `script_header_joetoo` over ad-hoc `echo`, manual ANSI cursor movement, and duplicated status-printing functions.

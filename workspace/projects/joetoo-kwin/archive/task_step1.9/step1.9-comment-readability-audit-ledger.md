@@ -72,6 +72,14 @@ was separately accepted during BI, not by reopening the original audit.
 maintainer-accepted readability files in commit `f4e9ba92` (2026-11-25).
 It is the explanatory-comment standard, not a 27th release-script entry.
 
+**December 5 follow-up (development tool only):** `tools/joetoo-kwin-stage-upstream`
+was revised for direct Joetoo AAR, reporting severity and parity/error handling.
+**VALIDATED; explicit maintainer acceptance pending.** The exact working-file
+patch applied cleanly, two native lint runs passed, and native plan/verify
+passed 108/108 each. Release-check 111/112 correctly reports the outstanding
+CMake copyright issue; no tarup. [Staging/AAR evidence](step1.9-source-staging-aar-evidence-2026-12-05.md).
+The original 27/27 closed production audit remains unchanged.
+
 ## Accepted selector, OpenRC service, exposure helper and broker evidence
 
 The `configs/` selector behavior update was validated with ShellCheck
@@ -300,11 +308,47 @@ passed. Explicit maintainer acceptance and signed/pushed `942e3c9`; see
 The previously outstanding helper commentary item is closed. No remaining
 bounded production source-review item is recorded.
 
-## Next operator sequence
+## P6 supplemental corrective-review checkpoint (2026-12-07)
 
-1. Original audit and B1–B4 closed/merged; R1–R6 and BI runtime
-   integration accepted. Review final evidence closure and complete signed
-   runtime-integration PR/merge per [HANDOFF.md](HANDOFF.md).
-2. Complete remaining provenance, packaging contract, upstream staging, tarup,
-   ebuild and packaged-path QA as distinct gates. Unrelated historical lint
-   questions do not reopen accepted source reviews.
+The original 27/27 audit and merged follow-ups remain closed. The later
+0.1.1 A/B source increment passed its recorded lint/regressions, but native
+qualification identified B2/C/D/E. The maintainer explicitly rejected the
+new one-line compound verbosity guard in `joetoo-kwin` (line 1324 at the
+current baseline). B2 must use the original zap design, normal CLI case
+routing, header confirmation and readable control flow. Perform a focused
+maintainability audit of every changed production function, including the
+service and RDP worker/frontend lifecycle where changed; verify actual lint
+checks and direct regressions, and require maintainer personal review.
+This is new bounded corrective review, not reopening the historical audit.
+See [0.1.1 native evidence and QA requirements](step1.9-P6-0.1.1-native-qualification-evidence-2026-12-07.md).
+
+## P6 supplemental corrective source acceptance (2026-12-08 EST)
+
+**ACCEPTED by the maintainer; signed and pushed.** B2 at `cac08d4`, combined
+B2/C/D/E at `ed02a51`. The CLI/readability review and Bash reset supersede the
+rejected B implementation; ten Python fixture consumers and the shared test
+header were reconciled without weakening assertions. The accepted C/D/E
+production changes cover the CLI, plan/launch libraries, RDP Python module and
+OpenRC user service. Actual CLI/service/shell-library contextual lint passed;
+RDP Pylint was remediated from 9.89 to 10.00 (6 corrections, 7 function-local
+complexity suppressions across four functions), with complete AST comparison
+allowing precisely three dictionary-literal conversions. Actual 1,248 Python
+and 180 JavaScript tests passed. The maintainer explicitly accepted the
+combined source changes. See [0.1.2 corrective source acceptance evidence](step1.9-P6-0.1.2-corrective-source-acceptance-evidence-2026-12-08.md) for exact evidence and limitations.
+The original 27/27 ledger remains closed; no repeat audit is required.
+
+## P6 final installed acceptance (2026-12-09 EST)
+
+0.1.2 release integration and the planned two-host installed functional
+qualification are complete. The original 27/27 source audit and supplemental
+corrective review remain accepted. The maintainer dispositioned the intermittent
+fractional geometry timeout for targeted follow-up; no additional V1 source
+or lint remediation is authorized by this record. See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
+
+## Administrative closure (2026-12-09 EST)
+
+Final P6 evidence was signed/pushed at `124b0c4`. The accepted 27/27 original
+production audit and supplemental corrective review remain closed. The task
+is archived; final PR/merge is reserved to the maintainer. See
+[historical HANDOFF](HANDOFF.md). No repeat audit or additional source/lint
+work is authorized by this record.

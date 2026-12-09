@@ -11,7 +11,7 @@ class GroupedLaunchTests(_Base):
         self.write_config(['4|konsole|local|btop|panel', '2|konsole|local|btop',
                            '4|konsole|local|btop|over'])
         # Observe group finalization without replacing production orchestration.
-        marker = '#-----[ main script ]'
+        marker = '#-----[ test fixture injection marker ]'
         self.client.write_text(self.client.read_text().replace(marker, r'''
 eval "$(declare -f qdbus6 | sed '1s/qdbus6/layer_base_bus/')"
 qdbus6() {
@@ -21,7 +21,7 @@ qdbus6() {
         *) layer_base_bus "$@" ;;
     esac
 }
-#-----[ main script ]'''))
+#-----[ test fixture injection marker ]'''))
 
     def test_first_appearance_group_order_and_finalize_before_next_group(self):
         result = self.run_client()
