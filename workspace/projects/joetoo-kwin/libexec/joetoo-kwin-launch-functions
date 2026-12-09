@@ -281,7 +281,17 @@ launch_configured_rdp() # Run the owned RDP frontend and retain its structured l
     # launch rdp viewer
     msg="[$launch_attempt_timestamp] Starting owned SDL RDP viewer; remote authentication is unverified"
     j_msg "-${notice}" -p "$msg"
-    if launch_rdp_result=$( python3 "${_lr_python_args[@]}" 3<<< "$_lr_job" 9>&-); then _lr_rc=0; else _lr_rc=$?; fi
+    # pass housekeeping settings only to the RDP helper;
+    # do not add them to the persisted launch recipe or broker bounds
+    if launch_rdp_result=$(
+        JOETOO_RDP_MISSION_RETENTION_SECONDS="${rdp_mission_retention_seconds-86400}" \
+        JOETOO_RDP_MISSION_RETENTION_LIMIT="${rdp_mission_retention_limit-20}" \
+        python3 "${_lr_python_args[@]}" 3<<< "$_lr_job" 9>&-
+    ); then
+        _lr_rc=0
+    else
+        _lr_rc=$?
+    fi
     j_msg "-${info}" -p -n "[$launch_attempt_timestamp] RDP local outcome (remote login unverified): [$launch_rdp_result]"
 
     # build _jq_args in an array for readability
@@ -626,6 +636,9 @@ launch_preflight() # Recheck prerequisites, broker health and reservations for t
                     _lp_python_args=( "$(dirname -- "${BASH_SOURCE[0]}")/joetoo_kwin_rdp_launch.py" )
                     _lp_python_args+=( --preflight )   # Validate; do not start a viewer.
                     _lp_python_args+=( --job-fd 3 )    # JSON arrives on FD 3, not stdin.
+                    # validate the same retention settings before confirmation
+                    JOETOO_RDP_MISSION_RETENTION_SECONDS="${rdp_mission_retention_seconds-86400}" \
+                    JOETOO_RDP_MISSION_RETENTION_LIMIT="${rdp_mission_retention_limit-20}" \
                     python3 "${_lp_python_args[@]}" 3<<< "$_lp_job" 9>&-
                 ); then
                     plan_error 'RDP preflight refused; check explicit backend, prerequisites and broker state'

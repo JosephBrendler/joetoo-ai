@@ -47,6 +47,93 @@ check_native_build_info() {
     esac
 }
 
+#-----[ pending service configuration disposition ]-------------------------
+# bound each native-effect query and the number of readiness checks;
+# the worst-case query/load budget fits the CLI's 30-second reset start timeout
+native_close_query_timeout=1s
+native_close_load_timeout=2s
+native_close_kill_grace=0.25s
+native_close_poll_attempts=5
+native_close_poll_interval=0.2
+
+native_close_call() {
+    # bound even an unresponsive D-Bus method; preserve its output and status
+    local call_timeout=$1
+    shift
+    timeout -k "$native_close_kill_grace" "$call_timeout" qdbus6 "$@"
+}
+
+native_close_owner() {
+    # GetNameOwner returns the unique owner of the requested well-known name
+    native_close_call "$native_close_query_timeout" org.freedesktop.DBus \
+        /org/freedesktop/DBus org.freedesktop.DBus.GetNameOwner "$1"
+}
+
+ensure_native_close_effect() {
+    local effect=joetoo_managed_close
+    local kwin_owner close_owner current_owner supported loaded attempt
+    local effects_iface=org.kde.kwin.Effects
+
+    # pin the current compositor's unique bus owner; address all effect
+    # methods to it rather than following a replacement well-known name
+    kwin_owner=$(native_close_owner org.kde.KWin 2>/dev/null) || {
+        eerror "Native managed-close effect: KWin owner unavailable"
+        return 1
+    }
+    case $kwin_owner in
+        :[0-9]*.[0-9]*) ;;
+        *) eerror "Native managed-close effect: invalid KWin owner"; return 1 ;;
+    esac
+
+    supported=$(native_close_call "$native_close_query_timeout" "$kwin_owner" \
+        /Effects "$effects_iface.isEffectSupported" "$effect" 2>/dev/null) || supported=''
+    if [ "$supported" != true ]; then
+        eerror "Native managed-close effect: unavailable or unsupported"
+        return 1
+    fi
+    loaded=$(native_close_call "$native_close_query_timeout" "$kwin_owner" \
+        /Effects "$effects_iface.isEffectLoaded" "$effect" 2>/dev/null) || loaded=''
+    case $loaded in
+        true) : ;; # never unload or reload a working effect
+        false)
+            einfo "Loading native KWin effect [$effect]"
+            # a lost/false reply may race successful activation; only the
+            # subsequent loaded-state and owner checks establish readiness
+            native_close_call "$native_close_load_timeout" "$kwin_owner" \
+                /Effects "$effects_iface.loadEffect" "$effect" >/dev/null 2>&1 || :
+            ;;
+        *) eerror "Native managed-close effect: loaded state unavailable"; return 1 ;;
+    esac
+
+    attempt=1
+    while [ "$attempt" -le "$native_close_poll_attempts" ]; do
+        close_owner=$(native_close_owner org.joetoo.KWinCloseNative 2>/dev/null) || close_owner=''
+        if [ -n "$close_owner" ] && [ "$close_owner" != "$kwin_owner" ]; then
+            eerror "Native managed-close effect: service owned by a different process"
+            return 1
+        fi
+        if [ "$close_owner" = "$kwin_owner" ]; then
+            loaded=$(native_close_call "$native_close_query_timeout" "$kwin_owner" \
+                /Effects "$effects_iface.isEffectLoaded" "$effect" 2>/dev/null) || loaded=''
+            # verify the same compositor still owns its well-known name
+            current_owner=$(native_close_owner org.kde.KWin 2>/dev/null) || current_owner=''
+            if [ "$current_owner" != "$kwin_owner" ]; then
+                eerror "Native managed-close effect: KWin owner changed or unavailable"
+                return 1
+            fi
+            if [ "$loaded" = true ]; then
+                einfo "Native managed-close effect available and owned by KWin"
+                return 0
+            fi
+        fi
+        [ "$attempt" -lt "$native_close_poll_attempts" ] || break
+        sleep "$native_close_poll_interval" || return 1
+        attempt=$((attempt + 1))
+    done
+    eerror "Native managed-close effect: readiness not verified within startup budget"
+    return 1
+}
+
 status() {
     # Let OpenRC's configured supervisor determine and display service state.
     # Save its return code before the independent compatibility observation.
@@ -108,5 +195,8 @@ start_pre() {
     # Packaged checks read the system build records; POC checks may use an
     # explicit development record directory without writing system files.
     check_native_build_info || return 1
+    # the native close adapter belongs to KWin, not the broker;
+    # require its verified availability before starting the broker
+    ensure_native_close_effect || return 1
     checkpath -d -m 0700 "$XDG_RUNTIME_DIR/joetoo-kwin" || return 1
 }

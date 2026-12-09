@@ -266,7 +266,17 @@ class ServiceTests(unittest.TestCase):
                 return 0
             }
 
-            start_pre && [ "$checker_called" = yes ]
+            # model verified native-effect readiness after the build check;
+            # this fixture must not contact a real graphical session
+            effect_called=no
+            ensure_native_close_effect() {
+                [ "$checker_called" = yes ] || return 1
+                effect_called=yes
+                return 0
+            }
+
+            start_pre && [ "$checker_called" = yes ] &&
+                [ "$effect_called" = yes ]
         '''
         with tempfile.TemporaryDirectory() as root:
             env = os.environ.copy()

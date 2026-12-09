@@ -702,6 +702,7 @@ class DescriptorOwnershipTests(unittest.TestCase):
                     executable_identity=lambda: (1, 2))
                 spawn = Mock(side_effect=AssertionError('must not spawn'))
                 receipts = []
+                released = []
 
                 def action():
                     with patch.object(adapter.tempfile, 'mkdtemp', return_value=str(folder)):
@@ -709,7 +710,8 @@ class DescriptorOwnershipTests(unittest.TestCase):
                             adapter.launch_registration(
                                 bus, None, None, injected_adapter, 'host', 3389, 'joe',
                                 1, 1, {}, connection_factory=lambda *args: api,
-                                spawn=spawn, on_cleanup=receipts.append)
+                                spawn=spawn, on_cleanup=receipts.append,
+                                on_released=released.append)
                     spawn.assert_not_called()
                     bus.close.assert_called_once()
                     api.call.assert_called_once_with('RegistryStatus')
@@ -717,6 +719,7 @@ class DescriptorOwnershipTests(unittest.TestCase):
                     self.assertIs(receipts[0]['eligible'], False)
                     self.assertIs(receipts[0]['broker_terminal'], False)
                     self.assertIs(receipts[0]['resources_released'], not close_failure)
+                    self.assertEqual(released, [not close_failure])
 
                 self.inject(lambda name: name == 'stdout.log', action,
                             close_failure=close_failure)
