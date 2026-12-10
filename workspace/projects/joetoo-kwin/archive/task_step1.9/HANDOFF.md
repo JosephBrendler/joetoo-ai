@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration HANDOFF
 
-**Status (2026-12-09 EST): ACCEPTED AND ARCHIVED — Step 1.9 and Version 1 development complete on the task branch; final maintainer PR/merge pending. 0.1.2 is the accepted V1 production baseline within the recorded qualification limits.** PR #40 merged runtime-integration closure; PR #39 merged
+**Status (2026-12-09 EST): ACCEPTED, CLOSED, ARCHIVED AND MERGED — Step 1.9 and Version 1 development closed; Version 2 pending, not opened. 0.1.2 is the accepted V1 production baseline within the recorded qualification limits.** PR #40 merged runtime-integration closure; PR #39 merged
 B1–B4 and its acceptance evidence; original production audit remains closed.
 This is a **historical closure record, not an active task dispatcher**. Step 1.8 was accepted
 through PR #36 (`67c054c`); the archive transition was merged in PR #37
@@ -35,8 +35,8 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   bounded native-X11 checks and explicit personal review of all three changed
   scripts accepted. No remaining source-readability review or new runtime files.
 - **Completed objective:** final P6 evidence was reviewed, signed and pushed
-  at `124b0c4`; P1–P6 are accepted. This administrative checkpoint archives
-  Step 1.9 and records V1 completion on the task branch.
+  at `124b0c4`; P1–P6 are accepted. Administrative closure `6f38420` archived
+  Step 1.9; [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41) merged it into `main` at `f1b9d17`.
   B2 source accepted at `cac08d4`; B2/C/D/E combined source acceptance
   signed and pushed at `ed02a51549b60b71dbf37bfabd17348a1fbc7f09`.
   Pre-release documentation checkpoint `58f20dd960bf1218e95ba4cb12cfb736cac33f65`.
@@ -274,7 +274,7 @@ See [merge evidence](step1.9-pr38-merge-closure-2026-12-03.md) and the
   OpenRC default paths, SFTP capability/advisory distinction and RDP initial
   dimensions. Evidence and local validation are separate from package QA.
 
-## Administrative closure and remaining maintainer action
+## Administrative closure and merge
 
 The final P6 evidence checkpoint was reviewed, signed and pushed at
 `124b0c4cd69cec082173abe88e73032361675a67`. The subsequent patch-delivery skill
@@ -283,12 +283,20 @@ update is `9d8342e`. This closure records the agreed archive relocation from
 accepted deferred findings to Architecture Section 12. All prior evidence
 and protected-repository boundaries remain in force.
 
-P1–P6 and V1 development are accepted on this branch. No further V1 source
-work or native tests are required solely to close the task. The maintainer
-retains review, signing, publication and final PR/merge authority. No merged
-state, fleet deployment, KWin 6.8 qualification or V2 implementation is claimed.
-Retain the genuine obsolete-checkpoint fixture privately. This archived record
-is not an instruction to begin any further task.
+P1–P6 are accepted. The maintainer signed and pushed administrative closure
+`6f38420` (56 files: 44 relocations and 12 in-place documentation changes;
+164 insertions, 129 deletions). Preflight verified 206 documentation/task
+blobs and modes, 44 archive destinations and 72 link rewrites; actual
+post-application verification passed with unrelated tracked entries unchanged.
+[PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41) at `f1b9d17779efb2466ebf85154eff7ddce158c2bc`
+merged into `main` on December 9, 2026 (EST); the task branch was deleted.
+No CI checks were reported. No further closure work or repeat native tests
+are required. Version 2 development is pending, not opened. Neither fleet
+deployment nor KWin 6.8 qualification is claimed. Retain the genuine obsolete
+checkpoint fixture privately. Any later corrective task requires new maintainer
+authorization and a separate step/branch; see the
+[maintenance policy](../../README.md#future-development-and-maintenance).
+This archived record is not an active task dispatcher.
 
 ## Completion and stop boundary
 

@@ -1,6 +1,6 @@
 # Step 1.9 — Version 1 packaging and integration
 
-**Status (2026-12-09 EST): ACCEPTED AND ARCHIVED — Step 1.9 and Version 1 development complete on the task branch; final maintainer PR/merge pending. 0.1.2 is the accepted V1 production baseline within the recorded qualification limits.** PR #40 merged R1–R6/BI closure; PR #39 merged
+**Status (2026-12-09 EST): ACCEPTED, CLOSED, ARCHIVED AND MERGED — Step 1.9 and Version 1 development closed; Version 2 pending, not opened. 0.1.2 is the accepted V1 production baseline within the recorded qualification limits.** PR #40 merged R1–R6/BI closure; PR #39 merged
 B1–B4 and the supplemental wrapper review at `fd6b0e0`; original 27/27
 production source audits remain closed. See [runtime inventory evidence](step1.9-R1-R2-runtime-inventory-evidence-2026-12-04.md) and
 [native build evidence](step1.9-native-build-acceptance-evidence-2026-12-04.md).
@@ -12,7 +12,8 @@ then the archive/Step 1.9 transition through PR #37 at `b61655a`.
 and its administrative closure into `main` at
 `abcbbc606de83236b508162b8eaf1c84ece8e480` on December 3 (EST).
 PR #40 merged at `53671af1675e723115a87cb6270589e05001df1f`; the
-active branch is `task/joetoo-kwin-step1.9-source-release`. Historical R6 uses
+former closure branch was `task/joetoo-kwin-step1.9-source-release`
+(merged and deleted). Historical R6 uses
 signed R1–R5 checkpoint `0b6209e2cf7200fd544677d08233b70171100d25`.
 The maintainer accepted all 27 production files, most recently
 native C++ #24–#26 (`6b972b9`, 2026-12-03). Shared Python #27 and persistence
@@ -525,7 +526,9 @@ release is required for this acceptance. Fleet deployment remains a separate
 maintainer decision.
 See [0.1.2 final release and native acceptance evidence](step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) for release hashes, exact native outcomes,
 known findings, accepted scope and evidence limits. The maintainer reviewed,
-signed and pushed that evidence at `124b0c4`. This separate administrative
-checkpoint archives the task and records Step 1.9/V1 completion on the branch.
-Final review, signing, publication and PR/merge remain maintainer actions.
-See [historical HANDOFF](HANDOFF.md).
+signed and pushed that evidence at `124b0c4`. Administrative closure
+`6f38420` relocated all 44 task files and repaired 72 links; isolated and
+actual candidate verification passed. The maintainer merged [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41) at `f1b9d17779efb2466ebf85154eff7ddce158c2bc`
+on December 9, 2026 (EST). Step 1.9 and V1 development are closed; V2 is
+pending, not opened. See [historical HANDOFF](HANDOFF.md) and the
+[future maintenance policy](../../README.md#future-development-and-maintenance).

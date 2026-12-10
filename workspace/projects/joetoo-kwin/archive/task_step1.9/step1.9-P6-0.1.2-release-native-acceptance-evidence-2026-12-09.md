@@ -1,8 +1,8 @@
 # Step 1.9 P6 — 0.1.2 release and installed native acceptance
 
 **2026-12-09 EST — functional qualification complete; accepted V1 production
-baseline with explicit residual findings; administrative review/archival/PR
-pending.** This record consolidates maintainer-reported commands, outputs and
+baseline with explicit residual findings; subsequent administrative closure
+and merge completed (see archival note below).** This record consolidates maintainer-reported commands, outputs and
 observations since the signed pre-release documentation checkpoint. It does
 not authorize deployment, repository changes by agents or future V2 work.
 
@@ -440,6 +440,9 @@ MANIFEST and protected repositories remain unchanged by this record.
 The maintainer reviewed, signed and pushed this evidence at
 `124b0c4cd69cec082173abe88e73032361675a67`. The sequence in Section 10 is the
 historical plan at that checkpoint. The separate administrative closure
-archives the task, repairs references and records V1 completion on the branch.
-See [historical closure](HANDOFF.md); final PR/merge remains a maintainer action.
+`6f38420` archived all 44 task files and repaired 72 links. Complete-source
+preflight and actual candidate/index verification passed. The maintainer
+merged [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41) at `f1b9d17779efb2466ebf85154eff7ddce158c2bc`
+on December 9, 2026 (EST). See [historical closure](HANDOFF.md). Step 1.9
+and Version 1 development are closed; Version 2 is pending, not opened.
 The original acceptance results and evidence limits are unchanged.

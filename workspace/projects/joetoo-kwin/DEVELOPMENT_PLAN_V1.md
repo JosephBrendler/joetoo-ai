@@ -5,7 +5,7 @@
 Development-only record, not part of the curated source distribution. The
 [architecture](ARCHITECTURE.md) defines the product. The [archived HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure; the
 [project README](README.md) reports status. Historical gates are retained
-from `8d3a2fa`, with Step 1.9 updated to its final branch acceptance.
+from `8d3a2fa`, with Step 1.9 updated to its final merged acceptance.
 
 ## Current source delivery status (2026-12-09 EST)
 
@@ -50,9 +50,20 @@ release is required for this acceptance. Fleet deployment remains a separate
 maintainer decision.
 See [0.1.2 final release and native acceptance evidence](archive/task_step1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
 Neither 0.1.0 nor 0.1.1 is accepted for fleet deployment. Final P6 evidence
-was signed and pushed at `124b0c4`. Step 1.9 and V1 development are accepted
-and archived on the task branch; only final maintainer review/publication
-and PR/merge remain. No V2 task or fleet rollout is authorized.
+was signed and pushed at `124b0c4`; administrative closure was signed at
+`6f38420`. [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41) at `f1b9d17779efb2466ebf85154eff7ddce158c2bc`
+closed Step 1.9 and Version 1 development on December 9, 2026 (EST).
+Version 2 development is pending, not opened. No fleet rollout is authorized.
+
+### Maintenance after Version 1 closure
+
+The maintainer may reopen Version 1 for corrective development before Version 2
+begins, using a new branch and separately identified development step/task,
+not the archived Step 1.9. Once Version 2 begins, corrections may be included
+in the authorized Version 2 work or, if urgent, handled separately in a new
+Version 1 corrective branch/task and reconciled into Version 2 as appropriate.
+See [future development and maintenance](README.md#future-development-and-maintenance)
+for the agreed policy. No new development step is opened by this record.
 
 ## Numbered implementation and review gates — V1 closure checkpoint
 
@@ -78,7 +89,7 @@ accepted decisions refine older scope outlines without rewriting history.
 | **1.6** | Managed `-d MANAGED_ID` and `-x` graceful close/retirement | **ACCEPTED, CLOSED AND MERGED (2026-11-18, [PR #32](https://github.com/JosephBrendler/joetoo-ai/pull/32), `a6999e2`)**; authenticated close, progressive retirement, retained failed/unresolved records and no force killing; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.6/README.md). |
 | **1.7 (includes former 1.8)** | Private same-session checkpoint/reconciliation plus durable `.conf` last-good snapshot, `-S` and `-r` | **ACCEPTED, CLOSED AND MERGED (2026-11-19, [PR #33](https://github.com/JosephBrendler/joetoo-ai/pull/33), `df118da`)**; verified recovery, private snapshot/history and fresh-instance restore; [archived X11/Wayland evidence](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.7/README.md). |
 | **1.8 (new CLI completion)** | Read-only `-s` broker status, `-i MANAGED_ID` detail and verified one-shot `-L ... under`; `-L ... panel` remains Version 2 | **ACCEPTED, CLOSED AND MERGED (2026-11-23, [PR #36](https://github.com/JosephBrendler/joetoo-ai/pull/36), `67c054c`)**; native X11/Wayland and regression evidence, accepted Version 1 controller-return focus policy and deferred competing-activation limitation; [archive](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/archive/task_step1.8/README.md). |
-| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACCEPTED AND ARCHIVED (2026-12-09; final PR/merge pending)**; P1–P6 accepted, 0.1.2 production baseline on gmki91 X11 and q552u01 Wayland/XWayland with documented limits; [final evidence](archive/task_step1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) and [closure record](archive/task_step1.9/HANDOFF.md). |
+| **1.9** | Source stabilization, human maintainability-comment review, curated source transfer, `tarup`, Gentoo ebuild and installation/upgrade QA | **ACCEPTED, CLOSED AND MERGED (2026-12-09, [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41), `f1b9d17`)**; P1–P6 accepted, 0.1.2 production baseline on gmki91 X11 and q552u01 Wayland/XWayland with documented limits; [final evidence](archive/task_step1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md) and [closure record](archive/task_step1.9/HANDOFF.md). |
 
 
 ## Historical design and verification context

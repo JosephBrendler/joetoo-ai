@@ -52,7 +52,10 @@ as evidence, not rewritten into current instructions. Maintainer-run commands
 or external configuration symlinks referring to `task_step1.5/` may need an
 explicit path adjustment; this transition does not modify user profiles.
 
-Current work is indexed by the [Step 1.9 HANDOFF](task_step1.9/HANDOFF.md)
-and [task README](task_step1.9/README.md). [Step 1.7](task_step1.7/README.md) and
-[Step 1.8](task_step1.8/README.md) are accepted/merged and archived;
-archival records are not active permission.
+[Step 1.9 HANDOFF](task_step1.9/HANDOFF.md) and [task README](task_step1.9/README.md)
+record Version 1 closure, merged December 9, 2026 through [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41)
+at `f1b9d17`. All 44 Step 1.9 task files were retained.
+[Step 1.7](task_step1.7/README.md) and [Step 1.8](task_step1.8/README.md)
+are also accepted/merged and archived. No task is active; see the
+[project status and maintenance policy](../README.md#future-development-and-maintenance).
+Archival records are not active permission.

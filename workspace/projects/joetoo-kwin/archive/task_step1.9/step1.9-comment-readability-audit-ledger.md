@@ -349,6 +349,6 @@ or lint remediation is authorized by this record. See [0.1.2 final release and n
 
 Final P6 evidence was signed/pushed at `124b0c4`. The accepted 27/27 original
 production audit and supplemental corrective review remain closed. The task
-is archived; final PR/merge is reserved to the maintainer. See
-[historical HANDOFF](HANDOFF.md). No repeat audit or additional source/lint
-work is authorized by this record.
+is archived by `6f38420` and merged through [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41) at `f1b9d17`
+on December 9, 2026 (EST). See [historical HANDOFF](HANDOFF.md). No repeat
+audit or additional source/lint work is authorized by this record.

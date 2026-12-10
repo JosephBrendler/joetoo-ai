@@ -4,7 +4,9 @@ Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
 0.1.0 and 0.1.1 were published and qualified as corrective-round baselines.
 0.1.2 is the accepted V1 production baseline on the tested KWin 6.7.6 hosts,
-with documented limitations; Step 1.9 and V1 development are complete on the task branch (final PR/merge pending). See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
+with documented limitations. Step 1.9 and Version 1 development are closed
+following [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41); Version 2 development is pending, not opened.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
 ## Current status — December 9, 2026 (EST)
@@ -46,7 +48,7 @@ following serialized launches. The accepted Version 1 focus-race limitation
 is deferred to Version 2. See [Step 1.8 archive](archive/task_step1.8/README.md)
 and [merge closure](archive/task_step1.8/step1.8-pr36-merge-closure-2026-11-23.md).
 
-**Step 1.9 and Version 1 development are accepted and archived (2026-12-09; final PR/merge pending).** The original 27/27
+**Step 1.9 and Version 1 development are accepted, closed, archived and merged (2026-12-09, [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41), `f1b9d17`).** The original 27/27
 production-source audit and closure records were accepted and merged through
 [PR #38](https://github.com/JosephBrendler/joetoo-ai/pull/38) at `abcbbc6`
 on 2026-12-03 (EST). B1–B4 native build integration and the supplemental
@@ -107,15 +109,41 @@ and separate SDL registration diagnostic retention. No further V1 corrective
 release is required for this acceptance. Fleet deployment remains a separate
 maintainer decision.
 See [0.1.2 final release and native acceptance evidence](archive/task_step1.9/step1.9-P6-0.1.2-release-native-acceptance-evidence-2026-12-09.md).
-The final evidence was reviewed, signed and pushed at `124b0c4`. This
-administrative checkpoint archives Step 1.9, repairs live references and
-records V1 development completion; final maintainer PR/merge remains pending.
-No active V1 task or fleet deployment is claimed.
+The final evidence was reviewed, signed and pushed at `124b0c4`. The
+administrative closure `6f38420` archived all 44 task files and repaired live
+references (72 link rewrites). Preflight and actual candidate verification
+passed; the maintainer merged [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41) at `f1b9d17779efb2466ebf85154eff7ddce158c2bc`
+on December 9, 2026 (EST). No fleet deployment is claimed.
 See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source-release-acceptance-evidence-2026-12-06.md) and
 [historical Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md), [task scope/history](archive/task_step1.9/README.md),
 [merge evidence](archive/task_step1.9/step1.9-pr38-merge-closure-2026-12-03.md),
 [architecture](ARCHITECTURE.md) and
 [Version 2 Considerations](ARCHITECTURE.md#12-version-2-considerations).
+
+## Future development and maintenance
+
+Version 1 development is closed. Version 2 development is pending and has
+not been opened; there is no active development task or task dispatcher.
+The [Version 2 Considerations](ARCHITECTURE.md#12-version-2-considerations)
+are a record of deferred items and design questions, not an approved work plan.
+
+This closure does not preclude further Version 1 corrective development. Before
+Version 2 begins, the maintainer may explicitly reopen Version 1 for a bounded
+corrective task. Begin that work in a new branch from the appropriate accepted
+baseline and assign a new, separately identified development step and task
+record, distinct from Step 1.9. Do not reopen the archived Step 1.9 task or
+reuse its branch. The maintainer determines the step identifier, scope,
+acceptance criteria and release requirements when authorizing the work.
+
+After Version 2 development begins, Version 1 corrections may be incorporated
+into the authorized Version 2 work when appropriate. Urgent corrections may
+instead be addressed in a separate maintainer-authorized Version 1 corrective
+branch and task, with any necessary reconciliation into Version 2. Preserve
+review, regression/native qualification as applicable, and the separate
+upstream/overlay release and deployment decisions. No correction or Version 2
+implementation is authorized by this status record.
+
+## Accepted Version 1 capabilities
 
 | Completed capability | Accepted outcome / evidence |
 | --- | --- |
@@ -229,7 +257,7 @@ The list below is a development quick reference, not a release inventory.
 - `archive/task_step1.6/`: accepted and merged Step 1.6 records and supporting originals.
 - `archive/task_step1.7/`: accepted and merged Step 1.7 evidence, logs and closure.
 - `archive/task_step1.8/`: accepted and merged Step 1.8 evidence, screenshots and closure.
-- `archive/task_step1.9/`: accepted V1 packaging/integration evidence and historical handoff; final PR/merge pending.
+- `archive/task_step1.9/`: accepted, closed and merged V1 packaging/integration evidence and historical handoff.
 - `tools/joetoo-kwind-install-poc`: user-owned installation/checking helper.
 
 From the project directory, suitable headless checks include:
@@ -262,7 +290,8 @@ or separately authorized, consistent with applicable repository policy.
 
 Historical proposals and illustrative targets do not authorize new work.
 The [archived Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure.
-There is no active V1 task dispatcher; any further work requires maintainer scope. [Archived Step 1.7](archive/task_step1.7/README.md) and
+There is no active task dispatcher; see [future development and maintenance](#future-development-and-maintenance).
+[Archived Step 1.7](archive/task_step1.7/README.md) and
 [Step 1.6](archive/task_step1.6/README.md), and
 [Step 1.8](archive/task_step1.8/README.md) preserve acceptance evidence,
 not new authorization.
