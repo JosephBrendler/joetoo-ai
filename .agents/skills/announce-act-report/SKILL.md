@@ -1,6 +1,6 @@
 ---
 name: joetoo-announce-act-report
-description: Use announce–act–report idioms in development, review, and debug of joetoo shell scripts. Understand how to employ j_msg, handle_result, right_status, and decode_right_status from script_header_joetoo in forming the short and more rigorous variants of these idioms. Use when adding visible progress reporting, status indicators, reliable error handling, or set -e-safe command execution to scripts sourcing the joetoo header.
+description: Use announce–act–report idioms in development, review, and debug of joetoo shell scripts. Understand how to employ j_msg, handle_result, right_status, and decode_right_status from script_header_joetoo in forming the short and more rigorous variants of these idioms. Use the reusable announce_act_report and report_action patterns developed in joetoo-kwin when appropriate; verify their availability before use. Use when adding visible progress reporting, status indicators, reliable error handling, or set -e-safe command execution to scripts sourcing the joetoo header.
 ---
 
 # Joetoo announce–act–report
@@ -51,7 +51,7 @@ The `||` guard ensures a nonzero `handle_result` status can be handled without t
 
 ### B. Rigorous announce → act → capture → decode → report → apply policy
 
-Use whenever the action may fail, scripts run with `set -e`, recovery needs the original exit status, or reporting failures must be distinguished from action failures.
+Use when recovery needs the original exit status and the independent reporting bitmask, when customized result text or failure policy is required, or when no suitable guarded wrapper is available. Guard potentially failing actions under `set -e` whether using this form or a wrapper.
 
 ```bash
 # Sketch: replace perform_action with the actual operation.
@@ -91,6 +91,103 @@ fi
 ```
 
 This is a **template**, not a drop-in change to an existing script. Verify `die` control flow in the calling context and the header's exact `handle_result` semantics. When reporting status is nonzero because the supervised action failed (bit 0 only), avoid falsely describing this as an independent reporting-system failure.
+
+### C. Reusable report of an already captured action status
+
+`report_action ACTION_RC LEVEL` is the convenience function developed in
+joetoo-kwin V1. It completes the result line through
+`handle_result ACTION_RC completed failed LEVEL`, captures the reporting
+bitmask, and diagnoses any mismatch with the expected bit-0-only action
+failure indicator (including a missing action-failure bit). It calls
+`decode_right_status` on an unexpected reporting status.
+
+Its aggregate return contract is:
+
+| Original action status | Reporting status | `report_action` returns |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | nonzero | 1 |
+| nonzero | any | Original action status |
+
+Use it when the caller needs to control the announcement, execute the action
+itself, or inspect action-specific data before reporting. For example, for a
+quiet action inside a function (replace `perform_action` with the real action):
+
+```bash
+j_msg "-${notice}" -pn 'Performing operation ...'
+if perform_action; then
+    action_rc=0
+else
+    action_rc=$?
+fi
+report_action "$action_rc" "$notice" || return $?
+
+# End of commands
+
+```
+
+This example stops on either action or reporting failure. Other policies
+remain with the caller; do not blindly propagate or ignore the result.
+The return value is not the raw reporting bitmask. Use section B if both
+numeric statuses must be available independently or if custom result messages
+are required. Classify domain-specific nonzero action statuses before reporting.
+
+### D. Reusable announce–act–report for output-producing actions
+
+`announce_act_report LEVEL LABEL COMMAND [ARGS...]` is the higher-level
+convenience function developed in joetoo-kwin V1. It announces on a completed
+line (`j_msg -p`, without `-n`), executes the command or function directly
+as quoted `"$@"`, captures its status with an `if` guard, then opens a new
+result line (`j_msg -pn`) and delegates to `report_action`. This avoids
+interleaving action diagnostics with an unfinished announcement. It returns
+the same aggregate status as `report_action`.
+
+Actual uses from the accepted joetoo-kwin CLI, inside functions:
+
+```bash
+announce_act_report "$notice" 'Validating configured launch intent' validate_plan || return $?
+announce_act_report "$info" 'Calculating shared geometry' calculate_plan || return $?
+
+# End of commands
+
+```
+
+The command is not evaluated as shell text, piped, or run in a subshell by the
+wrapper. Pass a literal argument vector (use a separate function for compound
+operations). A shell function may mutate caller-visible state. Its internal
+error handling must be explicit because the guarded invocation can suppress
+`errexit` inside it. Neither wrapper is a substitute for operation-specific
+recovery, counters, or validation; guard the wrapper's own return when needed.
+The V1 implementation does not separately capture each `j_msg` or decoder
+status; do not claim that its aggregate return covers every possible
+announcement or diagnostic failure.
+
+### Reference implementation and planned shared-header migration
+
+The current reference is the accepted joetoo-kwin V1 implementation:
+[`joetoo-kwin`, lines 534–593](https://github.com/JosephBrendler/joetoo-ai/blob/b1bfad80c679dded44f175c4548115fb8641983b/workspace/projects/joetoo-kwin/joetoo-kwin#L534-L593)
+(closure commit `b1bfad80c679dded44f175c4548115fb8641983b`, 2026-12-09).
+Inspect the definitions and callers before adapting them in another project.
+They rely on the sourced header's `j_msg`, `handle_result`,
+`decode_right_status`, severity globals, and the caller's `PN`.
+
+**Plan (2026-12-09):** port both functions to `script_header_joetoo`, where
+the other AAR facilities reside. Until the shared-header implementation is
+available in the target environment, these are project-local reference
+implementations, not assumed header APIs. For new projects, first inspect the
+selected header; where the helpers are absent and useful, propose a focused
+local adaptation of the reference or use the direct idioms above. Do not add
+unnecessary duplicate wrappers when the shared header already supplies them.
+
+The eventual header migration should preserve the action-status precedence,
+output-producing AAR form, and caller-owned policy. Verify the selected header
+contract, review generic argument handling, diagnostic failures and potential
+name collisions, and test success, action failure, reporting-only failure,
+combined failure and inconsistent status under the intended shell settings.
+After publication and qualification of the shared helpers, update this skill
+with the authoritative header reference and assess removal of local copies
+under separately authorized maintenance. This plan does not reopen joetoo-kwin
+V1 or authorize modifications to `joetoo` or `joetoo-upstream`.
 
 ## `set -e` / `errexit` rules
 
