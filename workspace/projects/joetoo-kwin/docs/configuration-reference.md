@@ -139,6 +139,44 @@ one-shot stacking order is separate. The four-panel 2x2 layout uses the
 KDE taskbar, compositor work area or widget area; verify visual fit on each
 host and override these values in trusted configuration as appropriate.
 
+## Generic launch correlation and polling (V1 maintenance)
+
+The broker-wide `JOETOO_KWIND_CORRELATION_SETTLE_MS` is a service setting,
+not a CLI recipe: default 500, canonical decimal integer 100..2000 ms.
+Set it in `/etc/conf.d/joetoo-kwind`, administrator override
+`/etc/user/conf.d/joetoo-kwind`, or the account's `rc/conf.d/joetoo-kwind` under
+its absolute XDG config directory (last layer wins). Restart the broker
+from the established graphical session to adopt a change. Missing means 500;
+invalid explicit values fail startup. Lower settings shorten the time to
+observe competing same-PID windows and are experimental, not a safer identity
+mechanism. No class/title-only adoption, source/history check or exact-UUID
+registration guard is removed. The correlation deadline remains 15 s.
+
+CLI operational settings, distinct from saved window recipes:
+
+| Name | Default | Bounds / purpose |
+| --- | --- | --- |
+| `placement_poll_interval_ms` | 100 | 10..250 ms; must exactly divide both 5000 and 15000 ms |
+| `managed_registration_poll_interval_ms` | 100 | 10..250 ms; must exactly divide 15000 ms |
+
+These apply when the CLI sources its layered configuration (configured
+launch/preview, single launch and layout moves). Numeric/legacy commands that
+do not source launch configuration retain their built-in cadence. Restore
+uses the selected configuration and current operational defaults, not saved
+poll timing. The unchanged nominal sleep budgets are 5 s for ordinary
+placement and 15 s for launch/optional placement and generic registration;
+IPC overhead is additional. Polling faster does not shorten a broker lease.
+For example, `50` yields 100 and 300 placement polls and 300 registration
+polls. Invalid cadence fails before submission. These settings are not
+RDP/VNC registration/identity policy or initial-focus timing.
+
+## Optional Plasma lifecycle configuration
+
+See the [user manual](joetoo-kwin_user_manual.md) for copy instructions for the
+inactive `config-examples/plasma/joetoo-kwind.desktop` (0644) and
+`joetoo-kwind.shutdown` (0755) examples. No installation automatically writes
+HOME, activates a service, or alters the session bus or authorization policy.
+
 ## Initial cohort and SFTP
 
 | Name | Default | Bounds / purpose |

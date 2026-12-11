@@ -1,4 +1,4 @@
-# joetoo-kwin — 0.1.0 source release
+# joetoo-kwin — 0.1.3 source release
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
@@ -13,9 +13,15 @@ The intended production delivery mechanism is the Gentoo
 `dev-util/joetoo-kwin` ebuild. Building the source archive does not install
 the software, configure a user account, start the broker, or load a KWin effect.
 
+## 0.1.3 maintenance
+
+Inactive Plasma lifecycle templates and updated setup guidance; validated
+generic broker settlement and CLI polling cadence settings retain the
+0.1.2 default behavior. No layout default or native protocol change.
+
 ## Initial compatibility boundary
 
-Version **0.1.0** is being prepared from the implementation accepted against
+Version **0.1.0** was initially prepared from the implementation accepted against
 **KWin 6.7.6**. The native effect is particularly version-sensitive: its CMake
 configuration automatically selects the installed SDK, with an explicit exact
 version override for reproduction; the KWin effect loader checks

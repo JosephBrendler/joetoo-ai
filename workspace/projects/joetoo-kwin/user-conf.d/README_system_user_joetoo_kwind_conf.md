@@ -25,3 +25,10 @@ unoverrideable security policy boundary.
 
 See [`../conf.d/README_global_joetoo_kwind_conf.md`](../conf.d/README_global_joetoo_kwind_conf.md)
 and [`../account-conf.d/README_account_joetoo_kwind_conf.md`](../account-conf.d/README_account_joetoo_kwind_conf.md).
+
+`JOETOO_KWIND_CORRELATION_SETTLE_MS=500` sets the generic broker identity
+observation interval (decimal 100..2000 ms). The usual layer precedence
+applies. A missing setting defaults to 500; invalid explicit values refuse
+startup. Restart in the graphical session to adopt a change. Reducing
+the interval shortens observation of competing identities; retain 500
+for ordinary use. This is not a CLI launch-plan setting.

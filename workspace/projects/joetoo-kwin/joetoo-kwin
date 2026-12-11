@@ -53,6 +53,14 @@ cli_timeout_kill_grace=1s
 # Generic placement/registration polling is distinct from the RDP/VNC workers
 # and the initial-focus timers. Preserve the previously fixed 5 s/15 s
 # nominal sleep budgets; D-Bus round-trip time is additional.
+# User-configurable polling cadence (milliseconds); the derived attempt counts
+# and sleep operands below retain the legacy values for operations which do not
+# source CLI configuration. These are client sleep budgets, not broker leases.
+placement_poll_interval_ms=100
+managed_registration_poll_interval_ms=100
+placement_poll_budget_ms=5000
+launch_placement_poll_budget_ms=15000
+managed_registration_poll_budget_ms=15000
 placement_poll_attempts=50
 launch_placement_poll_attempts=150
 placement_poll_interval_s=0.1
@@ -653,6 +661,36 @@ runtime_libexec_dir() # print the libexec directory associated with the running 
 # @note does not check whether the selected directory or its files exist;
 # @append callers perform those checks or report subsequent execution errors
 
+configure_generic_polling() # Resolve validated cadence without shortening sleep budgets
+{
+    # Exact divisors retain the original nominal budgets, without rounding or
+    # changing broker deadlines. Reject invalid input before any submission.
+    if [[ ! $placement_poll_interval_ms =~ ^[1-9][0-9]{1,2}$ ||
+          ! $managed_registration_poll_interval_ms =~ ^[1-9][0-9]{1,2}$ ]] ||
+       (( placement_poll_interval_ms < 10 || placement_poll_interval_ms > 250 ||
+          managed_registration_poll_interval_ms < 10 || managed_registration_poll_interval_ms > 250 )); then
+        bad_args 'generic polling intervals must be decimal integers in 10..250 ms'
+        return 2
+    fi
+    if (( placement_poll_budget_ms % placement_poll_interval_ms ||
+          launch_placement_poll_budget_ms % placement_poll_interval_ms ||
+          managed_registration_poll_budget_ms % managed_registration_poll_interval_ms )); then
+        bad_args 'generic polling intervals must divide their 5000/15000 ms sleep budgets exactly'
+        return 2
+    fi
+    placement_poll_attempts=$(( placement_poll_budget_ms / placement_poll_interval_ms ))
+    launch_placement_poll_attempts=$(( launch_placement_poll_budget_ms / placement_poll_interval_ms ))
+    managed_registration_poll_attempts=$(( managed_registration_poll_budget_ms / managed_registration_poll_interval_ms ))
+    # printf supplies a locale-independent decimal point in the literal format.
+    printf -v placement_poll_interval_s '0.%03d' "$placement_poll_interval_ms"
+    printf -v managed_registration_poll_interval_s '0.%03d' "$managed_registration_poll_interval_ms"
+}
+# @usage configure_generic_polling
+# @ret 0 on valid cadence; 2 on invalid configuration.
+# @vars Reads configured millisecond intervals and nominal sleep budgets.
+# @append Sets the existing client poll counts and fractional sleep operands.
+# @rule Never changes the broker's correlation/placement deadlines.
+
 check_plan() # Load effective policy, validate and render a dry-run or launch plan
 {
     local _cp_script_dir _cp_layer _cp_single_slot _cp_record
@@ -680,6 +718,7 @@ check_plan() # Load effective policy, validate and render a dry-run or launch pl
         desktop_session_list=("$_cp_record")
         desktop_session_frames=() # A one-recipe -L uses ordinary graphical policy.
     fi
+    configure_generic_polling || return $?
     announce_act_report "$notice" 'Validating configured launch intent' validate_plan || return $?
     # The slot returned by the retained registry is advisory; the
     # planner increments its per-desktop counter and the broker later checks
@@ -705,6 +744,7 @@ check_plan() # Load effective policy, validate and render a dry-run or launch pl
     info_varlist+=" sftp_advisory_ssh_port"
     local debug_varlist="snapshot_validation_timeout_ms initial_focus_timeout_ms"
     debug_varlist+=" initial_focus_poll_interval_ms single_lower_settle_ms sftp_capability_timeout_ms"
+    debug_varlist+=" placement_poll_interval_ms managed_registration_poll_interval_ms"
     debug_varlist+=" rdp_registration_poll_ms rdp_registration_event_limit rdp_registration_window_limit"
     debug_varlist+=" rdp_backend_log_byte_limit rdp_x11_identity_settle_ms"
     debug_varlist+=" vnc_ssh_start_timeout_ms vnc_supervisor_poll_interval_ms vnc_cleanup_timeout_ms"
@@ -799,10 +839,10 @@ validate_geometry() # Validate five legacy explicit move/launch geometry operand
 wait_for_request() # Poll a placement request and report its terminal or missing result
 {
     local _wr_request=$1 _wr_label=$2 _wr_attempt _wr_status _wr_rc=1 _wr_level=$err
-    # Nominal sleep budget, excluding IPC latency: 50 polls at 100 ms.
+    # Nominal sleep budget, excluding IPC latency: 5 s (default 50 polls at 100 ms).
     # The broker can terminate a request earlier; this is not its deadline.
     local _wr_limit=$placement_poll_attempts _wr_increment=$placement_poll_interval_s
-    # Launch and optional-move use 150 polls with the same sleep interval.
+    # Launch and optional-move use 15 s (default 150 polls) at the same cadence.
     [[ $_wr_label == launch || $_wr_label == optional-move ]] && _wr_limit=$launch_placement_poll_attempts
     for ((_wr_attempt=0; _wr_attempt<_wr_limit; _wr_attempt++)); do
         # Poll the existing request ID; this is a status query, not a second
@@ -1017,6 +1057,7 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
             }
         done
         apply_cli_verbosity || return $?
+        configure_generic_polling || return $?
         announce_act_report "$info" 'Validating layout geometry' validate_layout_geometry || return $?
         # The two-panel planner owns the shared left/right geometry.
         if [[ $_mw_side == l ]]; then

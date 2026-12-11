@@ -23,12 +23,23 @@ if len(sys.argv)==3 and sys.argv[1]=='--settings':
     except Exception: sys.exit(2)
     sys.exit(0)
 preview=dict(protocol=1,state='prepared',request_id='close-test',targets=[dict(managed_id='win-001',desktop=1,slot=1,window_uuid='11111111-1111-4111-8111-111111111111')],excluded=[],self_terminal=os.environ.get('SELF_TERMINAL','unknown'))
+if 'CLOSE_TARGET_COUNT' in os.environ:
+    preview['targets'] = [dict(managed_id=f'win-{n:03d}',
+        desktop=(n-1)//4+1, slot=(n-1)%4+1,
+        window_uuid=f'00000000-0000-4000-8000-{n:012x}',
+        request_id=f'{n:032x}', backend='wayland', state='queued',
+        action='close', retired=False)
+        for n in range(1, int(os.environ['CLOSE_TARGET_COUNT'])+1)]
 with open(os.environ['TRACE'],'a') as f: f.write('prepare:'+sys.argv[1]+':'+sys.argv[2]+'\\n')
 print(json.dumps(preview),flush=True)
 if sys.stdin.readline()!='CONFIRM\\n': sys.exit(1)
 with open(os.environ['TRACE'],'a') as f: f.write('commit\\n')
 state=os.environ.get('CLOSE_RESULT','succeeded')
-print(json.dumps(dict(protocol=1,state=state,request_id='close-test')),flush=True)
+result=dict(protocol=1,state=state,request_id='close-test')
+if 'CLOSE_TARGET_COUNT' in os.environ:
+    result['targets'] = [dict(t, state='closed', retired=True, reason='verified')
+                         for t in preview['targets']]
+print(json.dumps(result),flush=True)
 sys.exit(0 if state=='succeeded' else 1)
 ''')
         self.client.write_text(self.client.read_text().replace('# run as regular user, not root','''
@@ -54,6 +65,15 @@ confirm_continue_or_exit() { printf 'confirmation\\n' >> "$TRACE"; [[ ${CANCEL:-
         help_output=help_run.stdout+help_run.stderr
         self.assertIn('verified registration/slot retired',help_output)
         self.assertIn('verified registrations/slots retired',help_output)
+    def test_large_sweep_preview_and_completion_cross_pipe(self):
+        self.env['CLOSE_TARGET_COUNT']='58'
+        output,calls=self.invoke('-x')
+        self.assertEqual(calls,['prepare:all:','confirmation','commit'])
+        self.assertIn('win-058 desktop=15 slot=2',output)
+        self.assertIn('"managed_id": "win-058"',output)
+        self.assertIn('"retired": true',output)
+        self.assertGreater(len(output),8192)
+
     def test_conditional_positive_terminal_warning_only(self):
         self.env['SELF_TERMINAL']='win-001'
         output,_=self.invoke('-x');self.assertIn('This terminal (win-001)',output)

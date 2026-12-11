@@ -9,6 +9,12 @@ following [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41); Version
 See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
+## Current maintenance — December 10, 2026 (EST)
+
+0.1.2 remains the accepted release. A bounded 0.1.3 candidate is under
+review: Plasma lifecycle templates, deployment guidance and configurable
+generic timing, retaining existing defaults. See [task status and evidence](task_v1_0.1.3/README.md).
+
 ## Current status — December 9, 2026 (EST)
 
 **Step 1.5 is accepted and archived** (RDP [PR #29](https://github.com/JosephBrendler/joetoo-ai/pull/29),
@@ -290,7 +296,9 @@ or separately authorized, consistent with applicable repository policy.
 
 Historical proposals and illustrative targets do not authorize new work.
 The [archived Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure.
-There is no active task dispatcher; see [future development and maintenance](#future-development-and-maintenance).
+V1 corrective maintenance for 0.1.3 is authorized; see the new
+[active task dispatcher](task_v1_0.1.3/HANDOFF.md). Step 1.9 remains
+archived and V2 is not opened.
 [Archived Step 1.7](archive/task_step1.7/README.md) and
 [Step 1.6](archive/task_step1.6/README.md), and
 [Step 1.8](archive/task_step1.8/README.md) preserve acceptance evidence,

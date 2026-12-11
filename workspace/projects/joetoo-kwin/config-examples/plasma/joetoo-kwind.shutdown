@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copyright 2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stop the OpenRC KWin broker at graphical-session termination.
+exec rc-service -U joetoo-kwind stop

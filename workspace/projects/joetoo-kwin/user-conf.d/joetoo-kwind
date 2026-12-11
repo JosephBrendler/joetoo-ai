@@ -7,3 +7,6 @@
 # No override is needed for the standard packaged executable.
 # For a controlled development test, an administrator could set, e.g.:
 # JOETOO_KWIND_EXEC="/home/joe/.local/libexec/joetoo-kwind"
+
+# Optional broker-wide generic identity observation interval (100..2000 ms).
+# JOETOO_KWIND_CORRELATION_SETTLE_MS=500

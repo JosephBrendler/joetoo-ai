@@ -24,6 +24,8 @@ command="${JOETOO_KWIND_EXEC:-/usr/libexec/joetoo-kwin/joetoo-kwind}"
 # pass the same resolved configuration to the Python broker
 export JOETOO_KWIND_RESIDENT_JS="${JOETOO_KWIND_RESIDENT_JS:-/usr/share/joetoo-kwin/joetoo-kwin-resident.js}"
 export JOETOO_KWIND_SCRIPT_NAME="${JOETOO_KWIND_SCRIPT_NAME:-joetoo-bridge}"
+# Preserve explicitly invalid empty values; absent old configs use 500 ms.
+export JOETOO_KWIND_CORRELATION_SETTLE_MS="${JOETOO_KWIND_CORRELATION_SETTLE_MS-500}"
 pidfile="${XDG_RUNTIME_DIR}/joetoo-kwin/joetoo-kwind.supervisor.pid"
 
 # retain OpenRC's default start, stop and supervisor status behavior. This daemon stays
@@ -191,6 +193,16 @@ start_pre() {
             eerror "See the installed joetoo-kwin user manual: OpenRC user environment setup"
             return 1
         fi
+    fi
+    # Reject invalid policy synchronously, before effect loading or supervision.
+    # Short decimal patterns prevent overflow and shell arithmetic interpretation.
+    case "$JOETOO_KWIND_CORRELATION_SETTLE_MS" in
+        [1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;;
+        *) eerror "JOETOO_KWIND_CORRELATION_SETTLE_MS must be 100..2000 ms"; return 1 ;;
+    esac
+    if [ "$JOETOO_KWIND_CORRELATION_SETTLE_MS" -gt 2000 ]; then
+        eerror "JOETOO_KWIND_CORRELATION_SETTLE_MS must be 100..2000 ms"
+        return 1
     fi
     # Packaged checks read the system build records; POC checks may use an
     # explicit development record directory without writing system files.

@@ -64,6 +64,28 @@ class CorrelationProbeTests(TestCase):
         self.assertEqual(result['evidence'], 'pid')
         self.assertFalse(hasattr(self.broker, 'managed_windows'))
 
+    def test_configured_quiet_period_and_competing_identity(self):
+        self.broker.correlation_settle_seconds = 0.25
+        self.sync()
+        rid = self.begin(pid=42)
+        self.add(WINDOW_ID, pid=42)
+        self.assertEqual(self.poll(rid)['state'], 'PENDING')
+        self.clock[0] += 0.125
+        self.assertEqual(self.poll(rid)['state'], 'PENDING')
+        self.add(OTHER, pid=42)
+        self.assertEqual(self.poll(rid)['state'], 'AMBIGUOUS')
+
+    def test_configured_quiet_period_matches_only_after_interval(self):
+        self.broker.correlation_settle_seconds = 0.25
+        self.sync()
+        rid = self.begin(pid=42)
+        self.add(WINDOW_ID, pid=42)
+        self.assertEqual(self.poll(rid)['state'], 'PENDING')
+        self.clock[0] += 0.125
+        self.assertEqual(self.poll(rid)['state'], 'PENDING')
+        self.clock[0] += 0.125
+        self.assertEqual(self.poll(rid)['state'], 'MATCHED')
+
     def test_existing_same_pid_is_not_reused_for_new_launch(self):
         existing = json.loads(observation('existing', uuid=WINDOW_ID))['window']
         self.sync([existing])
