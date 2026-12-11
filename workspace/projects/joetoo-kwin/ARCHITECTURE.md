@@ -713,6 +713,7 @@ authority over old UUIDs.
 | `-l` | Read-only fixed-width managed inventory; indented original recipe at info verbosity |
 | `-i MANAGED_ID` | Read-only detail for one validated managed ID; always displays original recipe or unavailable |
 | `-s` | read-only broker/registry status |
+| `-V` | Display package version and recorded KWin build provenance at notice verbosity; no broker, live compatibility check, plan or focus operation; no operands or `-f` |
 | `-S [HISTORY_DEPTH]` | Complete verified private last-good launch intent and timestamped history; optional retention override; rejects `-f`; refuse incomplete saves |
 | `-r` | preflight and confirm restore of saved recipes as **new** managed instances, never adopting old UUIDs or PIDs |
 | `-v`, `-q` | Adjust verbosity using established joetoo CLI conventions |

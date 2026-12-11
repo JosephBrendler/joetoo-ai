@@ -65,6 +65,14 @@ Version 1 corrective branch/task and reconciled into Version 2 as appropriate.
 See [future development and maintenance](README.md#future-development-and-maintenance)
 for the agreed policy. No new development step is opened by this record.
 
+The active [0.1.3 maintenance task](task_v1_0.1.3/README.md) also includes
+aggregate managed-close report bounds, the SDL sizing correction and the
+maintainer-added `-V` package-version and recorded KWin build-info operation.
+Test the version operation without broker or plan dependencies, including
+absent and invalid backend records and the normal verbosity policy. Keep
+source/regression acceptance, native qualification and release acceptance
+separate. This does not reopen Step 1.9 or authorize Version 2.
+
 ## Numbered implementation and review gates — V1 closure checkpoint
 
 Completion history is maintained in README and task evidence. Each gate

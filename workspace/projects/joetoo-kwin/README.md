@@ -13,7 +13,10 @@ and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
 0.1.2 remains the accepted release. A bounded 0.1.3 candidate is under
 review: Plasma lifecycle templates, deployment guidance and configurable
-generic timing, retaining existing defaults. See [task status and evidence](task_v1_0.1.3/README.md).
+generic timing, retaining existing defaults; aggregate managed-close report
+bounds, corrected SDL sizing semantics and a local `-V` package-version and
+recorded KWin build-info query. The candidate remains under qualification.
+See [task status and evidence](task_v1_0.1.3/README.md).
 
 ## Current status — December 9, 2026 (EST)
 
