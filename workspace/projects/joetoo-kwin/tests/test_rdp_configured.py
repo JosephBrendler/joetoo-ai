@@ -193,8 +193,27 @@ class BackendTests(unittest.TestCase):
         self.assertIn('/cert:deny', args)
         self.assertIn('/sec:nla', args)
         self.assertFalse(any(arg.startswith(('/p:', '/tls:')) for arg in args))
-        self.assertIn('/smart-sizing:800x600', rdp.development_argv('host', 3389, 'joe', 'joetoo-rdp-' + 'a' * 64))
+        self.assertIn('/smart-sizing:1024x768', rdp.development_argv('host', 3389, 'joe', 'joetoo-rdp-' + 'a' * 64))
         with self.assertRaises(rdp.ConfiguredError): rdp.configured_job(dict(job(), target='rdp://joe:secret@host'))
+
+    def test_configured_sdl_sizing_uses_local_size_and_remote_smart_size(self):
+        marker = 'joetoo-rdp-' + 'a' * 64
+        for backend in ('x11', 'wayland'):
+            for smart in (True, False):
+                with self.subTest(backend=backend, smart=smart):
+                    data = dict(rdp_windowing_backend=backend, RDP_SMART_SIZING=smart,
+                        rdp_remote_width=1024, rdp_remote_height=768,
+                        rdp_initial_client_width=800, rdp_initial_client_height=600)
+                    args = rdp.configured_argv('host', 3389, 'joe', marker, data)
+                    self.assertEqual([a for a in args if a.startswith(('/size:', '/smart-sizing:'))],
+                        ['/size:800x600', '/smart-sizing:1024x768'] if smart else
+                        ['/size:1024x768', '/smart-sizing:off'])
+                    self.assertIn('/sec:nla', args)
+                    self.assertIn('/cert:deny', args)
+                    # Development launch retains its independent fixed sizing.
+                    fixed = rdp.development_argv('host', 3389, 'joe', marker, data)
+                    self.assertEqual([a for a in fixed if a.startswith(('/size:', '/smart-sizing:'))],
+                        ['/size:800x600', '/smart-sizing:1024x768'])
 
 
 class WorkerTests(unittest.TestCase):
@@ -217,7 +236,8 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual((host, port, user), ('::1', 3390, 'joe'))
             self.assertEqual((desktop, slot), (1, 1))
             args = kw['argv_builder'](host, port, user, 'joetoo-rdp-' + 'a' * 64)
-            self.assertIn('/size:1024x768', args)
+            self.assertEqual([a for a in args if a.startswith(('/size:', '/smart-sizing:'))],
+                             ['/size:800x600', '/smart-sizing:1024x768'])
             self.assertEqual([a for a in args if a.startswith('/sec:')],
                 ['/sec:nla'] if self.job['settings']['rdp_security_protocol'] == 'nla' else [])
             self.assertEqual([a for a in args if a.startswith('/cert:')],

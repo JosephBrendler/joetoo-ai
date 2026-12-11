@@ -5,7 +5,7 @@ description: Audit and improve Joetoo Bash, Python, JavaScript, and C++ source c
 
 # Joetoo source maintainability and structured metadata
 
-## Purpose
+## Purpose - make all code readable and maintainable even by a novice human developer
 
 Use this skill for reviewable source-documentation audits. Combine (1) concise,
 structured contracts that can feed generated references with (2) explanatory
@@ -16,6 +16,12 @@ For `joetoo-kwin` Step 1.9, audit all curated production source code,
 including Bash, Python, JavaScript, C++ implementations and headers,
 before source-release transfer and `tarup`. This skill is reusable beyond that
 task; do not hard-code its inventory into the skill.
+
+## Applicability to new development
+- Apply the explanatory-comment and novice-maintainer comprehension requirements of this skill when writing, modifying or refactoring executable code, not only during retrospective documentation audits.
+- Newly introduced compound expressions, regular expressions, JSON filters, shell expansions and subprocess invocations must receive the same adjacent explanatory treatment required during an audit.
+- Prefer readable incremental construction where it materially improves comprehension.
+- Passing syntax, lint and regression checks does not establish compliance with this requirement.
 
 ## Authority and source discovery
 

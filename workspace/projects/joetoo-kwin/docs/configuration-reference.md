@@ -254,10 +254,25 @@ placement still report remote authentication/session state as unverified; a loca
 viewer may register before certificate refusal. Previous native success evidence
 predates these defaults and does not constitute their native acceptance.
 
-Remote dimensions map to `/size:WIDTHxHEIGHT`. Smart sizing enabled maps initial
-client dimensions to `/smart-sizing:WIDTHxHEIGHT`; disabled maps to
-`/smart-sizing:off`, while both initial dimensions remain validated. Neither
-mapping subtracts decorations or changes the planner's outer-frame contract.
+For FreeRDP 3.32.1 SDL3, smart sizing enabled maps initial local client
+dimensions to `/size:WIDTHxHEIGHT` and remote desktop dimensions to
+`/smart-sizing:WIDTHxHEIGHT`. SDL saves the former for window creation and
+replaces its remote desktop settings with the latter (see FreeRDP
+[`sdl_context.cpp`](https://github.com/FreeRDP/FreeRDP/blob/3.32.1/client/SDL/SDL3/sdl_context.cpp#L194-L213)).
+For example, a local 800x600 client and remote 1024x768 desktop request
+`/size:800x600 /smart-sizing:1024x768`. Smart sizing disabled retains the
+remote dimensions in `/size:` and uses `/smart-sizing:off`; initial client
+dimensions remain validated but unused. Neither mapping subtracts decorations
+or changes the planner's outer-frame contract. Choose initial dimensions that
+fit the local work area including decorations; verify the actual remote
+resolution and local frame in native testing.
+
+The 0.1.3 correction preserves configuration names, defaults and snapshot
+schema. Older snapshots retain their stored settings, interpreted according
+to the corrected meanings; unequal values may produce different dimensions
+than in 0.1.2. Do not automatically swap or rewrite saved settings. Review any
+local overrides or snapshots that deliberately compensated for the old mapping
+before reuse.
 
 `auto` backend is resolved through authenticated KWin evidence, not
 `XDG_SESSION_TYPE` alone. An explicit backend must match the native compositor;

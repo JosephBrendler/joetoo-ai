@@ -80,7 +80,7 @@ usage_entry() # Print one aligned label and description using Joetoo colors
     # printf supplies spaces; the Bash substitution turns each into a dot.
     printf -v _ue_padding '%*s' "$((20 - ${#_ue_label}))" ''
     _ue_padding=${_ue_padding// /.}
-    j_msg "-${notice}" -m "${BMon-}  ${_ue_label}${Boff-}${Con-} ${_ue_padding}: ${_ue_description}${Boff-}"
+    j_msg "-${notice}" -mp "    ${BMon-}${_ue_label}${Boff-}${Con-} ${_ue_padding}: ${_ue_description}${Boff-}"
 }
 # @usage usage_entry LABEL DESCRIPTION
 # @args LABEL: fixed ASCII label, at most 20 characters; DESCRIPTION: help text.
@@ -107,25 +107,27 @@ usage() # Print the production CLI operation, option, argument and example guide
     usage_entry '-z' 'Confirm archive/reset of an obsolete runtime checkpoint'
     usage_entry '-S [HISTORY_DEPTH]' 'Save the complete eligible arrangement and original policy'
     usage_entry '-r' 'Validate, confirm and restore last-good as new instances'
+    usage_entry '-V' 'Display package version and recorded KWin build info'
     usage_entry '-h|--help' 'Display this message (standalone --help)'
     j_msg "-${notice}" -p "${BYon-}Options --${Boff-}"
     usage_entry '-f CONFIG' 'Select an alternative per-run configuration'
     usage_entry '-v' 'Increase verbosity (may repeat)'
     usage_entry '-q' 'Decrease verbosity (may repeat)'
     j_msg "-${notice}" -p "${BYon-}Arguments --${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  -L DESKTOP PROGRAM MODE TARGET [over|under]${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  -m [DESKTOP] l|r${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  -m DESKTOP | DESKTOP X Y | [DESKTOP] X Y WIDTH HEIGHT${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  move DESKTOP X Y WIDTH HEIGHT${Boff-} (compatibility)"
+    j_msg "-${notice}" -mp "    ${BCon-}-L DESKTOP PROGRAM MODE TARGET [over|under]${Boff-}"
+    j_msg "-${notice}" -mp "    ${BCon-}-m [DESKTOP] l|r${Boff-}"
+    j_msg "-${notice}" -mp "    ${BCon-}-m DESKTOP | DESKTOP X Y | [DESKTOP] X Y WIDTH HEIGHT${Boff-}"
+    j_msg "-${notice}" -mp "    ${BCon-}move DESKTOP X Y WIDTH HEIGHT${Boff-} (compatibility)"
     usage_entry 'HISTORY_DEPTH' "Retain 1..1000 snapshots (${Won-}built-in default:${Con-} 10)"
     j_msg "-${notice}" -p "${BYon-}Configured recipe examples --${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  4|konsole|local|btop|panel${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  4|konsole|ssh|user@host|panel${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  5|dolphin|local|/tmp|over${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  6|dolphin|sftp|sftp://user@host/|over${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  7|vncviewer|ssh|ssh://user@host/display/1|over${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  8|sdl-freerdp|rdp|rdp://user@host:3389|under${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}4|konsole|local|btop|panel${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}4|konsole|ssh|user@host|panel${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}5|dolphin|local|/tmp|over${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}6|dolphin|sftp|sftp://user@host/|over${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}7|vncviewer|ssh|ssh://user@host/display/2|over${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}8|sdl-freerdp|rdp|rdp://user@host:3389|under${Boff-}"
     j_msg "-${notice}" -p "${BYon-}Command examples --${Boff-}"
+    usage_entry 'Show version' "${_func_color-}${PN}${Boff-} ${_data_color-}-V${Boff-}"
     usage_entry 'Validate plan' "${_func_color-}${PN}${Boff-} ${_data_color-}-c${Boff-}"
     usage_entry 'Launch plan' "${_func_color-}${PN}${Boff-} ${_data_color-}-f${Boff-} layout.conf ${_data_color-}-o${Boff-}"
     usage_entry 'Launch SSH' "${_func_color-}${PN}${Boff-} ${_data_color-}-L 7${Boff-} konsole ssh user@host"
@@ -134,25 +136,25 @@ usage() # Print the production CLI operation, option, argument and example guide
     usage_entry 'Save history' "${_func_color-}${PN}${Boff-} ${_data_color-}-S 5${Boff-}"
     usage_entry 'Move window' "${_func_color-}${PN}${Boff-} ${_data_color-}-m 4 r${Boff-}"
     j_msg "-${notice}" -p "${BRon-}Notes and safety --${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (1) Select exactly one operation; options precede -L and -m.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (2) Configuration files are executed when sourced and must be trustworthy, valid Bash.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (3) -L uses the configured recipe's parameter order, substituting spaces for pipes (|).${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (4) Quote targets containing spaces or an empty target for Dolphin home.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (5) -L defaults to over; panel is available only in configured plans.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (6) under is one-shot stacking, not persistent keep-below.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (7) -f is supported with -c, -o, -L, -d, -x and l/r layout moves.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (8) -S depth overrides snapshot_history_depth; -f is not supported with -S.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (9) -l shows original recipes at info verbosity or higher; -i always shows them.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (10) Launch, managed close and restore require confirmation.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (11) Placement does not establish remote connection health; check authentication in the client.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (12) Set screen_width/screen_height explicitly in the launch configuration.${Boff-}"
-    j_msg "-${notice}" -mp "${Con-}      User plan: \${XDG_CONFIG_HOME:-\$HOME/.config}/joetoo-kwin/joetoo-kwin.conf${Boff-}"
-    j_msg "-${notice}" -mp "${Con-}      Fallback: /etc/joetoo-kwin/joetoo-kwin.conf (relative XDG paths ignored)${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (13) SFTP: sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH]; inspect listing in Dolphin.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (14) RDP: rdp://USER@HOST[:PORT].${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (15) VNC: ssh://[USER@]HOST[:SSH_PORT]/display/N or /port/P; forwarded endpoints use loopback.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (16) -S refuses incomplete or ineligible arrangements; it never saves a partial selection.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (17) -z requires an obsolete checkpoint and normal confirmation; no windows close.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (1) Select exactly one operation; options precede -L and -mp.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (2) Configuration files are executed when sourced and must be trustworthy, valid Bash.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (3) -L uses the configured recipe's parameter order, substituting spaces for pipes (|).${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (4) Quote targets containing spaces or an empty target for Dolphin home.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (5) -L defaults to over; panel is available only in configured plans.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (6) under is one-shot stacking, not persistent keep-below.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (7) -f is supported with -c, -o, -L, -d, -x and l/r layout moves.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (8) -S depth overrides snapshot_history_depth; -f is not supported with -S.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (9) -l shows original recipes at info verbosity or higher; -i always shows them.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(10) Launch, managed close and restore require confirmation.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(11) Placement does not establish remote connection health; check authentication in the client.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(12) Set screen_width/screen_height explicitly in the launch configuration.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}     User plan: \${XDG_CONFIG_HOME:-\$HOME/.config}/joetoo-kwin/joetoo-kwin.conf${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}     Fallback: /etc/joetoo-kwin/joetoo-kwin.conf (relative XDG paths ignored)${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(13) SFTP: sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH]; inspect listing in Dolphin.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(14) RDP: rdp://USER@HOST[:PORT].${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(15) VNC: ssh://[USER@]HOST[:SSH_PORT]/display/N or /port/P; forwarded endpoints use loopback.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(16) -S refuses incomplete or ineligible arrangements; it never saves a partial selection.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(17) -z requires an obsolete checkpoint and normal confirmation; no windows close.${Boff-}"
 }
 # @usage usage
 # @ret Returns final j_msg status; output follows header verbosity.
@@ -186,11 +188,11 @@ parse_cmdline() # Separate common options from the selected mission and operands
     # assigning each recognized option character to _pc_opt;
     # a colon after an option character indicates a required operand
     #
-    # TODO (version 2): consider using ':cmof:vqhLxd:sSli:rz'
+    # TODO (version 2): consider using ':cmof:vVqhLxd:sSli:rz'
     # to obtain the required -d and -i operands through OPTARG;
     # the optional -S operand must still be handled separately;
     # review compatibility with the existing command-line grammar
-    while getopts ':cmof:vqhLxdsSlirz' _pc_opt; do
+    while getopts ':cmof:vVqhLxdsSlirz' _pc_opt; do
         case $_pc_opt in
             # as cmdline is parsed, accumulate occurrences of -v or -q in an array to apply afterward
             v|q) cli_verbosity+=("$_pc_opt") ;;
@@ -198,7 +200,7 @@ parse_cmdline() # Separate common options from the selected mission and operands
                 config=$OPTARG
                 CONFIG_SELECTED=$TRUE
                 ;;
-            c|m|o|h|L|x|d|s|S|l|i|r|z)   # these flags identify operations
+            c|m|o|h|L|x|d|s|S|l|i|r|z|V)   # these flags identify operations
                 # perform only one operation at a time - exit now if cmdline has more than one
                 [[ -z $cli_operation ]] || {
                     bad_args 'select exactly one operation'
@@ -2151,6 +2153,177 @@ reset_obsolete_checkpoint() # Archive obsolete runtime state and restart the bro
 # @rule No changes to durable snapshots, configurations or application windows.
 # @note On archive failure, attempt to restart only if the broker is proved stopped.
 
+print_version() # emit the package version and recorded KWin build info on stdout
+{
+    local _pv_dir="/usr/share/joetoo-kwin/build-info"
+    local _pv_backend _pv_file _pv_output _pv_lookup_rc _pv_line _pv_rc=0
+    local _pv_jq_filter
+
+    # these are requested data, not verbosity-dependent progress messages;
+    # -u removes the severity gate; -E disables backslash interpretation
+    j_msg "-${notice}" -p "$PN Version: $BUILD" || return 1
+    j_msg "-${notice}" -p "KWin build info:" || return 1
+
+    # construct the filter in parts for readability;
+    # in single quotes to prevent bash expansion, preserving vars and interpolation for jq;
+    # do this once, for reuse with both backend records;
+    # each appended fragment includes the spaces needed to separate tokens
+    _pv_jq_filter='if length == 1 and'                  # exactly one JSON input
+    _pv_jq_filter+=' (.[0] | type == "object")'         # first input is an object
+    _pv_jq_filter+=' then .[0]'                         # unwrap the slurped array
+    _pv_jq_filter+=' else error("expected one build-info object")' # reject input
+    _pv_jq_filter+=' end'                               # close first if
+    _pv_jq_filter+=' | if .schema == 1 and'             # require schema version 1
+    _pv_jq_filter+=' all(.compositor, .package,'        # test first two fields
+    _pv_jq_filter+=' .sdk, .sdk_version;'               # then remaining fields
+    _pv_jq_filter+=' type == "string" and length > 0'   # require nonempty strings
+    _pv_jq_filter+=' and (test("[[:cntrl:]]") | not))'  # reject control characters
+    _pv_jq_filter+=' then ("compositor", "package",'    # first display keys
+    _pv_jq_filter+=' "sdk", "sdk_version") as $key'     # bind each key in turn
+    _pv_jq_filter+=' | " \($prefix)\($key): \(.[$key])"' # render key and value (with format spacing)
+    _pv_jq_filter+=' else error("invalid build-info fields")' # reject fields
+    _pv_jq_filter+=' end'                              # close second if
+
+    # report both (wayland, x11) package-owned records in a stable order;
+    # a build may provide only one backend; absence is not an error
+    for _pv_backend in wayland x11; do
+        _pv_file="$_pv_dir/kwin-${_pv_backend}.json"
+
+        # guard: check config_path_present; returns -
+        # 0 = present paths (including symlinks),
+        # 1 = absence
+        # 2 = inaccessible location (already reported)
+        if config_path_present "$_pv_file"; then
+            # reject directories, broken symlinks and unreadable files
+            if [[ ! -f $_pv_file || ! -r $_pv_file ]]; then
+                j_msg "-${err}" -p "Cannot read KWin build-info record: [$_pv_file]"
+                _pv_rc=1
+                continue
+            fi
+        else
+            # capture the helper status before another command overwrites it
+            _pv_lookup_rc=$?
+            if (( _pv_lookup_rc == 1 )); then
+                j_msg -m "[$_pv_backend]: no packaged build-info record" || return 1
+            else
+                _pv_rc=1
+            fi
+            continue
+        fi
+
+        # read JSON as data, never as Bash source;
+        # -s (slurp) collects all inputs into an array for the count check;
+        # -e (exit-status) makes empty/false/null results unsuccessful;
+        # -r (raw-output) emits strings without JSON quoting;
+        # --arg prefix supplies the backend prefix as a jq string variable;
+        # capture all output and the command status before displaying any
+        # field so a failed validation cannot emit a partial record
+        if ! _pv_output=$(jq -ser --arg prefix "${_pv_backend}_" "$_pv_jq_filter" "$_pv_file"); then
+            j_msg "-${err}" -p "Cannot parse KWin build-info record: [$_pv_file]"
+            _pv_rc=1
+            continue
+        fi
+
+        # read each formatted line literally
+        # (IFS= preserves indentation; -r preserves backslashes)
+        while IFS= read -r _pv_line; do
+            # use j_msg to render each line of kwin build-info
+            #   -m suppresses the emoji prefix (uses standard ascii prefix)
+            j_msg -m "$_pv_line" || return 1
+        done <<< "$_pv_output"
+    done
+
+    # a failed record does not prevent inspection of the other backend;
+    # return the accumulated result rather than the last jq or j_msg status
+    return "$_pv_rc"
+}
+# @usage print_version
+# @ret 0 on successful display, including absent optional backend records;
+# @append 1 on an inaccessible, unreadable or invalid present record, or
+# @append a reported output failure.
+# @deps config_path_present, jq, j_msg, read (Bash builtin)
+# @vars Reads PN, BUILD, notice and err; j_msg uses header messaging policy.
+# @rule Treat package build-info JSON as data, never executable shell input.
+# @note Reports recorded package provenance, not live compatibility; -s
+# @append performs the separate running-KWin check.
+# @note No launch configuration, broker query or control-focus operation.
+
+legacy_print_version() # Emit the package version and recorded KWin build info on stdout
+{
+    local _pv_dir="/usr/share/joetoo-kwin/build-info"
+    local _pv_backend _pv_file _pv_output _pv_lookup_rc _pv_rc=0
+    local _pv_jq_filter
+
+    # these are requested data, not verbosity-dependent progress messages.
+    j_msg "-${notice}" -p "$PN Version: $BUILD"
+    j_mst "-${notice}" -p "KWin build info:"
+
+    # report both package-owned records in a stable order;
+    # a build may provide only one backend; distinguish absence from inaccessible data
+    # execute same operation for wayland and x11
+    for _pv_backend in wayland x11; do
+        _pv_file="$_pv_dir/kwin-${_pv_backend}.json"
+        if config_path_present "$_pv_file"; then
+            # reject nonregular/unreadable records before invoking jq
+            if [[ ! -f $_pv_file || ! -r $_pv_file ]]; then
+                j_msg "-${err}" -p "Cannot read KWin build-info record: [$_pv_file]"
+                _pv_rc=1
+                continue
+            fi
+        else
+            _pv_lookup_rc=$?
+            if (( _pv_lookup_rc == 1 )); then
+                j_msg "-${err}" -p "    [$_pv_backend]: no packaged build-info record"
+            else
+                _pv_rc=1
+            fi
+            continue
+        fi
+
+        # read json as data, never as bash source
+        #    jq --help | grep -E ' -s,| -e,| -r,| --arg '
+        #      -s, --slurp ------- read all inputs into an array and use it as
+        #      -r, --raw-output -- output strings without escapes and quotes instead of json
+        #      -e, --exit-status - set exit status code based on the output
+        #      --arg name value -- set $name to the string value
+        #    slurp requires exactly one object;
+        #    check the schema and displayed fields before rendering;
+        #    capture jq's status and output together to avoid partial records;
+        #    this is a provenance display, not a running-KWin compatibility check
+        # assign jq_filter in stages for readability, using single quotes to prevent bash expansion
+        _pv_jq_filter='if length == 1 and (.[0] | type == "object") then .[0]'   # explain
+        _pv_jq_filter+=' else error("expected one build-info object") end'   #...# explain
+        _pv_jq_filter+=' | if .schema == 1 and'   #..............................# ensure schema is 1
+        if ! _pv_output=$(jq -ser --arg prefix "${_pv_backend}_" '
+            if length == 1 and (.[0] | type == "object") then .[0]
+            else error("expected one build-info object") end |
+            if .schema == 1 and
+                all(.compositor, .package, .sdk, .sdk_version;
+                    type == "string" and length > 0 and (test("[[:cntrl:]]") | not))
+            then
+                ("compositor", "package", "sdk", "sdk_version") as $key |
+                "    \($prefix)\($key): \( .[$key] )"
+            else error("invalid build-info fields") end
+        ' "$_pv_file"); then
+            printf 'Cannot parse KWin build-info record: %s\n' "$_pv_file" >&2
+            _pv_rc=1
+            continue
+        fi
+        printf '%s\n' "$_pv_output" || return 1
+    done
+    return "$_pv_rc"
+}
+# @usage print_version
+# @ret 0 on successful display, including absent optional backend records;
+# @append 1 on an inaccessible, unreadable or invalid present record, or
+# @append output failure.
+# @deps printf (Bash builtin), config_path_present, jq
+# @vars Reads BUILD; config_path_present uses header error reporting.
+# @rule Treat package build-info JSON as data, never executable shell input.
+# @note Reports recorded package provenance, not live compatibility; -s
+# @append performs the separate running-KWin check.
+# @note No launch configuration, broker query or control-focus operation.
+
 #-----[ main script ]--------------------------------------------------------
 
 # main dispatch follows all definitions;
@@ -2167,8 +2340,8 @@ case $cli_operation in
     -m|move|-o|-L|-r|-d|-x)
         check_native_build_info || exit $? ;;
 esac
-# Administrative reset never captures/restores focus or sources a launch plan.
-if [[ $cli_operation != -z ]]; then
+# Administrative reset and version display never capture/restore focus.
+if [[ $cli_operation != -z && $cli_operation != -V ]]; then
     control_focus_capture
     trap 'control_focus_on_exit "$?"' EXIT
 fi
@@ -2184,6 +2357,7 @@ esac
 # Quoted array expansion preserves spaces, empty targets and operand order.
 set -- "$cli_operation" "${cli_args[@]}"
 case ${1:-} in
+    -V) print_version ;;
     -m|move)
         shift
         move_window "$@" ;;
@@ -2228,7 +2402,7 @@ esac
 # Capture the mission result before reporting/restoration can overwrite $?.
 # Restoration consumes its handle, so the EXIT hook cannot activate twice.
 mission_rc=$?
-if [[ $cli_operation != -z ]]; then
+if [[ $cli_operation != -z && $cli_operation != -V ]]; then
     control_focus_restore
 fi
 exit "$mission_rc"
