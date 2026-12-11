@@ -387,15 +387,26 @@ The extraction path in Phase 2 **must match** Phase 1. If a directory already ex
 
 The normal workflow separates preflight, maintainer preview, deliberate application and subsequent validation. A single interactive review-and-application command block may be offered for a small, localized patch when every eligibility criterion is satisfied and the maintainer has explicitly approved this workflow.
 
-This abbreviated workflow does not waive producer-side verification. Verify the complete pre-patch and candidate files, actual application from the intended directory, output identities, relevant syntax and applicable focused tests.
+| Criterion | Eligibility requirement |
+| --- | --- |
+| Number of patches | Exactly one |
+| Modified files | Exactly one existing file |
+| Change size | No more than 100 added plus deleted lines |
+| Number of hunks | No more than five |
+| New, deleted or renamed files | None |
+| File-mode changes | None |
+| Source identity | Complete pre- and post-patch identities established |
+| Producer verification | Actual isolated application to complete source |
+| Behavioral scope | Localized and readily understood |
+| Sensitive behavior | No changes to authentication, security, ownership, persistence, concurrency, IPC protocols or resource lifecycle |
+| Authorization | Explicit maintainer approval of the abbreviated procedure |
 
-Before displaying the command block, state that it can modify the real checkout after interactive approval. Verify the patch checksum, branch, prerequisite source identity and file mode. Display the complete patch and request a deliberate affirmative response, such as typing yes.
-
-Any other response must terminate without modifying the checkout. After approval, verify successful application messages, reject skipped paths, verify resulting source identities and run applicable validation.
-
-The subshell and interactive approval mechanism do not provide rollback.
-
-Do not use this exception for sequential patches, incomplete source fixtures, unresolved identity discrepancies or changes to sensitive behavior. When uncertain about eligibility, use the normal separate-phase workflow.
+- All eligibility requirements must be satisfied. Numerical limits are upper bounds, not sufficient evidence of low risk. The maintainer may require the normal workflow for any otherwise eligible patch.
+- This abbreviated workflow does not waive producer-side verification. Verify the complete pre-patch and candidate files, actual application from the intended directory, output identities, relevant syntax and applicable focused tests.
+- Before displaying the command block, state that it can modify the real checkout after interactive approval. Verify the patch checksum, branch, prerequisite source identity and file mode. Display the complete patch and request a deliberate affirmative response, such as typing yes.
+- Any other response must terminate without modifying the checkout. After approval, verify successful application messages, reject skipped paths, verify resulting source identities and run applicable validation.
+- The subshell and interactive approval mechanism do not provide rollback.
+- Do not use this exception for sequential patches, incomplete source fixtures, unresolved identity discrepancies or changes to sensitive behavior. When uncertain about eligibility, use the normal separate-phase workflow.
 
 ## 7. Preservation, failures, and expected postconditions
 

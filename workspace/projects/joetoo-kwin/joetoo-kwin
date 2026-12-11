@@ -136,7 +136,7 @@ usage() # Print the production CLI operation, option, argument and example guide
     usage_entry 'Save history' "${_func_color-}${PN}${Boff-} ${_data_color-}-S 5${Boff-}"
     usage_entry 'Move window' "${_func_color-}${PN}${Boff-} ${_data_color-}-m 4 r${Boff-}"
     j_msg "-${notice}" -p "${BRon-}Notes and safety --${Boff-}"
-    j_msg "-${notice}" -mp "   ${Con-} (1) Select exactly one operation; options precede -L and -mp.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (1) Select exactly one operation; options precede -L and -m.${Boff-}"
     j_msg "-${notice}" -mp "   ${Con-} (2) Configuration files are executed when sourced and must be trustworthy, valid Bash.${Boff-}"
     j_msg "-${notice}" -mp "   ${Con-} (3) -L uses the configured recipe's parameter order, substituting spaces for pipes (|).${Boff-}"
     j_msg "-${notice}" -mp "   ${Con-} (4) Quote targets containing spaces or an empty target for Dolphin home.${Boff-}"
@@ -2160,7 +2160,6 @@ print_version() # emit the package version and recorded KWin build info on stdou
     local _pv_jq_filter
 
     # these are requested data, not verbosity-dependent progress messages;
-    # -u removes the severity gate; -E disables backslash interpretation
     j_msg "-${notice}" -p "$PN Version: $BUILD" || return 1
     j_msg "-${notice}" -p "KWin build info:" || return 1
 
@@ -2243,82 +2242,6 @@ print_version() # emit the package version and recorded KWin build info on stdou
 # @append a reported output failure.
 # @deps config_path_present, jq, j_msg, read (Bash builtin)
 # @vars Reads PN, BUILD, notice and err; j_msg uses header messaging policy.
-# @rule Treat package build-info JSON as data, never executable shell input.
-# @note Reports recorded package provenance, not live compatibility; -s
-# @append performs the separate running-KWin check.
-# @note No launch configuration, broker query or control-focus operation.
-
-legacy_print_version() # Emit the package version and recorded KWin build info on stdout
-{
-    local _pv_dir="/usr/share/joetoo-kwin/build-info"
-    local _pv_backend _pv_file _pv_output _pv_lookup_rc _pv_rc=0
-    local _pv_jq_filter
-
-    # these are requested data, not verbosity-dependent progress messages.
-    j_msg "-${notice}" -p "$PN Version: $BUILD"
-    j_mst "-${notice}" -p "KWin build info:"
-
-    # report both package-owned records in a stable order;
-    # a build may provide only one backend; distinguish absence from inaccessible data
-    # execute same operation for wayland and x11
-    for _pv_backend in wayland x11; do
-        _pv_file="$_pv_dir/kwin-${_pv_backend}.json"
-        if config_path_present "$_pv_file"; then
-            # reject nonregular/unreadable records before invoking jq
-            if [[ ! -f $_pv_file || ! -r $_pv_file ]]; then
-                j_msg "-${err}" -p "Cannot read KWin build-info record: [$_pv_file]"
-                _pv_rc=1
-                continue
-            fi
-        else
-            _pv_lookup_rc=$?
-            if (( _pv_lookup_rc == 1 )); then
-                j_msg "-${err}" -p "    [$_pv_backend]: no packaged build-info record"
-            else
-                _pv_rc=1
-            fi
-            continue
-        fi
-
-        # read json as data, never as bash source
-        #    jq --help | grep -E ' -s,| -e,| -r,| --arg '
-        #      -s, --slurp ------- read all inputs into an array and use it as
-        #      -r, --raw-output -- output strings without escapes and quotes instead of json
-        #      -e, --exit-status - set exit status code based on the output
-        #      --arg name value -- set $name to the string value
-        #    slurp requires exactly one object;
-        #    check the schema and displayed fields before rendering;
-        #    capture jq's status and output together to avoid partial records;
-        #    this is a provenance display, not a running-KWin compatibility check
-        # assign jq_filter in stages for readability, using single quotes to prevent bash expansion
-        _pv_jq_filter='if length == 1 and (.[0] | type == "object") then .[0]'   # explain
-        _pv_jq_filter+=' else error("expected one build-info object") end'   #...# explain
-        _pv_jq_filter+=' | if .schema == 1 and'   #..............................# ensure schema is 1
-        if ! _pv_output=$(jq -ser --arg prefix "${_pv_backend}_" '
-            if length == 1 and (.[0] | type == "object") then .[0]
-            else error("expected one build-info object") end |
-            if .schema == 1 and
-                all(.compositor, .package, .sdk, .sdk_version;
-                    type == "string" and length > 0 and (test("[[:cntrl:]]") | not))
-            then
-                ("compositor", "package", "sdk", "sdk_version") as $key |
-                "    \($prefix)\($key): \( .[$key] )"
-            else error("invalid build-info fields") end
-        ' "$_pv_file"); then
-            printf 'Cannot parse KWin build-info record: %s\n' "$_pv_file" >&2
-            _pv_rc=1
-            continue
-        fi
-        printf '%s\n' "$_pv_output" || return 1
-    done
-    return "$_pv_rc"
-}
-# @usage print_version
-# @ret 0 on successful display, including absent optional backend records;
-# @append 1 on an inaccessible, unreadable or invalid present record, or
-# @append output failure.
-# @deps printf (Bash builtin), config_path_present, jq
-# @vars Reads BUILD; config_path_present uses header error reporting.
 # @rule Treat package build-info JSON as data, never executable shell input.
 # @note Reports recorded package provenance, not live compatibility; -s
 # @append performs the separate running-KWin check.
