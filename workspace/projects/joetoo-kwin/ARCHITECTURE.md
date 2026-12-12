@@ -1072,8 +1072,9 @@ not authorize V2 implementation or relax the existing safety contracts.
 - **OpenRC/broker startup readiness:** immediate `RegistryStatus` can fail
   after OpenRC reports started, while subsequent operations succeed. Separate
   service-started and broker-ready semantics; evaluate bounded readiness
-  reporting/waiting without weakening owner or recovery checks. Cause and
-  duration of the observed transient gap remain unmeasured.
+  reporting/waiting without weakening owner or recovery checks. The 0.1.3
+  installed evidence below includes a measured polling observation; the
+  underlying cause and exact elapsed readiness latency remain unproved.
 - **SDL registration diagnostic lifecycle:** `/tmp/joetoo-sdl-registration-*`
   holds registration/backend diagnostic evidence separate from the XDG-runtime
   RDP mission directories. Correction E does not prune these directories.
@@ -1084,6 +1085,45 @@ The observed KIO diagnostics are nonblocking notes with unconfirmed cause,
 not an established product defect. The protected `/proc/PID/exe` compatibility
 WARN remains accepted when the other version evidence agrees; executable
 freshness is not independently proved and kernel protections remain intact.
+
+### Accepted 0.1.3 residual findings (targeted follow-up, not V1 release blockers)
+
+The maintainer accepted 0.1.3 and ended installed native qualification on
+2026-12-12. See [installed production acceptance](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md).
+The following observations inform possible V2 work; they do not authorize
+implementation, change the existing safety contracts, or require another
+V1 testing round.
+
+- **Readiness:** native X11 recovery on slim2 was ready on the seventh 50 ms
+  RegistryStatus probe (300 ms accumulated polling sleep; query time is
+  additional). Require recovery ready and synchronized inventory in native
+  test procedures, rather than fixed delays. Evaluate production readiness
+  reporting separately if warranted.
+- **Active-window sequencing:** individual native-X11 optional moves passed
+  with verified geometry. An immediate chain following a cross-desktop move
+  reported missing/stale active targets while controller focus was off-desktop.
+  `-m` is an active-window operation, not a persistent handle to the invoking
+  terminal. Select the intended active window on its destination desktop
+  before a dependent command. Consider clearer diagnostics and explicit
+  target-selection semantics for V2; no root-cause proof of a regression.
+- **Native-X11 managed-close dispatch:** one of 15 targets reported
+  `native_dispatch_failed` (helper exit 4, no valid receipt). The remaining
+  14 were verified and retired; the failed target remained present and
+  reserved. Restore refused the slot conflict, a targeted subsequent sweep
+  verified removal, and a later complete 15-target sweep succeeded.
+  Record the transient as a residual observation, not a proven cause or a
+  change to the requirement for authenticated, verified retirement. Preserve
+  conservative retention and never replace it with forced cleanup.
+- **Geometry and performance:** preserve per-account geometry on the
+  1920x1080 and 1366x768 tested displays. Percentages alone do not guarantee
+  identical decoration, work-area, or minimum pixel exposure behavior.
+  Evaluate real visibility/hit targets, geometry policy and intrinsically
+  more efficient identity correlation and serialized placement from measured
+  evidence. No V1 default geometry or polling policy change is implied.
+- **Diagnostics:** preserve the protected executable-freshness WARN and the
+  distinction between verified local placement and remote usability.
+  The observed KIO owner diagnostic did not prevent the restored placement;
+  no cause is established.
 
 ### Project-wide terminology consistency (Version 2)
 

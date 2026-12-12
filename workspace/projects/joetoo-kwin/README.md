@@ -3,23 +3,31 @@
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
 0.1.0 and 0.1.1 were published and qualified as corrective-round baselines.
-0.1.2 is the accepted V1 production baseline on the tested KWin 6.7.6 hosts,
-with documented limitations. Step 1.9 and Version 1 development are closed
+0.1.3 is the accepted V1 production baseline on the tested KWin 6.7.6 hosts,
+with documented limitations; it supersedes 0.1.2. Step 1.9 and Version 1 development are closed
 following [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41); Version 2 development is pending, not opened.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
-## Current maintenance — December 11, 2026 (EST)
+## Current production baseline — December 12, 2026 (EST)
 
-0.1.2 remains the accepted release. The bounded 0.1.3 candidate includes
-Plasma lifecycle templates, deployment guidance and configurable
-generic timing, retaining existing defaults; aggregate managed-close report
-bounds, corrected SDL sizing semantics and a local `-V` package-version and
-recorded KWin build-info query. Development qualification is complete at
-`15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4`: 1270 Python and 180 JS tests,
-production-scale Wayland and native X11 qualification, and targeted Wayland
-SDL sizing and cross-version recovery. See [archived task status and evidence](archive/task_v1_0.1.3/README.md)
-for evidence limitations, maintainer PR/merge and pending installed-release QA.
+The maintainer accepted installed 0.1.3 and ended native qualification.
+The bounded maintenance task was merged in [PR #42](https://github.com/JosephBrendler/joetoo-ai/pull/42)
+at `362933612e0336ff2f4d489c826497e42b4d08a7`; source release `0c8f34c8`
+and overlay release `064efaa4` are published. The release adds opt-in Plasma
+lifecycle integration, configurable generic correlation settlement and CLI
+polling, corrected aggregate close reporting and SDL sizing, and local `-V`.
+Development qualification retained 1270 Python and 180 JS passes.
+Installed qualification demonstrated 59-window launch/recovery/sweep/restore
+and graphical lifecycle on gmki91 Wayland, 58/58 launch/close retirement on
+q552u01 Wayland, and 15-window launch/recovery/restore plus corrected SDL sizing
+on slim2 native X11. The native-X11 partial close, safe retention, successful
+retry and subsequent complete sweep remain recorded, as do active-window
+sequencing, readiness, and geometry limitations.
+See [installed production acceptance](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md)
+and [archived maintenance task](archive/task_v1_0.1.3/README.md).
+No additional V1 engineering or native qualification is authorized; fleet
+rollout and opening Version 2 are separate maintainer decisions.
 
 ## Current status — December 9, 2026 (EST)
 
@@ -134,10 +142,10 @@ See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source
 
 ## Future development and maintenance
 
-Original Version 1 development is closed. Version 2 development is pending
-and has not been opened. The separate V1 0.1.3 development task is archived
-before PR/merge; the official release and installed acceptance remain pending.
-See its [archived handoff](archive/task_v1_0.1.3/HANDOFF.md) for the remaining gates.
+Original Version 1 development is closed. The separate V1 0.1.3 maintenance
+and installed-production qualification are accepted and closed. Version 2
+is pending, not opened. See the [archived handoff](archive/task_v1_0.1.3/HANDOFF.md)
+for the final disposition and next actor.
 The [Version 2 Considerations](ARCHITECTURE.md#12-version-2-considerations)
 are a record of deferred items and design questions, not an approved work plan.
 
@@ -238,9 +246,9 @@ Prior comparisons remain in the [Step 1.5 archive](archive/task_step1.5/README.m
 
 | Host | Current maintainer-designated role | Native KWin backend |
 | --- | --- | --- |
-| `q552u01` | Steps 1.6 and 1.7 native acceptance completed | Wayland/XWayland |
-| `slim2` | Steps 1.6 and 1.7 native acceptance completed | X11 |
-| `gmki91` | Additional native X11 validation | X11 |
+| `q552u01` | Installed 0.1.3 secondary production-scale launch/sweep | Wayland/XWayland |
+| `slim2` | Installed 0.1.3 native X11 qualification | X11 |
+| `gmki91` | Installed 0.1.3 primary production-scale/lifecycle qualification; earlier X11 evidence retained | Wayland/XWayland |
 
 These roles do not authorize native execution. Step 1.5d's `iota01` Wayland
 acceptance remains attributed to that host in the archived evidence.
@@ -289,6 +297,64 @@ The OpenRC service can be inspected in a real local Plasma user session using
 launches, remote network tests, and publication remain **maintainer-operated**
 or separately authorized, consistent with applicable repository policy.
 
+### Native broker readiness after service start or restart
+
+An OpenRC `started` result does not prove broker readiness. For maintainer-run
+native qualification, run the service start/restart only when the test calls
+for it, then use the following read-only gate in the same graphical session.
+For an automatic Plasma-startup test, do not manually start/restart the broker.
+Use the established Joetoo shell environment (`milli_sleep`, `TRUE`, `FALSE`).
+Poll the structured RegistryStatus response directly, not repeated formatted
+`-s` output. Require recovery ready and synchronized inventory before issuing
+dependent operations.
+
+```bash
+(
+    bus=org.joetoo.KWinBridge
+    path=/org/joetoo/KWinBridge
+    sleep_wait=50
+    max_attempts=300
+    READY=$FALSE
+
+    query=( jq -e )
+    query+=( '.recovery == "ready" and .observation.synchronized == true' )
+
+    for (( attempt=1; attempt<=max_attempts; attempt++ )); do
+        if status=$(qdbus6 "$bus" "$path" "${bus}.RegistryStatus" 2>/dev/null) &&
+           "${query[@]}" <<< "$status" >/dev/null 2>&1; then
+            READY=$TRUE
+            break
+        fi
+
+        if (( attempt < max_attempts )); then
+            milli_sleep "$sleep_wait"
+        fi
+    done
+
+    if [[ $READY ]]; then
+        printf 'Broker ready on check [%d/%d]\n' "$attempt" "$max_attempts"
+        printf 'Accumulated polling sleep: %d ms\n' \
+            "$(( sleep_wait * (attempt - 1) ))"
+        /usr/bin/joetoo-kwin -s
+    else
+        printf 'ERROR: Broker readiness polling exhausted\n' >&2
+        exit 1
+    fi
+)
+
+# End of commands
+
+```
+
+After the gate succeeds, use `-s` and `-l` as appropriate for human review
+and compare managed IDs/UUIDs before and after same-compositor recovery.
+On failure stop the dependent test and preserve diagnostics. The 300 probes
+allow at most 14,950 ms of accumulated sleep; D-Bus query and processing time
+are additional, not a hard wall-clock deadline. On slim2, readiness was
+observed on probe 7 after 300 ms of polling sleep. A fixed 200 ms delay is
+therefore not sufficient evidence of readiness on every host. This is a
+native-test procedure, not a new production CLI or service requirement.
+
 ## References
 
 - [Version 1 architecture](ARCHITECTURE.md)
@@ -304,9 +370,9 @@ or separately authorized, consistent with applicable repository policy.
 
 Historical proposals and illustrative targets do not authorize new work.
 The [archived Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure.
-V1 0.1.3 corrective development is qualified and archived; see the
-[archived maintenance handoff](archive/task_v1_0.1.3/HANDOFF.md). PR/merge,
-official release and installed acceptance remain pending. Step 1.9 remains
+V1 0.1.3 maintenance and installed acceptance are complete; see the
+[archived maintenance handoff](archive/task_v1_0.1.3/HANDOFF.md) and
+[installed production evidence](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md). Step 1.9 remains
 archived and V2 is not opened.
 [Archived Step 1.7](archive/task_step1.7/README.md) and
 [Step 1.6](archive/task_step1.6/README.md), and
