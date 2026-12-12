@@ -1,4 +1,4 @@
-# joetoo-kwin V1 maintenance — 0.1.3 candidate (archived pre-merge)
+# joetoo-kwin V1 maintenance — 0.1.3 (accepted and archived)
 
 ## Approved scope (2026-12-10)
 
@@ -66,7 +66,7 @@ limitations recorded below. Administrative closure was signed and pushed at
 `98ae2fd782e2d6708ffc1f7cf6429a02afd2794c` after complete-source preflight,
 verified application to all seven paths, 587 exact output fingerprints and
 12 focused tests passing. The maintainer requested archival before PR/merge;
-the development record is closed, but release acceptance remains pending.
+the development record was closed before release acceptance.
 
 | Gate | Disposition |
 | --- | --- |
@@ -77,8 +77,27 @@ the development record is closed, but release acceptance remains pending.
 | N6 targeted native Wayland corrected sizing, under stacking, close and broker rollback | PASS, with remote-observation qualification in native evidence |
 | `-V` and documentation | PASS; installed BUILD unchanged during development |
 | Administrative evidence and branch review | PASS; signed and pushed at `98ae2fd`; archive transition before PR/merge |
-| PR/merge and official 0.1.3 source/ebuild release | Pending |
-| Installed 0.1.3 acceptance and fleet rollout | Pending; 0.1.2 remains accepted |
+| PR/merge and official 0.1.3 source/ebuild release | PASS; PR #42, upstream `0c8f34c8`, overlay `064efaa4` |
+| Installed 0.1.3 acceptance | ACCEPTED by maintainer, 2026-12-12; qualification closed |
+| Fleet rollout | Separate maintainer decision; not authorized by this record |
+
+## Final installed-production acceptance — December 12, 2026 (EST)
+
+The maintenance task merged in [PR #42](https://github.com/JosephBrendler/joetoo-ai/pull/42)
+at `362933612e0336ff2f4d489c826497e42b4d08a7`. The official
+signed source release and overlay integration are `0c8f34c8` and
+`064efaa4`. Installed 0.1.3 is the accepted V1 production baseline.
+All authorized native qualification is closed: 59-window gmki91 Wayland
+recovery/sweep/restore including power-cycle restoration; 58/58 q552u01
+launch and verified close/retirement; 15-window slim2 native-X11 recovery,
+snapshot and fresh restore, with one retained dispatch failure, successful
+retry and a subsequent complete sweep. Strict/NLA unequal SDL sizing was
+verified in both backends, including actual remote resolution on slim2.
+The documented residual observations, protected executable-freshness WARN,
+and scope of remote-connection evidence remain in the
+[installed acceptance evidence](installed-production-acceptance-evidence-2026-12-12.md). No further
+native testing or corrective release is required by this approval. V2
+remains unopened.
 
 ### Evidence index
 
@@ -89,12 +108,19 @@ the development record is closed, but release acceptance remains pending.
 - [Native qualification evidence, December 11](native-qualification-evidence-2026-12-11.md)
   — N1–N6, timing, diagnostic findings, corrected native X11/Wayland,
   snapshot/restoration, broker rollback and evidence qualifications.
-- [Archived handoff](HANDOFF.md) — historical dispatcher and remaining release gates.
+- [Installed production acceptance, December 12](installed-production-acceptance-evidence-2026-12-12.md)
+  — published source/ebuild, three-host native qualification, residual findings,
+  and explicit maintainer acceptance.
+- [Archived handoff](HANDOFF.md) — final status and historical dispatcher.
 
 Original terminal logs and screenshots remain private; public evidence is
-normalized. No new source release or deployment is implied by this record.
+normalized. No fleet deployment is implied by this record.
 
 ## Remaining release gates
+
+Historical release checklist retained for traceability. The gates below are
+completed or explicitly dispositioned by the final installed acceptance above;
+they are not outstanding instructions. Fleet rollout remains separate.
 
 1. Administrative closure is signed and pushed. Maintainer reviews the
    archive transition and complete branch diff, verifies source parity,

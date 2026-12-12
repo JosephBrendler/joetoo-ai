@@ -71,10 +71,15 @@ and native development qualification on December 11, 2026 (EST), at source
 `15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4`. See the task's evidence index for
 Plasma lifecycle, generic timing, aggregate managed-close reports, SDL sizing,
 `-V`, production-scale Wayland and native X11 qualification and limitations.
-Administrative evidence was signed and pushed at `98ae2fd`; the development
-task record is archived before maintainer PR/merge. Official source/ebuild
-integration and installed 0.1.3 acceptance remain pending. 0.1.2 remains the
-accepted release. This does not reopen Step 1.9 or authorize Version 2.
+Administrative evidence was signed and pushed at `98ae2fd`; the archive
+transition and maintenance task merged in [PR #42](https://github.com/JosephBrendler/joetoo-ai/pull/42)
+at `362933612e0336ff2f4d489c826497e42b4d08a7`.
+Official source `0c8f34c8` and overlay `064efaa4` were published.
+Installed qualification on gmki91 and q552u01 Wayland and slim2 native X11
+is complete with documented residual observations. The maintainer accepted
+0.1.3 as the V1 production baseline on December 12, 2026 (EST), ending native
+qualification. See [installed production evidence](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md).
+This does not reopen Step 1.9, authorize fleet rollout or open Version 2.
 
 ## Numbered implementation and review gates — V1 closure checkpoint
 
