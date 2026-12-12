@@ -53,6 +53,65 @@ AI policies.
 - `joetoo-kwind` OpenRC stop/restart must not close running Konsole, SSH, or
   other managed application windows. Keep daemon supervision independent of
   application process ownership; test this critical-path requirement early.
+- Following broker start or restart, native verification must establish
+  operational readiness before inspecting recovered state or invoking managed
+  operations. OpenRC reporting started is insufficient. Use `bounded polling`
+  of the broker's RegistryStatus D-Bus method and require both recovery
+  readiness and synchronized KWin observation. Use the established
+  milli_sleep helper with a configurable polling interval and attempt limit.
+  This is expemplified in joetoo-kwin's -z option implementation.
+  Do not substitute an arbitrary fixed delay. See the native testing procedure
+  in the project README.
+- When proposing native tests involving broker restart, use this block after
+  the service is restarted,
+
+```bash
+(
+    bus=org.joetoo.KWinBridge
+    path=/org/joetoo/KWinBridge
+
+    sleep_wait=50
+    max_attempts=300
+
+    READY=$FALSE
+
+    query=( jq -e )
+    query+=( '.recovery == "ready" and .observation.synchronized == true' )
+
+    for (( attempt=1; attempt<=max_attempts; attempt++ )); do
+        if status=$(qdbus6 "$bus" "$path" "${bus}.RegistryStatus" 2>/dev/null) &&
+           "${query[@]}" <<< "$status" >/dev/null 2>&1; then
+
+            READY=$TRUE
+            break
+        fi
+
+        if (( attempt < max_attempts )); then
+            milli_sleep "$sleep_wait"
+        fi
+    done
+
+    if [[ $READY ]]; then
+        printf 'Broker ready on check [%d/%d]\n' \
+            "$attempt" "$max_attempts"
+
+        printf 'Accumulated polling sleep: %d ms\n' \
+            "$(( sleep_wait * (attempt - 1) ))"
+
+        /usr/bin/joetoo-kwin -s
+    else
+        printf 'ERROR: Broker not ready after %d probes\n' \
+            "$max_attempts" >&2
+
+        /usr/bin/joetoo-kwin -s
+        exit 1
+    fi
+)
+
+# End of commands
+
+```
+
 - Runtime registry/checkpoint (current session) and restorable `.conf`
   snapshot (reboot) have different purposes. `-r` launches **new** windows;
   `-x` must not erase the last-good snapshot. Persist only appropriate data,
