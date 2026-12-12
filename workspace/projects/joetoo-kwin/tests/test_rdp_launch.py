@@ -125,8 +125,8 @@ class LaunchAdapterTests(unittest.TestCase):
         marker = 'joetoo-rdp-' + 'a' * 64
         args = adapter.development_argv('example.invalid', 3389, 'tester', marker)
         self.assertEqual(args[:4], ['sdl-freerdp', '/v:example.invalid:3389', '/u:tester', '/t:' + marker])
-        self.assertIn('/size:1024x768', args)
-        self.assertIn('/smart-sizing:800x600', args)
+        self.assertIn('/size:800x600', args)
+        self.assertIn('/smart-sizing:1024x768', args)
         self.assertEqual([a for a in args if a.startswith('/sec:')], ['/sec:nla'])
         self.assertEqual([a for a in args if a.startswith('/cert:')], ['/cert:deny'])
         self.assertFalse(any(a.startswith(('/p:', '/tls:')) for a in args))

@@ -39,3 +39,10 @@ must not run as root and should not terminate managed application children.
 
 Further details: [`../docs/joetoo-kwin_user_manual.md`](../docs/joetoo-kwin_user_manual.md)
 and [`../docs/configuration-reference.md`](../docs/configuration-reference.md).
+
+`JOETOO_KWIND_CORRELATION_SETTLE_MS=500` sets the generic broker identity
+observation interval (decimal 100..2000 ms). The usual layer precedence
+applies. A missing setting defaults to 500; invalid explicit values refuse
+startup. Restart in the graphical session to adopt a change. Reducing
+the interval shortens observation of competing identities; retain 500
+for ordinary use. This is not a CLI launch-plan setting.

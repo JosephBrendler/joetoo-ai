@@ -447,6 +447,24 @@ class SnapshotTests(PlannerHarness, unittest.TestCase):
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
         self.assertFalse(self.calls.exists())
         self.assertFalse(list(self.path.parent.glob('.validate-*')))
+    def test_unequal_rdp_sizes_survive_snapshot_without_reversing_settings(self):
+        from joetoo_kwin_rdp_target import sizing_arguments
+        entry = recipe('sdl-freerdp', 'rdp', 'rdp://user@host.example')
+        sizes = dict(rdp_remote_width='1024', rdp_remote_height='768',
+                     rdp_initial_client_width='800', rdp_initial_client_height='600',
+                     RDP_SMART_SIZING='0')
+        entry['settings'].update(sizes)
+        data = dict(protocol=1, entries=[entry])
+        text = snapshot_text(data)
+        save_snapshot(text, self.client, self.path)
+        restored = snapshot_read(self.path)
+        self.assertEqual(restored, text)
+        settings = json.loads(restored.splitlines()[1][8:])['settings']
+        self.assertEqual({k: settings[k] for k in sizes}, sizes)
+        self.assertEqual(sizing_arguments({k: settings[k] for k in sizes}),
+                         ['/size:800x600', '/smart-sizing:1024x768'])
+        self.assertFalse(self.calls.exists())
+
     def test_bad_plan_does_not_overwrite_last_good(self):
         good = snapshot_text(self.data); save_snapshot(good, self.client, self.path)
         invalid = json.loads(json.dumps(self.data)); invalid['entries'][0]['settings']['terminal_width_percent'] = '999'

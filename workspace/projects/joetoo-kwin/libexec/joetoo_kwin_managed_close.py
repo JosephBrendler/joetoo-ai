@@ -44,6 +44,13 @@ from joetoo_python import is_exact_int  # shared strict numerical type validatio
 SERVICE = 'org.joetoo.KWinCloseNative'
 PATH = '/org/joetoo/KWinCloseNative'
 
+# Protocol validation bounds, not operator-adjustable timing settings.
+# Preserve the small request/native-message limit. Aggregate broker reports
+# include one entry per target or exclusion; allow ample space for a complete
+# 512-record recoverable arrangement, including terminal result diagnostics.
+CLOSE_MESSAGE_MAX_CHARS = 8192
+CLOSE_REPORT_MAX_CHARS = 1024 * 1024
+
 # built-in close-operation time budgets, in milliseconds;
 # effective configuration may override these before validation
 DEFAULTS = {
@@ -134,12 +141,14 @@ def settings(values=None):
     return result
 
 
-def payload(text):
+def payload(text, *, max_chars=CLOSE_MESSAGE_MAX_CHARS):
     """decode a bounded JSON message while rejecting duplicate object keys
 
     Args:
-        text: JSON document supplied as a Python string, limited to
-            8192 characters; used for close requests and replies
+        text: JSON document supplied as a Python string
+        max_chars: character bound; the default applies to close requests,
+            settings and individual native replies. Only the authenticated
+            broker's aggregate frontend reports use the larger bound.
 
     Returns:
         decoded Python value; JSON objects become dictionaries, arrays
@@ -188,7 +197,7 @@ def payload(text):
     # reject non-string input before measuring length;
     # Python's `or` short-circuits, avoiding len() on invalid input
     # the limit counts Python string characters, not encoded UTF-8 bytes
-    if not isinstance(text, str) or len(text) > 8192:
+    if not isinstance(text, str) or len(text) > max_chars:
         raise ValueError('invalid close payload')
 
     # decode JSON and invoke unique() for every encountered object;
@@ -1409,7 +1418,8 @@ def frontend(scope, managed_id, values):  # pylint: disable=too-many-locals
                 'terminal': {k: os.environ.get(v, '') for k, v in (('service',
                     'KONSOLE_DBUS_SERVICE'), ('session', 'KONSOLE_DBUS_SESSION'), ('window',
                         'KONSOLE_DBUS_WINDOW'))},
-        }), timeout=limits['managed_close_prepare_timeout_ms']/1000)))
+        }), timeout=limits['managed_close_prepare_timeout_ms']/1000)),
+            max_chars=CLOSE_REPORT_MAX_CHARS)
         print(json.dumps(preview), flush=True)
         # Bash sees the sanitized preview first; no dispatch occurs unless
         # it replies with an exact CONFIRM line on the private input pipe
@@ -1420,7 +1430,8 @@ def frontend(scope, managed_id, values):  # pylint: disable=too-many-locals
         if not pinned.alive() or str(daemon.GetNameOwner('org.joetoo.KWinBridge')) != owner:
             return 1
         result = payload(str(api.CommitManagedClose(preview['request_id'],
-            timeout=limits['managed_close_dbus_timeout_ms']/1000)))
+            timeout=limits['managed_close_dbus_timeout_ms']/1000)),
+            max_chars=CLOSE_REPORT_MAX_CHARS)
         # after this RPC, the broker owns accepted work; losing stdin only
         # detaches the frontend, without cancelling or killing target windows
         control = select.poll()
@@ -1437,7 +1448,8 @@ def frontend(scope, managed_id, values):  # pylint: disable=too-many-locals
                 raise RuntimeError('accepted_result_unavailable')
             time.sleep(limits['managed_close_poll_ms']/1000)
             result = payload(str(api.ManagedCloseStatus(preview['request_id'],
-                timeout=limits['managed_close_dbus_timeout_ms']/1000)))
+                timeout=limits['managed_close_dbus_timeout_ms']/1000)),
+                max_chars=CLOSE_REPORT_MAX_CHARS)
         print(json.dumps(result), flush=True)
         return 0 if result.get('state') == 'succeeded' else 1
     finally:

@@ -3,13 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check packaged native effect provenance against the current KWin session."""
 
-import argparse  # select development record policy and explicit reporting
-import json  # bounded build records are data, never executable config
-import os  # local UID, procfs link and child environment
+import argparse  #........# select development record policy and explicit reporting
+import json  #............# bounded build records are data, never executable config
+import os  #..............# local UID, procfs link and child environment
 from pathlib import Path  # build record directories and compositor basename
-import re  # strict CPV/version and KWin supportInformation field matching
-import subprocess  # bounded installed-package query
-import sys  # stderr diagnostics and process exit status
+import re  #..............# strict CPV/version and KWin supportInformation field matching
+import subprocess  #......# bounded installed-package query
+import sys  #.............# stderr diagnostics and process exit status
 
 # Package-owned provenance is shared by all accounts, separate from config.
 BUILD_INFO = Path('/usr/share/joetoo-kwin/build-info')

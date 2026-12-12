@@ -303,8 +303,10 @@ def development_argv(host, port, username, marker, client_settings=None):
         '/v:' + host + ':' + str(port),           # remote endpoint
         '/u:' + username,                         # remote account
         '/t:' + marker,                           # temporary window-title marker
-        '/size:1024x768',                         # remote desktop dimensions
-        '/smart-sizing:800x600',                  # initial client display dimensions
+        # SDL3 3.32.1 saves /size for the local window and uses
+        # /smart-sizing dimensions for the remote desktop (see sizing_arguments).
+        '/size:800x600',                          # initial client display dimensions
+        '/smart-sizing:1024x768',                 # remote desktop dimensions
         '/log-level:INFO',                        # general FreeRDP logging threshold
         '/log-filters:com.freerdp.client.SDL:DEBUG',  # SDL-specific backend evidence
     ] + policy

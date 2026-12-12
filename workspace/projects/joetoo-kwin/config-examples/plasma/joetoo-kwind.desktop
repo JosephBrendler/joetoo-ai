@@ -1,0 +1,10 @@
+# Copyright 2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=joetoo KWin Bridge
+Comment=Start the OpenRC user-level KWin broker
+Exec=rc-service -U joetoo-kwind start
+OnlyShowIn=KDE;
+Terminal=false
+StartupNotify=false

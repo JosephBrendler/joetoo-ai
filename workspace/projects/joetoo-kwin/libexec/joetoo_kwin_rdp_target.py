@@ -339,9 +339,9 @@ def sizing_arguments(data):
         data: dictionary containing supported RDP client setting overrides
 
     Returns:
-        list: remote desktop size argument and either the configured
-            initial smart-sizing dimensions or an explicit smart-sizing
-            disable argument
+        list: SDL size and smart-sizing arguments encoding the configured
+            remote desktop and initial local client dimensions, or an
+            explicit smart-sizing disable argument
 
     Raises:
         ValueError: if the supplied configuration fails validation
@@ -362,14 +362,19 @@ def sizing_arguments(data):
     # apply defaults for omitted settings before constructing arguments
     s = settings(data)
 
-    # always specify the requested remote desktop dimensions using /size:;
-    # when smart sizing is enabled, specify the initial local client
-    # dimensions using /smart-sizing:WIDTHxHEIGHT;
-    # otherwise explicitly disable smart sizing rather than rely on
-    # the installed client's default behavior
+    # FreeRDP 3.32.1 SDL3 sdl_context.cpp saves DesktopWidth/Height as
+    # the local window size, then replaces them with SmartSizingWidth/Height.
+    # With smart sizing enabled, /size therefore selects the initial local
+    # client dimensions and /smart-sizing selects the remote desktop.
+    # The planner still owns the final decorated outer frame.
+    if s['RDP_SMART_SIZING']:
+        return [f"/size:{s['rdp_initial_client_width']}x{s['rdp_initial_client_height']}",
+                f"/smart-sizing:{s['rdp_remote_width']}x{s['rdp_remote_height']}"]
+
+    # Without smart sizing, retain the requested remote size and explicitly
+    # disable scaling; initial local dimensions are validated but unused.
     return [f"/size:{s['rdp_remote_width']}x{s['rdp_remote_height']}",
-            (f"/smart-sizing:{s['rdp_initial_client_width']}x{s['rdp_initial_client_height']}"
-             if s['RDP_SMART_SIZING'] else '/smart-sizing:off')]
+            '/smart-sizing:off']
 
 
 def security_arguments(data):

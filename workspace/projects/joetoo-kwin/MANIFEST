@@ -69,6 +69,11 @@ config-readme|config-examples/system/README_system_defaults_conf.md
 config-example|config-examples/user/defaults.conf
 config-readme|config-examples/user/README_user_defaults_conf.md
 
+# Inactive Plasma lifecycle templates; never install into HOME.
+config-example|config-examples/plasma/joetoo-kwind.desktop
+config-example|config-examples/plasma/joetoo-kwind.shutdown
+config-readme|config-examples/plasma/README_plasma_lifecycle.md
+
 # A selected plan and the short/long templates have source-root companions.
 config-template|joetoo-kwin-per-run-template.conf
 config-template|joetoo-kwin-template.conf

@@ -64,12 +64,15 @@ class TargetTests(unittest.TestCase):
 
     def test_settings_defaults_and_pure_sdl_mapping_preserve_frame_separation(self):
         self.assertEqual(rdp.settings({}), rdp.DEFAULTS)
-        self.assertEqual(rdp.sizing_arguments({}), ['/size:1024x768', '/smart-sizing:800x600'])
+        self.assertEqual(rdp.sizing_arguments({}), ['/size:800x600', '/smart-sizing:1024x768'])
         result = rdp.sizing_arguments(dict(rdp_remote_width='1920', rdp_remote_height='1080',
             rdp_initial_client_width='900', rdp_initial_client_height='700'))
-        self.assertEqual(result, ['/size:1920x1080', '/smart-sizing:900x700'])
+        self.assertEqual(result, ['/size:900x700', '/smart-sizing:1920x1080'])
         self.assertEqual(rdp.sizing_arguments({'RDP_SMART_SIZING': ''}),
                          ['/size:1024x768', '/smart-sizing:off'])
+        self.assertEqual(rdp.sizing_arguments(dict(rdp_remote_width=1920, rdp_remote_height=1080,
+            rdp_initial_client_width=900, rdp_initial_client_height=700, RDP_SMART_SIZING=False)),
+                         ['/size:1920x1080', '/smart-sizing:off'])
         self.assertEqual(rdp.settings({'RDP_SMART_SIZING': '0'})['RDP_SMART_SIZING'], True)
         self.assertEqual(rdp.settings({'RDP_SMART_SIZING': False})['RDP_SMART_SIZING'], False)
 

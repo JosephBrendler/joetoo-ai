@@ -56,6 +56,11 @@ explicit path adjustment; this transition does not modify user profiles.
 record Version 1 closure, merged December 9, 2026 through [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41)
 at `f1b9d17`. All 44 Step 1.9 task files were retained.
 [Step 1.7](task_step1.7/README.md) and [Step 1.8](task_step1.8/README.md)
-are also accepted/merged and archived. No task is active; see the
+are also accepted/merged and archived.
+[V1 0.1.3 maintenance](task_v1_0.1.3/README.md) and its
+[archived handoff](task_v1_0.1.3/HANDOFF.md) record qualified development and
+administrative evidence at `98ae2fd`; all five task files are retained.
+The development record is archived before PR/merge; official source/ebuild
+release and installed acceptance are still pending. See the
 [project status and maintenance policy](../README.md#future-development-and-maintenance).
 Archival records are not active permission.

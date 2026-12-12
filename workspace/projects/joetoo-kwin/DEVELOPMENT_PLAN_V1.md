@@ -65,6 +65,17 @@ Version 1 corrective branch/task and reconciled into Version 2 as appropriate.
 See [future development and maintenance](README.md#future-development-and-maintenance)
 for the agreed policy. No new development step is opened by this record.
 
+The bounded [archived 0.1.3 maintenance task](archive/task_v1_0.1.3/README.md) completed
+candidate implementation, headless regression (1270 Python and 180 JS tests)
+and native development qualification on December 11, 2026 (EST), at source
+`15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4`. See the task's evidence index for
+Plasma lifecycle, generic timing, aggregate managed-close reports, SDL sizing,
+`-V`, production-scale Wayland and native X11 qualification and limitations.
+Administrative evidence was signed and pushed at `98ae2fd`; the development
+task record is archived before maintainer PR/merge. Official source/ebuild
+integration and installed 0.1.3 acceptance remain pending. 0.1.2 remains the
+accepted release. This does not reopen Step 1.9 or authorize Version 2.
+
 ## Numbered implementation and review gates — V1 closure checkpoint
 
 Completion history is maintained in README and task evidence. Each gate

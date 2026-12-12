@@ -53,6 +53,14 @@ cli_timeout_kill_grace=1s
 # Generic placement/registration polling is distinct from the RDP/VNC workers
 # and the initial-focus timers. Preserve the previously fixed 5 s/15 s
 # nominal sleep budgets; D-Bus round-trip time is additional.
+# User-configurable polling cadence (milliseconds); the derived attempt counts
+# and sleep operands below retain the legacy values for operations which do not
+# source CLI configuration. These are client sleep budgets, not broker leases.
+placement_poll_interval_ms=100
+managed_registration_poll_interval_ms=100
+placement_poll_budget_ms=5000
+launch_placement_poll_budget_ms=15000
+managed_registration_poll_budget_ms=15000
 placement_poll_attempts=50
 launch_placement_poll_attempts=150
 placement_poll_interval_s=0.1
@@ -72,7 +80,7 @@ usage_entry() # Print one aligned label and description using Joetoo colors
     # printf supplies spaces; the Bash substitution turns each into a dot.
     printf -v _ue_padding '%*s' "$((20 - ${#_ue_label}))" ''
     _ue_padding=${_ue_padding// /.}
-    j_msg "-${notice}" -m "${BMon-}  ${_ue_label}${Boff-}${Con-} ${_ue_padding}: ${_ue_description}${Boff-}"
+    j_msg "-${notice}" -mp "    ${BMon-}${_ue_label}${Boff-}${Con-} ${_ue_padding}: ${_ue_description}${Boff-}"
 }
 # @usage usage_entry LABEL DESCRIPTION
 # @args LABEL: fixed ASCII label, at most 20 characters; DESCRIPTION: help text.
@@ -99,25 +107,27 @@ usage() # Print the production CLI operation, option, argument and example guide
     usage_entry '-z' 'Confirm archive/reset of an obsolete runtime checkpoint'
     usage_entry '-S [HISTORY_DEPTH]' 'Save the complete eligible arrangement and original policy'
     usage_entry '-r' 'Validate, confirm and restore last-good as new instances'
+    usage_entry '-V' 'Display package version and recorded KWin build info'
     usage_entry '-h|--help' 'Display this message (standalone --help)'
     j_msg "-${notice}" -p "${BYon-}Options --${Boff-}"
     usage_entry '-f CONFIG' 'Select an alternative per-run configuration'
     usage_entry '-v' 'Increase verbosity (may repeat)'
     usage_entry '-q' 'Decrease verbosity (may repeat)'
     j_msg "-${notice}" -p "${BYon-}Arguments --${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  -L DESKTOP PROGRAM MODE TARGET [over|under]${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  -m [DESKTOP] l|r${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  -m DESKTOP | DESKTOP X Y | [DESKTOP] X Y WIDTH HEIGHT${Boff-}"
-    j_msg "-${notice}" -mp "${BCon-}  move DESKTOP X Y WIDTH HEIGHT${Boff-} (compatibility)"
+    j_msg "-${notice}" -mp "    ${BCon-}-L DESKTOP PROGRAM MODE TARGET [over|under]${Boff-}"
+    j_msg "-${notice}" -mp "    ${BCon-}-m [DESKTOP] l|r${Boff-}"
+    j_msg "-${notice}" -mp "    ${BCon-}-m DESKTOP | DESKTOP X Y | [DESKTOP] X Y WIDTH HEIGHT${Boff-}"
+    j_msg "-${notice}" -mp "    ${BCon-}move DESKTOP X Y WIDTH HEIGHT${Boff-} (compatibility)"
     usage_entry 'HISTORY_DEPTH' "Retain 1..1000 snapshots (${Won-}built-in default:${Con-} 10)"
     j_msg "-${notice}" -p "${BYon-}Configured recipe examples --${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  4|konsole|local|btop|panel${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  4|konsole|ssh|user@host|panel${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  5|dolphin|local|/tmp|over${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  6|dolphin|sftp|sftp://user@host/|over${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  7|vncviewer|ssh|ssh://user@host/display/1|over${Boff-}"
-    j_msg "-${notice}" -mp "${_quote_color-}  8|sdl-freerdp|rdp|rdp://user@host:3389|under${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}4|konsole|local|btop|panel${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}4|konsole|ssh|user@host|panel${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}5|dolphin|local|/tmp|over${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}6|dolphin|sftp|sftp://user@host/|over${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}7|vncviewer|ssh|ssh://user@host/display/2|over${Boff-}"
+    j_msg "-${notice}" -mp "    ${_quote_color-}8|sdl-freerdp|rdp|rdp://user@host:3389|under${Boff-}"
     j_msg "-${notice}" -p "${BYon-}Command examples --${Boff-}"
+    usage_entry 'Show version' "${_func_color-}${PN}${Boff-} ${_data_color-}-V${Boff-}"
     usage_entry 'Validate plan' "${_func_color-}${PN}${Boff-} ${_data_color-}-c${Boff-}"
     usage_entry 'Launch plan' "${_func_color-}${PN}${Boff-} ${_data_color-}-f${Boff-} layout.conf ${_data_color-}-o${Boff-}"
     usage_entry 'Launch SSH' "${_func_color-}${PN}${Boff-} ${_data_color-}-L 7${Boff-} konsole ssh user@host"
@@ -126,25 +136,25 @@ usage() # Print the production CLI operation, option, argument and example guide
     usage_entry 'Save history' "${_func_color-}${PN}${Boff-} ${_data_color-}-S 5${Boff-}"
     usage_entry 'Move window' "${_func_color-}${PN}${Boff-} ${_data_color-}-m 4 r${Boff-}"
     j_msg "-${notice}" -p "${BRon-}Notes and safety --${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (1) Select exactly one operation; options precede -L and -m.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (2) Configuration files are executed when sourced and must be trustworthy, valid Bash.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (3) -L uses the configured recipe's parameter order, substituting spaces for pipes (|).${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (4) Quote targets containing spaces or an empty target for Dolphin home.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (5) -L defaults to over; panel is available only in configured plans.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (6) under is one-shot stacking, not persistent keep-below.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (7) -f is supported with -c, -o, -L, -d, -x and l/r layout moves.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (8) -S depth overrides snapshot_history_depth; -f is not supported with -S.${Boff-}"
-    j_msg "-${notice}" -m "${Con-}  (9) -l shows original recipes at info verbosity or higher; -i always shows them.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (10) Launch, managed close and restore require confirmation.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (11) Placement does not establish remote connection health; check authentication in the client.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (12) Set screen_width/screen_height explicitly in the launch configuration.${Boff-}"
-    j_msg "-${notice}" -mp "${Con-}      User plan: \${XDG_CONFIG_HOME:-\$HOME/.config}/joetoo-kwin/joetoo-kwin.conf${Boff-}"
-    j_msg "-${notice}" -mp "${Con-}      Fallback: /etc/joetoo-kwin/joetoo-kwin.conf (relative XDG paths ignored)${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (13) SFTP: sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH]; inspect listing in Dolphin.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (14) RDP: rdp://USER@HOST[:PORT].${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (15) VNC: ssh://[USER@]HOST[:SSH_PORT]/display/N or /port/P; forwarded endpoints use loopback.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (16) -S refuses incomplete or ineligible arrangements; it never saves a partial selection.${Boff-}"
-    j_msg "-${notice}" -m "${Con-} (17) -z requires an obsolete checkpoint and normal confirmation; no windows close.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (1) Select exactly one operation; options precede -L and -m.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (2) Configuration files are executed when sourced and must be trustworthy, valid Bash.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (3) -L uses the configured recipe's parameter order, substituting spaces for pipes (|).${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (4) Quote targets containing spaces or an empty target for Dolphin home.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (5) -L defaults to over; panel is available only in configured plans.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (6) under is one-shot stacking, not persistent keep-below.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (7) -f is supported with -c, -o, -L, -d, -x and l/r layout moves.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (8) -S depth overrides snapshot_history_depth; -f is not supported with -S.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-} (9) -l shows original recipes at info verbosity or higher; -i always shows them.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(10) Launch, managed close and restore require confirmation.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(11) Placement does not establish remote connection health; check authentication in the client.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(12) Set screen_width/screen_height explicitly in the launch configuration.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}     User plan: \${XDG_CONFIG_HOME:-\$HOME/.config}/joetoo-kwin/joetoo-kwin.conf${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}     Fallback: /etc/joetoo-kwin/joetoo-kwin.conf (relative XDG paths ignored)${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(13) SFTP: sftp://[USER@]HOST[:PORT][/ABSOLUTE/PATH]; inspect listing in Dolphin.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(14) RDP: rdp://USER@HOST[:PORT].${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(15) VNC: ssh://[USER@]HOST[:SSH_PORT]/display/N or /port/P; forwarded endpoints use loopback.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(16) -S refuses incomplete or ineligible arrangements; it never saves a partial selection.${Boff-}"
+    j_msg "-${notice}" -mp "   ${Con-}(17) -z requires an obsolete checkpoint and normal confirmation; no windows close.${Boff-}"
 }
 # @usage usage
 # @ret Returns final j_msg status; output follows header verbosity.
@@ -178,11 +188,11 @@ parse_cmdline() # Separate common options from the selected mission and operands
     # assigning each recognized option character to _pc_opt;
     # a colon after an option character indicates a required operand
     #
-    # TODO (version 2): consider using ':cmof:vqhLxd:sSli:rz'
+    # TODO (version 2): consider using ':cmof:vVqhLxd:sSli:rz'
     # to obtain the required -d and -i operands through OPTARG;
     # the optional -S operand must still be handled separately;
     # review compatibility with the existing command-line grammar
-    while getopts ':cmof:vqhLxdsSlirz' _pc_opt; do
+    while getopts ':cmof:vVqhLxdsSlirz' _pc_opt; do
         case $_pc_opt in
             # as cmdline is parsed, accumulate occurrences of -v or -q in an array to apply afterward
             v|q) cli_verbosity+=("$_pc_opt") ;;
@@ -190,7 +200,7 @@ parse_cmdline() # Separate common options from the selected mission and operands
                 config=$OPTARG
                 CONFIG_SELECTED=$TRUE
                 ;;
-            c|m|o|h|L|x|d|s|S|l|i|r|z)   # these flags identify operations
+            c|m|o|h|L|x|d|s|S|l|i|r|z|V)   # these flags identify operations
                 # perform only one operation at a time - exit now if cmdline has more than one
                 [[ -z $cli_operation ]] || {
                     bad_args 'select exactly one operation'
@@ -653,6 +663,36 @@ runtime_libexec_dir() # print the libexec directory associated with the running 
 # @note does not check whether the selected directory or its files exist;
 # @append callers perform those checks or report subsequent execution errors
 
+configure_generic_polling() # Resolve validated cadence without shortening sleep budgets
+{
+    # Exact divisors retain the original nominal budgets, without rounding or
+    # changing broker deadlines. Reject invalid input before any submission.
+    if [[ ! $placement_poll_interval_ms =~ ^[1-9][0-9]{1,2}$ ||
+          ! $managed_registration_poll_interval_ms =~ ^[1-9][0-9]{1,2}$ ]] ||
+       (( placement_poll_interval_ms < 10 || placement_poll_interval_ms > 250 ||
+          managed_registration_poll_interval_ms < 10 || managed_registration_poll_interval_ms > 250 )); then
+        bad_args 'generic polling intervals must be decimal integers in 10..250 ms'
+        return 2
+    fi
+    if (( placement_poll_budget_ms % placement_poll_interval_ms ||
+          launch_placement_poll_budget_ms % placement_poll_interval_ms ||
+          managed_registration_poll_budget_ms % managed_registration_poll_interval_ms )); then
+        bad_args 'generic polling intervals must divide their 5000/15000 ms sleep budgets exactly'
+        return 2
+    fi
+    placement_poll_attempts=$(( placement_poll_budget_ms / placement_poll_interval_ms ))
+    launch_placement_poll_attempts=$(( launch_placement_poll_budget_ms / placement_poll_interval_ms ))
+    managed_registration_poll_attempts=$(( managed_registration_poll_budget_ms / managed_registration_poll_interval_ms ))
+    # printf supplies a locale-independent decimal point in the literal format.
+    printf -v placement_poll_interval_s '0.%03d' "$placement_poll_interval_ms"
+    printf -v managed_registration_poll_interval_s '0.%03d' "$managed_registration_poll_interval_ms"
+}
+# @usage configure_generic_polling
+# @ret 0 on valid cadence; 2 on invalid configuration.
+# @vars Reads configured millisecond intervals and nominal sleep budgets.
+# @append Sets the existing client poll counts and fractional sleep operands.
+# @rule Never changes the broker's correlation/placement deadlines.
+
 check_plan() # Load effective policy, validate and render a dry-run or launch plan
 {
     local _cp_script_dir _cp_layer _cp_single_slot _cp_record
@@ -680,6 +720,7 @@ check_plan() # Load effective policy, validate and render a dry-run or launch pl
         desktop_session_list=("$_cp_record")
         desktop_session_frames=() # A one-recipe -L uses ordinary graphical policy.
     fi
+    configure_generic_polling || return $?
     announce_act_report "$notice" 'Validating configured launch intent' validate_plan || return $?
     # The slot returned by the retained registry is advisory; the
     # planner increments its per-desktop counter and the broker later checks
@@ -705,6 +746,7 @@ check_plan() # Load effective policy, validate and render a dry-run or launch pl
     info_varlist+=" sftp_advisory_ssh_port"
     local debug_varlist="snapshot_validation_timeout_ms initial_focus_timeout_ms"
     debug_varlist+=" initial_focus_poll_interval_ms single_lower_settle_ms sftp_capability_timeout_ms"
+    debug_varlist+=" placement_poll_interval_ms managed_registration_poll_interval_ms"
     debug_varlist+=" rdp_registration_poll_ms rdp_registration_event_limit rdp_registration_window_limit"
     debug_varlist+=" rdp_backend_log_byte_limit rdp_x11_identity_settle_ms"
     debug_varlist+=" vnc_ssh_start_timeout_ms vnc_supervisor_poll_interval_ms vnc_cleanup_timeout_ms"
@@ -799,10 +841,10 @@ validate_geometry() # Validate five legacy explicit move/launch geometry operand
 wait_for_request() # Poll a placement request and report its terminal or missing result
 {
     local _wr_request=$1 _wr_label=$2 _wr_attempt _wr_status _wr_rc=1 _wr_level=$err
-    # Nominal sleep budget, excluding IPC latency: 50 polls at 100 ms.
+    # Nominal sleep budget, excluding IPC latency: 5 s (default 50 polls at 100 ms).
     # The broker can terminate a request earlier; this is not its deadline.
     local _wr_limit=$placement_poll_attempts _wr_increment=$placement_poll_interval_s
-    # Launch and optional-move use 150 polls with the same sleep interval.
+    # Launch and optional-move use 15 s (default 150 polls) at the same cadence.
     [[ $_wr_label == launch || $_wr_label == optional-move ]] && _wr_limit=$launch_placement_poll_attempts
     for ((_wr_attempt=0; _wr_attempt<_wr_limit; _wr_attempt++)); do
         # Poll the existing request ID; this is a status query, not a second
@@ -1017,6 +1059,7 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
             }
         done
         apply_cli_verbosity || return $?
+        configure_generic_polling || return $?
         announce_act_report "$info" 'Validating layout geometry' validate_layout_geometry || return $?
         # The two-panel planner owns the shared left/right geometry.
         if [[ $_mw_side == l ]]; then
@@ -2110,6 +2153,100 @@ reset_obsolete_checkpoint() # Archive obsolete runtime state and restart the bro
 # @rule No changes to durable snapshots, configurations or application windows.
 # @note On archive failure, attempt to restart only if the broker is proved stopped.
 
+print_version() # emit the package version and recorded KWin build info on stdout
+{
+    local _pv_dir="/usr/share/joetoo-kwin/build-info"
+    local _pv_backend _pv_file _pv_output _pv_lookup_rc _pv_line _pv_rc=0
+    local _pv_jq_filter
+
+    # these are requested data, not verbosity-dependent progress messages;
+    j_msg "-${notice}" -p "$PN Version: $BUILD" || return 1
+    j_msg "-${notice}" -p "KWin build info:" || return 1
+
+    # construct the filter in parts for readability;
+    # in single quotes to prevent bash expansion, preserving vars and interpolation for jq;
+    # do this once, for reuse with both backend records;
+    # each appended fragment includes the spaces needed to separate tokens
+    _pv_jq_filter='if length == 1 and'                  # exactly one JSON input
+    _pv_jq_filter+=' (.[0] | type == "object")'         # first input is an object
+    _pv_jq_filter+=' then .[0]'                         # unwrap the slurped array
+    _pv_jq_filter+=' else error("expected one build-info object")' # reject input
+    _pv_jq_filter+=' end'                               # close first if
+    _pv_jq_filter+=' | if .schema == 1 and'             # require schema version 1
+    _pv_jq_filter+=' all(.compositor, .package,'        # test first two fields
+    _pv_jq_filter+=' .sdk, .sdk_version;'               # then remaining fields
+    _pv_jq_filter+=' type == "string" and length > 0'   # require nonempty strings
+    _pv_jq_filter+=' and (test("[[:cntrl:]]") | not))'  # reject control characters
+    _pv_jq_filter+=' then ("compositor", "package",'    # first display keys
+    _pv_jq_filter+=' "sdk", "sdk_version") as $key'     # bind each key in turn
+    _pv_jq_filter+=' | " \($prefix)\($key): \(.[$key])"' # render key and value (with format spacing)
+    _pv_jq_filter+=' else error("invalid build-info fields")' # reject fields
+    _pv_jq_filter+=' end'                              # close second if
+
+    # report both (wayland, x11) package-owned records in a stable order;
+    # a build may provide only one backend; absence is not an error
+    for _pv_backend in wayland x11; do
+        _pv_file="$_pv_dir/kwin-${_pv_backend}.json"
+
+        # guard: check config_path_present; returns -
+        # 0 = present paths (including symlinks),
+        # 1 = absence
+        # 2 = inaccessible location (already reported)
+        if config_path_present "$_pv_file"; then
+            # reject directories, broken symlinks and unreadable files
+            if [[ ! -f $_pv_file || ! -r $_pv_file ]]; then
+                j_msg "-${err}" -p "Cannot read KWin build-info record: [$_pv_file]"
+                _pv_rc=1
+                continue
+            fi
+        else
+            # capture the helper status before another command overwrites it
+            _pv_lookup_rc=$?
+            if (( _pv_lookup_rc == 1 )); then
+                j_msg -m "[$_pv_backend]: no packaged build-info record" || return 1
+            else
+                _pv_rc=1
+            fi
+            continue
+        fi
+
+        # read JSON as data, never as Bash source;
+        # -s (slurp) collects all inputs into an array for the count check;
+        # -e (exit-status) makes empty/false/null results unsuccessful;
+        # -r (raw-output) emits strings without JSON quoting;
+        # --arg prefix supplies the backend prefix as a jq string variable;
+        # capture all output and the command status before displaying any
+        # field so a failed validation cannot emit a partial record
+        if ! _pv_output=$(jq -ser --arg prefix "${_pv_backend}_" "$_pv_jq_filter" "$_pv_file"); then
+            j_msg "-${err}" -p "Cannot parse KWin build-info record: [$_pv_file]"
+            _pv_rc=1
+            continue
+        fi
+
+        # read each formatted line literally
+        # (IFS= preserves indentation; -r preserves backslashes)
+        while IFS= read -r _pv_line; do
+            # use j_msg to render each line of kwin build-info
+            #   -m suppresses the emoji prefix (uses standard ascii prefix)
+            j_msg -m "$_pv_line" || return 1
+        done <<< "$_pv_output"
+    done
+
+    # a failed record does not prevent inspection of the other backend;
+    # return the accumulated result rather than the last jq or j_msg status
+    return "$_pv_rc"
+}
+# @usage print_version
+# @ret 0 on successful display, including absent optional backend records;
+# @append 1 on an inaccessible, unreadable or invalid present record, or
+# @append a reported output failure.
+# @deps config_path_present, jq, j_msg, read (Bash builtin)
+# @vars Reads PN, BUILD, notice and err; j_msg uses header messaging policy.
+# @rule Treat package build-info JSON as data, never executable shell input.
+# @note Reports recorded package provenance, not live compatibility; -s
+# @append performs the separate running-KWin check.
+# @note No launch configuration, broker query or control-focus operation.
+
 #-----[ main script ]--------------------------------------------------------
 
 # main dispatch follows all definitions;
@@ -2126,8 +2263,8 @@ case $cli_operation in
     -m|move|-o|-L|-r|-d|-x)
         check_native_build_info || exit $? ;;
 esac
-# Administrative reset never captures/restores focus or sources a launch plan.
-if [[ $cli_operation != -z ]]; then
+# Administrative reset and version display never capture/restore focus.
+if [[ $cli_operation != -z && $cli_operation != -V ]]; then
     control_focus_capture
     trap 'control_focus_on_exit "$?"' EXIT
 fi
@@ -2143,6 +2280,7 @@ esac
 # Quoted array expansion preserves spaces, empty targets and operand order.
 set -- "$cli_operation" "${cli_args[@]}"
 case ${1:-} in
+    -V) print_version ;;
     -m|move)
         shift
         move_window "$@" ;;
@@ -2187,7 +2325,7 @@ esac
 # Capture the mission result before reporting/restoration can overwrite $?.
 # Restoration consumes its handle, so the EXIT hook cannot activate twice.
 mission_rc=$?
-if [[ $cli_operation != -z ]]; then
+if [[ $cli_operation != -z && $cli_operation != -V ]]; then
     control_focus_restore
 fi
 exit "$mission_rc"

@@ -27,6 +27,9 @@ if [ ! "${_JOETOO_KWIND_CONFIG_LOADING:-${FALSE}}" ]; then
     JOETOO_KWIND_RESIDENT_JS="/usr/share/joetoo-kwin/joetoo-kwin-resident.js"
     JOETOO_KWIND_SCRIPT_NAME="joetoo-bridge"
 
+    # Generic identity observation interval in milliseconds (100..2000).
+    JOETOO_KWIND_CORRELATION_SETTLE_MS=500
+
     # root-managed policy for all users of this user service.
     if [ -r /etc/user/conf.d/joetoo-kwind ]; then
         . /etc/user/conf.d/joetoo-kwind

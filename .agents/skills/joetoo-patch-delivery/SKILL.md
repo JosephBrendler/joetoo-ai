@@ -224,7 +224,7 @@ If offering a standalone patch as an alternative, use a separately complete, tes
 4. run post-application validation (maintainer will copy results to return to ai assistant for confirmationthen)
 5. submit copy/pasted output with results from relevant steps to ai assistanc with clarifying observatons or further instructions for next step
 
-### Mandatory conversational delivery of runnable commands
+### 6.1 Mandatory conversational delivery of runnable commands
 
 The assistant's delivery response must be operationally self-contained. A download link, description of the verification procedure, or reference to commands in a bundled README is not sufficient.
 
@@ -306,7 +306,7 @@ For actual application, use a subshell so a failure does not terminate the maint
 
 For simple single patches without a preflight, the recipient instructions must still cover path, branch/source-state expectations, `--stat`, `--check`, actual `--verbose` application, skip detection, syntax/focused tests where applicable, and post-apply status.
 
-### ZIP workflow: two deliberate phases, using extracted paths
+### 6.2 ZIP workflow: two deliberate phases, using extracted paths
 
 When delivering a ZIP, **lead with the ZIP link** and state clearly that it must be unzipped. Supply the following **two separate runnable phases** with actual filenames substituted. The names below are templates, not user-ready instructions.
 
@@ -382,6 +382,31 @@ The two examples use one broker file, one patch, and a bundled `SHA256SUMS`. Rep
 The extraction path in Phase 2 **must match** Phase 1. If a directory already exists, stop; choose an explicit new versioned directory and update both phases rather than silently extracting over stale files. `set -euo pipefail` and the subshell catch many failures without closing the interactive shell, but neither supplies rollback after a partial real application.
 
 **Self-contained recipient commands:** each runnable block must assign its own patch/archive path **inside that block** and verify the named file exists. Do not rely on a `$patch` variable left in the maintainer's interactive shell or an earlier snippet. A checksum check must cover the same explicitly assigned file that subsequent patch commands will use.
+
+### 6.3 Small-patch interactive review and application
+
+The normal workflow separates preflight, maintainer preview, deliberate application and subsequent validation. A single interactive review-and-application command block may be offered for a small, localized patch when every eligibility criterion is satisfied and the maintainer has explicitly approved this workflow.
+
+| Criterion | Eligibility requirement |
+| --- | --- |
+| Number of patches | Exactly one |
+| Modified files | Exactly one existing file |
+| Change size | No more than 100 added plus deleted lines |
+| Number of hunks | No more than five |
+| New, deleted or renamed files | None |
+| File-mode changes | None |
+| Source identity | Complete pre- and post-patch identities established |
+| Producer verification | Actual isolated application to complete source |
+| Behavioral scope | Localized and readily understood |
+| Sensitive behavior | No changes to authentication, security, ownership, persistence, concurrency, IPC protocols or resource lifecycle |
+| Authorization | Explicit maintainer approval of the abbreviated procedure |
+
+- All eligibility requirements must be satisfied. Numerical limits are upper bounds, not sufficient evidence of low risk. The maintainer may require the normal workflow for any otherwise eligible patch.
+- This abbreviated workflow does not waive producer-side verification. Verify the complete pre-patch and candidate files, actual application from the intended directory, output identities, relevant syntax and applicable focused tests.
+- Before displaying the command block, state that it can modify the real checkout after interactive approval. Verify the patch checksum, branch, prerequisite source identity and file mode. Display the complete patch and request a deliberate affirmative response, such as typing yes.
+- Any other response must terminate without modifying the checkout. After approval, verify successful application messages, reject skipped paths, verify resulting source identities and run applicable validation.
+- The subshell and interactive approval mechanism do not provide rollback.
+- Do not use this exception for sequential patches, incomplete source fixtures, unresolved identity discrepancies or changes to sensitive behavior. When uncertain about eligibility, use the normal separate-phase workflow.
 
 ## 7. Preservation, failures, and expected postconditions
 

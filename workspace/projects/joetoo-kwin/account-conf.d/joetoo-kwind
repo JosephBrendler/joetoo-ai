@@ -11,3 +11,6 @@
 JOETOO_KWIND_SCRIPT_NAME="joetoo-bridge"
 # To override an executable for a controlled development test only:
 # JOETOO_KWIND_EXEC="/absolute/path/to/verified/joetoo-kwind"
+
+# Optional broker-wide generic identity observation interval (100..2000 ms).
+# JOETOO_KWIND_CORRELATION_SETTLE_MS=500

@@ -82,6 +82,28 @@ This is an **example of an existing convention**, not an instruction to insert t
 
 Do not import this table as a complete public API specification; it is a navigation index. Leading-underscore functions are normally implementation details unless inspected source shows otherwise.
 
+### Preferred Joetoo messaging idioms
+
+Use the established messaging conventions rather than assembling unnecessary combinations of message-policy overrides.
+
+| Intended presentation | Preferred idiom |
+|---|---|
+| Normal notice with Unicode prefix | `j_msg "-${notice}" -p "message"` |
+| Standard ASCII prefix instead of emoji | `j_msg "-${notice}" -m "message"` |
+| No emoji or ASCII prefix | `j_msg "-${notice}" -mp "message"` |
+| Announce an action on an open status line | `j_msg "-${notice}" -p -n "message"` |
+| Error diagnostic | `j_msg "-${err}" -p "message"` |
+
+Use named severity variables (as demonstrated above) rather than numeric severity literals in ordinary Joetoo application code.
+
+Use `-u` only when unconditional output is an explicit requirement. Do not combine `-u` with a severity selection: unconditional output and severity-dependent messaging express different policies.
+
+Preserve normal backslash interpretation unless the message's actual data contract requires literal rendering. Use `-E` when needed for literal external data; do not add it indiscriminately to ordinary fixed messages.
+
+Do not introduce additional message-policy overrides merely because they are available. Select the simplest idiom that expresses the intended presentation and reporting behavior.
+
+For announce–act–report sequences, follow the dedicated AAR skill, including preservation of the action result and explicit reporting-status handling.
+
 ## Messaging model: important distinctions
 
 The `j_msg` entry point implements RFC-5424-style severities, with values **0 through 7**: `emerg`, `alert`, `crit`, `err`, `warn`, `notice`, `info`, and `debug`. Larger values are less severe. Example calls from the demonstration:

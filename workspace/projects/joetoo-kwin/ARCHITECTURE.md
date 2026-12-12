@@ -463,6 +463,15 @@ timing should be inventoried and migrated in focused, compatible increments.
 Configuration values do not confer managed ownership or make unsupported
 program/mode combinations executable.
 
+The V1 0.1.3 generic correlation settle policy is supplied through OpenRC
+service configuration (`JOETOO_KWIND_CORRELATION_SETTLE_MS`, default 500 ms,
+range 100..2000 ms). CLI placement and managed-registration polling use
+`placement_poll_interval_ms` and `managed_registration_poll_interval_ms`
+(default 100 ms; exact divisors of the respective 15 s and 5 s sleep budgets
+in 10..250 ms). Reduced settle time is an explicit operator trade-off, not
+permission to weaken identity checks or change broker deadlines. Remote-viewer
+identity settlement remains separately bounded.
+
 ## 5. Working registry and operation outcomes
 
 The broker logically maintains `observed_windows` (all KWin observations),
@@ -713,6 +722,7 @@ authority over old UUIDs.
 | `-l` | Read-only fixed-width managed inventory; indented original recipe at info verbosity |
 | `-i MANAGED_ID` | Read-only detail for one validated managed ID; always displays original recipe or unavailable |
 | `-s` | read-only broker/registry status |
+| `-V` | Display package version and recorded KWin build provenance at notice verbosity; no broker, live compatibility check, plan or focus operation; no operands or `-f` |
 | `-S [HISTORY_DEPTH]` | Complete verified private last-good launch intent and timestamped history; optional retention override; rejects `-f`; refuse incomplete saves |
 | `-r` | preflight and confirm restore of saved recipes as **new** managed instances, never adopting old UUIDs or PIDs |
 | `-v`, `-q` | Adjust verbosity using established joetoo CLI conventions |
@@ -819,6 +829,12 @@ recipes fail before confirmation and network/application side effects.
   map to `/sec:nla` and `/cert:deny`; alternate supported `negotiate`/`prompt`
   are explicit configuration choices and do not turn permissive TLS into a
   default. Registration and local geometry never prove remote login or trust.
+  For the qualified SDL3 3.32.1 client, smart sizing maps the initial local
+  dimensions to `/size:` and remote dimensions to `/smart-sizing:`; when
+  disabled, `/size:` specifies the remote dimensions and `/smart-sizing:off`
+  disables scaling. The planner still owns the final decorated outer frame.
+  Preserve configuration names and snapshot settings; do not automatically
+  invert legacy values. See [configuration reference](docs/configuration-reference.md).
 
 ### Serial readiness, ownership and failure boundaries
 
@@ -873,6 +889,10 @@ verifies its absence, then retires its record and slot. A confirmed `-x` uses
 a fixed set and retires verified targets progressively. Both retain failed or
 uncertain targets without force kill or false rollback. See §8.1 and
 [native managed-close](native/managed-close/README.md).
+The V1 0.1.3 CLI permits up to 1,048,576 characters at the three aggregate
+managed-close response decode sites; other decode and native authorization
+bounds remain unchanged. This is a report capacity correction, not broader
+close authority.
 
 ## 12. Version 2 Considerations
 
@@ -1131,6 +1151,12 @@ SFTP restore requires its target validator. Package installation must not write
 user HOME, select profiles, or automatically enable/start services or effects.
 System configuration and user configuration remain separate; inactive examples
 and templates do not overwrite active user settings.
+
+Inactive Plasma autostart and shutdown examples allow the graphical account
+to start and stop the OpenRC user broker on Plasma's own session bus. Do not
+start a competing user bus or relax Polkit policy to implement this lifecycle.
+Installation does not activate these examples; the maintainer or graphical
+account chooses to copy them. See [Plasma lifecycle examples](config-examples/plasma/README_plasma_lifecycle.md).
 
 Source archives include the applicable license texts, source documentation and
 curated sources, not compiled native artifacts. Installed-image completeness,

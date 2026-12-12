@@ -47,7 +47,8 @@ class PlannerHarness:
         for helper in ('joetoo_python.py', 'joetoo_kwin_persistence.py',
                        'joetoo_kwin_sftp_target.py', 'joetoo_kwin_sftp_capability.py',
                        'joetoo_kwin_sftp_advisory.py', 'joetoo_kwin_vnc_target.py',
-                       'joetoo_kwin_rdp_target.py', 'joetoo_kwin_readonly.py'):
+                       'joetoo_kwin_rdp_target.py', 'joetoo_kwin_rdp_launch.py',
+                       'joetoo_kwin_readonly.py'):
             shutil.copyfile(ROOT / 'libexec' / helper, self.folder / 'libexec' / helper)
         shutil.copyfile(ROOT / 'libexec/joetoo-kwin-plan-functions',
                         self.folder / 'libexec/joetoo-kwin-plan-functions')
