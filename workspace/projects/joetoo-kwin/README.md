@@ -9,14 +9,17 @@ following [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41); Version
 See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
-## Current maintenance — December 10, 2026 (EST)
+## Current maintenance — December 11, 2026 (EST)
 
-0.1.2 remains the accepted release. A bounded 0.1.3 candidate is under
-review: Plasma lifecycle templates, deployment guidance and configurable
+0.1.2 remains the accepted release. The bounded 0.1.3 candidate includes
+Plasma lifecycle templates, deployment guidance and configurable
 generic timing, retaining existing defaults; aggregate managed-close report
 bounds, corrected SDL sizing semantics and a local `-V` package-version and
-recorded KWin build-info query. The candidate remains under qualification.
-See [task status and evidence](task_v1_0.1.3/README.md).
+recorded KWin build-info query. Development qualification is complete at
+`15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4`: 1270 Python and 180 JS tests,
+production-scale Wayland and native X11 qualification, and targeted Wayland
+SDL sizing and cross-version recovery. See [task status and evidence](task_v1_0.1.3/README.md)
+for evidence limitations, maintainer PR/merge and pending installed-release QA.
 
 ## Current status — December 9, 2026 (EST)
 
@@ -131,8 +134,9 @@ See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source
 
 ## Future development and maintenance
 
-Version 1 development is closed. Version 2 development is pending and has
-not been opened; there is no active development task or task dispatcher.
+Original Version 1 development is closed. Version 2 development is pending
+and has not been opened. The separate V1 0.1.3 maintenance task remains active
+for maintainer review and release progression; see its [handoff](task_v1_0.1.3/HANDOFF.md).
 The [Version 2 Considerations](ARCHITECTURE.md#12-version-2-considerations)
 are a record of deferred items and design questions, not an approved work plan.
 

@@ -5,18 +5,26 @@
 Version 2 development is not opened. No release, merge, commit, push, host
 administration or protected-repository write is authorized by this document.
 
-**Baseline:** accepted 0.1.2 V1; published joetoo-ai main
-`86d46d82a93bd19f9e7a3573ffd21dd3403e29da`. Proposed working branch
-`task/joetoo-kwin-v1-0.1.3-maintenance` (maintainer creates it). See [scope,
-checks and progression](README.md) and [native baseline evidence](production-scale-evidence-2026-12-10.md).
+**Baseline and branch:** accepted 0.1.2 V1; published joetoo-ai main at task
+start `86d46d82a93bd19f9e7a3573ffd21dd3403e29da`. Active branch
+`task/joetoo-kwin-v1-0.1.3-maintenance`; qualified executable source and tests
+at `15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4` (signed, pushed). The proposed
+closure diff is documentation-only. See [scope, status and release checklist](README.md),
+[architecture](../ARCHITECTURE.md) and [development plan](../DEVELOPMENT_PLAN_V1.md).
 
-**Current result:** candidate patch generation, review and local headless
-qualification are the next operator actions. The candidate preserves the
-500 ms correlation default, original polling sleep budgets and existing
-layout defaults. No new D-Bus methods, native protocol or ABI changes.
+**Current result:** implementation and development qualification complete:
+1270 Python and 180 JS tests, production-scale Wayland, native X11, corrected
+SDL sizing and cross-version recovery. See [source evidence](implementation-acceptance-evidence-2026-12-11.md)
+and [native evidence](native-qualification-evidence-2026-12-11.md) for exact
+results and limitations. No further executable changes or pre-merge native
+experiments indicated. 0.1.2 remains the accepted installed release.
 
-**Next actor:** maintainer, to run the complete-source preflight and inspect
-all candidate edits. Then run project regressions and lint, qualify default
-and explicit timing overrides and Plasma logout/shutdown/restart, and return
-results for review. Follow the separate maintainer-operated PR/merge and
-source/ebuild release gates. No V2 performance or geometry redesign.
+**Next actor:** maintainer, to preflight/review/apply and verify this
+administrative diff, sign/commit/push, then process PR/merge. Record actual
+merge identity when known. Thereafter perform human-operated official source
+transfer/parity/release checks and tarup, ebuild integration and installed
+0.1.3 acceptance per the [release checklist](README.md#remaining-release-gates).
+Return actual source/ebuild commits and installed test evidence before release
+acceptance or fleet rollout. No new scope, V2 work or protected-repository
+agent writes authorized. Do not mark merge or production release complete
+until the maintainer supplies the corresponding evidence.

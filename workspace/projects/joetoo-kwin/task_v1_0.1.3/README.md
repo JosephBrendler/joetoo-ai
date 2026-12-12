@@ -25,7 +25,7 @@ of safe identity qualification for every application. V2 should investigate
 and deliver intrinsically more efficient correlation, preflight and execution;
 local geometry experiments are also V2 input, not V1 default changes.
 
-## Verification and release progression
+## Original verification and release progression (historical requirements)
 
 - Preflight against the pinned full files; inspect complete diff and verify
   all output bytes/modes before real application. No fixture commits.
@@ -53,8 +53,76 @@ local geometry experiments are also V2 input, not V1 default changes.
   validate installed paths, dependencies, CONFIG_PROTECT and native tests.
   Return actual release commits and acceptance evidence to this task.
 
-## Status
+## Status — December 11, 2026 (EST)
 
-0.1.2 is the accepted release. This is a candidate, not released or deployed.
-The supplied focused tests are not a substitute for the full regression or
-native gates. Maintainer retains decisions on release and fleet rollout.
+The maintainer authorized bounded corrective work within this maintenance task:
+configuration presentation expectations, aggregate managed-close response
+capacity, corrected SDL sizing semantics and the local `-V` version operation.
+No change to V1 geometry defaults, native protocol, authentication/ownership
+requirements or snapshot schema. The existing source and test baseline is
+`15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4`, signed and pushed on the active
+maintenance branch. Development qualification is complete with the evidence
+limitations recorded below; administrative review and PR/merge are next.
+
+| Gate | Disposition |
+| --- | --- |
+| Lifecycle and timing implementation | PASS; 500 ms settle and 100 ms polling defaults retained |
+| Complete-source regression | PASS: 1270 Python and 180 JS, zero failures/errors/skips |
+| N1–N4 Wayland lifecycle, timing, 58-window launch, recovery, sweep and restore | PASS |
+| N5 native X11 corrected seven-window launch and full recovery/restore | PASS |
+| N6 targeted native Wayland corrected sizing, under stacking, close and broker rollback | PASS, with remote-observation qualification in native evidence |
+| `-V` and documentation | PASS; installed BUILD unchanged during development |
+| Administrative evidence and branch review | Current, maintainer review required |
+| PR/merge and official 0.1.3 source/ebuild release | Pending |
+| Installed 0.1.3 acceptance and fleet rollout | Pending; 0.1.2 remains accepted |
+
+### Evidence index
+
+- [0.1.2 production-scale baseline, December 10](production-scale-evidence-2026-12-10.md)
+  — historical baseline; subsequent lifecycle completion is in the native record.
+- [Candidate implementation and regression evidence, December 11](implementation-acceptance-evidence-2026-12-11.md)
+  — corrections, failed preflight gates, final complete regression and commits.
+- [Native qualification evidence, December 11](native-qualification-evidence-2026-12-11.md)
+  — N1–N6, timing, diagnostic findings, corrected native X11/Wayland,
+  snapshot/restoration, broker rollback and evidence qualifications.
+- [Active handoff](HANDOFF.md) — current dispatcher and next actor.
+
+Original terminal logs and screenshots remain private; public evidence is
+normalized. No new source release or deployment is implied by this record.
+
+## Remaining release gates
+
+1. Maintainer reviews administrative-only patch and complete branch diff,
+   validates exact source parity, signs off/signs and pushes the reviewed
+   closure commit, processes PR/merge, records actual identities. Step 1.9
+   remains archived; V2 is not opened.
+2. Human-operated `joetoo-kwin-stage-upstream` plan, curated transfer,
+   parity and release checks, MANIFEST/license/provenance/mode review of
+   additions, then official source tarup/release for 0.1.3. No development
+   evidence, raw private logs, fixtures or closure-delivery tools in tarball.
+3. Human integrates 0.1.3 ebuild in joetoo: install the three inactive Plasma
+   example files under `/usr/share/joetoo-kwin/config-examples/plasma/`,
+   preserve shutdown script 0755 (desktop entry and README 0644), replace
+   obsolete runlevel activation elog with graphical-user opt-in copy/start
+   guidance. No automatic HOME writes, user bus creation or service start.
+   Preserve CONFIG_PROTECT, native SDK selection, source-only packaging,
+   version-generated BUILD, existing dependencies and installed paths.
+4. Emerge and verify installed 0.1.3 on representative Wayland and native
+   X11 hosts, using packaged CLI/helpers and broker (no development override).
+   Verify BUILD/`-V`, optional backend records and separate `-s` compatibility
+   report; preserve documented executable-freshness limitation. Check default
+   and explicit 100 ms settle/cadence behavior, preserved config and inactive
+   lifecycle example modes, explicit account setup, graphical logout,
+   shutdown/power-on and restart on the Plasma-owned bus. Verify managed
+   launches, move/stacking, same-compositor restart, snapshot/sweep/restore
+   and no unrelated closure. On the secondary workstation that rejected the
+   0.1.2 large sweep, explicitly exercise a comparable large installed `-x`
+   and verify all targeted removals/retirements; the earlier failure's cause
+   was plausible but not confirmed on that host. Capture strict/NLA unequal
+   SDL arguments and actual 1024x768 remote resolution together in an installed
+   Wayland run (and confirm native X11); verify final frame and close. Do not
+   infer authenticated remote usability from registration alone. Retain
+   ordinary interactive locale and account-specific geometry.
+5. Return actual official commits, source archive/ebuild and installed QA
+   evidence; maintainer accepts 0.1.3 or authorizes a bounded corrective round.
+   Fleet rollout is a separate decision. No V2 work authorized.
