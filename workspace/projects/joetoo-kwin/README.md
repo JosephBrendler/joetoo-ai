@@ -18,7 +18,7 @@ bounds, corrected SDL sizing semantics and a local `-V` package-version and
 recorded KWin build-info query. Development qualification is complete at
 `15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4`: 1270 Python and 180 JS tests,
 production-scale Wayland and native X11 qualification, and targeted Wayland
-SDL sizing and cross-version recovery. See [task status and evidence](task_v1_0.1.3/README.md)
+SDL sizing and cross-version recovery. See [archived task status and evidence](archive/task_v1_0.1.3/README.md)
 for evidence limitations, maintainer PR/merge and pending installed-release QA.
 
 ## Current status — December 9, 2026 (EST)
@@ -135,8 +135,9 @@ See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source
 ## Future development and maintenance
 
 Original Version 1 development is closed. Version 2 development is pending
-and has not been opened. The separate V1 0.1.3 maintenance task remains active
-for maintainer review and release progression; see its [handoff](task_v1_0.1.3/HANDOFF.md).
+and has not been opened. The separate V1 0.1.3 development task is archived
+before PR/merge; the official release and installed acceptance remain pending.
+See its [archived handoff](archive/task_v1_0.1.3/HANDOFF.md) for the remaining gates.
 The [Version 2 Considerations](ARCHITECTURE.md#12-version-2-considerations)
 are a record of deferred items and design questions, not an approved work plan.
 
@@ -303,8 +304,9 @@ or separately authorized, consistent with applicable repository policy.
 
 Historical proposals and illustrative targets do not authorize new work.
 The [archived Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure.
-V1 corrective maintenance for 0.1.3 is authorized; see the new
-[active task dispatcher](task_v1_0.1.3/HANDOFF.md). Step 1.9 remains
+V1 0.1.3 corrective development is qualified and archived; see the
+[archived maintenance handoff](archive/task_v1_0.1.3/HANDOFF.md). PR/merge,
+official release and installed acceptance remain pending. Step 1.9 remains
 archived and V2 is not opened.
 [Archived Step 1.7](archive/task_step1.7/README.md) and
 [Step 1.6](archive/task_step1.6/README.md), and

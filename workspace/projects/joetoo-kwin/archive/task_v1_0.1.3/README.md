@@ -1,4 +1,4 @@
-# joetoo-kwin V1 maintenance — 0.1.3 candidate
+# joetoo-kwin V1 maintenance — 0.1.3 candidate (archived pre-merge)
 
 ## Approved scope (2026-12-10)
 
@@ -62,7 +62,11 @@ No change to V1 geometry defaults, native protocol, authentication/ownership
 requirements or snapshot schema. The existing source and test baseline is
 `15f63cfcc717a3bc36f1c6ca7c677af338cdd5e4`, signed and pushed on the active
 maintenance branch. Development qualification is complete with the evidence
-limitations recorded below; administrative review and PR/merge are next.
+limitations recorded below. Administrative closure was signed and pushed at
+`98ae2fd782e2d6708ffc1f7cf6429a02afd2794c` after complete-source preflight,
+verified application to all seven paths, 587 exact output fingerprints and
+12 focused tests passing. The maintainer requested archival before PR/merge;
+the development record is closed, but release acceptance remains pending.
 
 | Gate | Disposition |
 | --- | --- |
@@ -72,7 +76,7 @@ limitations recorded below; administrative review and PR/merge are next.
 | N5 native X11 corrected seven-window launch and full recovery/restore | PASS |
 | N6 targeted native Wayland corrected sizing, under stacking, close and broker rollback | PASS, with remote-observation qualification in native evidence |
 | `-V` and documentation | PASS; installed BUILD unchanged during development |
-| Administrative evidence and branch review | Current, maintainer review required |
+| Administrative evidence and branch review | PASS; signed and pushed at `98ae2fd`; archive transition before PR/merge |
 | PR/merge and official 0.1.3 source/ebuild release | Pending |
 | Installed 0.1.3 acceptance and fleet rollout | Pending; 0.1.2 remains accepted |
 
@@ -85,17 +89,17 @@ limitations recorded below; administrative review and PR/merge are next.
 - [Native qualification evidence, December 11](native-qualification-evidence-2026-12-11.md)
   — N1–N6, timing, diagnostic findings, corrected native X11/Wayland,
   snapshot/restoration, broker rollback and evidence qualifications.
-- [Active handoff](HANDOFF.md) — current dispatcher and next actor.
+- [Archived handoff](HANDOFF.md) — historical dispatcher and remaining release gates.
 
 Original terminal logs and screenshots remain private; public evidence is
 normalized. No new source release or deployment is implied by this record.
 
 ## Remaining release gates
 
-1. Maintainer reviews administrative-only patch and complete branch diff,
-   validates exact source parity, signs off/signs and pushes the reviewed
-   closure commit, processes PR/merge, records actual identities. Step 1.9
-   remains archived; V2 is not opened.
+1. Administrative closure is signed and pushed. Maintainer reviews the
+   archive transition and complete branch diff, verifies source parity,
+   signs off/signs and pushes the archive commit, processes PR/merge and
+   records actual identities. Step 1.9 remains archived; V2 is not opened.
 2. Human-operated `joetoo-kwin-stage-upstream` plan, curated transfer,
    parity and release checks, MANIFEST/license/provenance/mode review of
    additions, then official source tarup/release for 0.1.3. No development
