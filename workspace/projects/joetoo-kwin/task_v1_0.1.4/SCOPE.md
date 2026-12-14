@@ -1,0 +1,87 @@
+# 0.1.4 corrective scope and acceptance
+
+## M01 — structured IPC response capture
+
+Inspect the current CLI and private helpers for structured qdbus6 responses
+combined with diagnostics. The demonstrated candidate is move_window() in
+`joetoo-kwin`: SubmitMove uses `2>&1` and subsequently passes the captured
+string to Status. Separate stdout (request ID) from stderr, preserve exit
+status and diagnostic classification, retain actionable nonfatal diagnostics,
+and validate the response against the actual broker identifier contract.
+Do not hide errors, retry submissions implicitly, invoke a shortcut following
+failed/invalid submission, or alter authorization/ownership semantics.
+Correct analogous cases only where source inspection demonstrates the same
+risk. No generic IPC framework is required.
+
+Acceptance: clean successful response, success with stderr (including
+multiline Qt locale warning), malformed/empty response, known and unknown
+D-Bus errors, and failed dispatch. Prove exact ID reaches Status and no false
+UNKNOWN; retain original diagnostics and failure exit behavior. Audit other
+structured captures and record dispositions.
+
+## M03 — fractional geometry confirmation
+
+The maintainer prefers inclusive absolute tolerance of one logical pixel
+per requested frame component (x, y, width, height), not relative tolerance
+or rounding observations to integers. Evaluate the relevant comparisons in
+broker/resident and apply this policy to requested-frame confirmation; retain
+actual observed fractional values in reporting. Keep configuration/default
+placement and timeout budgets unchanged. Follow project policy for named
+configurable operational defaults; establish the minimal appropriate policy
+representation and template/documentation impact before implementation.
+Do not blindly relax unchanged-frame, preservation, identity or ownership
+comparisons. Preserve exact UUID, observation source, desktop/sticky state,
+managed ownership and genuine mismatch rejection. Reject invalid/nonfinite
+geometry under the existing validation contract; do not extend deadlines to
+conceal a mismatch.
+
+Acceptance: exact geometry; both signs of fractional deltas, including
+0.500000000001 and 0.999999999999999; exactly one logical pixel accepted;
+values outside the bound rejected; actual gmki91 frame values; earlier
+near-integer case; incorrect desktop, UUID/source, removed window and
+terminal transaction non-revival. Exercise shared generic and viewer paths
+as applicable, retaining existing safety regressions. Native qualification
+must include repeated fractional-scale moves and representative managed
+placements, plus integer-scale Wayland/XWayland and native X11 regression.
+
+## M02 — asynchronous Qt diagnostics
+
+Determine if launched Qt clients retain the launch terminal's output
+file descriptors, and whether that explains the observed placeholder-screen
+messages. Inspect launch paths and existing diagnostic logging; use read-only
+process/FD and output-state evidence when available. Hardware/Qt output loss
+and diagnostic delivery are related questions within one investigation.
+No defect or required code change is presumed. Preserve usable diagnostics;
+no indiscriminate suppression or speculative lifetime redesign. If a bounded
+routing correction is warranted, identify affected paths and impacts on
+terminal/application lifetime, error capture and existing logging before
+changing behavior. An evidence-based no-change disposition is acceptable.
+
+## Boundaries and progression
+
+M04 is not in V1 implementation scope. No output-origin configuration,
+per-output registry schema, independent-desktop architecture, compositor
+portability, broad cleanup, new native dependencies or timing redesign.
+Retain current source-only SDK packaging, OpenRC user ownership, lifecycle,
+configuration precedence, recovery/snapshot and managed-close contracts.
+
+1. Inspect pinned current source, tests and governing instructions; prepare
+   focused candidate diffs in joetoo-ai only. Identify actual touched paths
+   and preserve unrelated changes. Review complete diff and run applicable
+   syntax/static checks, focused regressions and complete Python/JS suites.
+2. Maintainer-operated native verification after review; use the project's
+   bounded broker-readiness gate after service start/restart. Verify broker
+   stop/restart preserves managed clients, placement and registry, and no
+   unsafe fallback. Preserve evidence of actual test counts and limitations.
+3. Record implementation and native acceptance in dated evidence; maintainer
+   reviews, signs and publishes via normal task branch/PR/merge workflow.
+4. Maintainer alone performs curated transfer/parity, release checks, tarup
+   and official source/ebuild integration. Preserve 0.1.3-r1 deployment
+   instructions in subsequent packaging. Verify installed BUILD/-V, SDK
+   records, README and modes, and packaged-path native smoke/regression.
+5. Record actual source/overlay identities and installed acceptance before
+   closure. Fleet deployment and opening V2 remain separate decisions.
+
+No new development test has been run at task opening. The precise code
+implementation and native execution are subsequent work, not completed
+by these documents.
