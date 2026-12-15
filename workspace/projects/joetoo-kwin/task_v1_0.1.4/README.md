@@ -18,14 +18,14 @@ requirement of this task.
 | Prior 0.1.3 development and installed acceptance | Complete; archived |
 | Packaging revision 0.1.3-r1 | Released; gmki91 installed checks passed |
 | M01 structured IPC response contamination | Implemented at `1f87431`; headless results recorded; native pending |
-| M02 Qt placeholder-screen diagnostics / routing | Open investigation; paused for renewed lint; defect unproved |
+| M02 Qt placeholder-screen diagnostics / routing | Diagnostic routing confirmed; M02-A/B/C approved, candidate qualification pending; no display correction |
 | M03 fractional geometry confirmation | Implemented at `1f87431`; headless results recorded; native pending |
 | M04 multi-output architecture | Deferred to V2 consideration |
 | KWin SDK revision mismatch on gmki91 | Resolved by rebuild; freshness warning remains |
 | M01/M03 corrective implementation | Published checkpoint `1f87431` |
 | Production Pylint (validator 1.0.28) | 18/18, all 10.00/10 |
-| Renewed ShellCheck | 74 unique findings; S01–S06 approved; candidate qualification pending |
-| Headless regression and native development qualification | Earlier 1282 Python/180 JS passed; renewed regression and native pending |
+| Renewed ShellCheck | S01–S06 accepted; 74 findings resolved; checkpoint `5d62c7c` |
+| Headless regression and native development qualification | 1282 Python/180 JS passed after remediation; M02 regression and native pending |
 | Administrative review, PR/merge, official source/ebuild and installed acceptance | Pending |
 
 The accepted source remains 0.1.3; no 0.1.4 release or fleet deployment is
@@ -35,7 +35,8 @@ remains closed; V2 remains unopened.
 ## Evidence index
 
 - [M01/M03 implementation evidence](implementation-acceptance-evidence-2026-12-14.md) — checkpoint and headless results.
-- [Renewed ShellCheck evidence](shellcheck-remediation-evidence-2026-12-14.md) — corrected validator, approved docket and pending qualification.
+- [Renewed ShellCheck evidence](shellcheck-remediation-evidence-2026-12-14.md) — corrected validator, approved docket and accepted results.
+- [M02 diagnostic routing evidence](m02-diagnostic-routing-evidence-2026-12-15.md) — findings, approved logging policy and candidate qualification.
 
 - [Opening evidence, December 14](opening-evidence-2026-12-14.md) — packaging
   revision, native observations, locale workaround, fractional failure,

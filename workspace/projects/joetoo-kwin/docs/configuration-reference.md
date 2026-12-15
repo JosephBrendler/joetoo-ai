@@ -56,6 +56,49 @@ Config selection is optional: a regular existing user plan remains valid,
 and explicit `-f` works independently of the selected config. The selector
 never changes system defaults or daemon configuration.
 
+## CLI and application logging
+
+The V1 0.1.4 logging candidate reuses `j_msg` from `script_header_joetoo`.
+The default terminal threshold remains notice, with debug-level file logging.
+These are ordinary trusted Bash settings, not credentials or restored window
+intent. Uncomment only settings that need a different value in the user launch
+configuration; the existing system/user/per-run precedence remains unchanged.
+
+| Setting | Built-in default | Meaning |
+| --- | --- | --- |
+| `LOGGING` | `$TRUE` (`0`) | Enable CLI file logging; explicit empty (`$FALSE`) disables it. An explicitly supplied environment choice is honored unless overridden by configuration. |
+| `loglevel` | `$debug` (`7`) | Inclusive severity threshold 0–7 for file logging. |
+| `verbosity` | `$notice` (`5`) | Existing terminal presentation threshold; existing environment value and `-v`/`-q` behavior preserved. |
+| `logFile` | `${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin.log` | CLI log destination. |
+| `application_log` | `${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin-applications.log` | Raw graphical Konsole/Dolphin and VNC worker/viewer diagnostics. Empty keeps legacy child routing. |
+
+For built-in paths a relative `XDG_STATE_HOME` is ignored. Use absolute,
+trusted paths and distinct files for overrides. Missing parent directories
+and files are created without privileges, under a scoped `umask 077`;
+existing destinations must be writable, owned, regular non-symlink files
+with mode `0600`. Existing files/modes are not replaced or chmodded. The
+path checks do not constitute a hostile-directory ancestry walk. If the
+CLI log cannot be set up, a warning is emitted to stderr and the operation
+continues without logging. A generic application log failure retains the
+original terminal routing; a VNC log failure retains DEVNULL. Subsequent
+write failures in `j_msg` retain the header's existing error policy.
+
+Operational CLI missions initialize logging after effective configuration
+(where applicable); help/version and early parse/config diagnostics keep
+their original display policy. A dry-run may append CLI diagnostics but
+still creates no managed windows or user configuration files. The normal
+contents of an interactive Konsole window use its own PTY, not the shared
+application log. VNC JSON responses/status remain separate. RDP keeps its
+existing per-mission logs. These logs may contain private endpoint and
+session information; review/redact them before sharing.
+
+Both files append indefinitely in V1; concurrent raw output may interleave.
+There is no automatic rotation or deletion. The operator can inspect and
+maintain them manually, preferably after the relevant applications have
+exited (renaming an open file does not redirect existing writers). Unified
+logging, `logger` integration, rotation and bounded retention are V2
+considerations, not required for this release.
+
 ## Recovery and last-good snapshot controls
 
 See the [user manual](joetoo-kwin_user_manual.md) for complete CLI/D-Bus use.

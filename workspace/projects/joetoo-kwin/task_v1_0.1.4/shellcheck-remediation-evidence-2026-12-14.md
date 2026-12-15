@@ -79,13 +79,21 @@ S06: four managed-close defaults (`managed_close_prepare_timeout_ms`,
 `rdp_mission_retention_seconds` and `rdp_mission_retention_limit` are used by
 launch environment; `rdp_bounds` is consumed by RDP job construction.
 
-## Candidate acceptance (pending)
+## Candidate acceptance (completed at `5d62c7c`)
 
 Candidate delivery targets only the approved three shell files, active task
 records and the new DRAFT remediation skill, with project navigation updates.
 Require exact full source pins, syntax and complete isolated patch application;
 verify integrated and independent lint with 1.0.28 and corrected `-a -x`.
-Full Python/JS regression and review remain pending. Other curated shell
+Maintainer ran full complete-source preflight and actual application on
+December 15, 2026 (EST). All 11 intended files applied; exact bytes/modes,
+no staging, Bash syntax, GNU mkdir mode and arithmetic probes, negative
+SC2086 canary, candidate and post-application contextual three-file lint,
+ordinary integrated CLI lint, and Git whitespace checks passed using
+validate_scripts 1.0.28/ShellCheck 0.11.0. Full regression: 1282 Python
+(184.761 s), 180 JavaScript (zero failures/skips). The maintainer signed
+and pushed `5d62c7c2f67ac801b07a8d2ca199843a005bae36` (11 paths, +430/-48).
+S01–S06 are accepted; the 74-diagnostic docket is closed for these three files. Other curated shell
 components/configuration fragments must be assessed separately; new findings
 are not implicitly authorized suppressions. Do not claim project-wide shell
 qualification until coverage and results are recorded. No live operation,

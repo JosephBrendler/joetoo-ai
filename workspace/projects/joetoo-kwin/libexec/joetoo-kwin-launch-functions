@@ -490,7 +490,15 @@ launch_configured_window() # Dispatch one launch through its existing applicatio
     # no interactive stdin handoff is needed by this interface;
     # close only the child's FD 9;
     # capture stdout and exit status rc separately in if/else
-    if _vl_result=$(printf '%s' "$_vl_job" | python3 "$_vl_frontend" 9>&-); then
+    # Keep raw diagnostics outside the disposable VNC status directory.
+    # An empty/invalid destination keeps the existing DEVNULL behavior.
+    local _vl_log=${application_log:-}
+    if [[ -n $_vl_log ]] && ! prepare_private_log "$_vl_log"; then
+        printf '%s\n' 'joetoo-kwin: VNC application log unavailable; using DEVNULL' >&2
+        _vl_log=''
+    fi
+    if _vl_result=$(printf '%s' "$_vl_job" |
+        JOETOO_KWIN_APPLICATION_LOG="$_vl_log" python3 "$_vl_frontend" 9>&-); then
         _vl_rc=0
     else
         _vl_rc=$?

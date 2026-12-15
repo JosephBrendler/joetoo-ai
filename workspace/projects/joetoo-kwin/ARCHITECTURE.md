@@ -894,6 +894,30 @@ managed-close response decode sites; other decode and native authorization
 bounds remain unchanged. This is a report capacity correction, not broader
 close authority.
 
+### CLI and application diagnostics (V1 0.1.4 candidate)
+
+The ordinary-user CLI uses the existing `script_header_joetoo` `j_msg`
+logging policy; `LOGGING`, `logFile`, `loglevel` and `verbosity` are operator
+settings, not new broker state. The default CLI log and separate shared
+Konsole/Dolphin/VNC application log are user-private, append-only files
+beneath the absolute XDG state base (otherwise `$HOME/.local/state`). The
+existing configuration order selects overrides; `-v`/`-q` still adjust
+terminal verbosity independently of loglevel. Help/version and early
+configuration/argument diagnostics do not initialize logging. No sudo,
+interactive repair or automatic rotation is introduced.
+
+Only the launched graphical application's inherited stdout/stderr are
+redirected. Konsole's interactive shell retains its own PTY; the actual
+child PID, launch lock FD 9 closure, and broker correlation are unchanged.
+The VNC frontend opens the application log and passes standard output/error
+to the existing worker and viewer; its JSON stdout and transient status,
+SSH tunnel and cleanup ownership remain separate. Existing RDP per-mission
+logs are unchanged. If a log cannot be prepared/opened, report the problem
+and preserve ordinary operation (generic terminal output or VNC DEVNULL).
+File permissions and handling limits are in the
+[configuration reference](docs/configuration-reference.md#cli-and-application-logging).
+No display-event correction or Qt message filtering is implied.
+
 ## 12. Version 2 Considerations
 
 These explicitly deferred or exploratory changes are not Version 1 requirements,
@@ -1134,6 +1158,19 @@ inventory, recovery, restore and configuration/profile. Separate editorial
 corrections from public API, configuration and internal identifier changes;
 preserve compatibility and historical evidence. No blanket rename or new
 interface is required for Version 1.
+
+### Unified logging and diagnostic retention (Version 2)
+
+Evaluate centralized logging across the CLI, broker, launch workers and
+managed applications, including `logger` with the host syslog service (no
+systemd dependency). Preserve `j_msg` severity, verbosity and loglevel
+semantics; keep application diagnostics separate from machine-readable IPC
+responses and interactive terminal contents. Consider timestamps, component
+and request/mission correlation, private storage, rotation, bounded retention
+and sensitive connection-data handling. Assess the existing per-mission and
+shared V1 logs before adopting a common mechanism. Do not make log delivery
+a prerequisite for child lifetime, registration, placement or cleanup.
+This is a deferred design question, not authority for a V1 redesign.
 
 ### Open Version 2 decisions (maintainer)
 

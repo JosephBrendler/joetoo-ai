@@ -57,6 +57,27 @@ routing correction is warranted, identify affected paths and impacts on
 terminal/application lifetime, error capture and existing logging before
 changing behavior. An evidence-based no-change disposition is acceptable.
 
+### M02 approved disposition — December 15, 2026 (EST)
+
+The maintainer authorized a bounded logging/routing candidate after read-only
+process/FD and log observations. M02-A: reuse `j_msg` logging variables with
+private user-state defaults, existing config precedence and CLI verbosity;
+include commented override examples in both launch templates. M02-B/C:
+use a separate configurable shared private application log for Konsole,
+Dolphin and VNC, append only. On setup/open failure warn and retain previous
+routing/operation; no sudo, automatic rotation or new logging service.
+Preserve the interactive Konsole PTY, actual child PID, FD 9 closure, VNC
+frontend JSON, worker/tunnel ownership, broker correlation and RDP logs.
+M02-D is evidence only: no speculative display, Qt, KWin or kernel changes.
+Add centralized logging/retention/`logger` as deferred V2 considerations.
+
+Acceptance: verify defaults and explicit overrides, opt-out, append/privacy,
+invalid destinations/fallback, unchanged PID/lock and VNC JSON/lifecycle;
+qualify actual changed files using validator 1.0.28 and full regression.
+Native tests must confirm CLI log, new generic/VNC diagnostic FD routing,
+interactive terminal output and remote-viewer survival/cleanup. See
+[M02 evidence](m02-diagnostic-routing-evidence-2026-12-15.md).
+
 ## Renewed static qualification — approved December 14, 2026 (EST)
 
 Corrected validate_scripts-1.0.28 exposes previously omitted sourced-target

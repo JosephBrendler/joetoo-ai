@@ -15,6 +15,11 @@
 # No functions run on mere definition, but sourcing this executable runs its
 # footer: inspect/extract definitions for tests rather than sourcing it live.
 
+# Logging defaults precede trusted configuration. The header uses separate
+# presentation and logging thresholds. Preserve an explicit environment choice
+# for LOGGING (Joetoo TRUE is 0, FALSE is the empty string).
+_jk_default_logging=${LOGGING-0}
+LOGGING=''
 # shellcheck source=./script_header_joetoo.shellcheck_filtered_stub
 source /usr/sbin/script_header_joetoo
 
@@ -23,11 +28,24 @@ PN=${0##*/}
 # BUILD is also consumed indirectly by show_config through varlist
 # shellcheck disable=SC2034
 if [ -f "/usr/share/${PN}/BUILD" ]; then
+    # Installation-generated version data; not a source dependency.
+    # shellcheck source=/dev/null
     . "/usr/share/${PN}/BUILD"
 else
     BUILD="0.0.0"
 fi
 [ -z "$verbosity" ] && verbosity="${notice}"
+
+# Use the XDG state base only when absolute, as with XDG_CONFIG_HOME.
+# The CLI is an ordinary user; no sudo or system log creation is needed.
+_jk_state_dir=${XDG_STATE_HOME:-$HOME/.local/state}
+[[ $_jk_state_dir == /* ]] || _jk_state_dir=$HOME/.local/state
+logFile="$_jk_state_dir/joetoo-kwin.log"
+loglevel=$debug
+application_log="$_jk_state_dir/joetoo-kwin-applications.log"
+unset _jk_state_dir
+# Enable logging only after the final effective destination is checked.
+LOGGING=$FALSE
 
 #-----[ variables ]-------------------------------------------------------------------------------------
 
@@ -512,6 +530,46 @@ prepare_config_sources() # Collect and precheck configuration layers without sou
 # @rule Present unreadable or invalid layers are errors, never silent fallback.
 # @note Callers source trusted Bash in their own scope; this is no sandbox.
 
+prepare_private_log() # Create or validate a user-private append destination
+{
+    local _pl_file=$1 _pl_dir
+    [[ $_pl_file == /* ]] || return 1
+    _pl_dir=${_pl_file%/*}
+    # Scope umask and noclobber to this creation only; leave existing modes
+    # and files intact, including a file created by a concurrent invocation.
+    ( umask 077; mkdir -p -- "${_pl_dir:-/}" ) 2>/dev/null || return 1
+    if [[ ! -e $_pl_file && ! -L $_pl_file ]]; then
+        ( umask 077; set -o noclobber; : > "$_pl_file" ) 2>/dev/null || :
+    fi
+    # Trusted configured paths, not a hostile-directory ancestry walk.
+    [[ -f $_pl_file && ! -L $_pl_file && -O $_pl_file && -w $_pl_file &&
+       $(stat -c %a -- "$_pl_file" 2>/dev/null) == 600 ]]
+}
+# @usage prepare_private_log FILE
+# @ret 0 for an owned writable regular 0600 file; 1 otherwise.
+# @deps mkdir, stat, Bash noclobber
+# @rule No sudo, interactive repair, truncation or change to existing modes.
+
+initialize_cli_logging() # Enable j_msg logging after effective configuration
+{
+    # An unset LOGGING selects the initial default; an empty value is FALSE.
+    LOGGING=${LOGGING-$_jk_default_logging}
+    # This is CLI policy, not configuration for a launched interactive shell.
+    export -n LOGGING logFile loglevel application_log
+    [[ $LOGGING ]] || return 0
+    if [[ $LOGGING != "$TRUE" || ! $loglevel =~ ^[0-7]$ ]] ||
+       ! prepare_private_log "$logFile"; then
+        # Do not report a log setup failure through the failed destination.
+        LOGGING=$FALSE
+        printf '%s\n' 'joetoo-kwin: CLI logging unavailable; continuing without logging' >&2
+    fi
+    return 0
+}
+# @usage initialize_cli_logging
+# @vars LOGGING, logFile, loglevel, _jk_default_logging
+# @ret 0; an unavailable optional destination disables logging, not the mission.
+# @rule No privileged or interactive repair and no automatic rotation.
+
 apply_cli_verbosity() # Replay ordered -v/-q overrides after effective configuration
 {
     local _acv_opt
@@ -704,13 +762,16 @@ check_plan() # Load effective policy, validate and render a dry-run or launch pl
     prepare_config_sources || return $?
     # This is executable, trusted Bash, as in the legacy tool. It is not a sandbox.
     # Defaults precede config; CLI verbosity overrides are deliberately applied last.
+    unset LOGGING # Select the effective logging policy after all layers.
     for _cp_layer in "${config_sources[@]}"; do
         # shellcheck source=/dev/null
         source "$_cp_layer" || {
+            LOGGING=$FALSE
             j_msg "-${err}" -p "Configuration source failed [$_cp_layer]"
             return 2
         }
     done
+    initialize_cli_logging
     apply_cli_verbosity || return $?
     # Bash dynamic scope exposes open_plan's local _op_single* context here.
     # This avoids a second single-launch parser or geometry calculation.
@@ -1108,13 +1169,16 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
         prepare_config_sources || return $?
         # Trusted Bash config; CLI verbosity takes precedence after sourcing.
         local _mw_layer
+        unset LOGGING # Select the effective logging policy after all layers.
         for _mw_layer in "${config_sources[@]}"; do
             # shellcheck source=/dev/null
             source "$_mw_layer" || {
+                LOGGING=$FALSE
                 bad_args 'layout configuration source failed'
                 return 2
             }
         done
+        initialize_cli_logging
         apply_cli_verbosity || return $?
         configure_generic_polling || return $?
         announce_act_report "$info" 'Validating layout geometry' validate_layout_geometry || return $?
@@ -1133,6 +1197,8 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
             bad_args '-f requires a layout move (l/r)'
             return 2
         }
+        unset LOGGING
+        initialize_cli_logging
         apply_cli_verbosity || return $?
     fi
     if (( _mw_x < -32768 || _mw_x > 32768 || _mw_y < -32768 || _mw_y > 32768 )) ||
@@ -1274,8 +1340,23 @@ launch_managed_window() # Launch a generic adapter child with separate registrat
     j_msg "-${notice}" -p "Armed managed launch [${_lm_registration}], placement [${_lm_placement}]"
     # FD 9 is the configured-launch lock. Application descendants must never
     # retain it after this launcher exits; keep the actual launch and $! intact.
-    "$@" 9>&- &
-    _lm_pid=$!
+    local _lm_log_fd _lm_log=${application_log:-}
+    # Open before dispatch: a redirection error in the asynchronous child
+    # must not masquerade as a successfully started application PID.
+    if [[ -n $_lm_log ]] && prepare_private_log "$_lm_log" &&
+       { exec {_lm_log_fd}>>"$_lm_log"; } 2>/dev/null; then
+        # Konsole supplies its interactive shell with a separate PTY.
+        # Only graphical application stdout/stderr go to this shared log.
+        "$@" 1>&"$_lm_log_fd" 2>&1 9>&- {_lm_log_fd}>&- &
+        _lm_pid=$!
+        exec {_lm_log_fd}>&-
+    else
+        if [[ -n $_lm_log ]]; then
+            printf '%s\n' 'joetoo-kwin: application log unavailable; retaining terminal output' >&2
+        fi
+        "$@" 9>&- &
+        _lm_pid=$!
+    fi
     if [[ $_lm_class == konsole ]]; then
         j_msg "-${notice}" -p "Launched Konsole operation; launch-process PID [${_lm_pid}] (interactive Bash PID is reported inside the terminal)"
     else
@@ -1447,12 +1528,14 @@ close_managed_windows() # Confirm a broker-owned graceful close or progressive c
     # collect and precheck configuration layers in an array, without sourcing them
     prepare_config_sources optional || return $?
     local _mc_source
+    unset LOGGING # Select the effective logging policy after all layers.
     for _mc_source in "${config_sources[@]}"; do
         # trusted executable Bash configuration, consistent with existing CLI
         ## shellcheck would complain SC1090 - Can't follow non-constant source
         # shellcheck disable=SC1090
-        source "$_mc_source" || return 2
+        source "$_mc_source" || { LOGGING=$FALSE; return 2; }
     done
+    initialize_cli_logging
     # in case config changed it, (re)validate verbosity and (re)apply cmdline adjustments
     apply_cli_verbosity || return $?
 
@@ -1664,10 +1747,12 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
     source "$_ss_dir/joetoo-kwin-plan-functions" || return 1
     plan_defaults
     prepare_config_sources optional || return $?
+    unset LOGGING # Select the effective logging policy after all layers.
     for _ss_layer in "${config_sources[@]}"; do
         # shellcheck source=/dev/null
-        source "$_ss_layer" || return 2
+        source "$_ss_layer" || { LOGGING=$FALSE; return 2; }
     done
+    initialize_cli_logging
     apply_cli_verbosity || return $?
     # The parser has already validated an explicit depth. Apply it AFTER the
     # configured defaults/plan so that the operand has final precedence.
@@ -2362,6 +2447,12 @@ fi
 case $cli_operation in
     -S|-c|-o|-r|-L|-m|move) ;;
     *)
+        # Close loads its own policy; help/version retain side-effect-free
+        # display behavior. Other operations use built-in/environment policy.
+        case $cli_operation in
+            -d|-x|-h|--help|-V) ;;
+            *) unset LOGGING; initialize_cli_logging ;;
+        esac
         apply_cli_verbosity || exit $?
         ;;
 esac
@@ -2384,8 +2475,8 @@ case ${1:-} in
     -L)
         action="launch"
         shift
-        # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
         launch_dir=$(runtime_libexec_dir) || exit 1
+        # shellcheck source=/home/joe/joetoo-ai/workspace/projects/joetoo-kwin/libexec/joetoo-kwin-launch-functions
         source "$launch_dir/joetoo-kwin-launch-functions" || exit 1
         open_plan "$@" ;;
     -d|-x)
