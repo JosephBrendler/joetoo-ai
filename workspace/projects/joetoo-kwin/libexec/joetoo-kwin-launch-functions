@@ -323,7 +323,7 @@ launch_configured_rdp() # Run the owned RDP frontend and retain its structured l
     else
         _lr_rc=$?
     fi
-    j_msg "-${info}" -p -n "[$launch_attempt_timestamp] RDP local outcome (remote login unverified): [$launch_rdp_result]"
+    j_msg "-${info}" -p "[$launch_attempt_timestamp] RDP local outcome (remote login unverified): [$launch_rdp_result]"
 
     # build _jq_args in an array for readability
     _jq_args=( -r )   # emit raw strings

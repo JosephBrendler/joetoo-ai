@@ -930,8 +930,8 @@ wait_for_request() # Poll a placement request and report its terminal or missing
         _wr_status="${PN}: ${_wr_label} timed out (request [${_wr_request}])"
     fi
     if [[ $_wr_label == optional-move ]]; then
-        # move_window already opened the verification announcement. Close that
-        # line once, then emit broker detail separately at info/error severity.
+        # move_window opened an output announcement line;
+		# close that line now with report_action, then emit broker detail at _wr_level severity
         local _wr_report_rc
         if report_action "$_wr_rc" "$notice"; then
             _wr_report_rc=0
@@ -939,16 +939,24 @@ wait_for_request() # Poll a placement request and report its terminal or missing
             _wr_report_rc=$?
         fi
         if (( _wr_rc == 0 )); then
-            # Split the broker's identity from its frame detail; keep unfamiliar
-            # status formats intact. Save captures before header helpers run.
-            local _wr_identity _wr_frame
-            if [[ $_wr_status =~ ^(.*[[:space:]]\(pid=[0-9]+\))[[:space:]](before=.*)$ ]]; then
+            # split the broker's identity and before/after frame details;
+            # keep unfamiliar status formats intact; save captures before header helpers run
+            local _wr_identity _wr_before _wr_after _wr_pattern
+
+            # define regex pattern with 3 x capture groups (identity)(before)(after)
+            _wr_pattern='^(.*[[:space:]]\(pid=[0-9]+\))[[:space:]](before=.*)[[:space:]](after=.*)$'
+
+            if [[ $_wr_status =~ $_wr_pattern ]]; then
+                # use BASH_REMATCH[] to extract the three captured regex groups
                 _wr_identity=${BASH_REMATCH[1]}
-                _wr_frame=${BASH_REMATCH[2]}
-                j_msg "-${info}" -m "$_wr_identity"
-                j_msg "-${info}" -m "$_wr_frame"
+                _wr_before=${BASH_REMATCH[2]}
+                _wr_after=${BASH_REMATCH[3]}
+
+                j_msg "-${_wr_level}" -p "$_wr_identity"
+                j_msg "-${_wr_level}" -m "    $_wr_before"
+                j_msg "-${_wr_level}" -m "    $_wr_after"
             else
-                j_msg "-${info}" -m "$_wr_status"
+                j_msg "-${_wr_level}" -p "$_wr_status"
             fi
         else
             j_msg "-${err}" -p "$_wr_status"
@@ -956,7 +964,26 @@ wait_for_request() # Poll a placement request and report its terminal or missing
         j_msg "-${debug}" -p "Request [${_wr_request}]: status after [$((_wr_attempt + 1))] polls"
         return "$_wr_report_rc"
     else
-        j_msg "-${_wr_level}" -p "$_wr_status"
+        # present successful launch and explicit move geometry on separate lines;
+        # keep the original broker response and unfamiliar formats
+        local _wr_identity _wr_before _wr_after _wr_pattern
+
+        # define regex pattern with 3 x capture groups (identity)(before)(after)
+        _wr_pattern='^(.*[[:space:]]\(pid=[0-9]+\))[[:space:]](before=.*)[[:space:]](after=.*)$'
+
+        if [[ ( $_wr_label == launch || $_wr_label == move ) &&
+              $_wr_rc == 0 && $_wr_status =~ $_wr_pattern ]]; then
+            # use BASH_REMATCH[] to extract the three captured regex groups
+            _wr_identity=${BASH_REMATCH[1]}
+            _wr_before=${BASH_REMATCH[2]}
+            _wr_after=${BASH_REMATCH[3]}
+
+            j_msg "-${_wr_level}" -p "$_wr_identity"
+            j_msg "-${_wr_level}" -m "    $_wr_before"
+            j_msg "-${_wr_level}" -m "    $_wr_after"
+        else
+            j_msg "-${_wr_level}" -p "$_wr_status"
+        fi
         return "$_wr_rc"
     fi
 }
@@ -1797,7 +1824,7 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
     fi
     # Do not expose private export diagnostics even on a successful call.
     if [[ -n $_ss_diagnostic ]]; then
-        printf '%s\n' 'joetoo-kwin: Snapshot export produced diagnostics (details withheld)' >&2
+        j_msg "-${warn}" -p 'joetoo-kwin: Snapshot export produced diagnostics (details withheld)'
     fi
     # assemble python_args in an array for readability
     python_args=(

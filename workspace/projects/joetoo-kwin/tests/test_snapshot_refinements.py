@@ -455,7 +455,7 @@ class HistoryCliTests(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(snapshot_read(self.f.path), self.f.env['SNAPSHOT_TEXT'])
         self.assertNotIn('PRIVATE_DIAGNOSTIC', run.stdout + run.stderr)
-        self.assertIn('details withheld', run.stderr)
+        self.assertIn('details withheld', run.stdout)
 
     def test_stderr_export_refusal_retains_sanitized_classification(self):
         self.select_history_config(2)

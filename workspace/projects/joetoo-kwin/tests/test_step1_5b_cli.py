@@ -169,8 +169,8 @@ qdbus6() {
 
     def test_success_verbosity_and_failure_detail(self):
         self.env['MOVE_STATUS'] = 'OK window-identity before=[1] after=[1] geometry-details'
-        for switches, detail, protocol in [([], False, False), (['-v'], True, False),
-                                            (['-vv'], True, True)]:
+        for switches, detail, protocol in [([], True, False), (['-v'], True, False),
+                                           (['-vv'], True, True)]:
             self.run_move([*switches, '-m', '2'])
             output = self.result.stdout + self.result.stderr
             self.assertEqual('window-identity' in output, detail)
@@ -200,25 +200,41 @@ class InstalledHeaderMoveTests(MoveTests):
             self.assertRegex(text, re.escape(label) + r'[^\n]*\(completed\)')
         self.assertNotRegex(text, r'Verifying active-window move[^\n]*OK verified')
 
-    def test_environment_info_detail_follows_completed_notice_block(self):
-        # Real header coverage: environment verbosity and pseudo-boolean DEBUG
-        # must expose full detail without reopening the notice result line.
-        detail = 'OK move_optional: window-A (pid=123) before=[1] (19,54) 816x918 after=[2] (19,54) 816x918 tiled=false fullscreen=false'
+    def test_environment_notice_detail_follows_completed_notice_block(self):
+        # Real header coverage: successful placement detail is visible at
+        # notice severity; higher verbosity and DEBUG must preserve the
+        # same presentation without reopening the notice result line.
+        detail = (
+            'OK move_optional: window-A (pid=123) '
+            'before=[1] (19,54) 816x918 '
+            'after=[2] (19,54) 816x918 '
+            'tiled=false fullscreen=false'
+        )
         self.env['MOVE_STATUS'] = detail
-        for verbosity, debug, visible in [('5', '', False), ('6', '', True), ('5', '0', True)]:
+
+        for verbosity, debug in [('5', ''), ('6', ''), ('5', '0')]:
             with self.subTest(verbosity=verbosity, debug=debug):
                 self.env.update(verbosity=verbosity, DEBUG=debug)
                 self.run_move(['-m', '2'])
-                text = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', self.result.stdout)
-                self.assertEqual('before=[1]' in text, visible)
-                self.assertEqual('after=[2]' in text, visible)
-                if visible:
-                    verification = text.index('Verifying active-window move')
-                    completion = text.index('(completed)', verification)
-                    details = text.index('OK move_optional:', completion)
-                    self.assertIn('\n', text[completion:details])
-                    self.assertIn('window-A', text[details:])
-                    self.assertIn('816x918', text[details:])
-                    self.assertRegex(text, r'(?m)^.*\* OK move_optional: window-A \(pid=123\)\n')
-                    self.assertRegex(text, r'(?m)^.*\* before=\[1\]')
-                    self.assertIn('fullscreen=false', text[details:])
+                text = re.sub(
+                    r'\x1b\[[0-9;?]*[A-Za-z]', '', self.result.stdout
+                )
+
+                verification = text.index('Verifying active-window move')
+                completion = text.index('(completed)', verification)
+                details = text.index('OK move_optional:', completion)
+
+                self.assertIn('\n', text[completion:details])
+                self.assertRegex(
+                    text,
+                    r'(?m)^.*\* OK move_optional: window-A \(pid=123\)\n'
+                )
+                self.assertRegex(
+                    text,
+                    r'(?m)^.*\* {5}before=\[1\] \(19,54\) 816x918\n'
+                )
+                self.assertRegex(
+                    text,
+                    r'(?m)^.*\* {5}after=\[2\] \(19,54\) 816x918 '
+                    r'tiled=false fullscreen=false\n'
+                )
