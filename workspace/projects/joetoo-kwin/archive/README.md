@@ -19,6 +19,13 @@ only their repository paths changed. Their READMEs describe their historical
 development stage. The current OpenRC/broker implementation is in the parent
 project directory. The Step 1 CLI and planner remain archived prototypes.
 
+## Retired maintenance tools
+
+- [Pre-0.1.4 maintenance tools](maintenance-pre-0.1.4/README.md) —
+  original POC installer/restart, early correlation probe and POC override;
+  replacement tools and remaining diagnostic harnesses are indexed in
+  the [current inventory](../tools/README.md).
+
 ## Completed task records
 
 - [Step 1.4 closure](step1.4/HANDOFF.md) — accepted registry, managed identity,

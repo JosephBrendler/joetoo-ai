@@ -48,11 +48,19 @@ D-Bus ProcessFD support. Configuration must provide screen dimensions; the CLI
 does not autodetect monitor layout or decoration offsets.
 
 For production, use the package's installed CLI, private helper directory and
-system-wide resident. The [development installer](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/tools/joetoo-kwind-install-poc)
-is available in the separate development checkout, not the source release or
-installed package. Its `--install`, `--update`, `--check` and
-`--preview-legacy-backups` modes manage user-owned POC files only. Neither
-Portage nor a production service may populate users' HOME launch configs.
+system-wide resident. The 0.1.4 development runtime selection/restart tools
+belong only to the separate joetoo-ai checkout; the legacy user-local POC
+installer is archived. Neither Portage nor a production service may populate
+users' HOME launch configs.
+
+The optional D-Bus reference command `joetoo-kwin-dbus-tools`, when installed
+by the package, prints shell abbreviations and read-only qdbus6 examples
+for introspection, RegistryStatus, ListManaged and ownership checks. Copy
+the assignments into the ordinary graphical user shell; the tool itself
+does not execute these queries. Direct D-Bus calls must not bypass the CLI
+sequencing/authorization contract. Review private diagnostic JSON before
+sharing; do not unload resident scripts or native effects during operation.
+Optional installation is a packaging decision, not a core requirement.
 
 #### OpenRC user environment setup
 

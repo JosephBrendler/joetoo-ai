@@ -27,8 +27,8 @@ requirement of this task.
 | Published corrective checkpoints | `1f87431`, `5d62c7c`, `85d0889`, `2a1e556` (M01–M03 presentation acceptance) |
 | Final development regression | 1310 Python/180 JS PASS, M05 working candidate including AST-equivalent formatting correction |
 | Final gmki91 registry | 57 present, 0 missing/uncertain, 62 observed; synchronized, recovery ready, 67 successful requests |
-| Corrective development documentation checkpoint | Review/sign/push pending; M05 source and evidence included |
-| Maintenance runtime re-tooling | Next development increment; [approved scope](SCOPE.md#maintenance-runtime-re-tooling-approved-direction) |
+| Corrective development documentation checkpoint | Signed/published `dcefbab`; M01–M03/M05 accepted on gmki91 |
+| Maintenance runtime re-tooling | Replacement candidate prepared; static/headless/native acceptance pending; [tools](../tools/README.md) |
 | Remaining platform and installed 0.1.4 qualification, administrative closure and release | Pending |
 
 The accepted source remains 0.1.3; no 0.1.4 release or fleet deployment is

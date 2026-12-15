@@ -182,6 +182,22 @@ protocol unless separately approved. Remaining integer-scale Wayland/XWayland
 and native X11 regression and installed-package qualification must use a
 verified selected runtime, not assume legacy POC copies are production.
 
+The tools inventory, archived paths and candidate transition procedure are
+in [tools/README.md](../tools/README.md). The old installer tests reconstruct
+a disposable legacy layout; no existing regression is intentionally removed.
+Only verified CLI/service shadows are retired during the native migration;
+old private helpers/resident bytes are archived and retained while existing
+workers may need them. A loaded resident replacement is refused when managed
+records remain. Complete source regression precedes stop; all native
+operations require operator control.
+
+The maintainer also proposed optional D-Bus reference delivery. Candidate
+MANIFEST mapping: `tools/dbus_tools` to `tools/joetoo-kwin-dbus-tools`;
+proposed local USE flag `debug-tools` (default off) and installed command
+`/usr/bin/joetoo-kwin-dbus-tools`. It prints read-only examples, not direct
+actions. Ebuild/metadata changes and both flag variants remain release-stage
+maintainer work. Final documentation/evidence review precedes source transfer.
+
 ## Boundaries and progression
 
 M04 is not in V1 implementation scope. No output-origin configuration,

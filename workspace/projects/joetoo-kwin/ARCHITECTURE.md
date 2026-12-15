@@ -1244,6 +1244,17 @@ The curated source distribution and the installed Gentoo package are distinct
 artifacts. The [MANIFEST](MANIFEST) is the source-to-source allowlist; it is
 not the installed-file inventory. Development plans, task evidence, fixtures,
 POCs and development tools are not production runtime dependencies.
+The 0.1.4 maintenance workflow selects explicit checkout or installed paths
+through the packaged OpenRC user service and account override; it does not
+deploy another POC copy. Resident-generation preservation is required for
+a live managed registry. A changed or unproved resident is not silently
+reloaded over existing managed records.
+
+The optional D-Bus command-reference source `tools/joetoo-kwin-dbus-tools`
+is a diagnostic delivery candidate, not a runtime dependency. Proposed
+default-off local USE flag `debug-tools` installs the prefixed command in
+`/usr/bin`; source and installed mapping remain separate. It prints
+read-only examples, not automatic D-Bus mutations or service operations.
 
 The Gentoo ebuild owns source-to-installed-file mapping, dependencies, native
 plugin variants, system configuration protection, OpenRC lifecycle and licensing.

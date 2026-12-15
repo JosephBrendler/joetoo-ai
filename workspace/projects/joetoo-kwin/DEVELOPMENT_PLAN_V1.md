@@ -216,10 +216,11 @@ or restart must leave managed applications running; unresolved identities
 must fail conservatively. These are maintainer-operated or expressly
 separately authorized tests, not automatic headless checks.
 
-`tools/joetoo-kwind-install-poc` is a **development-only user-local** installer
-and checker, not the production source archive or an ebuild installed-image
-completeness test. Session restart/diagnostic tools likewise are not proof of
-safe package installation and can affect a real graphical session. The
+The [historical user-local POC installer](archive/maintenance-pre-0.1.4/README.md)
+is retired from routine development. The [runtime tools](tools/README.md)
+select checkout or packaged paths using the installed OpenRC user service;
+their qualification is not an ebuild installed-image completeness test.
+Session restart/diagnostic tools require separate native operator control. The
 [project README](https://github.com/JosephBrendler/joetoo-ai/blob/fd6b0e093870452f9c2f98bd7835e8b7c0b42131/workspace/projects/joetoo-kwin/README.md#development-files-and-checks) is the appropriate
 place for runnable commands and current harness entry points.
 

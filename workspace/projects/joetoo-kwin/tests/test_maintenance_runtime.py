@@ -1,0 +1,235 @@
+# Copyright 2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Maintenance tool contracts; never contact the real session or OpenRC."""
+import importlib.machinery
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+LOADER = importlib.machinery.SourceFileLoader('maintenance_runtime',
+    str(ROOT / 'tools/joetoo-kwind-select-runtime'))
+SPEC = importlib.util.spec_from_loader(LOADER.name, LOADER)
+runtime = importlib.util.module_from_spec(SPEC)
+LOADER.exec_module(runtime)
+
+
+def registry():
+    """One managed association, known-ready state."""
+    return ({'managed_count': 1, 'recovery': 'ready',
+             'presence_counts': {'present': 1, 'missing': 0, 'uncertain': 0},
+             'request_counts': {'pending': 0, 'running': 0, 'ambiguous': 0},
+             'observation': {'synchronized': True, 'source': 'source-A'},
+             'placement_transaction': {'state': 'OK'}, 'initial_layout_active': False,
+             'managed_close_active': False, 'viewer_cleanup_uncertain': False},
+            {'count': 1, 'windows': [{'managed_id': 'win-001', 'window_uuid': 'uuid-A',
+                                     'intended': {'desktop': 3, 'slot': 2}}]})
+
+
+class PureContractTests(unittest.TestCase):
+    def test_account_bytes_preserved_and_switch_idempotent(self):
+        original = b'# account policy\nJOETOO_KWIND_CORRELATION_SETTLE_MS=650\n'
+        selected = runtime.revise_account(original, '/path with spaces/broker', '/a/resident')
+        self.assertTrue(selected.startswith(original))
+        self.assertEqual(runtime.revise_account(selected, '/path with spaces/broker',
+                                               '/a/resident'), selected)
+        prod = runtime.revise_account(selected, '/p/broker', '/p/resident')
+        self.assertEqual(prod, original + runtime.selection_block('/p/broker', '/p/resident'))
+
+    def test_unknown_account_block_refused(self):
+        bad = (runtime.BEGIN + '\nJOETOO_KWIND_EXEC=$(touch /tmp/never)\n'
+               'JOETOO_KWIND_RESIDENT_JS=/a\n' + runtime.END + '\n').encode()
+        for original in (bad, bad + b'# trailing\n', runtime.BEGIN.encode()):
+            with self.subTest(original=original), self.assertRaises(runtime.Refusal):
+                runtime.revise_account(original, '/p/broker', '/p/resident')
+
+    def test_literal_paths_are_shell_data(self):
+        value = "/a space/$(not-executed)/o'ne"
+        text = runtime.selection_block(value, '/a/resident').decode()
+        result = subprocess.run(['sh', '-c', text + 'printf "%s" "$JOETOO_KWIND_EXEC"'],
+                                check=True, capture_output=True, text=True)
+        self.assertEqual(result.stdout, value)
+
+    def test_registry_accepts_exact_association(self):
+        status, listing = registry()
+        self.assertEqual(runtime.registry_identity(status, listing), listing['windows'])
+
+    def test_registry_refuses_busy_missing_or_uncertain(self):
+        for key in ('initial_layout_active', 'managed_close_active', 'viewer_cleanup_uncertain'):
+            status, listing = registry()
+            status[key] = True
+            with self.subTest(key=key), self.assertRaises(runtime.Refusal):
+                runtime.registry_identity(status, listing)
+        for key in ('pending', 'running', 'ambiguous'):
+            status, listing = registry()
+            status['request_counts'][key] = 1
+            with self.subTest(key=key), self.assertRaises(runtime.Refusal):
+                runtime.registry_identity(status, listing)
+        status, listing = registry()
+        status['presence_counts'] = {'present': 0, 'missing': 1, 'uncertain': 0}
+        with self.assertRaises(runtime.Refusal):
+            runtime.registry_identity(status, listing)
+
+    def test_registry_refuses_count_mismatch(self):
+        status, listing = registry()
+        listing['count'] = 0
+        with self.assertRaises(runtime.Refusal):
+            runtime.registry_identity(status, listing)
+
+    def test_resident_reuse_and_empty_only_replacement(self):
+        self.assertFalse(runtime.resident_policy(True, [1], 'a', 'a', False))
+        self.assertTrue(runtime.resident_policy(True, [], 'a', 'b', True))
+        self.assertFalse(runtime.resident_policy(False, [], 'a', 'b', False))
+        for values in ((True, [1], 'a', 'b', False), (True, [1], 'a', 'a', True),
+                       (False, [1], 'a', 'a', False)):
+            with self.subTest(values=values), self.assertRaises(runtime.Refusal):
+                runtime.resident_policy(*values)
+
+    def test_regular_file_identity_and_no_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / 'file'
+            file.write_bytes(b'data')
+            file.chmod(0o600)
+            self.assertEqual(runtime.file_identity(file, os.getuid(), 0o600), (b'data', 0o600))
+            with self.assertRaises(runtime.Refusal):
+                runtime.file_identity(file, os.getuid(), 0o644)
+            link = file.with_name('link')
+            link.symlink_to(file)
+            with self.assertRaises(runtime.Refusal):
+                runtime.file_identity(link)
+
+
+class WorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.obj = runtime.Runtime.__new__(runtime.Runtime)
+        self.obj.uid = os.getuid()
+        self.obj.home = self.root
+        self.obj.state = self.root / 'state'
+        self.obj.runtime = self.root
+        self.obj.account = self.root / 'account'
+        self.obj.local_cli = self.root / 'old-cli'
+        self.obj.local_service = self.root / 'old-service'
+        self.obj.evidence = None
+        self.resident = self.root / 'resident'
+        self.resident.write_bytes(b'same-script')
+        self.target = ('/new/cli', '/new/broker', self.resident)
+        self.obj.target = Mock(return_value=self.target)
+        self.config = ['/old/broker', str(self.resident), runtime.SCRIPT, '500']
+        self.ids = {str(self.resident): runtime.digest(b'same-script')}
+        self.status, listing = registry()
+        self.records = listing['windows']
+        self.plan = runtime.SelectionPlan((b'', 0o600), b'new', {}, self.ids,
+                                          self.config, self.config)
+        self.obj.plan = Mock(return_value=self.plan)
+        self.obj.service_status = Mock(return_value=0)
+        self.obj.has_owner = Mock(return_value=True)
+        self.obj.owner = Mock(side_effect=lambda name: ':1.1' if name == runtime.BUS else ':1.2')
+        self.obj.process = Mock()
+        self.obj.snapshot = Mock(return_value=(self.status, self.records))
+        self.obj.loaded = Mock(return_value=True)
+        self.obj.archive = Mock()
+        self.obj.record = Mock()
+        self.obj.read_config = Mock(return_value=self.config)
+        self.obj.runtime_files = Mock(return_value=self.ids)
+        self.obj.service = Mock()
+        self.obj.stopped = Mock()
+        self.obj.apply_selection = Mock()
+        self.obj.wait_ready = Mock()
+        self.obj.query = Mock()
+        self.args = SimpleNamespace(replace_resident=False)
+
+    def test_failed_regression_never_stops_service(self):
+        with patch.object(runtime.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'tests')):
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.obj.restart(self.args, 'development')
+        self.obj.service.assert_not_called()
+        self.obj.apply_selection.assert_not_called()
+
+    def test_changed_registry_never_stops_service(self):
+        self.obj.snapshot.side_effect = [(self.status, self.records), (self.status, [])]
+        with self.assertRaises(runtime.Refusal):
+            self.obj.restart_locked(self.args, 'development', self.plan)
+        self.obj.service.assert_not_called()
+
+    def test_live_resident_replacement_refused_before_stop(self):
+        self.args.replace_resident = True
+        with self.assertRaises(runtime.Refusal):
+            self.obj.restart_locked(self.args, 'development', self.plan)
+        self.obj.service.assert_not_called()
+        self.obj.query.assert_not_called()
+
+    def test_restart_order_and_no_unload_for_matching_resident(self):
+        order = []
+        self.obj.archive.side_effect = lambda *_: order.append('archive')
+        self.obj.service.side_effect = lambda action: order.append(action)
+        self.obj.apply_selection.side_effect = lambda *_: order.append('select')
+        self.obj.wait_ready.side_effect = lambda *_: order.append('ready')
+        self.obj.restart_locked(self.args, 'development', self.plan)
+        self.assertEqual(order, ['archive', 'stop', 'select', 'start', 'ready'])
+        self.obj.query.assert_not_called()
+        self.obj.wait_ready.assert_called_once_with(':1.2', ':1.1', 'development',
+                                                   self.records, 'source-A', False)
+
+    def test_stop_failure_prevents_selection_and_start(self):
+        self.obj.service.side_effect = runtime.Refusal('stop failed')
+        with self.assertRaises(runtime.Refusal):
+            self.obj.restart_locked(self.args, 'development', self.plan)
+        self.obj.service.assert_called_once_with('stop')
+        self.obj.apply_selection.assert_not_called()
+
+    def test_real_archive_and_selection_preserve_nonshadow_helper(self):
+        helper = self.root / 'private-helper'
+        legacy = {}
+        for path in (self.obj.local_cli, self.obj.local_service, helper, self.obj.account):
+            path.write_bytes(path.name.encode())
+            path.chmod(0o600)
+            legacy[path] = runtime.file_identity(path, os.getuid())
+        self.obj.resolved_service = Mock(return_value=runtime.SERVICE)
+        plan = self.plan._replace(original=legacy[self.obj.account], revised=b'revised', legacy=legacy)
+        runtime.Runtime.archive(self.obj, plan.original, legacy)
+        # record() was mocked by the harness; the payload bytes still must match.
+        backups = list(self.obj.evidence.glob('input-*'))
+        self.assertEqual({p.read_bytes() for p in backups}, {v[0] for v in legacy.values()})
+        runtime.Runtime.apply_selection(self.obj, plan)
+        self.assertFalse(self.obj.local_cli.exists())
+        self.assertFalse(self.obj.local_service.exists())
+        self.assertEqual(helper.read_bytes(), legacy[helper][0])
+        self.assertEqual(self.obj.account.read_bytes(), b'revised')
+        self.assertEqual(self.obj.account.stat().st_mode & 0o777, 0o600)
+
+    def test_selection_refuses_changed_account_before_writing(self):
+        self.obj.account.write_bytes(b'user changed')
+        with self.assertRaises(runtime.Refusal):
+            runtime.Runtime.apply_selection(self.obj, self.plan)
+        self.assertEqual(self.obj.account.read_bytes(), b'user changed')
+
+    def test_ready_rejects_changed_identity(self):
+        self.obj.owner = Mock(side_effect=lambda name: ':1.3' if name == runtime.BUS else ':1.2')
+        self.obj.snapshot.return_value = (self.status, [])
+        with self.assertRaisesRegex(runtime.Refusal, 'identity/association'):
+            runtime.Runtime.wait_ready(self.obj, ':1.2', ':1.1', 'development', self.records,
+                                       'source-A', False)
+
+    def test_ready_rejects_changed_source_when_reusing(self):
+        self.obj.owner = Mock(side_effect=lambda name: ':1.3' if name == runtime.BUS else ':1.2')
+        with self.assertRaisesRegex(runtime.Refusal, 'generation changed'):
+            runtime.Runtime.wait_ready(self.obj, ':1.2', ':1.1', 'development', self.records,
+                                       'source-B', False)
+
+    def test_check_never_calls_service_action(self):
+        self.obj.check(self.args, 'development')
+        self.obj.service.assert_not_called()
+        self.obj.apply_selection.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

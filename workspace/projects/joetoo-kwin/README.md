@@ -282,15 +282,17 @@ The list below is a development quick reference, not a release inventory.
   private runtime checkpoint/reconciliation and durable last-good snapshots.
 - `joetoo-kwin-resident.js`: KWin observation/placement/initial-layout resident.
 - `joetoo-kwin-template.conf`: documented defaults.
-- `user-init.d/`, `user-conf.d/`, `conf.d/` and `poc-user-conf.d/`:
-  user OpenRC and development configuration assets.
+- `user-init.d/`, `user-conf.d/`, `conf.d/` and `account-conf.d/`:
+  packaged OpenRC and account configuration assets.
 - `tests/`: headless regression suites; `archive/`: historical POCs and
   completed tasks, including `archive/step1.4/` and `archive/task_step1.5/`.
 - `archive/task_step1.6/`: accepted and merged Step 1.6 records and supporting originals.
 - `archive/task_step1.7/`: accepted and merged Step 1.7 evidence, logs and closure.
 - `archive/task_step1.8/`: accepted and merged Step 1.8 evidence, screenshots and closure.
 - `archive/task_step1.9/`: accepted, closed and merged V1 packaging/integration evidence and historical handoff.
-- `tools/joetoo-kwind-install-poc`: user-owned installation/checking helper.
+- [Current development tools](tools/README.md): explicit runtime selection,
+  validated broker restart, regression and diagnostic references. The
+  [legacy POC tools](archive/maintenance-pre-0.1.4/README.md) are archived.
 
 From the project directory, suitable headless checks include:
 
@@ -298,10 +300,11 @@ From the project directory, suitable headless checks include:
 python3 -m unittest discover -s tests -p 'test_*.py'
 node --test tests/*.js
 bash -n joetoo-kwin
-./tools/joetoo-kwind-install-poc --check
 # End of commands
 ```
 
+Use the [runtime tool procedure](tools/README.md) for read-only status and
+migration previews before selecting the checkout or packaged runtime.
 The OpenRC service can be inspected in a real local Plasma user session using
 `rc-service -U joetoo-kwind status`. Installation, restart, application
 launches, remote network tests, and publication remain **maintainer-operated**

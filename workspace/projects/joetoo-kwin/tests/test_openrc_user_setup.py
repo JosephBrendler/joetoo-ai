@@ -14,6 +14,7 @@ import importlib.util
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_TOOL = ROOT / "tools" / "joetoo-kwind-configure-openrc-user"
-INSTALL_TOOL = ROOT / "tools" / "joetoo-kwind-install-poc"
+LEGACY = ROOT / "archive/maintenance-pre-0.1.4"
+INSTALL_TOOL = LEGACY / "tools/joetoo-kwind-install-poc"
 
 
 def load_config():
@@ -98,7 +100,7 @@ class TemplateTests(unittest.TestCase):
 
     def test_poc_override_wins_after_global_value_is_set(self):
         global_config = ROOT / "conf.d/joetoo-kwind"
-        override = ROOT / "poc-user-conf.d/joetoo-kwind"
+        override = LEGACY / "poc-user-conf.d/joetoo-kwind"
         with tempfile.TemporaryDirectory() as home:
             env = {**os.environ, "HOME": home}
             script = '. "$1"; . "$2"; printf "%s\\n" "$JOETOO_KWIND_EXEC"'
@@ -114,6 +116,20 @@ class InstallerIntegrationTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.home = Path(self.tmp.name)
+        # Preserve the historical installer bytes. Its relative layout is
+        # recreated only in this disposable regression fixture.
+        self.legacy_project = self.home / "legacy-project"
+        legacy_tools = self.legacy_project / "tools"
+        legacy_tools.mkdir(parents=True)
+        shutil.copy2(INSTALL_TOOL, legacy_tools / INSTALL_TOOL.name)
+        shutil.copy2(CONFIG_TOOL, legacy_tools / CONFIG_TOOL.name)
+        for name in ("libexec", "user-init.d"):
+            shutil.copytree(ROOT / name, self.legacy_project / name,
+                            ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(LEGACY / "poc-user-conf.d",
+                        self.legacy_project / "poc-user-conf.d")
+        for name in ("joetoo-kwin", "joetoo-kwin-resident.js"):
+            shutil.copy2(ROOT / name, self.legacy_project / name)
         self.env = {**os.environ, "HOME": str(self.home)}
         self.env.pop("XDG_CONFIG_HOME", None)
         self.env.pop("XDG_STATE_HOME", None)
@@ -154,6 +170,8 @@ class InstallerIntegrationTests(unittest.TestCase):
                              'joetoo_kwin_vnc_launch.py')]
 
     def run_tool(self, tool, arg):
+        if tool == INSTALL_TOOL:
+            tool = self.legacy_project / "tools" / INSTALL_TOOL.name
         return subprocess.run([str(tool), arg], env=self.env, capture_output=True, text=True)
 
     def test_full_install_makes_both_directories_and_literal_rc_conf(self):
@@ -161,7 +179,7 @@ class InstallerIntegrationTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual(self.service.read_bytes(), (ROOT / 'user-init.d/joetoo-kwind').read_bytes())
         self.assertEqual(self.daemon.read_bytes(), (ROOT / 'libexec/joetoo-kwind').read_bytes())
-        self.assertEqual(self.override.read_bytes(), (ROOT / 'poc-user-conf.d/joetoo-kwind').read_bytes())
+        self.assertEqual(self.override.read_bytes(), (LEGACY / 'poc-user-conf.d/joetoo-kwind').read_bytes())
         self.assertEqual(self.conf.read_text(), 'rc_env_allow="DBUS_SESSION_BUS_ADDRESS JOETOO_KWIND_EXEC DISPLAY XAUTHORITY"\n')
         self.assertIn('Installed twenty-five user-owned', p.stdout)
         self.assertEqual(self.build_info.read_bytes(), (ROOT / 'libexec' / self.build_info.name).read_bytes())

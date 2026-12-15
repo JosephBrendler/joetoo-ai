@@ -1,0 +1,156 @@
+# joetoo-kwin development and diagnostic tools
+
+The 0.1.4 maintenance workflow uses the installed OpenRC **user** service and
+installed native KWin build records/effect. It selects explicit source or
+packaged paths instead of installing another copy of the package into HOME.
+All native operations are maintainer-operated, in the ordinary graphical user
+session, with no concurrent joetoo-kwin commands, direct D-Bus mutations,
+service administration, source edits or package updates. None of these
+commands starts applications, stops KWin or force-cleans managed windows.
+
+## Inventory and disposition
+
+| Tool | Purpose / disposition |
+| --- | --- |
+| `joetoo-kwind-select-runtime` | New account-local runtime selection, read-only status/preview, bounded restart implementation |
+| `restart_joetoo-kwind` | New explicit development/production restart wrapper; full regression before stop |
+| `regression_test` | Retained and corrected: complete Python/JS regression, source-relative cwd, actual exit status |
+| `joetoo-kwind-configure-openrc-user` | Retained: independent literal `rc_env_allow` check/apply; not invoked automatically by selection |
+| `joetoo-kwin-stage-upstream` | Retained: curated source staging, parity, release checks; not an installation tool |
+| `joetoo-kwin-cppcheck`, `eslint-kwin.config.mjs` | Retained: development lint configuration/checks |
+| `dbus_tools` | Retained: read-only command-reference candidate for optional installed diagnostics |
+| `joetoo-rdp-diagnostic-receiver.py`, `joetoo-rdp-diagnostic-run.sh`, `joetoo-rdp-window-diagnostic.js`, `joetoo-rdp-x11-use.js`, `joetoo-rdp-x11-use.py`, `rdp_identity-security_proof`, `rdp_identity-security_proof.conf` | Retained: related RDP diagnostic/identity experiment harness, regression consumers and reproducibility; native experiments require approval |
+| `joetoo-sdl-registration-launch.py`, `joetoo-sdl-registration-smoke.py`, `joetoo-sdl-immediate-placement.py`, `joetoo-sdl-release-placement.py` | Retained: SDL protocol/registration experiments and regression consumers; not production launchers |
+| Old POC installer/restart, early correlation probe and POC override template | Archived byte/mode-identically in [pre-0.1.4 maintenance tools](../archive/maintenance-pre-0.1.4/README.md); not routine execution |
+
+The archived installer remains covered by the existing OpenRC tests, which
+reconstruct its historical relative layout under a disposable HOME. Those
+checks are historical compatibility/regression, not instructions to install
+another user-local POC. Retaining the diagnostic harnesses avoids breaking
+current Python/JavaScript regression imports and reproductions.
+
+## Runtime selection and restart
+
+Run from the project checkout. These read-only previews do not stop/start
+OpenRC, unload scripts or write account configuration. The service's trusted
+shell configuration is evaluated to reproduce its existing load order; any
+operator-authored side effects in sourced configuration are not sandboxed.
+The selected runtime inventory must be complete; the installed global loader
+and service script must agree byte-for-byte with the reviewed checkout
+contract. Custom or divergent service scripts require manual review, not
+an automatic overwrite.
+
+```bash
+./tools/joetoo-kwind-select-runtime --status
+./tools/joetoo-kwind-select-runtime --check development
+./tools/joetoo-kwind-select-runtime --check production
+# End of commands
+
+```
+
+`--development` or `--production` writes an explicit account selection only
+when both OpenRC and the session bus establish that the broker is stopped.
+It does not start the broker. The trailing selector-owned shell block sets
+only `JOETOO_KWIND_EXEC` and `JOETOO_KWIND_RESIDENT_JS`. Other account policy
+bytes remain intact (apart from a missing final newline needed for the block).
+Malformed/edited blocks are refused. The script name and correlation interval
+are checked through the existing loader. Production selection uses explicit
+package paths, not whatever arbitrary binary happens to be first on PATH.
+Use `./joetoo-kwin` (or its absolute checkout path) with development and
+`/usr/bin/joetoo-kwin` with production; selection does not change PATH, aliases
+or the invoking shell's command cache. `-V` still reports installed BUILD.
+
+For a normally running broker, the replacement wrapper is the complete
+switch/restart workflow. It requires a selected mode, runs full source Python
+and JS regression first, then holds the existing configured-launch flock,
+checks owner/UID/PID/script path and resident environment, verifies quiescent
+synchronized recovery, and captures exact managed IDs, UUIDs and intended
+associations before stopping the service. The lock prevents concurrent
+configured launches; it does not exclude all possible direct D-Bus clients.
+The operator must keep the session otherwise quiescent. Do not edit the source
+or install packages during this operation.
+
+```bash
+./tools/restart_joetoo-kwind development
+# End of commands
+
+```
+
+The broker and selected on-disk runtime hashes are checked before/after.
+KWin does not expose the actual loaded JavaScript bytes: reuse establishes
+configured-file parity and preservation of the observed resident generation,
+not a loaded-code hash. An explicit `--replace-resident` request is accepted
+only when the managed registry is empty; otherwise refuse rather than
+invalidate existing identities. A differing loaded resident is refused even
+for an ordinary restart unless the operator explicitly requests replacement
+with an empty registry. No automatic effect load/unload is done by the tool;
+the installed OpenRC service retains its existing effect startup policy.
+Post-start success requires a new broker owner, same compositor, recovery
+ready, synchronized inventory, exact associations, resident source unchanged
+when reused, and the native-effect owner matching KWin. Individual service and
+D-Bus calls have finite budgets; the readiness deadline can be exceeded by one
+in-flight query batch. Failure does not authorize forced cleanup or reset.
+
+## One-time migration of the old user-local POC
+
+The normal selector refuses active CLI/service shadows and legacy broker
+selection. First use the status and preview; explicitly identify the full
+Git commit from which the actual POC copies were installed (an ancestor of
+HEAD). Supply either a positively identified prior account override backup
+and its full SHA256, or `--no-prior-account` **only if there was no prior
+account override**. The tool checks every present allowlisted POC file
+against the exact committed bytes, owner and expected mode, including the
+current legacy override. Missing optional copies are not manufactured;
+modified, linked or unknown copies require manual reconciliation. It never
+moves arbitrary other files or touches the existing `rc.conf` allowlist.
+
+The same migration arguments are accepted by `--check MODE`, the stopped
+selection modes and `restart_joetoo-kwind MODE`. For example, substitute the
+known actual legacy commit and backup (do not invent them):
+
+```bash
+./tools/joetoo-kwind-select-runtime --check development \
+    --legacy-from "$legacy_commit" \
+    --restore-account "$prior_account_backup" \
+    --restore-sha256 "$prior_account_sha256"
+# End of commands
+
+```
+
+A reviewed live transition uses the restart wrapper with the same migration
+arguments. It copies and verifies all recognized old files in a fresh private
+`${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/runtime-transitions/transition-*`
+directory, records original paths/modes/SHA256s, prior/selected account state,
+selected hashes and before/after identities. Only the old CLI and user-local
+init-script shadows are removed after proving the broker stopped and verifying
+backups. The prior account policy is restored as the base for the explicit
+selector block. The old `~/.local/libexec` and resident payloads are deliberately
+retained in place as non-shadowing files: existing remote workers might still
+need them. Their later removal requires a separate evidence-based review of
+live users; there is no broad prune command. Use `hash -r` in the invoking shell
+after the verified transition if it had cached the legacy CLI pathname.
+
+On any failure stop and inspect the printed private evidence directory. If
+a service stop has already succeeded, the service might remain stopped or a
+start might have partially succeeded. Do not blindly retry, zap, reset or
+unload a resident. The `inputs.json` entries identify the exact preserved
+payload and original mode; restore only reviewed account/shadow files if
+needed, after proving the broker stopped and comparing their current bytes
+and backups. Do not overwrite a newer user edit or change an active client.
+No automatic rollback of a partially completed native transition is claimed.
+
+## Optional installed D-Bus reference
+
+`dbus_tools` only prints assignments and example queries; executing it does
+not run those queries. Its abbreviations must be copied into the invoking
+shell. It intentionally does not print script/effect loading commands as
+routine advice. Introspection exposes available methods; direct mutation is
+not a substitute for the CLI's sequencing/authorization/placement checks.
+The curated MANIFEST candidate maps this script to
+`tools/joetoo-kwin-dbus-tools` in the upstream source. Proposed Gentoo local
+USE flag: `debug-tools` (default off), installing it as
+`/usr/bin/joetoo-kwin-dbus-tools`. No new D-Bus or systemd dependency; qdbus6
+and jq are existing package prerequisites and busctl examples are optional.
+The actual ebuild/metadata and enabled/disabled installed-image verification
+belong to the later maintainer-operated release stage. No selector, restart,
+regression or legacy tool is shipped as a production runtime dependency.

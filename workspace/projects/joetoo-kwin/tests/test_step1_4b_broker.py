@@ -267,7 +267,8 @@ class RegistryInstallerContractTests(TestCase):
         """The user-owned POC must install/check/back up the new dependency."""
         from pathlib import Path
         import subprocess
-        installer = (Path(__file__).resolve().parents[1] / 'tools' /
+        installer = (Path(__file__).resolve().parents[1] /
+                     'archive' / 'maintenance-pre-0.1.4' / 'tools' /
                      'joetoo-kwind-install-poc')
         script = installer.read_text()
         self.assertIn('registry_source=$root/libexec/joetoo_kwin_registry.py', script)
