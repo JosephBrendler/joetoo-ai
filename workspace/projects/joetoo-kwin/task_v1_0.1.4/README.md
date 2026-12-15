@@ -1,4 +1,4 @@
-# joetoo-kwin V1 maintenance — 0.1.4 (opened)
+# joetoo-kwin V1 maintenance — 0.1.4 (active)
 
 ## Approved direction — December 14, 2026 (EST)
 
@@ -17,13 +17,15 @@ requirement of this task.
 | --- | --- |
 | Prior 0.1.3 development and installed acceptance | Complete; archived |
 | Packaging revision 0.1.3-r1 | Released; gmki91 installed checks passed |
-| M01 structured IPC response contamination | Open; source-supported, workaround verified |
-| M02 Qt placeholder-screen diagnostics / routing | Open investigation; defect unproved |
-| M03 fractional geometry confirmation | Open; repeated native failure and source mechanism identified |
+| M01 structured IPC response contamination | Implemented at `1f87431`; headless results recorded; native pending |
+| M02 Qt placeholder-screen diagnostics / routing | Open investigation; paused for renewed lint; defect unproved |
+| M03 fractional geometry confirmation | Implemented at `1f87431`; headless results recorded; native pending |
 | M04 multi-output architecture | Deferred to V2 consideration |
 | KWin SDK revision mismatch on gmki91 | Resolved by rebuild; freshness warning remains |
-| 0.1.4 corrective implementation | Not started |
-| Headless regression and native development qualification | Pending |
+| M01/M03 corrective implementation | Published checkpoint `1f87431` |
+| Production Pylint (validator 1.0.28) | 18/18, all 10.00/10 |
+| Renewed ShellCheck | 74 unique findings; S01–S06 approved; candidate qualification pending |
+| Headless regression and native development qualification | Earlier 1282 Python/180 JS passed; renewed regression and native pending |
 | Administrative review, PR/merge, official source/ebuild and installed acceptance | Pending |
 
 The accepted source remains 0.1.3; no 0.1.4 release or fleet deployment is
@@ -31,6 +33,9 @@ claimed. Existing 0.1.3 acceptance is not revoked. The original Step 1.9
 remains closed; V2 remains unopened.
 
 ## Evidence index
+
+- [M01/M03 implementation evidence](implementation-acceptance-evidence-2026-12-14.md) — checkpoint and headless results.
+- [Renewed ShellCheck evidence](shellcheck-remediation-evidence-2026-12-14.md) — corrected validator, approved docket and pending qualification.
 
 - [Opening evidence, December 14](opening-evidence-2026-12-14.md) — packaging
   revision, native observations, locale workaround, fractional failure,
@@ -48,6 +53,5 @@ remains closed; V2 remains unopened.
   and historical development gates.
 
 Original terminal logs and screenshots remain private. Evidence is normalized.
-Project-level status/navigation should be reconciled with this new task in
-the next authorized documentation integration; the archived acceptance is
-historical and must not be rewritten.
+Project-level status/navigation points to this active task; archived
+acceptance is historical and must not be rewritten.

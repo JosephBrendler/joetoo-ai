@@ -142,6 +142,12 @@ See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source
 
 ## Future development and maintenance
 
+The maintainer has opened [0.1.4 corrective maintenance](task_v1_0.1.4/README.md).
+M01/M03 are implemented at checkpoint `1f87431`; renewed ShellCheck
+qualification is current, followed by M02 investigation and native testing.
+See [active handoff](task_v1_0.1.4/HANDOFF.md). The accepted production source
+remains 0.1.3 (packaging revision 0.1.3-r1); V2 remains unopened.
+
 Original Version 1 development is closed. The separate V1 0.1.3 maintenance
 and installed-production qualification are accepted and closed. Version 2
 is pending, not opened. See the [archived handoff](archive/task_v1_0.1.3/HANDOFF.md)
@@ -359,6 +365,7 @@ native-test procedure, not a new production CLI or service requirement.
 
 - [Version 1 architecture](ARCHITECTURE.md)
 - [Version 1 development plan](DEVELOPMENT_PLAN_V1.md)
+- [Active V1 0.1.4 task](task_v1_0.1.4/README.md)
 - [Project AI collaboration instructions](AGENTS.md)
 - [Historical POCs and probes](archive/README.md)
 - [Step 1.4 completion](archive/step1.4/HANDOFF.md)

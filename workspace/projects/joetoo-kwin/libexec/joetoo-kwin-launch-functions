@@ -50,6 +50,8 @@ sftp_launch_advisory() # Report bounded SFTP reachability hints without vetoing 
     # locate the python helper in the same directory as this calling library
     _sa_python_args=( "$(dirname -- "${BASH_SOURCE[0]}")/joetoo_kwin_sftp_advisory.py" )
     # supply timeout milliseconds as argv[1] and default SSH port as argv[2]
+    # Advisory settings are established by plan_defaults and configuration.
+    # shellcheck disable=SC2154
     _sa_python_args+=( "$sftp_advisory_timeout_ms" "$sftp_advisory_ssh_port" )
     if _sa_result=$( printf '%s' "$1" | python3 "${_sa_python_args[@]}" ); then
         # The Python helper returns a JSON object containing:
@@ -137,11 +139,18 @@ configured_restore_intent() # Encode the original recipe and allowlisted effecti
     # assemble _ri_python_args in an array for readability
     _ri_python_args=( "$_ri_helper" )   #........................# name the python helper module
     _ri_python_args+=( --intent )   #............................# intent (recipe) of the launch plan follows
+    # These planning arrays are populated by validate_plan/calculate_plan.
+    # shellcheck disable=SC2154
     _ri_python_args+=( "${planned_desktop[$_op_i]}" )   #........# desktop
+    # shellcheck disable=SC2154
     _ri_python_args+=( "${planned_slot[$_op_i]}" )   #...........# slot
+    # shellcheck disable=SC2154
     _ri_python_args+=( "${planned_program[$_op_i]}" )   #........# program
+    # shellcheck disable=SC2154
     _ri_python_args+=( "${planned_mode[$_op_i]}" )   #...........# mode
+    # shellcheck disable=SC2154
     _ri_python_args+=( "${planned_target[$_op_i]}" )   #.........# target
+    # shellcheck disable=SC2154
     _ri_python_args+=( "${planned_layer[$_op_i]}" )   #..........# layer
     _ri_python_args+=( "${desktop_session_frames[$_op_i]:-}" )   # frames
 
@@ -186,15 +195,24 @@ rdp_configured_job() # Serialize one planned RDP entry without evaluating its ta
     # built the json query args in in an array for readability
     _jq_args=( -Rs )   #..........................................# slurp raw inputinto a single string; run filter once
     _jq_args+=( --argjson intent "${launch_intent_json:-null}" )  # intent
+    # The planner supplies RDP JSON, configured timeouts and calculated frames.
+    # shellcheck disable=SC2154
     _jq_args+=( --argjson settings "$rdp_settings" )  #...........# settings
+    # shellcheck disable=SC2154
     _jq_args+=( --argjson bounds "$rdp_bounds" )  #...............# bounds
+    # shellcheck disable=SC2154
     _jq_args+=( --arg call "$vnc_dbus_timeout_ms" )  #............# dbus call timeout (same as for vnc)
+    # shellcheck disable=SC2154
     _jq_args+=( --arg placement "$vnc_placement_timeout_ms" )  #..# placement timeout (same as for vnc)
     _jq_args+=( --argjson desktop "${planned_desktop[$_op_i]}" )  # desktop
     _jq_args+=( --argjson slot "${planned_slot[$_op_i]}" )  #.....# slot
+    # shellcheck disable=SC2154
     _jq_args+=( --argjson x "${planned_x[$_op_i]}" )  #...........# x
+    # shellcheck disable=SC2154
     _jq_args+=( --argjson y "${planned_y[$_op_i]}" )  #...........# y
+    # shellcheck disable=SC2154
     _jq_args+=( --argjson width "${planned_width[$_op_i]}" )  #...# width
+    # shellcheck disable=SC2154
     _jq_args+=( --argjson height "${planned_height[$_op_i]}" )  #.# height
 
     # build a jq filter that constructs the RDP job JSON object;
@@ -204,22 +222,35 @@ rdp_configured_job() # Serialize one planned RDP entry without evaluating its ta
     # build the jq filter as a single-quoted string to avoid bash expansion
     _jq_filter_string='{'
     _jq_filter_string+='target:.'   #..........# set the "target" key to . (entire current input value piped in from printf)
+    # Keep jq variable references literal for evaluation by jq, not Bash.
+    # shellcheck disable=SC2016
     _jq_filter_string+=',settings:$settings'   # assign each JSON key to the corresponding jq internal variable
+    # shellcheck disable=SC2016
     _jq_filter_string+=',desktop:$desktop'
+    # shellcheck disable=SC2016
     _jq_filter_string+=',slot:$slot'
+    # shellcheck disable=SC2016
     _jq_filter_string+=',x:$x'
+    # shellcheck disable=SC2016
     _jq_filter_string+=',y:$y'
+    # shellcheck disable=SC2016
     _jq_filter_string+=',width:$width'
+    # shellcheck disable=SC2016
     _jq_filter_string+=',height:$height'
+    # shellcheck disable=SC2016
     _jq_filter_string+=',bounds:$bounds'
     _jq_filter_string+=',mechanical:'   # create a nested JSON object under the "mechanical" key
         _jq_filter_string+='{'
+        # shellcheck disable=SC2016
         _jq_filter_string+='call_timeout_ms:$call'
+        # shellcheck disable=SC2016
         _jq_filter_string+=',placement_timeout_ms:$placement'
         _jq_filter_string+='}'
     _jq_filter_string+='}'
     _jq_filter_string+=' + '   # append object merge operator
+    # shellcheck disable=SC2016
     _jq_filter_string+='(if $intent == null then {} '   # conditionally append intent or empty object
+    # shellcheck disable=SC2016
     _jq_filter_string+='else {intent:$intent} end)'
 
     # now pipe the target text to jq; -Rs reads it as one string;
@@ -434,10 +465,16 @@ launch_configured_window() # Dispatch one launch through its existing applicatio
     # build the jq filter as a single-quoted string to avoid bash expansion
     # Single-quoted fragments keep jq's $variables literal to Bash. '+' merges
     # objects; the conditional supplies {} when no restore intent is available.
+    # Keep jq variable references literal for evaluation by jq, not Bash.
+    # shellcheck disable=SC2016
     _vl_jq_filter='$bounds + {'
+    # shellcheck disable=SC2016
     _vl_jq_filter+='target:.,slot:$slot,desktop:$desktop'
+    # shellcheck disable=SC2016
     _vl_jq_filter+=',x:$x,y:$y,width:$width,height:$height}'
+    # shellcheck disable=SC2016
     _vl_jq_filter+=' + (if $intent == null then {}'
+    # shellcheck disable=SC2016
     _vl_jq_filter+=' else {intent:$intent} end)'
 
     # below, printf writes the planned target URI (e.g. ssh://joe@x402/display/2 ) to its stdout,
@@ -604,6 +641,8 @@ launch_preflight() # Recheck prerequisites, broker health and reservations for t
             # array. Any failure rejects this recipe, with no Dolphin spawn.
             dolphin:local)
                 command -v dolphin >/dev/null || return 2
+                # The CLI establishes the selected config before planning.
+                # shellcheck disable=SC2154
                 _lp_status=$(launch_resource local-path "${planned_target[$_lp_i]}" "$config") || return 2
                 planned_local_path[_lp_i]=$(jq -er 'select(type == "string")' <<< "$_lp_status") || return 2 ;;
             # Check local Dolphin/KIO SFTP capability, not remote reachability. The
@@ -618,9 +657,12 @@ launch_preflight() # Recheck prerequisites, broker health and reservations for t
                 # Keep argument expansion within the guarded command substitution.
                 _lp_status=$(
                     _lp_python_args=( "$(dirname -- "${BASH_SOURCE[0]}")/joetoo_kwin_sftp_capability.py" )
+                    # The planner supplies the SFTP capability timeout and validated URI.
+                    # shellcheck disable=SC2154
                     _lp_python_args+=( "$sftp_capability_timeout_ms" )
                     python3 "${_lp_python_args[@]}"
                 ) || return 2
+                # shellcheck disable=SC2154
                 planned_remote_uri[_lp_i]=$(jq -er 'select(type == "string")' <<< "${planned_sftp_uri[$_lp_i]}") || return 2 ;;
             sdl-freerdp:rdp)
                 # Handled entries are not new RDP attempts; successful ones already
@@ -682,6 +724,8 @@ launch_preflight() # Recheck prerequisites, broker health and reservations for t
     # not qdbus's textual process status. Fail on IPC or invalid capability
     # response; launch intent must be understood by this broker version.
     # jq -e returns nonzero for a false/null predicate or malformed JSON.
+    # The main CLI establishes the broker bus, object path and interface.
+    # shellcheck disable=SC2154
     _lp_status=$(qdbus6 "$bus" "$path" "$iface.RegistryStatus") || return 1
     jq -e '.recovery_snapshot_protocol == 1' <<< "$_lp_status" >/dev/null || {
         plan_error 'compatible Step 1.7 broker required for launch-intent capture'; return 1; }
@@ -789,6 +833,8 @@ launch_preflight() # Recheck prerequisites, broker health and reservations for t
             _lp_jq_args+=( --argjson d "${planned_desktop[$_lp_i]}" )
             _lp_jq_args+=( --argjson s "${planned_slot[$_lp_i]}" )
             _lp_jq_filter='.windows[]'
+            # Keep jq variable references literal for evaluation by jq, not Bash.
+            # shellcheck disable=SC2016
             _lp_jq_filter+=' | select(.intended.desktop == $d and .intended.slot == $s)'
             _lp_jq_filter+=' | .managed_id'
             jq "${_lp_jq_args[@]}" "$_lp_jq_filter" <<< "$_lp_managed"
@@ -811,12 +857,20 @@ launch_preflight() # Recheck prerequisites, broker health and reservations for t
         _lp_jq_args+=( --argjson y "${planned_y[$_lp_i]}" )
         _lp_jq_args+=( --argjson w "${planned_width[$_lp_i]}" )
         _lp_jq_args+=( --argjson h "${planned_height[$_lp_i]}" )
+        # Keep jq variable references literal for evaluation by jq, not Bash.
+        # shellcheck disable=SC2016
         _lp_jq_filter='.windows[] | . as $win'
+        # shellcheck disable=SC2016
         _lp_jq_filter+=' | select(all($managed.windows[]; .window_uuid != $win.uuid))'
+        # shellcheck disable=SC2016
         _lp_jq_filter+=' | select(.on_all_desktops or (.desktops | index($d)))'
+        # shellcheck disable=SC2016
         _lp_jq_filter+=' | select(.geometry.x < $x+$w'
+        # shellcheck disable=SC2016
         _lp_jq_filter+=' and .geometry.x+.geometry.width > $x'
+        # shellcheck disable=SC2016
         _lp_jq_filter+=' and .geometry.y < $y+$h'
+        # shellcheck disable=SC2016
         _lp_jq_filter+=' and .geometry.y+.geometry.height > $y)'
         if jq "${_lp_jq_args[@]}" "$_lp_jq_filter" <<< "$_lp_observed" >/dev/null; then
             j_msg "-${warn}" -p "Unmanaged window may obscure desktop [${planned_desktop[$_lp_i]}] slot [${planned_slot[$_lp_i]}]"
@@ -971,6 +1025,8 @@ open_plan() # Confirm and execute a serial plan, then finalize each successful c
     # desktop_groups preserves first-seen desktop order; the inner scan keeps
     # recipe order within each group. _op_entries contains only this group's
     # successful registration IDs, never IDs from failed or earlier groups.
+    # The planner establishes ordered desktop_groups before open_plan consumes it.
+    # shellcheck disable=SC2154
     for _op_group in "${desktop_groups[@]}"; do
       _op_entries=()
       for ((_op_i=0; _op_i<${#planned_desktop[@]}; _op_i++)); do
@@ -1116,7 +1172,10 @@ open_plan() # Confirm and execute a serial plan, then finalize each successful c
             _op_jq_filter='.state == "FOUND"'
             _op_jq_filter+=' and .window.presence == "present"'
             _op_jq_filter+=' and .window.placement == "succeeded"'
+            # Keep jq variable references literal for evaluation by jq, not Bash.
+            # shellcheck disable=SC2016
             _op_jq_filter+=' and .window.window_uuid == $result.registration.window_uuid'
+            # shellcheck disable=SC2016
             _op_jq_filter+=' and .window.request_id == $result.registration.request_id'
             jq "${_op_jq_args[@]}" "$_op_jq_filter" <<< "$_op_state" >/dev/null || return 1
         else
@@ -1130,6 +1189,8 @@ open_plan() # Confirm and execute a serial plan, then finalize each successful c
             _op_jq_args=( -e )
             _op_jq_args+=( --arg class "$_op_class" )
             _op_jq_filter='.state == "registered" or .state == "failed"'
+            # Keep jq variable references literal for evaluation by jq, not Bash.
+            # shellcheck disable=SC2016
             _op_jq_filter+=' or ($class == "vncviewer"'
             _op_jq_filter+=' and (.state == "timeout" or .state == "ambiguous"))'
             jq "${_op_jq_args[@]}" "$_op_jq_filter" <<< "$_op_state" >/dev/null || return 1
@@ -1149,6 +1210,8 @@ open_plan() # Confirm and execute a serial plan, then finalize each successful c
                 _op_jq_args=( -cn )
                 _op_jq_args+=( --arg id "$launch_registration_id" )
                 _op_jq_args+=( --arg layer "${planned_layer[$_op_i]}" )
+                # Keep jq variable references literal for evaluation by jq, not Bash.
+                # shellcheck disable=SC2016
                 _op_jq_filter='{registration_request_id:$id,layer:$layer}'
                 jq "${_op_jq_args[@]}" "$_op_jq_filter"
             )")
@@ -1165,10 +1228,16 @@ open_plan() # Confirm and execute a serial plan, then finalize each successful c
         # this operation arranges stacking/focus, not the already-verified frames;
         # review: jq --help | grep -E -- 'slurp|compact-output|argjson|--arg '
         # --argjson keeps budgets numeric; --arg binds mode/layer as strings.
+        # Keep the jq variables literal throughout this payload construction.
+        # shellcheck disable=SC2016
         _op_payload=$(
             _op_jq_args=( -sc )
+            # The planner supplies the validated initial-focus and single-lower budgets.
+            # shellcheck disable=SC2154
             _op_jq_args+=( --argjson timeout "$initial_focus_timeout_ms" )
+            # shellcheck disable=SC2154
             _op_jq_args+=( --argjson interval "$initial_focus_poll_interval_ms" )
+            # shellcheck disable=SC2154
             _op_jq_args+=( --argjson settle "$single_lower_settle_ms" )
             _op_jq_args+=( --arg single "$_op_single" --arg layer "${planned_layer[0]}" )
 
@@ -1207,7 +1276,7 @@ open_plan() # Confirm and execute a serial plan, then finalize each successful c
     local _op_sleep_wait=50   #...# milliseconds
     local _op_max_attempts=2000   # 10 seconids
 
-        for ((_op_try=0; _op_try<$_op_max_attempts; _op_try++)); do
+        for ((_op_try=0; _op_try<_op_max_attempts; _op_try++)); do
             _op_state=$(qdbus6 "$bus" "$path" "$iface.InitialLayoutStatus" "$_op_layout") || return 1
             _op_status=$(jq -er '.state' <<< "$_op_state") || return 1
             case $_op_status in

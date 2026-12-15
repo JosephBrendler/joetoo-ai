@@ -57,6 +57,19 @@ routing correction is warranted, identify affected paths and impacts on
 terminal/application lifetime, error capture and existing logging before
 changing behavior. An evidence-based no-change disposition is acceptable.
 
+## Renewed static qualification — approved December 14, 2026 (EST)
+
+Corrected validate_scripts-1.0.28 exposes previously omitted sourced-target
+ShellCheck diagnostics. The maintainer approved S01–S06 for the three shell
+sources: quote BUILD pathnames, simplify one arithmetic bound, preserve
+literal jq strings and right-hand comments, preserve archive mkdir/umask
+semantics, and retain verified caller/consumer variables with local suppressions.
+See [warning disposition and acceptance evidence](shellcheck-remediation-evidence-2026-12-14.md).
+Add the DRAFT companion ShellCheck remediation skill and update active records.
+Require complete-source candidate lint, independent library and integrated CLI
+checks, full regression, and actual coverage of remaining curated shell sources.
+New findings require separate disposition; no blanket exclusions or refactoring.
+
 ## Boundaries and progression
 
 M04 is not in V1 implementation scope. No output-origin configuration,
@@ -82,6 +95,5 @@ configuration precedence, recovery/snapshot and managed-close contracts.
 5. Record actual source/overlay identities and installed acceptance before
    closure. Fleet deployment and opening V2 remain separate decisions.
 
-No new development test has been run at task opening. The precise code
-implementation and native execution are subsequent work, not completed
-by these documents.
+At task opening no new development test had been run. Subsequent checkpoint
+and qualification evidence is indexed in [task status](README.md).

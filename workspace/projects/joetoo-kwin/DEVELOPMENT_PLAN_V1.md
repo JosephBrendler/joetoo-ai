@@ -81,6 +81,13 @@ is complete with documented residual observations. The maintainer accepted
 qualification. See [installed production evidence](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md).
 This does not reopen Step 1.9, authorize fleet rollout or open Version 2.
 
+The maintainer opened [0.1.4 maintenance](task_v1_0.1.4/README.md) on
+December 14, 2026 (EST), separate from archived Step 1.9. M01/M03 have a
+published implementation checkpoint; renewed static qualification and M02
+investigation/native qualification remain active. See the
+[active handoff](task_v1_0.1.4/HANDOFF.md) for current gates. No 0.1.4 release
+is claimed; the accepted 0.1.3 production baseline and V2 boundary remain.
+
 ## Numbered implementation and review gates — V1 closure checkpoint
 
 Completion history is maintained in README and task evidence. Each gate
