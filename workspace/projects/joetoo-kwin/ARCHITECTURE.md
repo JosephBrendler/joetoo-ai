@@ -918,6 +918,46 @@ File permissions and handling limits are in the
 [configuration reference](docs/configuration-reference.md#cli-and-application-logging).
 No display-event correction or Qt message filtering is implied.
 
+### Structured responses and placement verification (V1 0.1.4)
+
+For structured optional-move request IDs and managed snapshot export, keep
+qdbus6 stdout separate from stderr and retain command status. Validate the
+request ID before dispatch/polling; never retry or dispatch on an invalid
+submission. Nonfatal move diagnostics remain distinct from response data.
+Successful snapshot export with diagnostics produces a sanitized warning via
+`j_msg`; private diagnostic text is not published. Preserve existing refusal,
+last-good snapshot, identity and authorization contracts.
+
+Requested floating frame confirmation accepts an inclusive absolute
+one-logical-pixel difference for each requested x, y, width or height.
+Require finite valid frame values and preserve the actual observed fractions;
+no rounding or extra retry/deadline extension. Identity, observation source,
+desktop/sticky state, managed ownership and omitted-field preservation remain
+exact under their existing contracts. This tolerance is not general geometry
+normalization or multi-output support. Report successful placement identity
+and available before/after detail separately at result severity; unfamiliar
+broker response formats retain their text. AAR completion precedes result
+detail. Local viewer outcome is not remote authentication/usability.
+See [corrective native evidence](task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md).
+
+### Inotify launch-resource advisory (V1 0.1.4)
+
+Before launch confirmation and each individual launch attempt, the
+ordinary-user resource helper attempts an empty inotify instance with
+close-on-exec, closes the descriptor immediately and adds no watches.
+Healthy results are silent; the launch orchestrator deduplicates identical
+warnings per invocation using existing `j_msg` severity and log settings.
+The probe is point-in-time evidence, not a reservation, and never vetoes
+launch. EMFILE requires distinguishing probable user instance exhaustion
+from process FD exhaustion or ambiguous allocation failure. Other resource
+errors and unavailable probes do not imply an inotify limit increase.
+When appropriate, report the validated current kernel instance limit and a
+bounded doubled suggestion with administrator-only temporary/persistent
+configuration advice. No automatic sysctl change, privileges, monitoring,
+new state in recipes or broker, or dry-run/snapshot probe is introduced.
+See [configuration reference](docs/configuration-reference.md#inotify-launch-resource-advisory)
+and [M05 evidence](task_v1_0.1.4/m05-resource-advisory-evidence-2026-12-15.md).
+
 ## 12. Version 2 Considerations
 
 These explicitly deferred or exploratory changes are not Version 1 requirements,
@@ -1092,7 +1132,9 @@ not authorize V2 implementation or relax the existing safety contracts.
   affected comparisons and establish tightly bounded numeric-precision handling
   with positive and negative tests. Preserve exact UUID/desktop/identity and
   genuine mismatch rejection; do not merely lengthen the timeout or accept
-  broad pixel rounding/tolerance.
+  broad pixel rounding/tolerance. The later V1 0.1.4 M03 correction
+  establishes the bounded requested-frame contract above; see
+  [gmki91 native acceptance](task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md).
 - **OpenRC/broker startup readiness:** immediate `RegistryStatus` can fail
   after OpenRC reports started, while subsequent operations succeed. Separate
   service-started and broker-ready semantics; evaluate bounded readiness

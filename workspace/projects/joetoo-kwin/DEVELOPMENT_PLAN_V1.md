@@ -82,11 +82,16 @@ qualification. See [installed production evidence](archive/task_v1_0.1.3/install
 This does not reopen Step 1.9, authorize fleet rollout or open Version 2.
 
 The maintainer opened [0.1.4 maintenance](task_v1_0.1.4/README.md) on
-December 14, 2026 (EST), separate from archived Step 1.9. M01/M03 have a
-published implementation checkpoint; renewed static qualification and M02
-investigation/native qualification remain active. See the
-[active handoff](task_v1_0.1.4/HANDOFF.md) for current gates. No 0.1.4 release
-is claimed; the accepted 0.1.3 production baseline and V2 boundary remain.
+December 14, 2026 (EST), separate from archived Step 1.9. M01/M02/M03
+and M05 corrective development qualification on gmki91 completed on
+December 15; final headless regression 1310 Python/180 JS. Source checkpoint
+`2a1e556` precedes the verified M05 working candidate and consolidated
+evidence. See [native corrective evidence](task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md)
+and [M05 evidence](task_v1_0.1.4/m05-resource-advisory-evidence-2026-12-15.md).
+Next: signed corrective checkpoint, maintenance runtime tooling replacement,
+remaining platform and official release/installed qualification, then closure.
+See the [active handoff](task_v1_0.1.4/HANDOFF.md) for current gates.
+No 0.1.4 release is claimed; accepted 0.1.3 production and V2 boundary remain.
 
 ## Numbered implementation and review gates — V1 closure checkpoint
 

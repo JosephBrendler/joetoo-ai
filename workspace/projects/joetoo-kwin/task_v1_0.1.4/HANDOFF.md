@@ -1,32 +1,38 @@
 # V1 0.1.4 maintenance — active handoff
 
-**Task/authority:** maintainer opened `task_v1_0.1.4` on December 14, 2026
-(EST); bounded corrective maintenance. See [scope](SCOPE.md).
-Step 1.9 and 0.1.3 remain archived; V2 is unopened.
+**Task/authority:** maintainer opened bounded corrective maintenance on
+December 14, 2026 (EST), and approved M05 and subsequent maintenance runtime
+re-tooling on December 15. See [scope](SCOPE.md). Step 1.9 and 0.1.3 remain
+archived; V2/M04 remains unopened/deferred.
 
-**Baseline and branch:** accepted production source 0.1.3, packaging 0.1.3-r1.
-Branch `task/joetoo-kwin-v1-0.1.4-maintenance`; published M01/M03 and lint
-checkpoint `5d62c7c2f67ac801b07a8d2ca199843a005bae36`. Earlier checkpoint
-`1f87431` contains M01/M03 despite its commit-message M02 reference.
+**Baseline and branch:** accepted production 0.1.3, packaging 0.1.3-r1.
+`task/joetoo-kwin-v1-0.1.4-maintenance`; published signed source checkpoint
+`2a1e5563ae0ed966f8dbef940a13cabcd0054cc6`. M05 seven-path candidate and
+this documentation checkpoint are prepared for maintainer review/sign/push;
+no new commit identity is assumed here. See [task status](README.md).
 
-**Current authorized action:** approved M02-A/B/C/D candidate: existing
-`j_msg` policy, private CLI/application append logs, generic and VNC
-output routing, templates and documentation. Preserve actual child PID,
-FD 9 closure, interactive PTY, VNC JSON and SSH/viewer ownership, RDP logs
-and all broker/recovery contracts. No display-management changes; unified
-logging remains deferred to V2. No privileged repair or new service.
+**Latest result:** gmki91 M01/M02/M03 native development acceptance;
+M05 healthy native probe/launch, controlled EMFILE advisory and closure PASS.
+Final regression 1310 Python/180 JS, changed runtime lint PASS (validator
+1.0.28); all 57 remaining managed windows present, synchronized recovery
+ready, 67 successful requests. See [native corrective evidence](native-corrective-acceptance-evidence-2026-12-15.md)
+and [M05 evidence](m05-resource-advisory-evidence-2026-12-15.md).
+Installed BUILD remains 0.1.3-r1; KWin executable freshness WARN remains.
+Integer-scale Wayland/XWayland and native X11 checks are pending.
 
-**Latest evidence:** S01–S06 accepted using validator 1.0.28; renewed full
-regression 1282 Python/180 JS. See [lint evidence](shellcheck-remediation-evidence-2026-12-14.md).
-Read-only observations establish inherited generic application descriptors,
-separate RDP logs, discarded VNC output, repeated display reconfiguration
-and one RDP transport failure; initiating Qt event and VNC exit cause
-remain unproved. See [M02 evidence](m02-diagnostic-routing-evidence-2026-12-15.md).
-M02 candidate qualification pending until maintainer runs actual checks.
+**Next actor/action:** maintainer reviews the documentation patch and M05
+changes, then signs and pushes the corrective development checkpoint.
+After receiving the published identity, cloud collaborator prepares the
+bounded runtime-selection/restart tooling candidate specified in
+[scope](SCOPE.md#maintenance-runtime-re-tooling-approved-direction).
+Use actual current service/runtime provenance; do not repeat legacy POC
+installer/restart workflows as routine qualification. Preserve current
+clients and account policy, installed package and native-effect ownership.
 
-**Next actor:** maintainer preflights, reviews and applies only on PASS,
-qualifies changed sources and complete regression, reports results, then
-performs bounded native M01/M02/M03 qualification. See [task status](README.md)
-and [architecture](../ARCHITECTURE.md). No further V1/V2 feature work,
-protected-repository writes, commit/push, merge, release or fleet rollout
-is authorized by this handoff alone.
+**Remaining gates/stop boundaries:** qualify replacement tooling and migrate
+legacy user-local copies only under maintainer control, then cross-platform
+and official source/ebuild/installed acceptance, evidence and administrative
+closure. No 0.1.4 release, fleet deployment or V2 authorization is implied.
+Maintainer alone commits/signs/pushes, performs protected-repository changes,
+host operations, publication and final acceptance. No routine broker or
+session restart is needed for this documentation checkpoint.

@@ -44,3 +44,12 @@ read-only investigation of launch-terminal descriptor inheritance and Qt output
 messages; native M01/M03 and combined regression; administrative review and
 release/installed acceptance. M04 remains deferred to V2. No production
 0.1.4 release or native acceptance is claimed here.
+
+## Subsequent disposition — December 15, 2026 (EST)
+
+The pending development gates above were subsequently qualified on gmki91;
+see [native corrective acceptance](native-corrective-acceptance-evidence-2026-12-15.md)
+for actual M02 v3, M01/M02/M03 native results and presentation regression,
+and [M05 evidence](m05-resource-advisory-evidence-2026-12-15.md) for the final
+1310 Python/180 JS baseline. Earlier observations and limitations remain
+historical; cross-platform and installed 0.1.4 acceptance remain pending.

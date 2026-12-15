@@ -104,3 +104,12 @@ managed-client lifetime. Do not disturb existing production windows merely
 to reroute their already-open descriptors. M01/M03 native acceptance,
 administrative closure, official release and installed qualification remain
 pending. Original logs remain private; only normalized facts are retained.
+
+## Subsequent disposition — December 15, 2026 (EST)
+
+The pending development gates above were subsequently qualified on gmki91;
+see [native corrective acceptance](native-corrective-acceptance-evidence-2026-12-15.md)
+for actual M02 v3, M01/M02/M03 native results and presentation regression,
+and [M05 evidence](m05-resource-advisory-evidence-2026-12-15.md) for the final
+1310 Python/180 JS baseline. Earlier observations and limitations remain
+historical; cross-platform and installed 0.1.4 acceptance remain pending.

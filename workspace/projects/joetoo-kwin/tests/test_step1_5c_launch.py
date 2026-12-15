@@ -45,6 +45,7 @@ class ConfiguredLaunchTests(PlannerHarness, unittest.TestCase):
 # Headless desktop resource double; production helper tested separately.
 launch_resource() {
     case $1 in
+        inotify) printf '%s\n' '{"state":"available","warning":null}' ;;
         snapshot) printf '%s\n' '{"owner":":test","ids":["one"],"count":20}' ;;
         provision|verify) printf '%s\n' "$3" ;;
         local-path) command python3 "$(dirname -- "${BASH_SOURCE[0]}")/joetoo_kwin_launch_resources.py" "$@" ;;

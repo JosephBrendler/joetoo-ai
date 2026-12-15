@@ -21,6 +21,7 @@ communicate with KWin or use XML. Its returned path is JSON-encoded by main().
 This module validates launch resources and may append virtual desktops;
 it does not own managed-window identity, placement, or broker policy.
 """
+import errno
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,136 @@ import xml.etree.ElementTree as ET    # <-- Note: XML
 
 # D-Bus interface providing desktop inventory and the createDesktop method
 INTERFACE = 'org.kde.KWin.VirtualDesktopManager'
+
+
+# Linux exposes this limit as a nonnegative integer bounded by INT_MAX.
+# This is a validation bound, not an application-imposed resource limit.
+INOTIFY_LIMIT_PATH = Path('/proc/sys/fs/inotify/max_user_instances')
+INOTIFY_LIMIT_MAX = 2**31 - 1
+
+
+def inotify_limit():
+    """Read a validated kernel instance limit, or None if it is unavailable."""
+    try:
+        value = INOTIFY_LIMIT_PATH.read_text(encoding='ascii').strip()
+    except (OSError, UnicodeError):
+        return None
+    if not value.isascii() or not value.isdecimal() or len(value) > 10:
+        return None
+    limit = int(value)
+    return limit if limit <= INOTIFY_LIMIT_MAX else None
+
+
+def inotify_instance_advisory():
+    """Describe probable UID instance exhaustion without changing any limit."""
+    limit = inotify_limit()
+    warning = ('Inotify instance capacity probably exhausted; KDE filesystem '
+               'monitoring may fail. Close unused applications. ')
+    suggested = None
+    if limit is None:
+        warning += 'Current fs.inotify.max_user_instances unavailable; inspect as administrator.'
+    else:
+        warning += f'Current fs.inotify.max_user_instances=[{limit}]. '
+        if 0 < limit < INOTIFY_LIMIT_MAX:
+            # Twice the observed limit is a suggestion, not an automatic repair;
+            # clamp to the kernel's supported integer range.
+            suggested = min(2 * limit, INOTIFY_LIMIT_MAX)
+            warning += ('Administrator may consider: sysctl -w '
+                        f'fs.inotify.max_user_instances={suggested} '
+                        '(temporary; choose an appropriate value). '
+                        f'For persistence, add/update fs.inotify.max_user_instances = {suggested} '
+                        'in /etc/sysctl.conf or a local /etc/sysctl.d/*.conf file.')
+        else:
+            # Zero cannot usefully be doubled, and the upper bound cannot increase.
+            warning += 'No useful doubled value; administrator must assess the limit.'
+    return {'state': 'instance-limit', 'warning': warning + ' Launch continues.',
+            'current_limit': limit, 'suggested_limit': suggested}
+
+
+def inotify_emfile():
+    """Distinguish EMFILE's two meanings using an ordinary FD allocation.
+
+    The probe runs in a short-lived CLI helper under the launch user's identity.
+    Successful ordinary allocation establishes available FD capacity in this
+    process at that instant, not in every application or for future launches.
+    """
+    try:
+        # An unavailable optional diagnostic module must not affect other modes.
+        # pylint: disable-next=import-outside-toplevel
+        import resource
+        soft, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
+    except (ImportError, OSError, ValueError):
+        return {'state': 'ambiguous', 'warning': (
+            'Inotify returned EMFILE; process descriptor limit unavailable. '
+            'Instance exhaustion not established. Launch continues.')}
+    # Unlike inotify_init1(), a plain open does not allocate an inotify instance.
+    # This checks actual FD headroom even with sparse or high numbered FDs.
+    try:
+        descriptor = os.open('/dev/null', os.O_RDONLY | os.O_CLOEXEC)
+    except OSError as exc:
+        if exc.errno == errno.EMFILE:
+            return {'state': 'process-fd-limit', 'warning': (
+                f'Inotify returned EMFILE and ordinary FD allocation also failed '
+                f'(RLIMIT_NOFILE soft=[{soft}]). Inspect process descriptor limits; '
+                'instance exhaustion not established. Launch continues.')}
+        return {'state': 'ambiguous', 'warning': (
+            'Inotify returned EMFILE; ordinary FD allocation could not establish headroom. '
+            'Instance exhaustion not established. Launch continues.')}
+    try:
+        os.close(descriptor)
+    except OSError:
+        return {'state': 'ambiguous', 'warning': (
+            'Inotify returned EMFILE; ordinary FD probe cleanup could not be verified. '
+            'Instance exhaustion not established. Launch continues.')}
+    return inotify_instance_advisory()
+
+
+def inotify_probe():
+    """Attempt one empty inotify instance; always release a successful FD.
+
+    No watches, polling, sysctl writes or D-Bus calls. A positive result is
+    point-in-time availability only; it is not a reservation for the child.
+    All results are advisory, including unavailable or ambiguous probes.
+    """
+    try:
+        # Import only for this advisory; desktop/local-path modes do not need ctypes.
+        # pylint: disable-next=import-outside-toplevel
+        import ctypes
+        # use_errno preserves the calling thread's errno across the libc call;
+        # O_CLOEXEC prevents a descriptor leaking across an exec boundary.
+        init = ctypes.CDLL(None, use_errno=True).inotify_init1
+        init.argtypes = [ctypes.c_int]
+        init.restype = ctypes.c_int
+        ctypes.set_errno(0)
+        descriptor = init(os.O_CLOEXEC)
+    except (AttributeError, ImportError, OSError):
+        return {'state': 'unavailable', 'warning': (
+            'Inotify instance probe unavailable. Launch continues.')}
+    if descriptor >= 0:
+        try:
+            os.close(descriptor)
+        except OSError:
+            # Do not retry close: on Linux the FD may already have been released.
+            return {'state': 'unavailable', 'warning': (
+                'Inotify probe cleanup could not be verified. Launch continues.')}
+        return {'state': 'available', 'warning': None}
+    failure = ctypes.get_errno()
+    if failure == errno.EMFILE:
+        return inotify_emfile()
+    if failure == errno.ENFILE:
+        state = 'system-fd-limit'
+        warning = ('Inotify returned ENFILE: system-wide open-file capacity unavailable. '
+                   'Inspect system file limits.')
+    elif failure == errno.ENOMEM:
+        state = 'memory'
+        warning = 'Inotify returned ENOMEM: kernel memory unavailable.'
+    else:
+        state = 'unavailable'
+        warning = (
+            'Inotify instance probe unavailable '
+            f'({errno.errorcode.get(failure, "unknown errno")}).'
+        )
+    return {'state': state, 'warning': warning + ' Launch continues.'}
 
 
 # config is a retained positional argument in the Bash caller's interface;
@@ -288,6 +419,7 @@ def main():
     """Dispatch the launch-resource CLI and emit exactly one JSON result.
 
     Modes/arguments:
+        inotify: JSON object containing point-in-time instance advisory
         local-path TARGET CONFIG: JSON string containing normalized directory
         snapshot: JSON object containing current KWin desktop inventory
         provision REQUIRED BASELINE_JSON: append desktops only after
@@ -306,6 +438,8 @@ def main():
             # no session bus or KWin connection is needed for local paths;
             # CONFIG is a compatibility argument, not the relative-path base
             result = local_path(sys.argv[2], sys.argv[3])
+        elif mode == 'inotify':
+            result = inotify_probe()
         else:
             # D-Bus is imported only in desktop modes; resolve the KWin owner
             # and validate createDesktop before dispatching the requested mode

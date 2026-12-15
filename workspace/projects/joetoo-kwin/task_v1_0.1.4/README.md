@@ -17,22 +17,28 @@ requirement of this task.
 | --- | --- |
 | Prior 0.1.3 development and installed acceptance | Complete; archived |
 | Packaging revision 0.1.3-r1 | Released; gmki91 installed checks passed |
-| M01 structured IPC response contamination | Implemented at `1f87431`; headless results recorded; native pending |
-| M02 Qt placeholder-screen diagnostics / routing | Diagnostic routing confirmed; M02-A/B/C approved, candidate qualification pending; no display correction |
-| M03 fractional geometry confirmation | Implemented at `1f87431`; headless results recorded; native pending |
-| M04 multi-output architecture | Deferred to V2 consideration |
-| KWin SDK revision mismatch on gmki91 | Resolved by rebuild; freshness warning remains |
-| M01/M03 corrective implementation | Published checkpoint `1f87431` |
-| Production Pylint (validator 1.0.28) | 18/18, all 10.00/10 |
-| Renewed ShellCheck | S01–S06 accepted; 74 findings resolved; checkpoint `5d62c7c` |
-| Headless regression and native development qualification | 1282 Python/180 JS passed after remediation; M02 regression and native pending |
-| Administrative review, PR/merge, official source/ebuild and installed acceptance | Pending |
+| M01 structured IPC | Native gmki91 and regression accepted; exact ID and sanitized snapshot export |
+| M02 diagnostic routing | Native gmki91 and regression accepted; M02-D evidence only, no display correction |
+| M03 fractional geometry | Native gmki91 and regression accepted; integer-scale Wayland/XWayland and native X11 pending |
+| M04 multi-output architecture | Deferred to V2; unopened |
+| M05 resource advisory | Native healthy probe/launch and controlled EMFILE accepted; closure confirmed |
+| KWin SDK revision on gmki91 | Rebuilt against 6.7.6-r1; protected executable-freshness WARN remains |
+| Static qualification | Validator 1.0.28: prior production Pylint 18/18 at 10.00/10; renewed ShellCheck S01–S06 (74 findings); changed runtime checks PASS including M05 Pylint 10.00/10 |
+| Published corrective checkpoints | `1f87431`, `5d62c7c`, `85d0889`, `2a1e556` (M01–M03 presentation acceptance) |
+| Final development regression | 1310 Python/180 JS PASS, M05 working candidate including AST-equivalent formatting correction |
+| Final gmki91 registry | 57 present, 0 missing/uncertain, 62 observed; synchronized, recovery ready, 67 successful requests |
+| Corrective development documentation checkpoint | Review/sign/push pending; M05 source and evidence included |
+| Maintenance runtime re-tooling | Next development increment; [approved scope](SCOPE.md#maintenance-runtime-re-tooling-approved-direction) |
+| Remaining platform and installed 0.1.4 qualification, administrative closure and release | Pending |
 
 The accepted source remains 0.1.3; no 0.1.4 release or fleet deployment is
 claimed. Existing 0.1.3 acceptance is not revoked. The original Step 1.9
 remains closed; V2 remains unopened.
 
 ## Evidence index
+
+- [Native M01–M03 corrective acceptance](native-corrective-acceptance-evidence-2026-12-15.md) — M02 v3 delivery, native transition and qualification, reporting refinements and final source checkpoint.
+- [M05 resource advisory acceptance](m05-resource-advisory-evidence-2026-12-15.md) — resource investigation, verified delivery and final regression, healthy launch and retirement.
 
 - [M01/M03 implementation evidence](implementation-acceptance-evidence-2026-12-14.md) — checkpoint and headless results.
 - [Renewed ShellCheck evidence](shellcheck-remediation-evidence-2026-12-14.md) — corrected validator, approved docket and accepted results.

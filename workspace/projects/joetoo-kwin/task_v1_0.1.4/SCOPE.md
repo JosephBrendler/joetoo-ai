@@ -78,6 +78,37 @@ Native tests must confirm CLI log, new generic/VNC diagnostic FD routing,
 interactive terminal output and remote-viewer survival/cleanup. See
 [M02 evidence](m02-diagnostic-routing-evidence-2026-12-15.md).
 
+## M05 — inotify instance capacity advisory (approved December 15, 2026 EST)
+
+During gmki91 native M02 qualification, a Dolphin filesystem-monitoring
+warning was retained in the shared application log. An ordinary-user empty
+inotify allocation failed with EMFILE at max_user_instances=128 despite
+available process descriptor capacity; allocation succeeded after the
+maintainer raised that limit to 512. The host-specific value was subsequently
+configured for persistence; reboot persistence is not yet demonstrated.
+Neither 512 nor any other capacity is a package installation requirement.
+
+Add a read-only, fail-open advisory to the ordinary-user launch-resource helper
+and confirmed-launch orchestrator. Probe before confirmation and each actual
+launch; immediately close successful descriptors and install no watches.
+Keep healthy results silent and deduplicate identical warnings within one
+mission. Distinguish probable instance exhaustion from process FD exhaustion,
+ambiguous failures, ENFILE, ENOMEM and unavailable probes. When the observed
+limit supports a meaningful increase, show its validated current value and
+literal doubled (bounded) suggested sysctl command, temporary versus persistent
+administrative guidance, and continued operation. No automatic sysctl writes,
+privileges, application log scanning, broker polling, watchdog or launch veto.
+No resource policy is persisted in recipes, snapshots or broker state.
+
+Acceptance: mock successful allocation/cleanup, both EMFILE interpretations,
+ambiguous/unavailable and other resource errors, valid/invalid/boundary limits,
+warning deduplication and fail-open behavior; test pre-confirmation and per-entry
+call order, cancellation and offline dry-run behavior. Qualify complete changed
+files and full regression. Native healthy probe/launch and isolated exhausted
+advisory evidence must not lower system-wide limits or disrupt existing windows.
+Results: [M05 acceptance evidence](m05-resource-advisory-evidence-2026-12-15.md)
+records the completed gmki91 development qualification and final regression.
+
 ## Renewed static qualification — approved December 14, 2026 (EST)
 
 Corrected validate_scripts-1.0.28 exposes previously omitted sourced-target
@@ -90,6 +121,66 @@ Add the DRAFT companion ShellCheck remediation skill and update active records.
 Require complete-source candidate lint, independent library and integrated CLI
 checks, full regression, and actual coverage of remaining curated shell sources.
 New findings require separate disposition; no blanket exclusions or refactoring.
+
+## Current development qualification — December 15, 2026 (EST)
+
+The maintainer accepted representative gmki91 native M01/M02/M03 and M05
+and complete regression (1310 Python/180 JS). See
+[native corrective evidence](native-corrective-acceptance-evidence-2026-12-15.md)
+and [M05 evidence](m05-resource-advisory-evidence-2026-12-15.md).
+This does not satisfy the remaining integer-scale Wayland/XWayland, native
+X11 or installed 0.1.4 gates. M04 is still deferred; no release is claimed.
+
+## Maintenance runtime re-tooling (approved direction)
+
+After the M01–M03/M05 corrective development evidence checkpoint, replace
+legacy POC installation/restart as the routine maintenance workflow. The
+maintainer and cloud collaborator agreed this as the final maintenance
+engineering increment before release/closure; it is not V2 product work.
+The currently qualified development runtime is a user-local POC copy;
+leave it alone until a controlled transition is ready. Do not use the
+legacy tools merely to repeat already accepted native checks.
+
+- Inspect the exact current `tools/joetoo-kwind-install-poc`,
+  `tools/restart_joetoo-kwind`, configuration helper and OpenRC service,
+  executable/resident resolution, tests and documentation before editing.
+  Legacy installer copies can shadow installed CLI, libexec, resident,
+  service and account configuration. Inventory and archive known legacy
+  paths with exact identity/mode checks and a reversible, maintainer-reviewed
+  transition; never delete or overwrite arbitrary account content.
+- Develop a runtime selection tool (working name
+  `tools/joetoo-kwind-select-runtime`) with status/check and explicit
+  development/production selection. Prefer direct checkout source paths
+  for development and the packaged runtime for production, using supported
+  account override/service contracts (`JOETOO_KWIND_EXEC`,
+  `JOETOO_KWIND_RESIDENT_JS`) after checking actual resolution. Preserve
+  existing account settings and installed native build-info/effect policy.
+  Refuse mixed or ambiguous runtime provenance rather than silently shadowing.
+  No package writes, sudo, or unrequested native effect modifications.
+- Replace `tools/restart_joetoo-kwind` with a bounded, non-destructive
+  workflow: validate selected runtime and source tests before stopping;
+  require synchronized recovery and no active operations; capture managed
+  identities and associations; stop/start the appropriate OpenRC user
+  service; replace resident only if required by the selected source;
+  verify process/source provenance, bounded readiness, recovery and exact
+  managed identity/association preservation. Do not stop clients, force
+  cleanup, or consider mere D-Bus introspection sufficient readiness.
+- Archive superseded installer/restart artifacts and assess the actual
+  consumers of the configuration helper and `poc-user-conf.d` before
+  relocating anything. Maintain historical references; do not remove
+  needed production or test interfaces. Exact paths and migration mechanics
+  belong to the next candidate review, not an assumed implementation here.
+
+Acceptance: deterministic status/selection and refusal cases; no native
+operations during headless tests; explicit legacy-copy/account-policy
+preservation; correct production/development provenance and resident state;
+validation-before-stop and safe refusal/recovery; maintainer-operated
+transition preserving all existing managed clients. Qualify changed sources,
+regression and actual runtime transition. No change to M01–M05 product
+contracts, geometry, remote transport, release packaging policy or broker
+protocol unless separately approved. Remaining integer-scale Wayland/XWayland
+and native X11 regression and installed-package qualification must use a
+verified selected runtime, not assume legacy POC copies are production.
 
 ## Boundaries and progression
 

@@ -99,6 +99,37 @@ exited (renaming an open file does not redirect existing writers). Unified
 logging, `logger` integration, rotation and bounded retention are V2
 considerations, not required for this release.
 
+## Inotify launch-resource advisory
+
+The launcher checks whether its ordinary user can allocate one empty Linux
+inotify instance before confirmation and before each actual launch attempt.
+The descriptor is closed immediately; no filesystem watches are installed.
+The check is not run by `-c`, snapshot save validation or move/list operations.
+A healthy result is silent. Identical warnings are reported once per launch
+mission through `j_msg`, subject to the existing CLI verbosity and loglevel.
+The probe does not monitor running applications, and no result vetoes a launch.
+
+An `EMFILE` result can mean either the inotify instance quota or the process's
+open-file limit. The helper checks its `RLIMIT_NOFILE` and attempts one ordinary
+file descriptor allocation to distinguish probable instance exhaustion from a
+process limit or ambiguous failure. This is point-in-time evidence for the
+helper, not a guarantee that a subsequently launched process can allocate an
+instance. `ENFILE`, `ENOMEM` and unavailable checks are reported separately;
+none implies a recommendation to raise an inotify sysctl.
+
+When instance exhaustion is probable, KDE filesystem monitoring may fail.
+Close unused applications and ask the administrator to assess resource capacity.
+If the current `fs.inotify.max_user_instances` value is valid and can be
+increased, the warning displays it and suggests twice that value, bounded by
+the kernel's supported integer range. For example, at 128 it suggests the
+literal command `sysctl -w fs.inotify.max_user_instances=256` to an administrator.
+The administrator chooses the actual value. This command changes the live
+setting temporarily; for persistence add/update the chosen value in
+`/etc/sysctl.conf` or an appropriate local `/etc/sysctl.d/*.conf` file (for
+example `99-inotify-local.conf`, subject to the host's sysctl loader policy).
+No settings are written, privilege requested or repair executed by joetoo-kwin.
+The check concerns instances, not `max_user_watches` or `max_queued_events`.
+
 ## Recovery and last-good snapshot controls
 
 See the [user manual](joetoo-kwin_user_manual.md) for complete CLI/D-Bus use.

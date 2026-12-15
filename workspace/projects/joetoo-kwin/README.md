@@ -26,8 +26,9 @@ retry and subsequent complete sweep remain recorded, as do active-window
 sequencing, readiness, and geometry limitations.
 See [installed production acceptance](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md)
 and [archived maintenance task](archive/task_v1_0.1.3/README.md).
-No additional V1 engineering or native qualification is authorized; fleet
-rollout and opening Version 2 are separate maintainer decisions.
+That acceptance closed the 0.1.3 task. Subsequent bounded 0.1.4
+maintenance is separately authorized below; fleet rollout and opening
+Version 2 remain separate maintainer decisions.
 
 ## Current status — December 9, 2026 (EST)
 
@@ -143,8 +144,11 @@ See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source
 ## Future development and maintenance
 
 The maintainer has opened [0.1.4 corrective maintenance](task_v1_0.1.4/README.md).
-M01/M03 are implemented at checkpoint `1f87431`; renewed ShellCheck
-qualification is current, followed by M02 investigation and native testing.
+M01/M02/M03 and M05 have passed gmki91 development qualification and
+complete regression (1310 Python/180 JS). See [native corrective evidence](task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md)
+and [M05 evidence](task_v1_0.1.4/m05-resource-advisory-evidence-2026-12-15.md).
+The corrective checkpoint is followed by maintenance runtime-selection and
+restart-tool replacement, remaining platform checks and release acceptance.
 See [active handoff](task_v1_0.1.4/HANDOFF.md). The accepted production source
 remains 0.1.3 (packaging revision 0.1.3-r1); V2 remains unopened.
 
