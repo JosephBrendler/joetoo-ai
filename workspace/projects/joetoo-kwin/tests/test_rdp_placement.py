@@ -695,6 +695,17 @@ class LatePlacementTraceTests(unittest.TestCase):
         self.assertEqual(self.b.request['state'], 'ERROR')
         self.assertEqual(self.b.registry.get_window(self.mid).placement, 'failed')
 
+    def test_fractional_viewer_confirmation_and_diagnostic_match(self):
+        self.submit(); request = self.claim(); self.complete(request)
+        self.observe(geometry=dict(x=24, y=36, width=799.5, height=600.5), desktops=[3])
+        result = self.poll()
+        self.assertEqual(result['placement'], 'succeeded')
+        row = self.stage('terminal')[0]
+        for key in ('geometry_match', 'position_match', 'size_match', 'desktop_match'):
+            self.assertTrue(row[key], row)
+        self.assertEqual(row['geometry'], dict(x=24, y=36, width=799.5, height=600.5))
+        self.assertEqual(self.b.registry.get_window(self.mid).placement, 'succeeded')
+
     def test_success_reports_actual_frame_and_no_repair_after_manual_move(self):
         self.submit(); request = self.claim(); self.complete(request)
         self.observe(geometry=dict(x=25, y=35, width=800, height=600), desktops=[3])

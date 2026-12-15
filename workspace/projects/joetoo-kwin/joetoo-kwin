@@ -909,27 +909,84 @@ wait_for_request() # Poll a placement request and report its terminal or missing
 # @note This poller does not cancel broker work or terminate application
 # @append children.
 
+capture_qdbus_response() # Preserve stdout, stderr and the qdbus6 result independently
+{
+    local -n _qcr_stdout=$1 _qcr_stderr=$2
+    shift 2
+    local _qcr_file _qcr_read _qcr_write _qcr_rc
+    _qcr_stdout='' _qcr_stderr=''
+    # Keep potentially private diagnostics off the terminal until the caller
+    # applies its disclosure policy. Open independent read/write offsets on a
+    # private temporary file and unlink it BEFORE qdbus6 can write any data.
+    if ! _qcr_file=$(mktemp); then
+        _qcr_stderr='Cannot create private D-Bus diagnostic capture'
+        return 1
+    fi
+    if ! exec {_qcr_read}<"$_qcr_file"; then
+        rm -f -- "$_qcr_file"
+        _qcr_stderr='Cannot open D-Bus diagnostic capture for reading'
+        return 1
+    fi
+    if ! exec {_qcr_write}>"$_qcr_file"; then
+        exec {_qcr_read}<&-
+        rm -f -- "$_qcr_file"
+        _qcr_stderr='Cannot open D-Bus diagnostic capture for writing'
+        return 1
+    fi
+    if ! rm -- "$_qcr_file"; then
+        exec {_qcr_read}<&- {_qcr_write}>&-
+        _qcr_stderr='Cannot unlink private D-Bus diagnostic capture'
+        return 1
+    fi
+    # Capture the action status before reading the diagnostic stream; execute
+    # the request only once. Close the extra descriptors in the client child.
+    if _qcr_stdout=$(qdbus6 "$@" 2>&"$_qcr_write" {_qcr_read}<&- {_qcr_write}>&-); then
+        _qcr_rc=0
+    else
+        _qcr_rc=$?
+    fi
+    exec {_qcr_write}>&-
+    if ! _qcr_stderr=$(cat <&"$_qcr_read"); then
+        exec {_qcr_read}<&-
+        _qcr_stderr='Cannot read D-Bus diagnostic capture'
+        (( _qcr_rc == 0 )) && return 1
+        return "$_qcr_rc"
+    fi
+    exec {_qcr_read}<&-
+    return "$_qcr_rc"
+}
+# @usage capture_qdbus_response STDOUT_VAR STDERR_VAR QDBUS_ARGS...
+# @args Two caller-local variable names, followed by the qdbus6 argument vector.
+# @ret Original action status; nonzero also on capture setup/read failure.
+# @deps mktemp, rm, cat, qdbus6, Bash namerefs and dynamic file descriptors
+# @note Neither output stream is printed; caller decides how to disclose it.
+
 # qdbus6 exposes error names as a first diagnostic line, not a structured
 # exception API. Match only exact known names; always retain the original text.
 report_move_submission_failure() # Explain known move submission errors while retaining their detail
 {
-    local _msf_detail=$1 _msf_name=${1%%$'\n'*}
+    local _msf_detail=$1 _msf_stderr=$2 _msf_name
+    local _msf_label='Move submission failed'
     # Classify only the first diagnostic line; retain the original text
     # below so an unrecognized IPC failure is not silently hidden.
-    case $_msf_name in
-        "Error: ${iface}.Busy")
-            j_msg "-${err}" -p 'Move busy: previous placement request has not completed' ;;
-        "Error: ${iface}.Unsupported"|'Error: org.freedesktop.DBus.Error.UnknownMethod'|'Error: org.freedesktop.DBus.Error.UnknownInterface'|\
-        "Cannot find '${iface}.SubmitMove' in object ${path} at ${bus}")
-            j_msg "-${err}" -p 'Optional moves require compatible broker and resident support' ;;
-        "Error: ${iface}.BadArguments"|"Error: ${iface}.InvalidRequest"|'Error: org.freedesktop.DBus.Error.InvalidArgs')
-            j_msg "-${err}" -p 'Move rejected: invalid request' ;;
-        *) j_msg "-${err}" -p 'Move submission failed' ;;
-    esac
+    # With separate streams, prefer a recognized stderr error, then stdout.
+    for _msf_name in "${_msf_stderr%%$'\n'*}" "${_msf_detail%%$'\n'*}"; do
+        case $_msf_name in
+            "Error: ${iface}.Busy")
+                _msf_label='Move busy: previous placement request has not completed'; break ;;
+            "Error: ${iface}.Unsupported"|'Error: org.freedesktop.DBus.Error.UnknownMethod'|'Error: org.freedesktop.DBus.Error.UnknownInterface'|\
+            "Cannot find '${iface}.SubmitMove' in object ${path} at ${bus}")
+                _msf_label='Optional moves require compatible broker and resident support'; break ;;
+            "Error: ${iface}.BadArguments"|"Error: ${iface}.InvalidRequest"|'Error: org.freedesktop.DBus.Error.InvalidArgs')
+                _msf_label='Move rejected: invalid request'; break ;;
+        esac
+    done
+    j_msg "-${err}" -p "$_msf_label"
+    [[ -z $_msf_stderr ]] || j_msg "-${err}" -p "$_msf_stderr"
     [[ -z $_msf_detail ]] || j_msg "-${err}" -p "$_msf_detail"
 }
-# @usage report_move_submission_failure DETAIL
-# @args $1: captured qdbus6 diagnostic; only its first line selects a category.
+# @usage report_move_submission_failure STDOUT STDERR
+# @args Captured qdbus6 streams; only their first lines select a category.
 # @ret Status of the final conditional/message; not a normalized failure code.
 # @deps j_msg
 # @vars Reads iface, path, bus and err.
@@ -1091,24 +1148,39 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
     # These strings serialize D-Bus booleans. They intentionally differ from
     # Joetoo's TRUE=0/FALSE='' flags, whose truth is tested by string presence.
     local _mw_pd=false _mw_pp=false _mw_ps=false _mw_action_rc _mw_detail
+    local _mw_INVALID_RESPONSE=$FALSE
     [[ ! $_mw_PD ]] || _mw_pd=true
     [[ ! $_mw_PP ]] || _mw_pp=true
     [[ ! $_mw_PS ]] || _mw_ps=true
     j_msg "-${notice}" -pn 'Submitting active-window move ...'
-    if _mw_request=$(qdbus6 "$bus" "$path" "$iface.SubmitMove" \
-        "$_mw_desktop" "$_mw_x" "$_mw_y" "$_mw_width" "$_mw_height" "$_mw_pd" "$_mw_pp" "$_mw_ps" 2>&1); then
+    if capture_qdbus_response _mw_request _mw_detail "$bus" "$path" "$iface.SubmitMove" \
+        "$_mw_desktop" "$_mw_x" "$_mw_y" "$_mw_width" "$_mw_height" "$_mw_pd" "$_mw_pp" "$_mw_ps"; then
         _mw_action_rc=0
+        # Broker _submit() returns uuid.uuid4().hex, not a window UUID.
+        # Reject malformed success before dispatch, without filtering or retry.
+        if [[ ! $_mw_request =~ ^[0123456789abcdef]{32}$ ]]; then
+            _mw_INVALID_RESPONSE=$TRUE
+            _mw_action_rc=1
+        fi
     else
         _mw_action_rc=$?
     fi
     # A submission error has a D-Bus diagnostic; reporting failure alone
     # has no such diagnostic. Do not invoke the shortcut on either failure.
     if ! report_action "$_mw_action_rc" "$notice"; then
-        if (( _mw_action_rc != 0 )); then
-            report_move_submission_failure "$_mw_request"
+        if [[ $_mw_INVALID_RESPONSE ]]; then
+            j_msg "-${err}" -p 'Move submission returned an invalid request ID; shortcut not invoked'
+            [[ -z $_mw_detail ]] || printf '%s\n' "$_mw_detail" >&2
+        elif (( _mw_action_rc != 0 )); then
+            report_move_submission_failure "$_mw_request" "$_mw_detail"
+        else
+            [[ -z $_mw_detail ]] || printf '%s\n' "$_mw_detail" >&2
         fi
         return 1
     fi
+    # A successful request may still emit Qt diagnostics. Keep them visible,
+    # separate from the identifier and after the completed status line.
+    [[ -z $_mw_detail ]] || printf '%s\n' "$_mw_detail" >&2
     # Dispatch is separate from submission; the resident selects and
     # verifies the active window when it consumes the broker request.
     j_msg "-${notice}" -pn 'Invoking active-window move shortcut ...'
@@ -1136,6 +1208,7 @@ move_window() # Normalize six movement forms and preserve omitted frame componen
 # @append success.
 # @deps isint, plan-functions for l/r, qdbus6, report_action
 # @append report_move_submission_failure, wait_for_request, move_active_window
+# @append capture_qdbus_response
 # @vars Reads CONFIG_SELECTED, config, cli_verbosity, bus, path, iface.
 # @vars Layout moves load settings and geometry globals from shared planner.
 # @rule Preserve flags, not placeholder zeroes, govern omitted components.
@@ -1577,7 +1650,7 @@ close_managed_windows() # Confirm a broker-owned graceful close or progressive c
 # Snapshots are generated data, not copies of arbitrary executable config files.
 save_managed_snapshot() # Export and publish the complete verified launch intent privately
 {
-    local _ss_dir _ss_cli _ss_text _ss_layer _ss_result _ss_msg
+    local _ss_dir _ss_cli _ss_text _ss_layer _ss_result _ss_msg _ss_diagnostic
     local python_args=()
 
     _ss_dir=$(runtime_libexec_dir) || return 1
@@ -1604,9 +1677,10 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
     # Capture qdbus6's diagnostic streams: some versions report errors on
     # stdout. Never print raw D-Bus text (it may contain private information).
     # An unsuccessful export has not reached the persistence writer.
-    if ! _ss_text=$(qdbus6 "$bus" "$path" "$iface.ExportManagedSnapshot" 2>&1); then
+    # Separate the successful export from stderr; consult both only on error.
+    if ! capture_qdbus_response _ss_text _ss_diagnostic "$bus" "$path" "$iface.ExportManagedSnapshot"; then
         local _ss_reason
-        case $_ss_text in
+        case "$_ss_text"$'\n'"$_ss_diagnostic" in
             *'Snapshot refused: recovery_unavailable'*)
                 _ss_reason='recovery unavailable or unresolved' ;;
             *'Snapshot refused: busy_or_unverified'*)
@@ -1633,6 +1707,10 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
         esac
         j_msg "-${err}" -p "Snapshot refused: ${_ss_reason}; no snapshot published"
         return 1
+    fi
+    # Do not expose private export diagnostics even on a successful call.
+    if [[ -n $_ss_diagnostic ]]; then
+        printf '%s\n' 'joetoo-kwin: Snapshot export produced diagnostics (details withheld)' >&2
     fi
     # assemble python_args in an array for readability
     python_args=(
@@ -1696,6 +1774,7 @@ save_managed_snapshot() # Export and publish the complete verified launch intent
 # @ret Propagates configuration/validation/save failures; path/export errors
 # @append are 1.
 # @deps plan-functions, qdbus6 ExportManagedSnapshot, jq, python3
+# @append capture_qdbus_response
 # @append joetoo_kwin_persistence.py, apply_cli_verbosity, j_msg
 # @vars Loads effective settings and config_sources; uses
 # @append snapshot_history_depth.

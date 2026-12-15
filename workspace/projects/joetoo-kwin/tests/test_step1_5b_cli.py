@@ -12,6 +12,8 @@ class MoveTests(PlannerHarness, unittest.TestCase):
         super().setUp()
         # Assert exact move rectangles only against explicit reference inputs.
         self.write_config(reference_geometry=True)
+        self.status_trace = self.folder / "status-calls"
+        self.env["STATUS_TRACE"] = str(self.status_trace)
         self.client.write_text(self.client.read_text().replace(
             '#-----[ test fixture injection marker ]', '''
 qdbus6() {
@@ -19,12 +21,25 @@ qdbus6() {
         *.ControlFocus) return 1 ;;
         *.SubmitMove|*.Submit)
             printf 'CALL:%s\\n' "$*" >> "$TRACE"
+            if [[ -n ${MOVE_WARNING:-} ]]; then
+                printf '%s\\n' "$MOVE_WARNING" >&2
+            fi
             if [[ ${REJECT_MOVE:-} == yes ]]; then
-                printf '%s\\n' "${MOVE_ERROR:-Error: org.joetoo.KWinBridge.Unsupported}" >&2
+                if [[ ${MOVE_ERROR_STREAM:-stderr} == stdout ]]; then
+                    printf '%s\\n' "${MOVE_ERROR:-Error: org.joetoo.KWinBridge.Unsupported}"
+                else
+                    printf '%s\\n' "${MOVE_ERROR:-Error: org.joetoo.KWinBridge.Unsupported}" >&2
+                fi
                 return 1
             fi
-            printf 'request-1\\n' ;;
-        *.Status) printf '%s\\n' "${MOVE_STATUS:-OK verified}" ;;
+            printf '%s\\n' "${MOVE_ID-0123456789abcdef0123456789abcdef}" ;;
+        *.Status)
+            printf '%s\\n' "$4" >> "$STATUS_TRACE"
+            if [[ $4 != 0123456789abcdef0123456789abcdef ]]; then
+                printf 'UNKNOWN\\n'
+            else
+                printf '%s\\n' "${MOVE_STATUS:-OK verified}"
+            fi ;;
         *invokeShortcut)
             printf 'CALL:%s\\n' "$*" >> "$TRACE"
             return "${SHORTCUT_RC:-0}" ;;
@@ -36,6 +51,7 @@ qdbus6() {
     def run_move(self, args, expected=0):
         import subprocess
         self.calls.unlink(missing_ok=True)
+        self.status_trace.unlink(missing_ok=True)
         result = subprocess.run(['bash', str(self.client), *args], env=self.env,
                                 capture_output=True, text=True, timeout=20)
         self.result = result
@@ -121,6 +137,35 @@ qdbus6() {
                 self.assertIn(diagnostic.splitlines()[-1].split()[-1], output)
                 if label != 'compatible broker':
                     self.assertNotIn('compatible broker', output)
+
+    def test_success_with_multiline_stderr_preserves_exact_request(self):
+        warning = ('Detected locale "C" with character encoding "ANSI_X3.4-1968".\n'
+                   'Qt depends on a UTF-8 locale; switched to "C.UTF-8".')
+        self.env['MOVE_WARNING'] = warning
+        self.assertEqual(len(self.run_move(['-m', '2'])), 2)
+        self.assertEqual(self.status_trace.read_text().splitlines(),
+                         ['0123456789abcdef0123456789abcdef'])
+        self.assertIn(warning, self.result.stderr)
+        self.assertNotIn('UNKNOWN', self.result.stdout + self.result.stderr)
+
+    def test_invalid_success_payload_never_dispatches_or_polls(self):
+        for value in ('', 'request-1', 'A' * 32, 'a' * 31, 'a' * 33,
+                      'a' * 32 + '\nextra', ' ' + 'a' * 32):
+            with self.subTest(value=value):
+                self.env['MOVE_ID'] = value
+                self.assertEqual(len(self.run_move(['-m', '2'], 1)), 1)
+                self.assertFalse(self.status_trace.exists())
+                self.assertIn('invalid request ID', self.result.stdout + self.result.stderr)
+
+    def test_stdout_error_classified_despite_stderr_warning(self):
+        self.env.update(REJECT_MOVE='yes', MOVE_ERROR_STREAM='stdout',
+                        MOVE_ERROR='Error: org.joetoo.KWinBridge.Busy\nOriginal detail',
+                        MOVE_WARNING='Qt warning before failure')
+        self.assertEqual(len(self.run_move(['-m', '2'], 1)), 1)
+        self.assertFalse(self.status_trace.exists())
+        output = self.result.stdout + self.result.stderr
+        for detail in ('Move busy:', 'Original detail', 'Qt warning before failure'):
+            self.assertIn(detail, output)
 
     def test_success_verbosity_and_failure_detail(self):
         self.env['MOVE_STATUS'] = 'OK window-identity before=[1] after=[1] geometry-details'

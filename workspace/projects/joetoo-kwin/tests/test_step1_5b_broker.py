@@ -159,21 +159,67 @@ class OptionalBrokerTests(unittest.TestCase):
                 self.assertIn('after=' + expected + ' ', status)
                 self.assertNotIn('after=[0]', status)
 
-    def test_exact_geometry_rejects_roundoff_and_real_displacement(self):
-        # Document current exact comparison without changing its contract.
-        for actual in ({'width': 816.0000000000002},
-                       {'x': 921.7951127814015, 'y': 76.30364413909359}):
-            with self.subTest(actual=actual):
-                self.broker.request = None
-                rid = self.arm((0, 19, 54, 816, 918, True, False, False))
-                value = self.details()
-                self.broker.Complete(rid, 'VERIFY', json.dumps(value))
-                self.window.update(value['resolved'])
-                self.window['geometry'].update(actual)
-                self.sync()
-                self.assertEqual(self.broker.Status(rid), 'VERIFYING')
-                self.now += 16
-                self.assertIn('ERROR placement confirmation timed out', self.broker.Status(rid))
+    def verify_frame(self, expected, actual, *, success, desktops=None, sticky=None):
+        # Start away from the requested rectangle so VERIFY must await evidence.
+        self.broker.request = None
+        self.window.update(desktops=[1], on_all_desktops=False,
+                           geometry=dict(x=535, y=76, width=700, height=700))
+        self.sync()
+        rid = self.arm((0, *expected, True, False, False))
+        value = self.details()
+        self.broker.Complete(rid, 'VERIFY', json.dumps(value))
+        self.assertEqual(self.broker.Status(rid), 'VERIFYING')
+        self.window.update(value['resolved'])
+        self.window['geometry'].update(actual)
+        if desktops is not None:
+            self.window['desktops'] = desktops
+        if sticky is not None:
+            self.window['on_all_desktops'] = sticky
+        self.sync()
+        status = self.broker.Status(rid)
+        if success:
+            self.assertTrue(status.startswith('OK '), status)
+            # Report actual values, not normalized or requested geometry.
+            frame = self.window['geometry']
+            self.assertIn(f'({frame["x"]},{frame["y"]}) {frame["width"]}x{frame["height"]}', status)
+        else:
+            self.assertEqual(status, 'VERIFYING')
+            self.now += 16
+            terminal = self.broker.Status(rid)
+            self.assertIn('ERROR placement confirmation timed out', terminal)
+            self.window.update(desktops=[1], on_all_desktops=False,
+                               geometry=dict(zip(('x', 'y', 'width', 'height'), expected)))
+            self.sync()
+            self.assertEqual(self.broker.Status(rid), terminal)
+
+    def test_geometry_tolerance_is_inclusive_per_component(self):
+        expected = (0, 0, 816, 918)
+        for key, target in zip(('x', 'y', 'width', 'height'), expected):
+            for delta in (0, .500000000001, -.500000000001,
+                          .999999999999999, -.999999999999999, 1, -1, 1.0001, -1.0001):
+                with self.subTest(key=key, delta=delta):
+                    self.verify_frame(expected, {key: target + delta}, success=abs(delta) <= 1)
+
+    def test_native_fractional_frames_and_genuine_displacement(self):
+        for expected, actual in (
+                ((19, 54, 816, 918), {'width': 816.0000000000002}),
+                ((19, 54, 816, 993), {'height': 992.9999999999999}),
+                ((911, 21, 854, 1015), {'width': 853.8333333333335, 'height': 1015.1666666666667}),
+                ((38, 21, 854, 1015), {'width': 853.8333333333334, 'height': 1015.1666666666667})):
+            with self.subTest(expected=expected, actual=actual):
+                self.verify_frame(expected, actual, success=True)
+        self.verify_frame((19, 54, 816, 918),
+                          {'x': 921.7951127814015, 'y': 76.30364413909359}, success=False)
+        self.verify_frame((19, 54, 816, 918), {'x': 20, 'width': 817.0001}, success=False)
+
+    def test_tolerance_does_not_accept_wrong_membership_or_invalid_frame(self):
+        expected = (19, 54, 816, 918)
+        self.verify_frame(expected, {'x': 19.5}, success=False, desktops=[2])
+        self.verify_frame(expected, {'x': 19.5}, success=False, sticky=True)
+        for value in (float('nan'), float('inf'), float('-inf'), 10 ** 400):
+            with self.subTest(value=value):
+                self.verify_frame(expected, {'width': value}, success=False)
+        self.verify_frame((19, 54, 1, 918), {'width': 0}, success=False)
 
     def test_legacy_verified_desktop_report_unchanged(self):
         rid = self.broker.Submit(2, 19, 54, 816, 918)
