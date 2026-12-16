@@ -280,7 +280,9 @@ class WorkflowTests(unittest.TestCase):
         legacy = {}
         for path in (self.obj.local_cli, self.obj.local_service, helper, self.obj.account):
             path.write_bytes(path.name.encode())
-            path.chmod(0o600)
+            # model the original POC override and its verified shadows
+            path.chmod(0o755 if path in (self.obj.local_cli, self.obj.local_service)
+                       else 0o644)
             legacy[path] = runtime.file_identity(path, os.getuid())
         self.obj.resolved_service = Mock(return_value=runtime.SERVICE)
         plan = self.plan._replace(original=legacy[self.obj.account], revised=b'revised', legacy=legacy)
@@ -294,6 +296,84 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(helper.read_bytes(), legacy[helper][0])
         self.assertEqual(self.obj.account.read_bytes(), b'revised')
         self.assertEqual(self.obj.account.stat().st_mode & 0o777, 0o600)
+        # recovery records describe the superseded mode, not the private copy
+        entries = self.obj.record.call_args_list[0].args[1]
+        original = next(item for item in entries
+                        if item['original'] == str(self.obj.account))
+        self.assertEqual(original['mode'], 0o644)
+        self.assertEqual((self.obj.evidence / original['backup']).stat().st_mode
+                         & 0o777, 0o600)
+        self.obj.record.assert_called_with('account-after.json', {
+            'path': str(self.obj.account), 'sha256': runtime.digest(b'revised'),
+            'mode': 0o600})
+
+    def test_account_selection_permission_policy(self):
+        """Exercise ordinary selection and both explicit migration dispositions."""
+        prior = b'# personal policy\nexport JOETOO_KWIND_CORRELATION_SETTLE_MS=100\n'
+        backup = self.root / 'prior-account'
+        backup.write_bytes(prior)
+        backup.chmod(0o640)
+        self.obj.installed_contract = Mock()
+        self.obj.resolved_service = Mock(return_value=runtime.SERVICE)
+        # use the real plan and writer, with only the loader/runtime boundary
+        # substituted; the preview itself must have the private mode
+        selected_config = [str(self.target[1]), str(self.resident), runtime.SCRIPT, '100']
+        for scenario, original_mode in (('absent', None), ('ordinary', 0o644),
+                                        ('private', 0o600), ('restore', 0o644),
+                                        ('no-prior', 0o644)):
+            with self.subTest(scenario=scenario):
+                self.obj.account.unlink(missing_ok=True)
+                if original_mode is not None:
+                    self.obj.account.write_bytes(prior if scenario in ('ordinary', 'private')
+                                                 else b'# legacy policy\n')
+                    self.obj.account.chmod(original_mode)
+                before = (runtime.file_identity(self.obj.account, self.obj.uid)
+                          if original_mode is not None else None)
+                migration = scenario in ('restore', 'no-prior')
+                self.obj.legacy_files = Mock(return_value={self.obj.account: before})
+                args = SimpleNamespace(legacy_from='a' * 40 if migration else None,
+                    restore_account=backup if scenario == 'restore' else None,
+                    restore_sha256=runtime.digest(prior), no_prior_account=scenario == 'no-prior')
+                expected_base = prior if scenario in ('ordinary', 'private', 'restore') else b''
+                expected = expected_base + runtime.selection_block(self.target[1], self.resident)
+
+                def read_config(env=None):
+                    if env is not None:
+                        candidate = Path(env['XDG_CONFIG_HOME']) / 'rc/conf.d/joetoo-kwind'
+                        self.assertEqual(runtime.file_identity(candidate, self.obj.uid, 0o600),
+                                         (expected, 0o600))
+                    return selected_config
+
+                self.obj.read_config = Mock(side_effect=read_config)
+                with patch.object(runtime.shutil, 'which', return_value=None):
+                    plan = runtime.Runtime.plan(self.obj, args, 'development')
+                self.assertEqual(plan.revised, expected)
+                if before is None:
+                    self.assertFalse(self.obj.account.exists())
+                else:
+                    self.assertEqual(runtime.file_identity(self.obj.account, self.obj.uid), before)
+                runtime.Runtime.apply_selection(self.obj, plan)
+                self.assertEqual(runtime.file_identity(self.obj.account, self.obj.uid, 0o600),
+                                 (expected, 0o600))
+                self.obj.record.assert_called_with('account-after.json', {
+                    'path': str(self.obj.account), 'sha256': runtime.digest(expected),
+                    'mode': 0o600})
+                self.assertEqual(runtime.file_identity(backup, self.obj.uid, 0o640),
+                                 (prior, 0o640))
+
+    def test_bad_published_mode_prevents_shadow_retirement(self):
+        """A wrong output mode must fail before removing verified shadows."""
+        shadow = self.obj.local_cli
+        shadow.write_bytes(b'old cli')
+        shadow.chmod(0o755)
+        plan = self.plan._replace(legacy={shadow: runtime.file_identity(shadow, self.obj.uid)})
+        writer = runtime.atomic_write
+        with patch.object(runtime, 'atomic_write',
+                          side_effect=lambda path, data, mode: writer(path, data, 0o644)):
+            with self.assertRaisesRegex(runtime.Refusal, 'Unexpected mode'):
+                runtime.Runtime.apply_selection(self.obj, plan)
+        self.assertTrue(shadow.exists())
+        self.obj.record.assert_not_called()
 
     def test_selection_refuses_changed_account_before_writing(self):
         self.obj.account.write_bytes(b'user changed')

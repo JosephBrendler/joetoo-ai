@@ -53,6 +53,12 @@ when both OpenRC and the session bus establish that the broker is stopped.
 It does not start the broker. The trailing selector-owned shell block sets
 only `JOETOO_KWIND_EXEC` and `JOETOO_KWIND_RESIDENT_JS`. Other account policy
 bytes remain intact (apart from a missing final newline needed for the block).
+The selector writes its account override as an account-owned regular file with
+mode `0600`, regardless of the previous override or restoration backup mode.
+Read-only checks do not change the active file or its permissions. The preview
+reports the proposed mode; publication verifies exact bytes, owner and mode
+before removing any legacy shadow. Recovery records retain the original mode
+for a reviewed rollback, not as the selected configuration policy.
 Malformed/edited blocks are refused. The script name and correlation interval
 are checked through the existing loader. Production selection uses explicit
 package paths, not whatever arbitrary binary happens to be first on PATH.

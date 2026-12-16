@@ -65,6 +65,8 @@ PRODUCTION = (Path('/usr/bin/joetoo-kwin'),
 # other account policy is outside the replacement contract
 BEGIN = '# BEGIN joetoo-kwin maintenance runtime'
 END = '# END joetoo-kwin maintenance runtime'
+# account policy is private; the octal mask grants only owner read/write
+ACCOUNT_MODE = 0o600
 
 # both user-service commands and D-Bus queries are bounded independently
 QUERY_TIMEOUT = 3
@@ -833,8 +835,8 @@ class Runtime:
                 require(re.fullmatch('[0-9a-f]{64}', args.restore_sha256 or ''),
                         'Full prior-account SHA256 required')
                 # unpack backup bytes and mode; _ discards the backup
-                # mode because the selected account retains its current
-                # mode, not the backup mode
+                # mode because selected account files always use ACCOUNT_MODE;
+                # preserve the backup itself without changing its permissions
                 base, _ = file_identity(args.restore_account, self.uid)
                 require(digest(base) == args.restore_sha256, 'Prior account backup hash mismatch')
             else:
@@ -862,8 +864,10 @@ class Runtime:
         # trusted shell policy is not sandboxed; verify after selection
         with tempfile.TemporaryDirectory(prefix='joetoo-runtime-check-') as temp:
             candidate = Path(temp) / 'rc/conf.d/joetoo-kwind'
-            candidate.parent.mkdir(parents=True)
-            candidate.write_bytes(revised)
+            # use the same private publication policy in the disposable
+            # loader preview as in the selected account; atomic_write
+            # creates the missing private parent directories
+            atomic_write(candidate, revised, ACCOUNT_MODE)
             # dictionary unpacking copies the existing environment then
             # overrides XDG_CONFIG_HOME for this child only; context
             # cleanup removes the candidate
@@ -875,6 +879,7 @@ class Runtime:
                 'Proposed account selection ineffective')
         print(f'Selected CLI: {self.target(mode)[0]}\nSelected broker: {broker}\n'
               f'Selected resident: {resident}\nAccount override: {self.account}\n'
+              f'Account candidate mode: {ACCOUNT_MODE:04o}\n'
               f'Account candidate SHA256: {digest(revised)}', flush=True)
         # return both original and candidate loader field lists along
         # with hashes and recovery inputs; tuple equality
@@ -943,7 +948,8 @@ class Runtime:
         """Apply a reviewed SelectionPlan after proof and archiving.
 
         Revalidate account and legacy bytes/modes; atomically replace
-        account content, retire only verified CLI/service shadows, and
+        account content with mode 0600, verify bytes/owner/mode,
+        retire only verified CLI/service shadows, and
         prove loader resolution and broker absence. Record final account
         identity. Changes already made remain on failure; no automatic
         rollback.
@@ -964,10 +970,14 @@ class Runtime:
         for path, identity in legacy.items():
             require(file_identity(path, self.uid) == identity, f'Legacy input changed: {path}')
         # archive already saved the recognized present legacy files;
-        # publish account bytes with the original numeric mode; retire
-        # only the verified CLI and service shadows; keep private helper
+        # publish account bytes with the private runtime permission policy;
+        # original mode remains in recovery evidence, not the new file;
+        # verify publication before retiring any shadow
+        atomic_write(self.account, revised, ACCOUNT_MODE)
+        selected = file_identity(self.account, self.uid, ACCOUNT_MODE)
+        require(selected[0] == revised, 'Selected account bytes differ')
+        # retire only verified CLI/service shadows; keep private helper
         # files because existing remote workers may still need them
-        atomic_write(self.account, revised, original[1])
         for shadow in (self.local_cli, self.local_service):
             if shadow in legacy:
                 require(file_identity(shadow, self.uid) == legacy[shadow],
@@ -980,7 +990,7 @@ class Runtime:
                 'Actual service/config does not match proposed selection')
         self.stopped()
         self.record('account-after.json', {'path': str(self.account),
-                    'sha256': digest(revised), 'mode': original[1]})
+                    'sha256': digest(selected[0]), 'mode': selected[1]})
         print('PASS: packaged service selected; private legacy helpers retained', flush=True)
 
     def status(self):
