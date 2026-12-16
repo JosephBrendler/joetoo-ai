@@ -1,87 +1,148 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
+
+# intentionally waive pylint's default 1000-line module limit;
+# retain extensive docstrings and adjacent comments support novice-maintainer
+# comprehension; physical length is not a measure of executable complexity;
+# preserve resource ownership and transaction ordering rather than split the
+# module merely to satisfy a line limit; reconsider decomposition in version 2
+# pylint: disable=too-many-lines
 """Select or restart the maintenance runtime using the packaged user service.
 
 Selection is account-local. A running broker is never stopped by --status,
 --check or a bare selection. Only --restart performs native operations.
 Use from the ordinary graphical session; do not run concurrent administration.
 """
-# The hyphenated executable name is an established Joetoo command name.
+# the hyphenated executable name is an established Joetoo command name
 # pylint: disable=invalid-name
-import argparse
-from contextlib import contextmanager
-import fcntl
-import hashlib
-import json
-import os
-from pathlib import Path
-import re
-import shlex
-import shutil
-import stat
-import subprocess
-import sys
-import tempfile
-import time
-from typing import NamedTuple
+# selection alone can write account files and retire verified shadows;
+# only restart performs stop/start or resident unload; the module
+# docstring above is also the existing argparse help text
+# and remains unchanged
+import argparse                 # parse command-line options and arguments
+from contextlib import contextmanager  # manage launch-lock acquisition/release
+import fcntl                    # acquire exclusive advisory filesystem locks
+import hashlib                  # calculate SHA-256 fingerprints of file bytes
+import json                     # decode D-Bus replies; encode evidence records
+import os                       # access environment, UID and file descriptors
+from pathlib import Path        # construct, resolve and manipulate file paths
+import re                       # validate identifiers and match config blocks
+import shlex                    # quote shell values; parse existing assignments
+import shutil                   # locate the CLI executable on PATH
+import stat                     # interpret file types and permission mode bits
+import subprocess               # invoke external commands; capture their results
+import sys                      # emit errors to stderr; return process status
+import tempfile                 # create temporary files and private directories
+import time                     # measure readiness deadlines; delay polling
+from typing import NamedTuple   # define immutable records with named fields
 
-# Derive the checkout from the executable, not the operator's current directory.
-# Installed service and package paths below remain separate from this source tree.
+# derive the checkout from the executable, not the working directory;
+# resolve follows its canonical path; parents[0] is tools/, parents[1]
+# the project root; installed paths below remain independent
 ROOT = Path(__file__).resolve().parents[1]
-BUS = 'org.joetoo.KWinBridge'
+
+# D-Bus well-known names locate services; OBJECT and FDPATH locate
+# objects within them; SCRIPT is the KWin resident name, not
+# its source filename
+BUS    = 'org.joetoo.KWinBridge'
 OBJECT = '/org/joetoo/KWinBridge'
-KWIN = 'org.kde.KWin'
-FDBUS = 'org.freedesktop.DBus'
+KWIN   = 'org.kde.KWin'
+FDBUS  = 'org.freedesktop.DBus'
 FDPATH = '/org/freedesktop/DBus'
 SCRIPT = 'joetoo-bridge'
+
+# these are packaged OpenRC user-service and global loader paths; the
+# production tuple uses explicit installed CLI, broker
+# and resident paths
 SERVICE = Path('/etc/user/init.d/joetoo-kwind')
 GLOBAL = Path('/etc/conf.d/joetoo-kwind')
 PRODUCTION = (Path('/usr/bin/joetoo-kwin'),
               Path('/usr/libexec/joetoo-kwin/joetoo-kwind'),
               Path('/usr/share/joetoo-kwin/joetoo-kwin-resident.js'))
+
+# markers delimit only the account assignments owned by this selector;
+# other account policy is outside the replacement contract
 BEGIN = '# BEGIN joetoo-kwin maintenance runtime'
 END = '# END joetoo-kwin maintenance runtime'
-# Both user-service commands and D-Bus queries are bounded independently.
+
+# both user-service commands and D-Bus queries are bounded independently
 QUERY_TIMEOUT = 3
 SERVICE_TIMEOUT = 30
+
+# readiness loop has a separate elapsed-time budget; interval is seconds
 READY_TIMEOUT = 20
 POLL_INTERVAL = .05
 
 
 class Refusal(RuntimeError):
-    """An unproved precondition; retain diagnostics and do not guess."""
+    """A failed maintenance precondition.
+
+    main reports the supplied reason to the operator and converts this
+    exception to status 1 rather than attempting an unproved recovery
+    action.
+    """
 
 
 def require(condition, reason):
-    """Refuse an unproved precondition."""
+    """Raise Refusal(reason) unless condition is truthy.
+
+    The caller supplies the predicate and diagnostic; a passing check
+    returns None. This is an explicit runtime guard, not an optimizable
+    assert.
+    """
     if not condition:
         raise Refusal(reason)
 
 
 def digest(data):
-    """Return SHA256 of exact bytes."""
+    """Return the lowercase SHA-256 hex digest of data bytes.
+
+    Used to compare source and evidence contents, not to authenticate a
+    signer.
+    """
     return hashlib.sha256(data).hexdigest()
 
 
 def run(argv, timeout=QUERY_TIMEOUT, *, env=None, allowed=(0,), cwd=None):
-    """Capture stdout separately; preserve stderr and command status."""
-    # Pass an argument vector directly (no shell expansion). Keep stdout bytes
-    # usable as protocol data even when the subprocess emits stderr diagnostics.
+    """Run argv and return a CompletedProcess with byte streams.
+
+    Timeout is in seconds; env and cwd optionally replace the child
+    environment and working directory. allowed lists accepted process
+    exit codes (normally only zero). Raise Refusal for other statuses;
+    OS and timeout exceptions propagate. Neither stream is printed by
+    this helper; on failure only status is reported. Current callers
+    supply at least two argv elements for the diagnostic.
+    """
+    # argv is a list of command arguments; no shell expansion; * makes
+    # env, allowed and cwd keyword-only; capture_output separates stderr
+    # diagnostics from stdout protocol bytes; check=False leaves status
+    # interpretation here; a supplied env replaces the child environment
     proc = subprocess.run(argv, capture_output=True, timeout=timeout,
                           check=False, env=env, cwd=cwd)
     if proc.returncode not in allowed:
-        # Avoid echoing arbitrary environment, recipe or session contents.
+        # avoid echoing arbitrary environment, recipe
+        # or session contents
         raise Refusal(f'{argv[0]} {argv[1]} failed (status {proc.returncode})')
     return proc
 
 
 def file_identity(path, uid=None, mode=None):
-    """Require a regular nonsymlink file, optional owner/mode, return bytes."""
-    # Compare canonical and supplied paths to reject symlink ancestry and
-    # noncanonical components before inspecting the leaf. This is not a lock.
+    """Return exact file bytes and numeric permissions.
+
+    If uid or mode is supplied, require that exact owner or permission
+    mask. Reject noncanonical paths and symlinks; raise Refusal or
+    propagate OS errors. This is a point-in-time check, not an
+    open-descriptor identity pin.
+    """
+    # compare resolved and supplied paths; reject symlink ancestry and
+    # noncanonical components before inspecting the leaf; no
+    # lock is held
     require(path.is_absolute() and path.resolve(strict=True) == path,
             f'Unsafe file path: {path}')
+    # lstat inspects the leaf itself; S_ISREG rejects
+    # directories/devices; S_IMODE extracts permission and special bits
+    # rather than file type
     info = path.lstat()
     require(stat.S_ISREG(info.st_mode), f'Not a regular file: {path}')
     require(uid is None or info.st_uid == uid, f'Unexpected file owner: {path}')
@@ -91,16 +152,29 @@ def file_identity(path, uid=None, mode=None):
 
 
 def exists(path):
-    """Include dangling symlinks when checking occupied destinations."""
+    """Return True for an existing path or a dangling symbolic link.
+
+    A broken link must count as an occupied destination during
+    migration.
+    """
     return path.exists() or path.is_symlink()
 
 
 def real_directory(path, uid=None, mode=None):
-    """Require an existing absolute directory without symlink ancestry."""
-    # Canonical ancestry is required; when ownership is specified, refuse
-    # group/other-writable directories as well as a different owner.
+    """Check an absolute existing directory; return None on success.
+
+    If uid is supplied, require its ownership and no group/other write
+    bits; if mode is supplied, require exact permission bits. Unsafe
+    paths raise Refusal; filesystem failures propagate.
+    """
+    # canonical ancestry is required; when ownership is specified,
+    # refuse group/other-writable directories as well as
+    # a different owner
     require(path.is_absolute() and path.resolve(strict=True) == path,
             f'Unsafe directory path: {path}')
+    # stat follows a path already checked for canonical identity; mask
+    # 0022 tests group and other write permission, not the
+    # owner write bit
     info = path.stat()
     require(stat.S_ISDIR(info.st_mode), f'Not a directory: {path}')
     require(uid is None or (info.st_uid == uid and not info.st_mode & 0o022),
@@ -110,9 +184,16 @@ def real_directory(path, uid=None, mode=None):
 
 
 def private_parent(path):
-    """Create missing user directories without following symlink ancestry."""
-    # Recursion creates only missing ancestors, then checks each directory
-    # encountered. An occupied dangling symlink must not be treated as absent.
+    """Create missing ancestors of path with requested mode 0700.
+
+    Check each visited directory for canonical path, user ownership and
+    no group/other write access. Existing directories are not chmod-ed.
+    Raise on an unsafe path or filesystem failure; earlier mkdirs may
+    remain.
+    """
+    # recurse toward an existing parent; create on the way back,
+    # checking each visited directory, not all existing ancestors;
+    # exists treats a dangling symlink as occupied
     if not exists(path):
         private_parent(path.parent)
         path.mkdir(mode=0o700)
@@ -120,71 +201,122 @@ def private_parent(path):
 
 
 def atomic_write(path, data, mode=0o600):
-    """Publish complete bytes, preserving the caller-selected mode."""
+    """Publish bytes at path with the requested permission mask.
+
+    Create missing private parent directories; write and sync a
+    temporary regular file beside the destination, close it, then
+    atomically replace the destination. Errors propagate; the temporary
+    name is cleaned up. This does not sync the parent directory or
+    provide transaction rollback.
+    """
     private_parent(path.parent)
-    # The temporary file must be on the destination filesystem for atomic
-    # replacement. mkstemp creates a unique file and returns its open descriptor.
+    # mkstemp creates a unique file and returns (open descriptor, name);
+    # use the destination directory so rename stays on
+    # the same filesystem
     fd, name = tempfile.mkstemp(prefix='.joetoo-runtime-', dir=path.parent)
     temp = Path(name)
     try:
-        # Keep descriptor ownership here, not in fdopen. Even if creating
-        # the stream fails, close the descriptor exactly once. Close before
-        # publishing the file, so a failure cannot publish partial bytes.
+        # keep descriptor ownership here, not in fdopen; even if
+        # creating the stream fails, close the descriptor exactly once;
+        # close before publishing the file, so a failure
+        # cannot publish partial bytes
         try:
             with os.fdopen(fd, 'wb', closefd=False) as stream:
+                # with closes the Python stream; closefd=False leaves
+                # the raw descriptor for finally; flush sends buffered
+                # bytes to the kernel; fchmod sets mode,
+                # fsync syncs file data
                 stream.write(data)
                 stream.flush()
                 os.fchmod(stream.fileno(), mode)
                 os.fsync(stream.fileno())
         finally:
             os.close(fd)
+        # rename replaces the destination directory entry only after
+        # successful write/sync/close; readers see old or
+        # complete new contents
         os.replace(temp, path)
     finally:
+        # finally runs on both success and failure; after rename the
+        # temporary name is already absent, so missing_ok suppresses
+        # only that condition
         temp.unlink(missing_ok=True)
 
 
 def selection_block(broker, resident):
-    """Shell literals only; the service's account override is trusted shell."""
-    # shlex.quote encodes each path as one literal shell word; the loader
-    # sources these assignments, so spaces and shell metacharacters matter.
+    """Encode broker and resident paths as shell assignments.
+
+    Return bytes including the two ownership markers and trailing
+    newline. The global OpenRC loader sources these assignments as
+    trusted shell code.
+    """
+    # shlex.quote encodes each path as one literal shell word; the
+    # loader sources these assignments, so spaces
+    # and shell metacharacters matter
     return (f'{BEGIN}\nJOETOO_KWIND_EXEC={shlex.quote(str(broker))}\n'
             f'JOETOO_KWIND_RESIDENT_JS={shlex.quote(str(resident))}\n{END}\n').encode()
 
 
 def revise_account(original, broker, resident):
-    """Replace only an intact trailing selector-owned block; preserve other bytes."""
-    # Decode strictly; refuse invalid UTF-8 rather than rewriting unknown bytes.
+    """Return revised account bytes; preserve other policy.
+
+    original is UTF-8 bytes; broker and resident are paths. Replace only
+    the recognized, trailing selector block; append a new block
+    otherwise. Raise Refusal for unfamiliar marker or assignment syntax;
+    decode errors propagate. No filesystem writes occur here.
+    """
+    # decode strictly; refuse invalid UTF-8 rather
+    # than rewriting unknown bytes
     text = original.decode('utf-8')
+    # count occurrences before matching; duplicate, incomplete or
+    # misplaced markers are not treated as permission to
+    # discard account contents
     start = text.count(BEGIN)
     end = text.count(END)
     if start or end:
-        # Multiline ^ anchors the opening marker; \Z requires the closing
-        # marker at EOF. Each assignment occupies one nonempty line.
+        # rf combines raw regex escapes with interpolated marker text;
+        # re.escape treats marker characters literally; (?m) lets ^
+        # match a line start; [^\n]+ requires one nonempty value;
+        # \Z requires the closing marker and newline at end of input
         pattern = (rf'(?m)^{re.escape(BEGIN)}\nJOETOO_KWIND_EXEC=[^\n]+\n'
                    rf'JOETOO_KWIND_RESIDENT_JS=[^\n]+\n{re.escape(END)}\n\Z')
         match = re.search(pattern, text)
         require(start == end == 1 and match is not None,
                 'Modified or non-trailing selector block; review account override manually')
-        # Match only literal, canonically quoted paths produced by this tool.
-        # Parse just the assignment values, then reconstruct the complete block.
-        # Equality rejects command substitutions or alternate shell syntax.
+        # parse the two assignment values without executing shell code;
+        # slice [1:3] selects the two assignment lines after the marker;
+        # split at the first equals sign to preserve equals in a path;
+        # comprehension produces one shell-token list per assignment;
+        # exact reconstruction rejects unfamiliar shell syntax
         values = [shlex.split(line.split('=', 1)[1])
                   for line in match.group().splitlines()[1:3]]
+        # all tests each token list; short-circuit and avoids indexing
+        # an empty list or accepting multiple words; reconstruction
+        # enforces exact quoting
         require(all(len(value) == 1 and Path(value[0]).is_absolute() for value in values)
                 and selection_block(values[0][0], values[1][0]) == match.group().encode(),
                 'Selector block contains unfamiliar shell syntax')
         original = text[:match.start()].encode()
-    # Retain the account prefix exactly, adding only the newline needed to
-    # keep the owned block on a separate line.
+    # retain the account prefix exactly, adding only the newline needed
+    # to keep the owned block on a separate line
     if original and not original.endswith(b'\n'):
         original += b'\n'
     return original + selection_block(broker, resident)
 
 
 def registry_identity(status, listing):
-    """Validate quiescent registry, then normalize exact managed associations."""
-    # A restart is safe only with a ready, synchronized, wholly present
-    # registry. Python bool is an int subclass, but is not a record count.
+    """Check restart prerequisites; return sorted managed records.
+
+    Each record contains managed_id, window_uuid and intended
+    association. Reject nonready, busy, missing, uncertain or duplicate
+    managed identities. Malformed input may raise KeyError, TypeError or
+    ValueError; unproved conditions raise Refusal. No window or broker
+    mutation occurs; this checks required fields, not the full schema.
+    """
+    # RegistryStatus reports recovery, observation and operation state;
+    # ListManaged supplies per-window identities and intended
+    # associations; require a ready and wholly present registry; Python
+    # bool is an int subclass but is not a record count
     count = status['managed_count']
     presence = status['presence_counts']
     requests = status['request_counts']
@@ -194,19 +326,28 @@ def registry_identity(status, listing):
             and observation['synchronized'] is True and observation['source']
             and presence == {'present': count, 'missing': 0, 'uncertain': 0},
             'Registry is not synchronized, ready and entirely present')
-    # Historical success/failure totals do not imply active work. Reject
-    # pending, running or ambiguous requests and any active/uncertain operation.
+    # historical success/failure totals do not imply active work; all
+    # consumes the generator of active counter comparisons; terminal
+    # placement states IDLE/OK/ERROR are allowed; require actual JSON
+    # false for active layout, close and uncertain cleanup flags
     require(all(requests[key] == 0 for key in ('pending', 'running', 'ambiguous'))
             and status['placement_transaction']['state'] in ('IDLE', 'OK', 'ERROR')
             and all(status[key] is False for key in ('initial_layout_active',
                     'managed_close_active', 'viewer_cleanup_uncertain')),
             'Broker is busy or reports uncertain operation state')
+    # require agreement of the two reported counts and actual list
+    # length before using the inventory as the
+    # recovery comparison baseline
     windows = listing['windows']
     require(listing['count'] == count == len(windows), 'Managed inventory count changed')
-    # Compare stable identities and intended associations, not list order or
-    # transient request counters; reject duplicate managed IDs and UUIDs.
+    # compare stable identities and intended associations, not list
+    # order or transient counters; inner dictionary comprehension
+    # selects three fields per window; outer generator feeds sorted;
+    # lambda chooses managed_id as the sort key
     records = sorted(({key: window[key] for key in ('managed_id', 'window_uuid', 'intended')}
                       for window in windows), key=lambda row: row['managed_id'])
+    # set comprehensions collapse duplicates; both unique-key counts
+    # must match inventory size; intended remains the original value
     require(len({row['managed_id'] for row in records}) == count
             and len({row['window_uuid'] for row in records}) == count,
             'Duplicate managed identities')
@@ -214,24 +355,45 @@ def registry_identity(status, listing):
 
 
 def resident_policy(loaded, records, before_hash, target_hash, replace):
-    """Never change a live managed registry's resident generation."""
-    # On-disk hash parity permits reuse, but does not prove loaded JS bytes.
-    # The replacement/absent-resident policy requires an empty registry.
+    """Return whether restart must unload the currently loaded resident.
+
+    loaded is the observed script state; records are normalized managed
+    associations; before_hash and target_hash refer to configured disk
+    files. replace is the explicit operator flag. Refuse incompatible
+    reuse or any replacement/absence with nonempty records. False also
+    covers absence.
+    """
+    # disk hash parity permits reuse, not proof of loaded JS bytes; the
+    # other branches require an empty managed registry
     if loaded and not replace:
         require(before_hash == target_hash, 'Resident files differ; reuse is not qualified')
         return False
+    # the explicit replacement flag alone is insufficient; the empty
+    # list is required even when before and target hashes already match
     if loaded and replace:
         require(not records, 'Refusing resident replacement with managed windows present')
         return True
+    # no loaded script means no unload to perform; absence with managed
+    # records is inconsistent and must not be repaired by guessing
     require(not records, 'Resident absent despite nonempty managed registry')
     return False
 
 
 class SelectionPlan(NamedTuple):
-    """Immutable description of the reviewed selection and exact source identities."""
+    """Hold the reviewed inputs for a proposed selection.
 
-    # Original account bytes/mode, revised bytes, legacy path identities,
-    # selected runtime hashes, and before/after effective loader fields.
+    original is (account bytes, permission mask); revised is the
+    proposed bytes; legacy maps paths to (bytes, mask); identities maps
+    selected path strings to SHA-256 hex digests. Both config lists
+    contain broker path, resident path, script name and settle interval
+    as strings. The tuple prevents field reassignment, but its nested
+    dicts/lists remain mutable.
+    """
+
+    # NamedTuple fields are accessible by name and position; annotations
+    # describe expected types but do not validate input; original and
+    # revised represent account bytes, legacy and identities pin files,
+    # and both config lists retain effective loader fields
     original: tuple
     revised: bytes
     legacy: dict
@@ -240,40 +402,72 @@ class SelectionPlan(NamedTuple):
     selected_config: list
 
 
-# Keep account paths, session identity and transition evidence together.
-# The headless harness substitutes methods at this native-operation boundary.
+# keep account paths, session identity and transition evidence together;
+# the headless harness substitutes methods at this native boundary
 # pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Runtime:
-    """Native operator workflow. Headless tests substitute this boundary."""
+    """Manage account paths, session observations and evidence.
+
+    Construct only in the ordinary graphical user environment. Methods
+    use OpenRC user mode, qdbus6, Linux procfs, Git and the selected
+    runtime. Selection changes account files; restart additionally
+    stops/starts the broker and may unload an explicitly approved
+    empty-registry resident. Tests replace this native-operation
+    boundary rather than touch a session.
+    """
 
     def __init__(self):
-        # Administrative operations belong to the ordinary graphical user.
-        # Use XDG overrides when present, with conventional home defaults.
+        """Validate the user environment and derive instance paths.
+
+        Read HOME, XDG_CONFIG_HOME, XDG_STATE_HOME, XDG_RUNTIME_DIR and
+        the existing D-Bus address; reject root, unsafe runtime paths
+        and Python import overrides. No directory or configuration
+        creation occurs here. Refusals and environment/filesystem errors
+        propagate to main.
+        """
+        # self holds state for later Runtime methods; require ordinary
+        # graphical user; optional XDG paths have conventional home
+        # defaults
         self.uid = os.getuid()
         require(self.uid != 0, 'Run as the ordinary graphical user, not root')
+        # environment indexing raises KeyError if a required value is
+        # missing; get(...) or default treats an absent/empty optional
+        # XDG value as unset
         self.home = Path(os.environ['HOME'])
         self.config = Path(os.environ.get('XDG_CONFIG_HOME') or self.home / '.config')
         self.state = Path(os.environ.get('XDG_STATE_HOME') or self.home / '.local/state')
         self.runtime = Path(os.environ['XDG_RUNTIME_DIR'])
-        # The session runtime is private and the Python import environment
-        # must not silently substitute code from a different installation.
+        # the session runtime is private and the Python import
+        # environment must not silently substitute code from
+        # a different installation
         real_directory(self.home, self.uid)
         real_directory(self.runtime, self.uid, 0o700)
         require(self.config.is_absolute() and self.state.is_absolute(),
                 'Absolute XDG paths required')
         require(os.environ.get('DBUS_SESSION_BUS_ADDRESS'), 'Existing session bus required')
+        # any over the two environment lookups rejects nonempty import
+        # overrides; this is not a comprehensive proof of
+        # Python import provenance
         require(not any(os.environ.get(key) for key in ('PYTHONPATH', 'PYTHONHOME')),
                 'Unset Python import overrides before runtime maintenance')
-        # Account override and the two user-local paths that can shadow the
-        # packaged CLI/service. Evidence is assigned only during archiving.
+        # account override and the two user-local paths that can shadow
+        # the packaged CLI/service; evidence is assigned
+        # only during archiving
         self.account = self.config / 'rc/conf.d/joetoo-kwind'
         self.local_service = self.config / 'rc/init.d/joetoo-kwind'
         self.local_cli = self.home / '.local/bin/joetoo-kwin'
         self.evidence = None
 
+    # staticmethod has no implicit self argument; this lookup uses only
+    # the mode and module constants, not per-user instance state
     @staticmethod
     def target(mode):
-        """Return explicit CLI, broker and resident paths; never choose from PATH."""
+        """Return absolute CLI, broker and resident Paths for mode.
+
+        Production uses fixed installed paths; development uses ROOT.
+        Callers provide an argparse-validated mode; no PATH lookup
+        occurs here.
+        """
         if mode == 'production':
             return PRODUCTION
         return (ROOT / 'joetoo-kwin', ROOT / 'libexec/joetoo-kwind',
@@ -281,95 +475,172 @@ class Runtime:
 
     @staticmethod
     def query(bus, path, method, *args):
-        """One bounded D-Bus query; stdout is not mixed with Qt diagnostics."""
-        # qdbus6 writes method results to stdout; do not concatenate stderr.
-        # Strip outer whitespace from its textual return value.
+        """Call qdbus6 with the supplied method and arguments.
+
+        Return decoded, stripped stdout text. The method may be
+        observational or mutating depending on the caller; run bounds
+        the call and rejects nonzero status. Decode, timeout and OS
+        failures propagate.
+        """
+        # qdbus6 returns method results on stdout; strip outer
+        # whitespace without mixing stderr; *args collects method
+        # arguments into a tuple and expands them into separate argv
+        # elements, not shell text
         return run(['qdbus6', bus, path, method, *args]).stdout.decode().strip()
 
     def owner(self, name):
-        """Pin an existing unique bus owner."""
-        # Resolve a well-known name through the bus daemon; subsequent calls
-        # can target this unique connection instead of a replacement owner.
+        """Return the unique connection name for a bus name.
+
+        Query the bus daemon and require the expected numeric
+        unique-name format; a missing or malformed reply raises rather
+        than returning a guessed owner.
+        """
+        # resolve a well-known name through the bus daemon; subsequent
+        # calls can target this unique connection instead
+        # of a replacement owner
         owner = self.query(FDBUS, FDPATH, FDBUS + '.GetNameOwner', name)
         require(re.fullmatch(r':[0-9]+\.[0-9]+', owner), f'Invalid owner for {name}')
         return owner
 
     def has_owner(self):
-        """Prove broker name presence or absence through the bus daemon."""
-        # Only a recognized boolean response establishes presence or absence.
+        """Return whether the broker bus name has an owner.
+
+        Only literal true/false replies establish the result; failure
+        raises.
+        """
+        # only a recognized boolean response establishes
+        # presence or absence
         result = self.query(FDBUS, FDPATH, FDBUS + '.NameHasOwner', BUS)
         require(result in ('true', 'false'), 'Unrecognized NameHasOwner result')
         return result == 'true'
 
     @staticmethod
     def resolved_service():
-        """Ask OpenRC which service script will actually execute."""
+        """Return the OpenRC user-mode resolved service script path.
+
+        Ask rc-service rather than infer resolution from the installed
+        file; run rejects a nonzero exit; callers compare the returned
+        path against the known allowed service paths.
+        """
+        # OpenRC -U selects the invoking user service; --resolve reports
+        # the script chosen by OpenRC, including any local override
         return Path(run(['rc-service', '-U', '--resolve', 'joetoo-kwind']).stdout.decode().strip())
 
     @staticmethod
     def service_status():
-        """Distinguish known started/stopped states; reject other outcomes."""
-        # OpenRC status 0 is started and 3 is stopped in the reviewed contract.
-        # Other statuses are not evidence of a safely stopped service.
+        """Return OpenRC user service status: 0 started or 3 stopped.
+
+        run rejects all other exit statuses; a stopped service still
+        needs a separate D-Bus absence check before selection.
+        """
+        # OpenRC status 0 means started, 3 stopped; all other statuses
+        # are rejected by run; unknown service state is not proof of
+        # absence
         return run(['rc-service', '-U', 'joetoo-kwind', 'status'],
                    timeout=SERVICE_TIMEOUT, allowed=(0, 3)).returncode
 
     @staticmethod
     def service(action):
-        """One bounded operator-authorized OpenRC action, retaining its output."""
+        """Run an explicit OpenRC user service action (stop or start).
+
+        Print the action and let the child inherit terminal output; wait
+        at most SERVICE_TIMEOUT seconds. Nonzero status raises Refusal;
+        a timeout or other error does not prove the action had no side
+        effect.
+        """
         print(f'OpenRC user service: {action}', flush=True)
+        # no output capture; operator sees OpenRC output directly;
+        # check=False lets require report the action-specific status
         result = subprocess.run(['rc-service', '-U', 'joetoo-kwind', action],
                                 timeout=SERVICE_TIMEOUT, check=False)
         require(result.returncode == 0, f'OpenRC {action} failed: {result.returncode}')
 
     def stopped(self):
-        """Both service state and session bus must establish absence."""
-        # A stopped service alone does not exclude a separately running broker.
+        """Require stopped service and absent broker bus name.
+
+        Return None on success; failure raises before selection may
+        proceed.
+        """
+        # a stopped service alone does not exclude a
+        # separately running broker
         require(self.service_status() == 3 and not self.has_owner(),
                 'Broker not proved stopped')
 
     def read_config(self, env=None):
-        """Evaluate the trusted packaged configuration using its actual load order."""
-        # Source the trusted loader, including its account override. NUL
-        # separators preserve spaces in paths and distinguish empty fields.
+        """Return four effective OpenRC loader fields as strings.
+
+        Use the trusted global shell loader; env optionally supplies a
+        replacement child environment for preview. Require absolute
+        broker/resident paths, the fixed script name and a supported
+        decimal settle interval. Source execution and decoding may fail;
+        no sandbox for arbitrary shell policy.
+        """
+        # source the trusted loader including account policy; NUL
+        # delimiters keep spaces within paths and distinguish empty
+        # fields
         script = ('. /etc/conf.d/joetoo-kwind; '
                   'printf "%s\\0" "$JOETOO_KWIND_EXEC" "$JOETOO_KWIND_RESIDENT_JS" '
                   '"$JOETOO_KWIND_SCRIPT_NAME" "$JOETOO_KWIND_CORRELATION_SETTLE_MS"')
+        # sh -e exits on unhandled failures and -c evaluates the
+        # supplied script; source order is global defaults, system user
+        # policy, then account policy; split on NUL leaves an empty
+        # fifth field after the final delimiter
         fields = run(['sh', '-ec', script], env=env).stdout.decode().split('\0')
+        # -1 selects the last element; exact framing
+        # rejects stray output
         require(len(fields) == 5 and fields[-1] == '', 'Unexpected service config output')
-        # Verify the two absolute paths and the supported script name and
-        # settle interval before treating the loader output as a selection.
+        # validate absolute paths, resident name and settle interval;
+        # fullmatch requires the whole interval to be decimal digits
+        # before int conversion; use inclusive 100..2000 ms bounds
         require(Path(fields[0]).is_absolute() and Path(fields[1]).is_absolute()
                 and fields[2] == SCRIPT and re.fullmatch('[0-9]{3,4}', fields[3])
                 and 100 <= int(fields[3]) <= 2000, 'Unsupported service configuration')
+        # slice excludes the terminal empty field; keep interval as text
+        # so subsequent list comparisons include the
+        # exact effective configuration
         return fields[:4]
 
     def loaded(self, kwin_owner):
-        """Check the named resident on the pinned compositor."""
-        # Address the pinned compositor; any unfamiliar reply is not a
-        # positive statement of resident presence or absence.
+        """Return SCRIPT load state on the supplied unique KWin owner.
+
+        Require literal true/false from isScriptLoaded; unexpected
+        replies raise.
+        """
+        # address the pinned compositor; any unfamiliar reply is not a
+        # positive statement of resident presence or absence
         result = self.query(kwin_owner, '/Scripting',
                             'org.kde.kwin.Scripting.isScriptLoaded', SCRIPT)
         require(result in ('true', 'false'), 'Resident load state unavailable')
         return result == 'true'
 
     def process(self, owner, broker, resident):
-        """Verify D-Bus owner UID, exact Python script path and startup environment."""
-        # Obtain the process identity from the bus daemon, not from a PID
-        # file or a name-based process search.
+        """Verify broker UID, procfs arguments and environment.
+
+        owner is the pinned unique bus connection; broker and resident
+        are expected absolute paths. Return the PID as decimal text
+        after rechecking owner; refusal or procfs/IPC failures
+        propagate. Does not hash process memory or prove the interpreter
+        binary from argv[0].
+        """
+        # obtain the process identity from the bus daemon, not from a
+        # PID file or a name-based process search
         uid = self.query(FDBUS, FDPATH, FDBUS + '.GetConnectionUnixUser', owner)
         pid = self.query(FDBUS, FDPATH, FDBUS + '.GetConnectionUnixProcessID', owner)
         require(uid == str(self.uid) and re.fullmatch('[1-9][0-9]*', pid),
                 'Unexpected broker process identity')
+        # use the decimal PID returned by the bus daemon, not a name
+        # search
         proc = Path('/proc') / pid
-        # Linux procfs exposes NUL-separated argv/environment bytes. Split
-        # environment assignments only at the first equals sign.
+        # Linux procfs exposes NUL-separated argv/environment bytes;
+        # split environment assignments only at the first equals sign
         argv = (proc / 'cmdline').read_bytes().split(b'\0')
         env = dict(field.split(b'=', 1) for field in
                    (proc / 'environ').read_bytes().split(b'\0') if b'=' in field)
-        # Require the expected argv shape and exact script path, resident path,
-        # script name and no Python import override. Recheck the bus owner
-        # afterward to reject a connection that changed during inspection.
+        # two actual argv entries plus trailing NUL yield three fields;
+        # fsencode converts expected paths to filesystem bytes; check
+        # script path, resident path, script name and absence of import
+        # overrides; argv[0] is not validated; recheck owner after
+        # procfs reads
         require(len(argv) == 3 and argv[-1] == b'' and argv[1] == os.fsencode(broker)
                 and env.get(b'JOETOO_KWIND_RESIDENT_JS') == os.fsencode(resident)
                 and env.get(b'JOETOO_KWIND_SCRIPT_NAME') == SCRIPT.encode()
@@ -380,12 +651,22 @@ class Runtime:
         return pid
 
     def snapshot(self, owner):
-        """Read coherent, quiescent status and exact associations from one owner."""
-        # A second status sample brackets the inventory; require the same
-        # generation, readiness and counts. This is not a global IPC lock.
+        """Return latest registry status and normalized records.
+
+        Query the pinned owner twice for status around one ListManaged
+        sample. Require readiness, association count, source generation
+        and stable owner. This is a bracketed sample, not an atomic
+        registry read or IPC lock.
+        """
+        # a second status sample brackets the inventory; require the
+        # same generation, readiness and counts; this is not
+        # a global IPC lock
         status = json.loads(self.query(owner, OBJECT, BUS + '.RegistryStatus'))
         listing = json.loads(self.query(owner, OBJECT, BUS + '.ListManaged'))
         records = registry_identity(status, listing)
+        # reuse the original listing with the second status; this proves
+        # count and state consistency, not that a second
+        # inventory was read
         again = json.loads(self.query(owner, OBJECT, BUS + '.RegistryStatus'))
         require(registry_identity(again, listing) == records
                 and again['observation']['source'] == status['observation']['source']
@@ -393,9 +674,16 @@ class Runtime:
         return again, records
 
     def installed_contract(self):
-        """Refuse an unknown service/global loader rather than editing system policy."""
-        # Exact root-owned installed files establish that the loader and
-        # service use the same contract as the reviewed checkout.
+        """Require installed service and loader byte parity.
+
+        Both installed inputs must be regular root-owned files; OpenRC
+        must resolve to the packaged script or known local service
+        shadow. Raise without editing system policy. Actual file modes
+        are not pinned here.
+        """
+        # unpack installed/source path pairs; exact root-owned installed
+        # bytes establish loader/service contract parity; [0] selects
+        # bytes from file_identity, not mode
         for installed, source in ((SERVICE, ROOT / 'user-init.d/joetoo-kwind'),
                                   (GLOBAL, ROOT / 'conf.d/joetoo-kwind')):
             require(file_identity(installed, 0)[0] == source.read_bytes(),
@@ -404,26 +692,42 @@ class Runtime:
                 'Unexpected OpenRC service resolution')
 
     def runtime_files(self, mode):
-        """Check the curated complete runtime inventory and hash on-disk sources."""
+        """Return selected runtime paths and SHA-256 digests.
+
+        Use MANIFEST to enumerate libexec files beside the selected
+        broker; require owner, readability and CLI/broker owner execute
+        bits. Run the selected Python build-info checker with the
+        installed record contract. Any failed check raises; this method
+        does not install or start anything.
+        """
         cli, broker, resident = self.target(mode)
-        # MANIFEST is pipe-delimited; take the basename of each libexec
-        # destination to find every helper beside the selected broker.
+        # MANIFEST is pipe-delimited; filter libexec rows and take the
+        # source basename to find helpers beside the selected broker
         helpers = [row.split('|')[1].split('/')[-1] for row in
                    (ROOT / 'MANIFEST').read_text().splitlines() if row.startswith('libexec|')]
+        # the manifest group is a filter here; column two is the source
+        # path, not an optional third-column target;
+        # reject duplicate basenames
         require('joetoo-kwind' in helpers and len(helpers) == len(set(helpers)),
                 'Invalid libexec inventory')
         uid = 0 if mode == 'production' else self.uid
+        # with_name replaces only the last path component; every libexec
+        # source is expected beside the selected broker,
+        # including the broker itself
         paths = [cli, resident] + [broker.with_name(name) for name in helpers]
         identities = {}
-        # Hash actual file bytes and require readability plus an owner execute
-        # bit for the CLI/broker. Do not infer runtime permissions from Git.
+        # hash actual file bytes and require readability plus an owner
+        # execute bit for the CLI/broker; do not infer runtime
+        # permissions from Git
         for path in paths:
             data, permissions = file_identity(path, uid)
             require(os.access(path, os.R_OK) and (path not in (cli, broker)
                     or permissions & stat.S_IXUSR), f'Runtime file not usable: {path}')
             identities[str(path)] = digest(data)
-        # The packaged OpenRC script always uses the installed build records
-        # for direct checkout paths. Do not use a POC development override.
+        # the selected build-info checker is beside the broker; python3
+        # -B avoids bytecode writes; absence of --development selects
+        # packaged records even for checkout paths, matching OpenRC
+        # policy; the checker can return zero with an advisory warning
         checker = broker.with_name('joetoo_kwin_build_info.py')
         result = subprocess.run(['python3', '-B', str(checker)],
                                 timeout=SERVICE_TIMEOUT, check=False)
@@ -431,32 +735,50 @@ class Runtime:
         return identities
 
     def legacy_files(self, ref):
-        """Validate known POC copies against an explicit committed ancestor."""
-        # Enumerate only known POC paths. The recorded installation modes
-        # below are runtime migration requirements, not Git tree modes.
+        """Return present legacy paths and exact bytes/modes.
+
+        ref must be a full SHA-1 ancestor of HEAD. Compare each known
+        POC copy to its committed project source and expected actual
+        owner/mode; account override must be present. Print identities;
+        do not remove any files.
+        """
+        # enumerate only known POC paths; the recorded installation
+        # modes below are runtime migration requirements, not
+        # Git tree modes
         mapping = {self.local_cli: ('joetoo-kwin', 0o755),
                    self.local_service: ('user-init.d/joetoo-kwind', 0o755),
                    self.account: ('poc-user-conf.d/joetoo-kwind', 0o644),
                    self.home / '.local/share/joetoo-kwin/joetoo-kwin-resident.js':
                        ('joetoo-kwin-resident.js', 0o644)}
+        # the expected POC layout maps libexec manifest sources below
+        # ~/.local; only the broker is expected executable there
         for row in (ROOT / 'MANIFEST').read_text().splitlines():
             if row.startswith('libexec|'):
                 source = row.split('|')[1]
                 mapping[self.home / '.local' / source] = (
                     source, 0o755 if source == 'libexec/joetoo-kwind' else 0o644)
-        # The explicit full commit must be an ancestor of this checkout.
-        # Never guess a legacy source revision from a filename or timestamp.
+        # require the full lowercase commit SHA-1; never infer legacy
+        # provenance from filename or timestamp; the ancestor check
+        # follows
         require(re.fullmatch('[0-9a-f]{40}', ref), 'Legacy commit must be a full SHA-1')
+        # merge-base --is-ancestor exits 0 only for an ancestor
+        # relationship; run refuses all other statuses
+        # before reading historical source
         run(['git', '--no-pager', 'merge-base', '--is-ancestor', ref, 'HEAD'], cwd=ROOT)
         result = {}
-        # Missing optional files are not manufactured. Every present copy
-        # must match the chosen commit and expected owner/mode before use.
+        # missing optional copies are not manufactured; nested tuple
+        # unpacking separates destination, committed source and required
+        # mode; every present known copy must match exact owner, mode
+        # and bytes before use
         for path, (source, mode) in mapping.items():
             if not exists(path):
                 continue
             real_directory(path.parent, self.uid)
             actual = file_identity(path, self.uid, mode)
             prefix = 'workspace/projects/joetoo-kwin/'
+            # git show REF:PATH reads committed blob bytes; ROOT is
+            # nested in the repository, so the colon path
+            # is explicitly Git-root-relative
             expected = run(['git', '--no-pager', 'show', f'{ref}:{prefix}{source}'],
                            cwd=ROOT).stdout
             require(actual[0] == expected, f'Legacy copy differs from chosen commit: {path}')
@@ -466,27 +788,38 @@ class Runtime:
             print(f'Legacy {mode:04o} {digest(data)} {path}', flush=True)
         return result
 
-    # Retain separate original, restored and proposed configuration values
-    # throughout the read-only selection preflight.
+    # retain separate original, restored and proposed configuration
+    # values throughout the read-only selection preflight
     # pylint: disable-next=too-many-locals
     def plan(self, args, mode):
-        """Prepare exact account bytes and migration inputs without live writes."""
-        # Pin the loader/service and all selected runtime bytes before
-        # proposing any modification of the account override.
+        """Construct a SelectionPlan for args and runtime mode.
+
+        Validate installed and selected runtime, current configuration,
+        migration provenance and prior-account disposition. Evaluate
+        proposed account bytes using the trusted loader with a temporary
+        XDG_CONFIG_HOME. No real account write or service transition;
+        exceptions abort the proposal.
+        """
+        # pin the loader/service and all selected runtime bytes before
+        # proposing any modification of the account override
         self.installed_contract()
         identities = self.runtime_files(mode)
         _, broker, resident = self.target(mode)
-        # Existing account policy supplies both bytes and actual permissions.
-        # For a new account file the selected default is private (0600).
+        # conditional expression chooses the observed account byte/mode
+        # tuple or empty bytes and private mode 0600 for absence; exists
+        # treats a dangling link as occupied
         original = (file_identity(self.account, self.uid)
                     if exists(self.account) else (b'', 0o600))
+        # any stops at the first occupied shadow; current loader can
+        # also select the old broker independently of CLI
+        # or service shadow presence
         shadows = any(exists(path) for path in (self.local_cli, self.local_service))
         current = self.read_config()
         legacy_broker = self.home / '.local/libexec/joetoo-kwind'
         legacy = {}
         base = original[0]
-        # A shadow or old broker path requires explicit legacy provenance;
-        # a normal switch cannot silently retire old files.
+        # a shadow or old broker path requires explicit legacy
+        # provenance; a normal switch cannot silently retire old files
         if shadows or Path(current[0]) == legacy_broker:
             require(args.legacy_from,
                     'Legacy shadow detected; use explicit --legacy-from migration')
@@ -494,11 +827,14 @@ class Runtime:
             legacy = self.legacy_files(args.legacy_from)
             require(args.restore_account is not None or args.no_prior_account,
                     'Explicit prior-account disposition required for legacy migration')
-            # Restore only a positively identified prior-account backup,
-            # or an explicitly acknowledged absence of earlier policy.
+            # restore only a positively identified prior-account backup,
+            # or an explicitly acknowledged absence of earlier policy
             if args.restore_account is not None:
                 require(re.fullmatch('[0-9a-f]{64}', args.restore_sha256 or ''),
                         'Full prior-account SHA256 required')
+                # unpack backup bytes and mode; _ discards the backup
+                # mode because the selected account retains its current
+                # mode, not the backup mode
                 base, _ = file_identity(args.restore_account, self.uid)
                 require(digest(base) == args.restore_sha256, 'Prior account backup hash mismatch')
             else:
@@ -506,50 +842,87 @@ class Runtime:
         else:
             require(args.restore_account is None and not args.no_prior_account,
                     'Prior-account options require explicit legacy migration')
-        # An arbitrary executable on PATH is not a selected runtime. Never
-        # create a new PATH shadow; the operator uses the explicit CLI path.
+        # an arbitrary executable on PATH is not a selected runtime;
+        # never create a new PATH shadow; the operator uses
+        # the explicit CLI path
         resolved_cli = shutil.which('joetoo-kwin')
         if resolved_cli:
+            # resolve follows links before comparing permitted paths;
+            # the old CLI is permitted only with a
+            # verified legacy mapping
             require(Path(resolved_cli).resolve() in (PRODUCTION[0], ROOT / 'joetoo-kwin',
                     self.local_cli) and (Path(resolved_cli).resolve() != self.local_cli or legacy),
                     'Unexpected CLI on PATH; reconcile it before maintenance')
+        # base is original account bytes for an ordinary switch, or the
+        # explicitly restored prior policy for migration; only the
+        # trailing owned block changes
         revised = revise_account(base, broker, resident)
-        # Reproduce the loader with a disposable account directory; verify
-        # again after real selection. No host config is written by this check.
+        # reproduce the loader with a disposable account directory;
+        # only the temporary candidate is written here; the sourced
+        # trusted shell policy is not sandboxed; verify after selection
         with tempfile.TemporaryDirectory(prefix='joetoo-runtime-check-') as temp:
             candidate = Path(temp) / 'rc/conf.d/joetoo-kwind'
             candidate.parent.mkdir(parents=True)
             candidate.write_bytes(revised)
+            # dictionary unpacking copies the existing environment then
+            # overrides XDG_CONFIG_HOME for this child only; context
+            # cleanup removes the candidate
             config = self.read_config({**os.environ, 'XDG_CONFIG_HOME': temp})
+        # compare the first two effective fields, not merely candidate
+        # text; retain script name and settle interval for
+        # the later full comparison
         require(config[:2] == [str(broker), str(resident)],
                 'Proposed account selection ineffective')
         print(f'Selected CLI: {self.target(mode)[0]}\nSelected broker: {broker}\n'
               f'Selected resident: {resident}\nAccount override: {self.account}\n'
               f'Account candidate SHA256: {digest(revised)}', flush=True)
+        # return both original and candidate loader field lists along
+        # with hashes and recovery inputs; tuple equality
+        # later detects changed proposals
         return SelectionPlan(original, revised, legacy, identities, current, config)
 
     def record(self, name, data):
-        """Write private evidence within the unique maintenance directory."""
-        # Evidence may include session/account information. It remains in
-        # the private directory and is explicitly restricted to mode 0600.
+        """Write JSON evidence and restrict mode to 0600.
+
+        The caller has allocated a private transition directory and
+        supplies a fixed evidence filename. Errors propagate; this write
+        is not atomic.
+        """
+        # evidence may include session/account information; it remains
+        # in the private directory and is explicitly restricted
+        # to mode 0600
         path = self.evidence / name
+        # serialize dictionaries/lists as indented sorted JSON with
+        # newline; chmod limits the resulting evidence file
+        # to owner read/write
         path.write_text(json.dumps(data, indent=2, sort_keys=True) + '\n')
         path.chmod(0o600)
 
     def archive(self, original, legacy):
-        """Copy and verify all recognized legacy inputs, preserving recovery bytes."""
-        # Allocate a unique evidence directory per transition; never replace
-        # an earlier recovery record.
+        """Save private recovery evidence for account and legacy files.
+
+        original is (bytes, mode), legacy maps paths to such tuples.
+        Allocate a unique directory and set self.evidence; save copies
+        plus restoration metadata and verify original/copy parity. On
+        failure retain partial evidence; no original file is removed
+        here.
+        """
+        # allocate a unique evidence directory per transition; never
+        # replace an earlier recovery record
         base = self.state / 'joetoo-kwin/runtime-transitions'
         private_parent(base)
         self.evidence = Path(tempfile.mkdtemp(prefix='transition-', dir=base))
         print(f'Private recovery evidence: {self.evidence}', flush=True)
+        # copy the mapping before adding the current account; do not
+        # mutate the plan; account-before records
+        # whether the destination existed
         items = dict(legacy)
         if exists(self.account):
             items[self.account] = original
         entries = []
-        # Copy the pinned input bytes, then verify both the backup and the
-        # still-current original before recording the restoration mapping.
+        # enumerate supplies an incrementing backup index; nested tuple
+        # unpacking recovers original path, bytes and permission bits;
+        # verify each copy and its original before recording the mapping
         for index, (path, (data, mode)) in enumerate(items.items()):
             saved = self.evidence / f'input-{index:02d}'
             saved.write_bytes(data)
@@ -557,6 +930,9 @@ class Runtime:
             require(digest(saved.read_bytes()) == digest(data)
                     and file_identity(path, self.uid) == (data, mode),
                     f'Archive verification failed: {path}')
+            # record original pathname separately from the private
+            # backup basename; mode and digest describe the original,
+            # not the 0600 copy
             entries.append({'original': str(path), 'backup': saved.name,
                             'sha256': digest(data), 'mode': mode})
         self.record('inputs.json', entries)
@@ -564,19 +940,33 @@ class Runtime:
                     'existed': exists(self.account)})
 
     def apply_selection(self, plan):
-        """Select only after stopped proof and verified backups; never remove helpers."""
-        # Check that the broker is stopped and all reviewed inputs still
-        # match before changing the account or removing either shadow.
+        """Apply a reviewed SelectionPlan after proof and archiving.
+
+        Revalidate account and legacy bytes/modes; atomically replace
+        account content, retire only verified CLI/service shadows, and
+        prove loader resolution and broker absence. Record final account
+        identity. Changes already made remain on failure; no automatic
+        rollback.
+        """
+        # check that the broker is stopped and all reviewed inputs still
+        # match before changing the account or removing either shadow
+        # unpack the six named-tuple fields; discard selected hashes and
+        # old loader fields here because callers
+        # perform those comparisons
         original, revised, legacy, _, _, config = plan
         self.stopped()
         actual = (file_identity(self.account, self.uid)
                   if exists(self.account) else (b'', 0o600))
         require(actual == original, 'Account configuration changed during preparation')
+        # recheck every recognized input, including private helpers
+        # retained after migration, before changing any
+        # account or shadow path
         for path, identity in legacy.items():
             require(file_identity(path, self.uid) == identity, f'Legacy input changed: {path}')
-        # Archive copies of the whole known POC installation. Retire only the
-        # two paths which can shadow the packaged CLI and service. Live remote
-        # workers may still need the old private helper files; retain them.
+        # archive already saved the recognized present legacy files;
+        # publish account bytes with the original numeric mode; retire
+        # only the verified CLI and service shadows; keep private helper
+        # files because existing remote workers may still need them
         atomic_write(self.account, revised, original[1])
         for shadow in (self.local_cli, self.local_service):
             if shadow in legacy:
@@ -584,8 +974,8 @@ class Runtime:
                         f'Shadow changed before retirement: {shadow}')
                 shadow.unlink()
                 print(f'Retired shadow: {shadow}', flush=True)
-        # Confirm effective resolution after retirement, not merely that
-        # the account write returned successfully. No automatic rollback.
+        # confirm effective resolution after retirement, not merely that
+        # the account write returned successfully; no automatic rollback
         require(self.resolved_service() == SERVICE and self.read_config() == config,
                 'Actual service/config does not match proposed selection')
         self.stopped()
@@ -594,7 +984,15 @@ class Runtime:
         print('PASS: packaged service selected; private legacy helpers retained', flush=True)
 
     def status(self):
-        """Report configured and actual provenance without mutating the session."""
+        """Print configured and actual runtime provenance.
+
+        Verify installed contract and, if running, actual process
+        identity and RegistryStatus from the pinned owner. This is a
+        diagnostic observation, not the quiescence or exact-association
+        proof used for restart.
+        """
+        # status shares the installed contract guard with plan but
+        # reports current state rather than proposing a configuration
         self.installed_contract()
         config = self.read_config()
         print(f'OpenRC service: {self.resolved_service()}\nBroker config: {config[0]}\n'
@@ -603,12 +1001,15 @@ class Runtime:
         print(f'Configured resident SHA256: {digest(file_identity(Path(config[1]))[0])}')
         print(f'Legacy CLI shadow: {exists(self.local_cli)}; '
               f'legacy service shadow: {exists(self.local_service)}')
-        # Distinguish configured paths from the actual running process. A
-        # name without a started service is inconsistent and must be refused.
+        # distinguish configured paths from the actual running process;
+        # refuse a broker owner without a started service
         if self.has_owner():
             require(self.service_status() == 0, 'Broker owner exists outside started service')
             owner = self.owner(BUS)
             self.process(owner, config[0], config[1])
+            # status prints full broker JSON, potentially private;
+            # unlike snapshot it does not require the registry to be
+            # ready or wholly present
             status = json.loads(self.query(owner, OBJECT, BUS + '.RegistryStatus'))
             require(self.owner(BUS) == owner, 'Broker owner changed')
             print(json.dumps(status, indent=2, sort_keys=True))
@@ -618,126 +1019,205 @@ class Runtime:
 
     @contextmanager
     def lock(self):
-        """Share configured-launch exclusion; close FD across all subprocesses."""
-        # O_NOFOLLOW rejects a symlink leaf; O_CLOEXEC prevents inheritance
-        # across exec. Nonblocking flock refuses another configured launch
-        # rather than waiting or touching the other process.
+        """Yield while holding the configured-launch advisory lock.
+
+        Open a regular user-owned file in XDG_RUNTIME_DIR; acquire
+        exclusive nonblocking flock. Close the descriptor on success or
+        exception. The lock coordinates cooperating launch/maintenance
+        clients only.
+        """
+        # use the same lock pathname as configured launches; coordinate
+        # cooperating clients only, not all direct D-Bus callers
         path = self.runtime / 'joetoo-kwin-launch.lock'
+        # combine flags with bitwise OR; O_NOFOLLOW rejects a symlink
+        # leaf, O_CLOEXEC prevents inheritance across exec; O_CREAT
+        # creates the lock if missing; mode 0600 applies only to
+        # creation
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
         try:
+            # fstat checks the opened descriptor rather than resolving
+            # its pathname again; this checks regular type and owner,
+            # not exact mode
             info = os.fstat(fd)
             require(stat.S_ISREG(info.st_mode) and info.st_uid == self.uid,
                     'Unsafe configured-launch lock')
+            # LOCK_EX requests exclusive access; LOCK_NB raises rather
+            # than waiting for another holder; no other client is killed
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            # The context owns the descriptor until selection/restart ends;
-            # closing it releases this advisory lock even after a failure.
+            # contextmanager suspends here while the caller executes its
+            # with body; finally closes the descriptor and releases the
+            # advisory lock even if that body raises
             yield
         finally:
             os.close(fd)
 
     def select(self, args, mode):
-        """Explicit account selection with stopped broker; no start or unload."""
-        # A bare selection never stops or starts the service. Under the lock
-        # prove absence and resident compatibility before archiving/writing.
+        """Apply a selection with the broker already stopped.
+
+        Hold the configured-launch lock, check resident disk parity if
+        loaded, archive inputs and apply selection. Do not start, stop
+        or unload; on failure preserve evidence and any changes already
+        made.
+        """
+        # a bare selection never stops or starts the service; under the
+        # lock prove absence and resident
+        # compatibility before archiving/writing
         plan = self.plan(args, mode)
         with self.lock():
             self.stopped()
             kwin = self.owner(KWIN)
+            # bare selection cannot unload a resident; require equal
+            # configured file hashes if it is already loaded before
+            # changing account paths
             if self.loaded(kwin):
                 old = Path(plan.current_config[1])
                 require(digest(file_identity(old)[0]) == plan.identities[str(self.target(mode)[2])],
                         'Loaded resident differs or cannot be proved compatible; '
                         'use restart workflow')
             self.archive(plan.original, plan.legacy)
+            # archiving takes time; recheck selected files and compositor
+            # before applying any change to the account or shadows
             require(self.runtime_files(mode) == plan.identities and self.owner(KWIN) == kwin,
                     'Selected inputs changed during preparation')
             self.apply_selection(plan)
         print('PASS: runtime selected; broker remains stopped')
 
     def check(self, args, mode):
-        """Read-only preview of a proposed selection, including legacy pins."""
+        """Validate a proposed selection and report success.
+
+        Discard the proposal; this method does not apply account or
+        service changes. The trusted loader runs during plan.
+        """
+        # plan validates a disposable proposal; discard the returned
+        # tuple because check must not apply it
         self.plan(args, mode)
         print('PASS: proposed runtime and account configuration checked; no live changes')
 
-    # Keep each independently verified restart invariant explicit.
+    # keep each independently verified restart invariant explicit
     # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def wait_ready(self, kwin, old_owner, mode, records, source, replaced):
-        """Bound readiness and require exact recovered identities, not introspection."""
-        # Monotonic time avoids wall-clock adjustments. Only acquisition
-        # failures are retried; each query is independently bounded and an
-        # in-flight batch may extend beyond the polling deadline.
+        """Poll for a ready broker; verify and record recovery.
+
+        kwin and old_owner are pre-stop unique names; mode selects the
+        runtime; records and source are pre-stop association list and
+        resident generation. replaced also covers a previously absent
+        resident. Retry acquisition failures within the polling budget;
+        later invariant failures are terminal. Return None on success,
+        raise on refusal or exhausted budget.
+        """
+        # monotonic time avoids wall-clock adjustments; only acquisition
+        # failures are retried; each query is independently bounded and
+        # an in-flight batch may extend beyond the polling deadline
         deadline = time.monotonic() + READY_TIMEOUT
         while time.monotonic() < deadline:
             try:
                 owner = self.owner(BUS)
                 status, after = self.snapshot(owner)
+            # acquisition failure may mean broker is not ready; sleep
+            # avoids busy polling; retry starts with a fresh owner
             except (Refusal, OSError, ValueError, KeyError, subprocess.TimeoutExpired):
                 time.sleep(POLL_INTERVAL)
                 continue
-            # Once ready, a wrong owner, changed association or incompatible
-            # resident is a terminal refusal, not a transient polling failure.
+            # once ready, a wrong owner, changed association or
+            # incompatible resident is a terminal refusal, not a
+            # transient polling failure
             require(owner != old_owner and self.owner(KWIN) == kwin,
                     'Unexpected broker/compositor owner after restart')
             require(after == records, 'Managed identity/association recovery differs')
+            # if the resident was reused, generation must match the
+            # pre-stop sample; if replaced or initially absent, exact
+            # generation equality is not expected
             if not replaced:
                 require(status['observation']['source'] == source, 'Resident generation changed')
             require(self.loaded(kwin), 'Selected resident not loaded')
-            # The native effect bus name must belong to this same compositor; the
-            # selector does not load or unload it as a recovery action.
+            # the native effect bus name must belong to this same
+            # compositor; the selector does not load or unload it
+            # as a recovery action
             require(self.owner('org.joetoo.KWinCloseNative') == kwin,
                     'Native effect owner is not the same KWin')
             _, broker, resident = self.target(mode)
             self.process(owner, broker, resident)
+            # record only after all readiness checks, including actual
+            # process path/environment; partial evidence may remain if a
+            # later write fails
             self.record('after-status.json', status)
             self.record('after-identities.json', after)
             return
         raise Refusal('Broker readiness deadline exhausted; preserve recovery evidence')
 
     def restart(self, args, mode):
-        """Validate first, capture, stop, select, then prove recovery."""
+        """Validate, run regression, then restart for args and mode.
+
+        Compare the complete proposal again after testing; take the
+        shared lock before restart_locked. Failed tests or changed
+        inputs prevent service stop. Native changes, if begun, are not
+        automatically rolled back.
+        """
         plan = self.plan(args, mode)
-        # Regression is an explicit pre-stop gate. A failed action or changed
-        # selection after testing must prevent native service operations.
+        # regression is a pre-stop gate; a failure or changed selection
+        # after testing must prevent native service actions
         print('Running complete source regression before any service stop', flush=True)
+        # run checkout wrapper directly; check=True raises on nonzero
+        # action/reporting status before the lock/stop path
         subprocess.run([str(ROOT / 'tools/regression_test')], cwd=ROOT, check=True)
         require(self.plan(args, mode) == plan, 'Runtime/config changed during regression')
         with self.lock():
             self.restart_locked(args, mode, plan)
 
-    # Preserve distinct pre-transition observations and the ordered
-    # stop/select/start verification sequence for maintainer review.
+    # preserve distinct pre-transition observations and the ordered
+    # stop/select/start verification sequence for maintainer review
     # pylint: disable-next=too-many-locals
     def restart_locked(self, args, mode, plan):
-        """Operator has excluded concurrent configured launches; other IPC must be idle."""
+        """Execute stop/select/start under the launch lock.
+
+        args supplies replacement permission; mode names the runtime;
+        plan pins inputs. Caller excludes other administration; lock
+        excludes cooperating launches. Capture stable managed
+        associations and source, archive evidence, stop, select,
+        optionally unload, start, and prove exact recovery. A failure
+        leaves the operator to inspect evidence; no speculative cleanup.
+        """
         require(self.service_status() == 0 and self.has_owner(),
                 'Started broker required for restart')
-        # Capture the original owners, effective config and exact managed
-        # associations; the resident generation comes from observed status.
+        # capture the original owners, effective config and exact
+        # managed associations; the resident generation
+        # comes from observed status
         owner = self.owner(BUS)
         kwin = self.owner(KWIN)
+        # effective configuration is a four-field list; *old_config[:2]
+        # unpacks broker and resident path strings
+        # into process arguments
         old_config = plan.current_config
         self.process(owner, *old_config[:2])
         status, records = self.snapshot(owner)
+        # the observed source identifies the resident generation;
+        # old_hash compares configured disk bytes, not
+        # JavaScript loaded inside KWin
         source = status['observation']['source']
         old_hash = digest(file_identity(Path(old_config[1]))[0])
         loaded = self.loaded(kwin)
-        # Evaluate replacement policy before capturing evidence or stopping.
-        # Matching disk files permit reuse; replacement requires no records.
+        # evaluate replacement policy before evidence capture or stop;
+        # matching configured disk hashes permit reuse; explicit
+        # replacement requires no managed records
         replace = resident_policy(loaded, records, old_hash,
                                   plan.identities[str(self.target(mode)[2])], args.replace_resident)
+        # capture restoration bytes and pre-stop broker evidence before
+        # the first service action; these records
+        # support manual recovery
         self.archive(plan.original, plan.legacy)
         self.record('before-status.json', status)
         self.record('before-identities.json', records)
         self.record('selected-files.json', plan.identities)
-        # Repeat after evidence capture. No protection against arbitrary other
-        # direct IPC clients is implied: operator must keep session quiescent.
+        # repeat after evidence capture; no protection against arbitrary
+        # other direct IPC clients is implied: operator
+        # must keep session quiescent
         latest, current = self.snapshot(owner)
         require(current == records and latest['observation']['source'] == source
                 and self.owner(KWIN) == kwin, 'Session changed before stop')
         require(self.read_config() == old_config and self.runtime_files(mode) == plan.identities,
                 'Selected inputs changed before stop')
-        # Ordered native transition: stop only the broker, prove absence,
-        # select the account, then recheck inputs and the same compositor.
+        # stop only the broker; stopped also checks D-Bus absence before
+        # account selection; recheck selected files and same KWin owner
         self.service('stop')
         self.stopped()
         require(self.owner(KWIN) == kwin, 'KWin owner changed during stop')
@@ -745,15 +1225,20 @@ class Runtime:
         require(self.owner(KWIN) == kwin and self.runtime_files(mode) == plan.identities,
                 'Selected files or compositor changed before start')
         require(self.loaded(kwin) == loaded, 'Resident changed during service stop')
-        # Unload only the explicitly approved empty-registry resident. Both
-        # the return value and subsequent observed absence must agree.
+        # resident_policy authorized unload only for an empty registry;
+        # require both textual true and
+        # independent isScriptLoaded absence
         if replace:
             result = self.query(kwin, '/Scripting', 'org.kde.kwin.Scripting.unloadScript', SCRIPT)
             require(result == 'true' and not self.loaded(kwin), 'Resident unload not verified')
-        # Let the packaged service own startup, then prove operational
-        # readiness, source provenance and exact recovery before success.
+        # let the packaged service own startup, then prove operational
+        # readiness, source provenance and exact recovery before success
         self.service('start')
+        # true indicates unload/reload or prior absence; require source
+        # generation continuity only for reuse
         self.wait_ready(kwin, owner, mode, records, source, replace or not loaded)
+        # final disk inventory recheck detects changes during startup;
+        # it does not compare loaded script bytes
         require(self.runtime_files(mode) == plan.identities,
                 'Selected runtime bytes changed during restart')
         print('PASS: selected broker ready; exact managed identities/associations preserved')
@@ -763,16 +1248,25 @@ class Runtime:
 
 
 def parse_args():
-    """Explicit selection, preview or restart; no default mutating action."""
+    """Return an argparse Namespace for one explicit maintenance action.
+
+    Enforce option grouping and basic combinations; plan checks
+    migration semantics later. argparse exits 2 for invalid usage or 0
+    for help, before Runtime construction. The module docstring is the
+    CLI help description.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
-    # Require exactly one action. Neither a missing action nor a migration
-    # option by itself authorizes a mutating command.
+    # require exactly one action; neither a missing action nor a
+    # migration option by itself authorizes a mutating command
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--status', action='store_true')
     action.add_argument('--check', choices=('development', 'production'))
     action.add_argument('--development', action='store_true')
     action.add_argument('--production', action='store_true')
     action.add_argument('--restart', choices=('development', 'production'))
+    # migration options are independent of action selection; restore
+    # options are mutually exclusive; argparse converts
+    # backup filename to Path
     parser.add_argument('--legacy-from', help='full committed POC source SHA-1')
     restore = parser.add_mutually_exclusive_group()
     restore.add_argument('--restore-account', type=Path)
@@ -781,10 +1275,14 @@ def parse_args():
     parser.add_argument('--replace-resident', action='store_true',
                         help='restart only; refused unless managed registry is empty')
     args = parser.parse_args()
-    # Keep replacement and prior-account arguments tied to their explicit
-    # actions; invalid combinations are CLI errors before native work.
+    # keep replacement and prior-account arguments tied to their
+    # explicit actions; invalid combinations are CLI
+    # errors before native work
     if args.replace_resident and not args.restart:
         parser.error('--replace-resident requires --restart')
+    # bool converts optional values to presence flags; require both
+    # backup path and hash or neither, rather than accepting
+    # an unpinned restore
     if bool(args.restore_sha256) != bool(args.restore_account):
         parser.error('--restore-account and --restore-sha256 must be supplied together')
     if args.status and (args.legacy_from or args.restore_account or args.no_prior_account):
@@ -793,15 +1291,29 @@ def parse_args():
 
 
 def main():
-    """Native entry point; failures stop without speculative rollback/cleanup."""
+    """Dispatch the requested operation; return 0 or 1 after parsing.
+
+    Set a private umask in this Python process, construct Runtime and
+    invoke its selected method. Report anticipated exceptions and any
+    evidence path to stderr. Argument parsing can exit before this try
+    block. No automatic rollback or cleanup of committed native changes
+    is attempted.
+    """
+    # parse before the native boundary; None distinguishes failure
+    # during construction from a transition with an evidence directory
     args = parse_args()
     runtime = None
     try:
-        # All evidence/temporary user state is private by default.
+        # private defaults: umask removes group/other creation
+        # permissions in this process only; explicit
+        # chmod/fchmod set final modes
         os.umask(0o077)
-        # Construct the native boundary only after parsing. The selected
-        # branch controls whether the session is observed, selected or restarted.
+        # construct the native boundary after parsing; dispatch below
+        # determines which observations or changes are requested
         runtime = Runtime()
+        # mutually exclusive argparse actions select one dispatch
+        # branch; bare selection uses the boolean
+        # development flag, otherwise production
         if args.status:
             runtime.status()
         elif args.check:
@@ -812,14 +1324,20 @@ def main():
             runtime.select(args, 'development' if args.development else 'production')
         return 0
     except (Refusal, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        # print the exception reason on stderr; return 1 for anticipated
+        # refusals, filesystem/data/subprocess errors, not
+        # a rollback status
         print(f'STOP: {exc}', file=sys.stderr)
-        # The service might already have stopped or started. Point to the
-        # recorded evidence instead of guessing what should be undone.
+        # the service might already have stopped or started; point to
+        # the recorded evidence instead of guessing what
+        # should be undone
         if runtime is not None and runtime.evidence is not None:
             print(f'Inspect private evidence: {runtime.evidence}; '
                   'no automatic rollback or cleanup.', file=sys.stderr)
         return 1
 
 
+# module import for tests does not enter main; direct invocation passes
+# main's return code to the operating system
 if __name__ == '__main__':
     sys.exit(main())
