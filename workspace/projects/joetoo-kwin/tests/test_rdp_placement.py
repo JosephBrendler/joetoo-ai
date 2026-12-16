@@ -2,7 +2,6 @@
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Real broker/registry/process/FD validation; fake local bus/KWin, no GUI/network."""
-import importlib.util
 import io
 from contextlib import redirect_stderr
 import json
@@ -14,6 +13,7 @@ import unittest
 from unittest.mock import patch
 import test_rdp_broker as broker_tests
 from test_rdp_broker import APP, OTHER
+from test_rdp_launch import adapter
 from test_step1_3a import observation, WINDOW_ID
 
 
@@ -140,7 +140,7 @@ class PlacementTests(unittest.TestCase):
 
     def second_registration_after_placement(self, succeeded, slot=2):
         # One real broker/registry survives A's placement and closure and B's
-        # actual development-launcher preflight, Begin/Bind/Poll and cleanup.
+        # production launcher preflight, Begin/Bind/Poll and cleanup.
         self.submit(); request = self.claim()
         if succeeded:
             self.complete(request)
@@ -159,9 +159,7 @@ class PlacementTests(unittest.TestCase):
         history = self.b.request
         self.assertEqual(history['state'], 'OK' if succeeded else 'ERROR')
         self.assertIsNotNone(history['id'])
-        spec = importlib.util.spec_from_file_location('sdl_sequential_launcher',
-            Path(__file__).resolve().parents[1] / 'tools/joetoo-sdl-registration-launch.py')
-        client = importlib.util.module_from_spec(spec); spec.loader.exec_module(client)
+        client = self.f.adapter
         test = self
         children, statuses, output = [], [], []
         polls = 0
@@ -221,7 +219,7 @@ class PlacementTests(unittest.TestCase):
             mkdtemp = client.tempfile.mkdtemp
             with patch.object(client.tempfile, 'mkdtemp', lambda **kw: mkdtemp(dir=folder, **kw)):
                 try:
-                    result = client.launch(Bus(), lambda obj, iface: obj,
+                    result = client.launch_registration(Bus(), lambda obj, iface: obj,
                         lambda fd: self.f.FD(self.f.os.dup(fd)), self.f.adapter,
                         'example.invalid', 3389, 'testuser', 3, slot,
                         {'rdp_x11_renderer': self.renderer} if getattr(self, 'profile', None) else {},
@@ -1045,9 +1043,7 @@ class OperatorClientTests(unittest.TestCase):
         capture = redirect_stderr(io.StringIO())
         capture.__enter__()
         self.addCleanup(capture.__exit__, None, None, None)
-        spec = importlib.util.spec_from_file_location('sdl_release_test',
-            Path(__file__).resolve().parents[1] / 'tools/joetoo-sdl-release-placement.py')
-        self.client = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.client)
+        self.client = adapter
         self.calls, self.output, self.shortcuts = [], [], []
         self.clock = 100.
         self.result = dict(protocol=1, request_id='a' * 32, managed_id='win-001',
@@ -1074,21 +1070,44 @@ class OperatorClientTests(unittest.TestCase):
                 if name == 'PollSdlPlacement':
                     result = dict(outer.result)
                     if outer.mode == 'success': result['placement'] = 'succeeded'
+                    if outer.mode == 'failed': result['placement'] = 'failed'
                     if outer.mode == 'wrong_uuid': result['window_uuid'] = OTHER
                     if outer.mode == 'unknown': result['placement'] = 'unknown'
                     if outer.mode == 'owner_loss': raise RuntimeError('Broker owner changed')
                     return result
                 if name == 'CancelSdlPlacement': return dict(outer.result, placement='failed')
                 raise AssertionError(name)
-        self.patcher = patch.object(self.client.connection, 'Connection', API)
-        self.patcher.start(); self.addCleanup(self.patcher.stop)
+        # Inject only this placement connection; leave registration untouched.
+        self.connection_factory = API
 
-    def run_client(self, confirmed=True):
+    def run_client(self, confirmed=True, **options):
         def sleep(seconds): self.clock += seconds
-        return self.client.release(self.bus, lambda obj, iface: obj, 'win-001', 3, 1,
+        return self.client.release_placement(self.bus, lambda obj, iface: obj, 'win-001', 3, 1,
             dict(x=25, y=35, width=800, height=600), confirmed=confirmed,
             timeout_ms=1000, poll_ms=100, call_timeout_ms=1000,
-            emit=self.output.append, sleep=sleep, clock=lambda: self.clock)
+            emit=self.output.append, sleep=sleep, clock=lambda: self.clock,
+            connection_factory=self.connection_factory, **options)
+
+    def test_observer_failure_does_not_change_production_placement(self):
+        def observer(*_args):
+            raise ValueError('simulated diagnostic observer failure')
+        self.assertEqual(self.run_client(observe=observer), 0)
+        self.assertTrue(self.bus.closed)
+        self.assertEqual(self.shortcuts, ['joetoo_bridge_sdl_placement'])
+
+    def test_expected_registration_uuid_mismatch_refuses_dispatch(self):
+        with self.assertRaisesRegex(RuntimeError, 'Registered/placement UUID mismatch'):
+            self.run_client(expected_window_uuid=OTHER)
+        self.assertEqual(self.shortcuts, [])
+        self.assertEqual(self.calls[-1][0], 'CancelSdlPlacement')
+        self.assertTrue(self.bus.closed)
+
+    def test_preexisting_cancellation_never_submits(self):
+        with self.assertRaisesRegex(RuntimeError, 'Operator cancellation'):
+            self.run_client(cancelled=lambda: True)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.shortcuts, [])
+        self.assertTrue(self.bus.closed)
 
     def test_operator_confirmation_and_same_connection_exact_result(self):
         self.assertEqual(self.run_client(), 0)
@@ -1104,7 +1123,7 @@ class OperatorClientTests(unittest.TestCase):
     def test_delayed_shortcut_fetches_broker_terminal_result_before_local_watchdog(self):
         self.mode = 'timeout'
         self.result.update(placement='failed', reason='Placement completion deadline expired')
-        api_type = self.client.connection.Connection
+        api_type = self.connection_factory
         original_call = api_type.call
         def call(api, name, *args):
             result = original_call(api, name, *args)

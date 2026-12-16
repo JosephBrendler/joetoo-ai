@@ -292,7 +292,10 @@ The list below is a development quick reference, not a release inventory.
 - `archive/task_step1.9/`: accepted, closed and merged V1 packaging/integration evidence and historical handoff.
 - [Current development tools](tools/README.md): explicit runtime selection,
   validated broker restart, regression and diagnostic references. The
-  [legacy POC tools](archive/maintenance-pre-0.1.4/README.md) are archived.
+  [legacy POC tools](archive/maintenance-pre-0.1.4/README.md),
+  [RDP identity experiments](archive/rdp-identity-experiments/README.md) and
+  [SDL registration/placement experiments](archive/sdl-registration-placement-experiments/README.md)
+  are archived; use the active tool inventory for current qualification.
 
 From the project directory, suitable headless checks include:
 

@@ -19,15 +19,16 @@ commands starts applications, stops KWin or force-cleans managed windows.
 | `joetoo-kwin-stage-upstream` | Retained: curated source staging, parity, release checks; not an installation tool |
 | `joetoo-kwin-cppcheck`, `eslint-kwin.config.mjs` | Retained: development lint configuration/checks |
 | `dbus_tools` | Retained: read-only command-reference candidate for optional installed diagnostics |
-| `joetoo-rdp-diagnostic-receiver.py`, `joetoo-rdp-diagnostic-run.sh`, `joetoo-rdp-window-diagnostic.js`, `joetoo-rdp-x11-use.js`, `joetoo-rdp-x11-use.py`, `rdp_identity-security_proof`, `rdp_identity-security_proof.conf` | Retained: related RDP diagnostic/identity experiment harness, regression consumers and reproducibility; native experiments require approval |
-| `joetoo-sdl-registration-launch.py`, `joetoo-sdl-registration-smoke.py`, `joetoo-sdl-immediate-placement.py`, `joetoo-sdl-release-placement.py` | Retained: SDL protocol/registration experiments and regression consumers; not production launchers |
-| Old POC installer/restart, early correlation probe and POC override template | Archived byte/mode-identically in [pre-0.1.4 maintenance tools](../archive/maintenance-pre-0.1.4/README.md); not routine execution |
+| Historical RDP identity and observation tools | Archived together with dedicated tests in [RDP identity experiments](../archive/rdp-identity-experiments/README.md) |
+| Historical SDL registration/placement tools | Archived in [SDL experiments](../archive/sdl-registration-placement-experiments/README.md); current production lifecycle/placement tests call the runtime directly |
+| Old POC installer/restart, early correlation probe and POC override template | Archived in [pre-0.1.4 maintenance tools](../archive/maintenance-pre-0.1.4/README.md), now including retired installer and correlation-probe tests |
 
-The archived installer remains covered by the existing OpenRC tests, which
-reconstruct its historical relative layout under a disposable HOME. Those
-checks are historical compatibility/regression, not instructions to install
-another user-local POC. Retaining the diagnostic harnesses avoids breaking
-current Python/JavaScript regression imports and reproductions.
+The active regression wrapper discovers only tests in `tests/`. Historical
+tools and tests are not active qualification requirements or supported native
+commands. Retain tests because they qualify current product or maintenance
+contracts, not because a superseded tool once had tests. See the
+[retirement evidence](../task_v1_0.1.4/maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md)
+for the precise disposition and baseline qualification limits.
 
 ## Runtime selection and restart
 

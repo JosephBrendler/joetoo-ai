@@ -28,7 +28,8 @@ requirement of this task.
 | Final development regression | 1310 Python/180 JS PASS, M05 working candidate including AST-equivalent formatting correction |
 | Final gmki91 registry | 57 present, 0 missing/uncertain, 62 observed; synchronized, recovery ready, 67 successful requests |
 | Corrective development documentation checkpoint | Signed/published `dcefbab`; M01–M03/M05 accepted on gmki91 |
-| Maintenance runtime re-tooling | Replacement candidate prepared; static/headless/native acceptance pending; [tools](../tools/README.md) |
+| Maintenance runtime re-tooling | F02/T01 signed; integrated 1332 Python/180 JS PASS; native legacy migration and development-to-production switch accepted; 57/57 associations preserved, account 0600 and 100 ms policy |
+| Experimental tool/test retirement | Approved December 16; candidate prepared, application and revised active regression baseline pending; [retirement evidence](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md) |
 | Remaining platform and installed 0.1.4 qualification, administrative closure and release | Pending |
 
 The accepted source remains 0.1.3; no 0.1.4 release or fleet deployment is
@@ -36,6 +37,8 @@ claimed. Existing 0.1.3 acceptance is not revoked. The original Step 1.9
 remains closed; V2 remains unopened.
 
 ## Evidence index
+
+- [Maintenance runtime and tool retirement, December 16](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md) — native selection results, F02/T01, archive rationale and qualification boundary.
 
 - [Native M01–M03 corrective acceptance](native-corrective-acceptance-evidence-2026-12-15.md) — M02 v3 delivery, native transition and qualification, reporting refinements and final source checkpoint.
 - [M05 resource advisory acceptance](m05-resource-advisory-evidence-2026-12-15.md) — resource investigation, verified delivery and final regression, healthy launch and retirement.

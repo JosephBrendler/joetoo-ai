@@ -260,24 +260,3 @@ class BrokerRegistryIntegrationTests(TestCase):
         self.assertEqual(restarted.registry.managed_windows, {})
         # Restart recovery from a private checkpoint is the later Step 1.7.
         self.assertEqual(len(self.broker.registry.managed_windows), 1)
-
-
-class RegistryInstallerContractTests(TestCase):
-    def test_poc_installer_manages_registry_module_with_daemon(self):
-        """The user-owned POC must install/check/back up the new dependency."""
-        from pathlib import Path
-        import subprocess
-        installer = (Path(__file__).resolve().parents[1] /
-                     'archive' / 'maintenance-pre-0.1.4' / 'tools' /
-                     'joetoo-kwind-install-poc')
-        script = installer.read_text()
-        self.assertIn('registry_source=$root/libexec/joetoo_kwin_registry.py', script)
-        self.assertIn('registry_dest=$HOME/.local/libexec/joetoo_kwin_registry.py', script)
-        # Shell line continuations do not change the component inventory.
-        self.assertRegex(script.replace('\\\n', ''),
-                         r'for mapping in [^;\n]*\bregistry\b[^;\n]*; do')
-        self.assertIn('registry) src=$registry_source; dest=$registry_dest ;;', script)
-        self.assertIn('install -D -m 0644 -- "$registry_source" "$registry_dest"', script)
-        self.assertEqual(script.count('"$daemon_dest" "$registry_dest"'), 2)
-        self.assertIn('"$registry_source" "$registry_dest"', script)
-        subprocess.run(['sh', '-n', str(installer)], check=True)

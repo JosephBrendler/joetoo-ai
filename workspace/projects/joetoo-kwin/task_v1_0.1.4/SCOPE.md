@@ -183,8 +183,9 @@ and native X11 regression and installed-package qualification must use a
 verified selected runtime, not assume legacy POC copies are production.
 
 The tools inventory, archived paths and candidate transition procedure are
-in [tools/README.md](../tools/README.md). The old installer tests reconstruct
-a disposable legacy layout; no existing regression is intentionally removed.
+in [tools/README.md](../tools/README.md). The initial replacement retained
+historical installer tests; the December 16 disposition below supersedes
+that temporary choice.
 Only verified CLI/service shadows are retired during the native migration;
 old private helpers/resident bytes are archived and retained while existing
 workers may need them. A loaded resident replacement is refused when managed
@@ -197,6 +198,24 @@ proposed local USE flag `debug-tools` (default off) and installed command
 `/usr/bin/joetoo-kwin-dbus-tools`. It prints read-only examples, not direct
 actions. Ebuild/metadata changes and both flag variants remain release-stage
 maintainer work. Final documentation/evidence review precedes source transfer.
+
+## Retire completed RDP experiments and obsolete test obligations (approved December 16)
+
+Following successful native development migration and production selection,
+archive the seven Stage A identity/observation tools and four SDL registration/
+placement experiments. Preserve historical bytes and executable modes,
+including the maintainer-owned proof and its phase file. Retire dedicated
+experiment tests, the superseded installer-specific suite and the dedicated
+test of the already retired correlation probe. Preserve
+current OpenRC configuration/template tests and production RDP lifecycle,
+broker, placement and callback tests by testing runtime functions directly.
+Do not modify production code, protocol, MANIFEST, installed software or
+the graphical session. Reconcile references and test discovery, document
+what was removed and retained, and qualify the new active regression
+baseline rather than treating historical test counts as minimum counts.
+The [retirement evidence](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md)
+records the native results and archival candidate; application and final
+qualification remain maintainer-controlled.
 
 ## Boundaries and progression
 
