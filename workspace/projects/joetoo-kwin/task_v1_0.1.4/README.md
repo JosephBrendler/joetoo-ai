@@ -25,20 +25,25 @@ requirement of this task.
 | KWin SDK revision on gmki91 | Rebuilt against 6.7.6-r1; protected executable-freshness WARN remains |
 | Static qualification | Validator 1.0.28: prior production Pylint 18/18 at 10.00/10; renewed ShellCheck S01–S06 (74 findings); changed runtime checks PASS including M05 Pylint 10.00/10 |
 | Published corrective checkpoints | `1f87431`, `5d62c7c`, `85d0889`, `2a1e556` (M01–M03 presentation acceptance) |
-| Final development regression | 1310 Python/180 JS PASS, M05 working candidate including AST-equivalent formatting correction |
-| Final gmki91 registry | 57 present, 0 missing/uncertain, 62 observed; synchronized, recovery ready, 67 successful requests |
+| Corrective development regression (before re-tooling) | 1310 Python/180 JS PASS, M05 working candidate including AST-equivalent formatting correction |
+| gmki91 registry at corrective acceptance | 57 present, 0 missing/uncertain, 62 observed; synchronized, recovery ready, 67 successful requests |
 | Corrective development documentation checkpoint | Signed/published `dcefbab`; M01–M03/M05 accepted on gmki91 |
 | Maintenance runtime re-tooling | F02/T01 signed; integrated 1332 Python/180 JS PASS; native legacy migration and development-to-production switch accepted; 57/57 associations preserved, account 0600 and 100 ms policy |
-| Experimental tool/test retirement | Approved December 16; candidate prepared, application and revised active regression baseline pending; [retirement evidence](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md) |
+| Experimental tool/test retirement | Signed/published `486f4a0`; archive parity and 1169 Python/134 JS PASS |
+| Active tools stabilization and personal readability review | Signed/published `6d903dd`; four Python tools at 10.00/10, four shell tools PASS; 1179 Python/134 JS PASS |
+| OpenRC helper descriptor correction and retirement | Signed/published `078288a` and `70f02f0`; five helper tests retired, independent packaged configuration test retained |
+| Current active source regression | 1174 Python (187.272 s)/134 JS (132.975614 ms), all 1308 PASS; exact candidate verified and published at `70f02f0` |
+| SK01–SK14 skill improvement/consolidation | Six Markdown files accepted and signed/published `4e3d1cb`; canonical source maintainability skill with compatibility entry point |
 | Remaining platform and installed 0.1.4 qualification, administrative closure and release | Pending |
 
-The accepted source remains 0.1.3; no 0.1.4 release or fleet deployment is
+The last accepted official release remains 0.1.3 (ebuild 0.1.3-r1); no 0.1.4 release or fleet deployment is
 claimed. Existing 0.1.3 acceptance is not revoked. The original Step 1.9
 remains closed; V2 remains unopened.
 
 ## Evidence index
 
-- [Maintenance runtime and tool retirement, December 16](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md) — native selection results, F02/T01, archive rationale and qualification boundary.
+- [Maintenance runtime and tool retirement, December 16](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md) — native selection results, F02/T01, archive rationale and measured retirement acceptance.
+- [Maintenance tool stabilization and skill consolidation, December 16](maintenance-tool-stabilization-evidence-2026-12-16.md) — inventory, readability, descriptor correction, final helper retirement, checkpoints and regression progression.
 
 - [Native M01–M03 corrective acceptance](native-corrective-acceptance-evidence-2026-12-15.md) — M02 v3 delivery, native transition and qualification, reporting refinements and final source checkpoint.
 - [M05 resource advisory acceptance](m05-resource-advisory-evidence-2026-12-15.md) — resource investigation, verified delivery and final regression, healthy launch and retirement.

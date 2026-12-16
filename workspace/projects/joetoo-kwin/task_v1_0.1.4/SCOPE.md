@@ -137,9 +137,9 @@ After the M01–M03/M05 corrective development evidence checkpoint, replace
 legacy POC installation/restart as the routine maintenance workflow. The
 maintainer and cloud collaborator agreed this as the final maintenance
 engineering increment before release/closure; it is not V2 product work.
-The currently qualified development runtime is a user-local POC copy;
-leave it alone until a controlled transition is ready. Do not use the
-legacy tools merely to repeat already accepted native checks.
+At the start of this increment the qualified development runtime was a
+user-local POC copy. The controlled transition subsequently passed; do not
+reinstall that POC or repeat accepted checks using the retired tools.
 
 - Inspect the exact current `tools/joetoo-kwind-install-poc`,
   `tools/restart_joetoo-kwind`, configuration helper and OpenRC service,
@@ -214,8 +214,38 @@ the graphical session. Reconcile references and test discovery, document
 what was removed and retained, and qualify the new active regression
 baseline rather than treating historical test counts as minimum counts.
 The [retirement evidence](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md)
-records the native results and archival candidate; application and final
-qualification remain maintainer-controlled.
+records the native results and completed archival qualification. The initial
+retirement retained the configuration helper tests; the following approved
+disposition supersedes that temporary choice.
+
+## Complete maintenance-tool stabilization (approved December 16)
+
+Native integrated development starts from a compatible Portage-installed
+joetoo-kwin package and completed documented graphical-account configuration.
+Verify normal packaged operation and prepare the checkout and development
+prerequisites. Both runtimes share the installed OpenRC user service, native
+build records/effect and account environment allowlist. The selector requires
+byte-for-byte agreement of the installed service/global loader with the
+reviewed checkout; divergent contracts require manual integration review.
+Offline source editing and independent tests need not use a live broker.
+Follow [the tools procedure](../tools/README.md); no separate POC install.
+
+The installed user configuration instructions already describe literal
+`rc_env_allow` setup and merging of existing allowlist entries. The selector
+and restart wrapper do not modify that account-wide configuration. Archive
+the corrected standalone `joetoo-kwind-configure-openrc-user` and its five
+helper-specific tests, preserving the complete final test source separately
+from the older archived installer suite. Retain the independent packaged
+OpenRC configuration test. Do not change the production MANIFEST or runtime.
+
+Generalize the maintainer's archive inventory script into a read-only
+transition manifest utility, defaulting to the most recently modified
+transition directory; explicit older archive/manifest selection is supported.
+It reports original path, backup name and octal mode, not archive integrity
+or transition completion. Preserve historical recovery records. The final
+active regression baseline is 1174 Python/134 JS; skill consolidation is
+complete. See [stabilization evidence](maintenance-tool-stabilization-evidence-2026-12-16.md).
+Remaining native and release gates below are unchanged.
 
 ## Boundaries and progression
 

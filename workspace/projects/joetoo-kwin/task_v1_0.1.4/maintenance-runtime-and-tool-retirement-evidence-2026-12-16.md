@@ -84,19 +84,33 @@ identical within the retained class. It also moves `test_step1_3b_cli.py`
 The new preflight reports all remaining obsolete references together rather
 than stopping at the first match. The strict rejection gate is retained.
 
-## Qualification and remaining work
+## Completed retirement qualification (maintainer-reported)
 
-This record accompanies a retirement candidate, not a claim of applied or
-published archival acceptance. Full-source isolated preflight must verify
-original bytes/modes, actual nested patch application, archived byte/mode
-parity, no active obsolete dependencies, unchanged MANIFEST/runtime and full
-active Python/JS regression under 0077. The resulting active test counts are
-new measured baselines, not required to equal the historical counts above.
-The maintainer reviews the generated patch, applies, verifies and records
-actual results before signing/publishing. No native restart is needed.
+Delivery `joetoo-kwin-v1-0.1.4-tool-retirement-v2.zip`, SHA256:
+`e3558810ed8d4ae20289e530f60916a9ad784fef54aa7de717938c1a265ae085`.
+The actual recipient preflight verified all 573 project files, 29 explicit
+source pins, five independently computed test output blob IDs, active
+obsolete-dependency scan, complete changed-source syntax and nested patch
+application under the private creation policy. The fixture had 1169 Python
+tests (188.406 s) and 134 JS tests, all PASS. No live actions occurred.
 
-Remaining: retained `joetoo-kwind-configure-openrc-user` Pylint and readability
-stabilization; separately generalize the locally preserved archive inventory
-helper; consolidate skill guidance SK01–SK09; integer-scale Wayland/XWayland,
-native X11 and installed 0.1.4 acceptance and release. No fleet rollout or V2
-opening claimed.
+The applied patch SHA256 was
+`96eff9085b32a1f39f344b518468d1e02d0bf00d9843d110003455f4b1a9b76b`.
+The actual application/verification reported 55 exact changed pathname states
+(renames shown separately), archived original byte/mode parity, retained test
+syntax, unchanged production payload, and successful whitespace checks.
+The maintainer staged all 55 paths within the project and signed/pushed
+`486f4a0a8ccb06250d7d1d00ecda31fd2374833f` on December 16. No native restart
+was needed for this source-only retirement. The regression reduction from
+1512 to 1303 tests reflects deliberate retirement of obsolete coverage, not
+skips or suppressed failures in the retained active suites.
+
+The original delivery preflight was quiet during the long regression; that
+usability finding is addressed by SK10 in the later skill consolidation.
+The maintainer subsequently accepted the inventory tool and readability work,
+corrected and retired the OpenRC helper, and accepted the consolidated skills.
+See [later stabilization and skill evidence](maintenance-tool-stabilization-evidence-2026-12-16.md)
+for exact intermediate and final test counts and checkpoints. The independent
+packaged OpenRC configuration test remains active. Remaining platform and
+release gates are indexed in [task status](README.md) and [HANDOFF](HANDOFF.md).
+No installed 0.1.4, fleet rollout or V2 opening is claimed.
