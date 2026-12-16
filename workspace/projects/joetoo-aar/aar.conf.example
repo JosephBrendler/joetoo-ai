@@ -1,0 +1,5 @@
+# Optional assignments for an application's trusted user configuration file.
+# The library does not source files or overwrite the caller's configuration.
+AAR_SUCCESS_MESSAGE=completed
+AAR_FAILURE_MESSAGE=failed
+# Severity, presentation mode and label are explicit per-call operands.

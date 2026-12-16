@@ -1,0 +1,124 @@
+TEMPORARY APPLICATION FIXTURE: /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/delivery.OGnYQD
+Real checkout application: none (review files already present)
+Review diff: /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/candidate.patch
+Recipient application cwd: /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/delivery.OGnYQD/recipient/workspace/projects/joetoo-aar
+ workspace/projects/joetoo-aar/.gitignore           |    3
+ workspace/projects/joetoo-aar/CONTRACT.md          |  107 +++++++
+ workspace/projects/joetoo-aar/HANDOFF.md           |   36 ++
+ workspace/projects/joetoo-aar/MANIFEST             |   20 +
+ workspace/projects/joetoo-aar/QUALIFICATION.md     |   99 +++++++
+ workspace/projects/joetoo-aar/README.md            |   40 +++
+ workspace/projects/joetoo-aar/REFERENCES.md        |   80 +++++
+ workspace/projects/joetoo-aar/SCOPE.md             |   30 ++
+ workspace/projects/joetoo-aar/aar.conf.example     |    5
+ workspace/projects/joetoo-aar/aar.sh               |  250 +++++++++++++++++
+ .../projects/joetoo-aar/evidence/dependencies.log  |   62 ++++
+ .../joetoo-aar/evidence/maintainability.md         |   53 ++++
+ .../projects/joetoo-aar/evidence/qualification.log |   63 ++++
+ .../joetoo-aar/evidence/source-identities.log      |   26 ++
+ workspace/projects/joetoo-aar/tests/cases.sh       |  301 ++++++++++++++++++++
+ workspace/projects/joetoo-aar/tests/integration.sh |  122 ++++++++
+ workspace/projects/joetoo-aar/tests/run.sh         |  109 +++++++
+ workspace/projects/joetoo-aar/tests/stubs.sh       |   64 ++++
+ 18 files changed, 1470 insertions(+)
+Checking patch workspace/projects/joetoo-aar/.gitignore...
+Checking patch workspace/projects/joetoo-aar/CONTRACT.md...
+Checking patch workspace/projects/joetoo-aar/HANDOFF.md...
+Checking patch workspace/projects/joetoo-aar/MANIFEST...
+Checking patch workspace/projects/joetoo-aar/QUALIFICATION.md...
+Checking patch workspace/projects/joetoo-aar/README.md...
+Checking patch workspace/projects/joetoo-aar/REFERENCES.md...
+Checking patch workspace/projects/joetoo-aar/SCOPE.md...
+Checking patch workspace/projects/joetoo-aar/aar.conf.example...
+Checking patch workspace/projects/joetoo-aar/aar.sh...
+Checking patch workspace/projects/joetoo-aar/evidence/dependencies.log...
+Checking patch workspace/projects/joetoo-aar/evidence/maintainability.md...
+Checking patch workspace/projects/joetoo-aar/evidence/qualification.log...
+Checking patch workspace/projects/joetoo-aar/evidence/source-identities.log...
+Checking patch workspace/projects/joetoo-aar/tests/cases.sh...
+Checking patch workspace/projects/joetoo-aar/tests/integration.sh...
+Checking patch workspace/projects/joetoo-aar/tests/run.sh...
+Checking patch workspace/projects/joetoo-aar/tests/stubs.sh...
+Applied patch workspace/projects/joetoo-aar/.gitignore cleanly.
+Applied patch workspace/projects/joetoo-aar/CONTRACT.md cleanly.
+Applied patch workspace/projects/joetoo-aar/HANDOFF.md cleanly.
+Applied patch workspace/projects/joetoo-aar/MANIFEST cleanly.
+Applied patch workspace/projects/joetoo-aar/QUALIFICATION.md cleanly.
+Applied patch workspace/projects/joetoo-aar/README.md cleanly.
+Applied patch workspace/projects/joetoo-aar/REFERENCES.md cleanly.
+Applied patch workspace/projects/joetoo-aar/SCOPE.md cleanly.
+Applied patch workspace/projects/joetoo-aar/aar.conf.example cleanly.
+Applied patch workspace/projects/joetoo-aar/aar.sh cleanly.
+Applied patch workspace/projects/joetoo-aar/evidence/dependencies.log cleanly.
+Applied patch workspace/projects/joetoo-aar/evidence/maintainability.md cleanly.
+Applied patch workspace/projects/joetoo-aar/evidence/qualification.log cleanly.
+Applied patch workspace/projects/joetoo-aar/evidence/source-identities.log cleanly.
+Applied patch workspace/projects/joetoo-aar/tests/cases.sh cleanly.
+Applied patch workspace/projects/joetoo-aar/tests/integration.sh cleanly.
+Applied patch workspace/projects/joetoo-aar/tests/run.sh cleanly.
+Applied patch workspace/projects/joetoo-aar/tests/stubs.sh cleanly.
+PASS exact bytes, modes and applied paths for 18 files
+PASS temporary fixture repositories remain commit-free
+Evidence: /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/delivery.OGnYQD/recipient/workspace/projects/joetoo-aar/evidence/run.czwiCe
+PASS sh-syntax-aar.sh (exit 0)
+PASS sh-syntax-stubs.sh (exit 0)
+PASS sh-syntax-cases.sh (exit 0)
+PASS sh-syntax-run.sh (exit 0)
+PASS sh-syntax-integration.sh (exit 0)
+PASS sh-suite (exit 0)
+PASS sh-bare-success (exit 0)
+PASS sh-bare-implicit (exit 0)
+PASS sh-without-errexit (exit 0)
+PASS sh-bare-action (exit 37)
+PASS sh-bare-report (exit 1)
+PASS sh-bare-combined (exit 37)
+PASS sh-header (exit 0)
+PASS sh-metadata (exit 0)
+DEPENDENCY PROBE sh source-nounset: exit 1 (inspect log)
+DEPENDENCY PROBE sh calls-nounset: exit 0
+DEPENDENCY PROBE sh log-fault: exit 1 (inspect log)
+DEPENDENCY PROBE sh text-fault: exit 0
+PASS bash-syntax-aar.sh (exit 0)
+PASS bash-syntax-stubs.sh (exit 0)
+PASS bash-syntax-cases.sh (exit 0)
+PASS bash-syntax-run.sh (exit 0)
+PASS bash-syntax-integration.sh (exit 0)
+PASS bash-suite (exit 0)
+PASS bash-bare-success (exit 0)
+PASS bash-bare-implicit (exit 0)
+PASS bash-without-errexit (exit 0)
+PASS bash-bare-action (exit 37)
+PASS bash-bare-report (exit 1)
+PASS bash-bare-combined (exit 37)
+PASS bash-header (exit 0)
+PASS bash-metadata (exit 0)
+DEPENDENCY PROBE bash source-nounset: exit 1 (inspect log)
+DEPENDENCY PROBE bash calls-nounset: exit 0
+DEPENDENCY PROBE bash log-fault: exit 1 (inspect log)
+DEPENDENCY PROBE bash text-fault: exit 0
+PASS busybox-syntax-aar.sh (exit 0)
+PASS busybox-syntax-stubs.sh (exit 0)
+PASS busybox-syntax-cases.sh (exit 0)
+PASS busybox-syntax-run.sh (exit 0)
+PASS busybox-syntax-integration.sh (exit 0)
+PASS busybox-suite (exit 0)
+PASS busybox-bare-success (exit 0)
+PASS busybox-bare-implicit (exit 0)
+PASS busybox-without-errexit (exit 0)
+PASS busybox-bare-action (exit 37)
+PASS busybox-bare-report (exit 1)
+PASS busybox-bare-combined (exit 37)
+PASS busybox-header-known-failure (exit 2)
+PASS busybox-header-failure-cause (exit 0)
+DEPENDENCY PROBE busybox source-nounset: exit 2 (inspect log)
+DEPENDENCY PROBE busybox calls-nounset: exit 2 (inspect log)
+DEPENDENCY PROBE busybox log-fault: exit 1 (inspect log)
+DEPENDENCY PROBE busybox text-fault: exit 2 (inspect log)
+UNAVAILABLE shell: dash
+UNAVAILABLE shell: ksh
+UNAVAILABLE shell: mksh
+UNAVAILABLE shell: yash
+UNAVAILABLE shell: zsh
+PASS bash-default-log-fault (exit 0)
+PASS shellcheck-posix (exit 0)
+Qualification failures: 0
