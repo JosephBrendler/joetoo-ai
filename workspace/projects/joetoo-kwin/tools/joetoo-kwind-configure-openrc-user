@@ -7,17 +7,20 @@ OpenRC reads rc.conf assignments as configuration data. It must not be fed a
 shell case statement in place of rc_env_allow (the previous POC's error).
 """
 
-import argparse
-import os
-from pathlib import Path
-import re
-import stat
-import sys
-import tempfile
+# preserve the established hyphenated executable name rather than rename it
+# pylint: disable=invalid-name
+import argparse           # parse the mutually exclusive command-line modes
+import os                 # resolve environment, ownership and file operations
+from pathlib import Path  # construct the account configuration pathname
+import re                 # recognize literal assignments and variable names
+import stat               # distinguish regular files and extract permission bits
+import sys                # report errors to stderr and return the process status
+import tempfile           # create a unique temporary file for atomic replacement
 
-# Preserve names, never session-specific values or credentials. XAUTHORITY may
-# legitimately be unset; allowing it does not require it to exist in a session.
+# retain variable names, not session-specific values or credentials;
+# XAUTHORITY may legitimately be unset; allowing it does not require a value
 REQUIRED = ("DBUS_SESSION_BUS_ADDRESS", "JOETOO_KWIND_EXEC", "DISPLAY", "XAUTHORITY")
+# exact marker lines delimit the historical block; the entire block must match
 BEGIN = "# BEGIN joetoo-kwind Step 1.2a environment"
 END = "# END joetoo-kwind Step 1.2a environment"
 LEGACY_BLOCK = """# BEGIN joetoo-kwind Step 1.2a environment
@@ -32,21 +35,32 @@ case " ${rc_env_allow:-} " in
 esac
 # END joetoo-kwind Step 1.2a environment
 """
-# Only accept literal values. Refuse to guess how arbitrary shell expressions
-# would be evaluated by the OpenRC rc.conf reader.
+# match only a complete quoted assignment; backreference to group 1 requires
+# matching opening and closing quote characters; group 2 captures the value;
+# ASSIGNMENT detects even unsupported rc_env_allow assignments so we refuse
+# them rather than append a conflicting one; TOKEN accepts only variable names
 SETTING = re.compile(r"^\s*rc_env_allow\s*=\s*([\"'])([^\"']*)\1\s*$")
 ASSIGNMENT = re.compile(r"^\s*rc_env_allow\s*=")
 TOKEN = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
 
 
 class ConfigurationError(Exception):
-    pass
+    """Report an unsupported configuration or unsafe account target.
+
+    The CLI handles this error without attempting to evaluate shell expressions.
+    """
 
 
 def config_path():
+    """Return the account rc/rc.conf Path without reading or writing it.
+
+    HOME is required even with an XDG override; reject a relative config home
+    to avoid writing relative to the caller's working directory.
+    """
     home = os.environ.get("HOME")
     if not home:
         raise ConfigurationError("HOME is unset")
+    # use the conventional HOME fallback when the XDG variable is unset or empty
     config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
     if not os.path.isabs(config_home):
         raise ConfigurationError("XDG_CONFIG_HOME must be absolute")
@@ -54,37 +68,53 @@ def config_path():
 
 
 def parse_and_update(text):
+    """Return (revised configuration text, ordered allowlist names).
+
+    Preserve unrelated lines, remove only the recognized historical block,
+    and extend a single literal assignment; reject ambiguous or nonliteral
+    settings with ConfigurationError; perform no filesystem operations.
+    """
+    # keep line endings so unrelated settings can be reassembled unchanged;
+    # enumerate records marker positions, ignoring only their line terminators
     lines = text.splitlines(keepends=True)
     starts = [i for i, line in enumerate(lines) if line.rstrip("\r\n") == BEGIN]
     ends = [i for i, line in enumerate(lines) if line.rstrip("\r\n") == END]
+    # require exactly one ordered marker pair when either marker occurs
     if starts or ends:
         if len(starts) != 1 or len(ends) != 1 or starts[0] >= ends[0]:
             raise ConfigurationError("incomplete or duplicate legacy joetoo-kwind block")
+        # slice includes the closing marker; compare the whole historical block
         block = "".join(lines[starts[0]:ends[0] + 1])
         if block != LEGACY_BLOCK:
             raise ConfigurationError("modified legacy block; edit manually")
+        # remove only the exact obsolete shell case statements;
+        # retain all other rc.conf content
         del lines[starts[0]:ends[0] + 1]
-        # The broken helper used shell case statements; remove only its bounded
-        # block and retain all other rc.conf content.
+    # search after removing the legacy block; duplicate assignments are ambiguous
     indices = [i for i, line in enumerate(lines) if ASSIGNMENT.match(line)]
     if len(indices) > 1:
         raise ConfigurationError("multiple rc_env_allow assignments; edit manually")
     names = []
     if indices:
         i = indices[0]
+        # capture the literal quoted value and split it into whitespace-separated
+        # names; reject shell expansion, punctuation and other non-name tokens
         m = SETTING.fullmatch(lines[i].strip())
         if not m:
             raise ConfigurationError("nonliteral rc_env_allow assignment; edit manually")
         names = m.group(2).split()
         if not all(TOKEN.fullmatch(t) for t in names):
             raise ConfigurationError("nonliteral rc_env_allow entry; edit manually")
+    # retain original order and existing entries; append only missing required names
     for token in REQUIRED:
         if token not in names:
             names.append(token)
+    # normalize this one assignment to a literal double-quoted line
     assignment = 'rc_env_allow="' + " ".join(names) + '"\n'
     if indices:
         lines[indices[0]] = assignment
     else:
+        # separate the new assignment from an unterminated final line
         if lines and not lines[-1].endswith("\n"):
             lines[-1] += "\n"
         lines.append(assignment)
@@ -92,17 +122,28 @@ def parse_and_update(text):
 
 
 def main():
+    """Check or update the ordinary user's OpenRC environment allowlist.
+
+    Return 0 for correct or successfully updated configuration, 1 for a
+    needed change in check mode or a handled configuration/I/O failure;
+    argparse handles invalid command-line usage separately. Apply preserves
+    an existing file's mode and uses a private default for a new file.
+    """
+    # require an explicit choice between read-only inspection and publication
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="read-only configuration check")
     mode.add_argument("--apply", action="store_true", help="create/update the user rc.conf")
     args = parser.parse_args()
     try:
+        # operate only on the invoking ordinary account, never as root
         if os.geteuid() == 0:
             raise ConfigurationError("run as the ordinary graphical user, not root")
         path = config_path()
         if path.is_symlink():
             raise ConfigurationError(f"refusing symlink: {path}")
+        # refuse an existing nonregular or foreign-owned target; record the
+        # original permission bits separately from its contents
         if path.exists():
             info = path.stat()
             if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid():
@@ -110,8 +151,11 @@ def main():
             original = path.read_text(encoding="utf-8")
             permissions = stat.S_IMODE(info.st_mode)
         else:
+            # an absent file has an empty allowlist and a private initial mode
             original, permissions = "", 0o600
+        # validate and construct the complete proposed text before creating paths
         revised, names = parse_and_update(original)
+        # check mode reports a needed change as status 1; it never publishes
         if args.check:
             if revised != original:
                 print(f"OpenRC allowlist needs updating: {path}")
@@ -119,25 +163,35 @@ def main():
                 return 1
             print(f"OpenRC allowlist correct: {path}")
             return 0
+        # avoid rewriting an already-correct configuration
         if revised == original:
             print(f"OpenRC allowlist already correct: {path}")
             return 0
-        # Create only after validating the content; never touch system OpenRC.
+        # create the account directory only after content validation;
+        # create a unique temporary file in the target directory so replacement
+        # stays on the same filesystem
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, temp_name = tempfile.mkstemp(prefix=".rc.conf.joetoo-", dir=path.parent)
         try:
+            # fdopen wraps the acquired descriptor; a successful context manager
+            # closes it; flush Python's buffer and sync the file before publishing
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(revised)
                 f.flush()
                 os.fsync(f.fileno())
+            # set the selected mode on the temporary inode before atomic replacement
             os.chmod(temp_name, permissions)
             os.replace(temp_name, path)
         finally:
+            # after replacement the temporary pathname is gone; on an earlier
+            # failure remove any remaining temporary pathname
             if os.path.exists(temp_name):
                 os.unlink(temp_name)
         print(f"Configured {path}")
         print('Literal OpenRC assignment: rc_env_allow="' + " ".join(names) + '"')
         return 0
+    # report recognized configuration, filesystem or text-decoding failures;
+    # return a nonzero status instead of proceeding with an unsupported setting
     except (ConfigurationError, OSError, UnicodeError) as exc:
         print(f"OpenRC configuration unchanged: {exc}", file=sys.stderr)
         return 1

@@ -3,17 +3,138 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # intentionally waive pylint's default 1000-line module limit;
-# retain extensive docstrings and adjacent comments support novice-maintainer
-# comprehension; physical length is not a measure of executable complexity;
+# retain extensive docstrings and adjacent comments to support
+# novice-maintainer comprehension;
+# physical length is not a measure of executable complexity;
 # preserve resource ownership and transaction ordering rather than split the
 # module merely to satisfy a line limit; reconsider decomposition in version 2
 # pylint: disable=too-many-lines
-"""Select or restart the maintenance runtime using the packaged user service.
+"""Select configuration for or restart the joetoo-kwin runtime using the
+packaged OpenRC user service.
 
-Selection is account-local. A running broker is never stopped by --status,
---check or a bare selection. Only --restart performs native operations.
-Use from the ordinary graphical session; do not run concurrent administration.
+A runtime is the set of scripts, executable components and configuration
+files that together constitute the operational joetoo-kwin application;
+a runtime transition switches between development-tree and ebuild-delivered
+runtime components without relocating either implementation.
+
+A runtime is selected by modifying paths assigned in the user's config:
+  ${XDG_CONFIG_HOME:-$HOME/.config}/rc/conf.d/joetoo-kwind
+
+Primary actions from among option flags (choose one):
+  --status                 report configured and actual runtime
+  --check MODE             validate a proposed selection without applying it
+  --development            select development-tree runtime paths
+  --production             select ebuild-delivered runtime paths
+  --restart MODE           restart the broker using the selected runtime
+
+MODE: development | production
+
+For routine maintenance, use the regression-qualified restart wrapper:
+
+    tools/restart_joetoo-kwind development
+    tools/restart_joetoo-kwind production
+
+CAVEATS:
+- Run as the graphical session user, not root.
+- Bare runtime selection requires the broker to be stopped.
+- Only --restart performs service stop/start or resident replacement.
+- Existing managed windows do not need to be closed when using this tool,
+but you must not concurrently administer joetoo-kwin during a transition.
+- Runtime javascript resident replacement requires an empty managed registry.
 """
+# ----[ Runtime selection ]-----------------------------------------------------
+#
+# the packaged OpenRC user service supervises either selected broker;
+# the selector maintains two path assignments:
+#
+#     JOETOO_KWIND_EXEC
+#     JOETOO_KWIND_RESIDENT_JS
+#
+# within a selector-owned block in the account OpenRC override:
+#
+#     ${XDG_CONFIG_HOME:-$HOME/.config}/rc/conf.d/joetoo-kwind
+#
+# other account service settings, including the correlation settle interval,
+# are preserved during ordinary runtime selection
+#
+# application defaults and layout geometry in:
+#
+#     ${XDG_CONFIG_HOME:-$HOME/.config}/joetoo-kwin/defaults.conf
+#
+# are independent of runtime selection and remain unchanged
+#
+# the user selects the CLI separately:
+#     development - ./joetoo-kwin from the development checkout
+#     production  - /usr/bin/joetoo-kwin
+#
+# the selector does not modify PATH, aliases or the shell's command cache
+
+# ----[ Runtime restart and recovery ]------------------------------------------
+#
+# bare selection changes the account configuration while the broker is stopped;
+# restart captures existing managed identities and associations, stops the
+# broker, applies the new selection, starts the broker and verifies recovery
+#
+# reuse the existing KWin resident when compatibility can be established;
+# explicit resident replacement requires an empty managed registry
+#
+# the companion restart_joetoo-kwind wrapper runs complete source regression
+# before invoking the restart operation
+#
+# during a transition, do not concurrently execute other joetoo-kwin operations,
+# modify broker state through D-Bus, administer the service, edit runtime
+# files or configuration, or update the installed package;
+# the configured-launch lock does not exclude all external modifications
+
+# ----[ Transition archives ]---------------------------------------------------
+#
+# before replacing the account OpenRC override, preserve its existing contents
+# and restoration metadata in a private recovery evidence directory under:
+#
+#     ${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/runtime-transitions/
+#
+# each transition-* directory has a randomly generated unique suffix;
+# the name identifies the evidence collection, not its date, type or outcome
+#
+# inputs.json associates each archived copy (input-00, input-01, etc.) with
+# its original pathname, original permission mode and SHA256 checksum;
+# account-before.json and account-after.json describe account file state;
+# restart operations additionally record selected runtime file checksums
+# and before/after broker status and managed identities
+#
+# the archive preserves relevant original inputs, not a complete backup
+# of the previously selected runtime; after legacy migration, an ordinary
+# transition normally archives only the previous account OpenRC override
+#
+# inspect archived inputs using the companion read-only utility:
+#
+#     python3 tools/readable_archive_inventory.py
+#
+# optionally supply a transition directory or inputs.json pathname
+
+# ----[ One-time legacy migration ]---------------------------------------------
+#
+# accounts with an earlier user-local POC installation require migration
+# to the packaged user service before ordinary runtime switching;
+# verify recognized legacy files against their original Git commit,
+# archive them and retire only the verified CLI and service shadows;
+# retain private legacy helpers that existing remote workers may still need
+#
+# --legacy-from identifies the original committed POC source;
+# --restore-account and --restore-sha256 identify a verified pre-POC
+# account override backup; alternatively, --no-prior-account explicitly
+# declares that no such override existed
+
+
+# ----[ Failure handling ]------------------------------------------------------
+#
+# the presence of a transition archive does not establish success;
+# failures can leave incomplete evidence and partially applied changes
+#
+# inspect the reported evidence directory before attempting manual recovery;
+# no automatic rollback is performed; do not blindly retry, reset the broker
+# or remove recovery evidence
+
 # the hyphenated executable name is an established Joetoo command name
 # pylint: disable=invalid-name
 # selection alone can write account files and retire verified shadows;
@@ -1265,7 +1386,14 @@ def parse_args():
     for help, before Runtime construction. The module docstring is the
     CLI help description.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
+    # initialize a command-line argument parser;
+    # use the module's top-level docstring as its help description;
+    # preserve its headings, indentation and paragraph formatting
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+
     # require exactly one action; neither a missing action nor a
     # migration option by itself authorizes a mutating command
     action = parser.add_mutually_exclusive_group(required=True)

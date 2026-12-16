@@ -19,6 +19,7 @@ commands starts applications, stops KWin or force-cleans managed windows.
 | `joetoo-kwin-stage-upstream` | Retained: curated source staging, parity, release checks; not an installation tool |
 | `joetoo-kwin-cppcheck`, `eslint-kwin.config.mjs` | Retained: development lint configuration/checks |
 | `dbus_tools` | Retained: read-only command-reference candidate for optional installed diagnostics |
+| `readable_archive_inventory.py` | Read-only human-readable transition archive inventory; latest transition by default |
 | Historical RDP identity and observation tools | Archived together with dedicated tests in [RDP identity experiments](../archive/rdp-identity-experiments/README.md) |
 | Historical SDL registration/placement tools | Archived in [SDL experiments](../archive/sdl-registration-placement-experiments/README.md); current production lifecycle/placement tests call the runtime directly |
 | Old POC installer/restart, early correlation probe and POC override template | Archived in [pre-0.1.4 maintenance tools](../archive/maintenance-pre-0.1.4/README.md), now including retired installer and correlation-probe tests |
@@ -145,6 +146,28 @@ payload and original mode; restore only reviewed account/shadow files if
 needed, after proving the broker stopped and comparing their current bytes
 and backups. Do not overwrite a newer user edit or change an active client.
 No automatic rollback of a partially completed native transition is claimed.
+
+## Readable transition archive inventory
+
+With no argument, the helper reads `inputs.json` in the most recently modified
+non-symlink `transition-*` directory under
+`${XDG_STATE_HOME:-$HOME/.local/state}/joetoo-kwin/runtime-transitions/`.
+Equal directory modification times are resolved by directory name. To inspect
+an older transition, supply its directory or its `inputs.json` pathname.
+The selected manifest pathname is reported to stderr; stdout retains the
+original three columns: backup name, original octal mode, original pathname.
+An unreadable or invalid manifest fails with a nonzero status; an incomplete
+newest transition does not silently fall back to an older one. This utility
+lists the manifest, not the integrity or completion of a transition; it never
+modifies the archive or running runtime. It is development-only, not shipped.
+
+```bash
+python3 ./tools/readable_archive_inventory.py
+# or inspect a specific existing transition directory or inputs.json
+python3 ./tools/readable_archive_inventory.py "$transition_dir"
+# End of commands
+
+```
 
 ## Optional installed D-Bus reference
 
