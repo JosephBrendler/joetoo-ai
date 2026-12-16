@@ -17,6 +17,15 @@ qualitative changes, suppressions, acceptance, commits and publication.
 Do not alter protected repositories, live services, runtime data or host
 configuration. A zero-warning score does not justify weakening behavior.
 
+Use the [patch-delivery skill](../joetoo-patch-delivery/SKILL.md) for exact
+working-source custody, independent Git and filesystem modes, maintainer
+refinement reconciliation, language-checker selection, permission-sensitive
+fixtures, integrated invocation and four separately runnable delivery phases.
+Use the [canonical maintainability skill](../joetoo-source-maintainability/SKILL.md)
+for novice-maintainer explanations and bounded review of recurring resource
+and permission defects. These are completion requirements, not optional
+formatting suggestions.
+
 ## Phase I — qualify, investigate, decide
 
 1. Pin the current branch, commit, working bytes/modes, applicable shell
@@ -41,7 +50,11 @@ configuration. A zero-warning score does not justify weakening behavior.
    directives and context discovery before linting; do not inadvertently
    analyze the full dynamic Joetoo header. Use `-lC` for caller-dependent
    fragments where appropriate, and integrated direct/contextual CLI lint
-   plus independent library lint. Never source executable targets merely to
+   plus independent library lint. A directory scan skips shebang-less files;
+   explicitly target actual shell libraries with `validate_scripts -lC FILE`
+   (one target only), or use appropriate direct ShellCheck syntax/context.
+   `-C` requires `-l`; use `-C=FILE` for an explicit static stub. The stub
+   is not executed and does not replace the caller-provided runtime header. Never source executable targets merely to
    lint them. `/dev/null` redirects static analysis only; require evidence that
    the excluded dependency is either represented by context or intentionally
    not part of this validation contract.

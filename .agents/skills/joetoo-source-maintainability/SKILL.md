@@ -1,13 +1,14 @@
 ---
 name: joetoo-source-maintainability
-description: Audit and improve Joetoo Bash, Python, JavaScript, and C++ source comments, function contracts, and extractable metadata using the established script_header_joetoo summarize_header conventions and the joetoo-kwin-stage-upstream explanatory-comment standard. Use for Step 1.9 joetoo-kwin source stabilization and later Joetoo maintainability reviews.
+description: Write, modify, audit and improve Joetoo Bash, Python, JavaScript, and C++ source comments, function contracts, and extractable metadata using the established script_header_joetoo summarize_header conventions and the joetoo-kwin-stage-upstream explanatory-comment standard. Use for Step 1.9 joetoo-kwin source stabilization and later Joetoo maintainability reviews.
 ---
 
 # Joetoo source maintainability and structured metadata
 
 ## Purpose - make all code readable and maintainable even by a novice human developer
 
-Use this skill for reviewable source-documentation audits. Combine (1) concise,
+Use this canonical skill for new development, modification and retrospective
+source-stabilization/readability audits. Combine (1) concise,
 structured contracts that can feed generated references with (2) explanatory
 inline comments that clarify *why* non-obvious code exists. The source of truth
 is the implementation, not a comment or an anticipated release contract.
@@ -114,6 +115,52 @@ Report material gaps as incomplete; metadata extraction, lint success and
 regression parity alone do not establish maintainability or justify `ACCEPTED`.
 Only the maintainer may accept an audit. This is part of the existing review,
 not a new stage or permission gate.
+
+### Recurring defects and architectural relevance
+
+During initial review, compare relevant resource acquisition, ownership
+transfer, cleanup and permission handling with previously demonstrated defects
+in the project. Include descriptors, temporary resources, publication modes,
+actual permissions, inherited umask and accuracy of cleanup reporting where
+applicable. Similar syntax is not proof; use bounded failure injection or mode
+probes in disposable fixtures, distinguish demonstrated defects from suspected
+concerns and accepted patterns, and assess severity (short-lived utilities
+versus persistent services). Investigate comparable patterns before sending a
+readability candidate for personal review where practical. Keep functional
+fixes separately authorized and qualified; do not reopen unrelated accepted
+components or exhaustively audit speculative exceptional paths. See the
+[Pylint investigation procedure](../joetoo-pylint-remediation-procedure/SKILL.md).
+
+Before substantial polishing of a development, diagnostic, installation,
+migration or maintenance tool, establish its current architectural purpose,
+actual callers/operator entry points and continued necessity. Check whether
+packaging, user instructions or newer workflows supersede its responsibilities.
+Distinguish stale descriptive milestone references from literal compatibility
+identifiers and migration contracts. Recommend retention, adaptation or archival
+with evidence before investing further; preserve source and tests pending the
+maintainer's decision. Apply this principally to development tools. Examine
+possible retirement of production components (including `libexec/`) only
+when authorized feature or architecture changes make the question relevant;
+absence of an obvious caller is not evidence of obsolescence. Trace imports,
+dynamic interfaces, subprocesses and compatibility paths before recommending
+retirement. Do not change functional scope during a documentation audit.
+
+### Novice-maintainer comprehension and comment conventions
+
+Assume general programming knowledge, not familiarity with the language or
+project. Explain sequence unpacking, comprehensions, generators, variable
+scope, subprocess input and command-line versus function arguments where
+needed. Preserve the practical purpose of algorithms and accurate tutorial
+explanations; do not remove them just because experts know the construct.
+For inline comments, use lowercase explanatory phrases separated by semicolons,
+without terminal periods; avoid awkward one- or two-word continuation lines.
+Prefer 80 columns, applying PEP 8 line-length guidance for Python. Identify
+project-specific functions or variables rather than unexplained terminology.
+Review existing comments against these conventions while preserving meaning;
+propose correction of inaccurate comments rather than silently deleting them.
+Use idiomatic sentences in Python docstrings. Keep documentation-only changes
+separate from refactoring; identify any necessary behavior-preserving Bash
+declaration formatting for metadata extraction explicitly.
 
 ## Exact current Bash metadata convention
 
@@ -232,6 +279,37 @@ information categories conceptually to Joetoo tags but do not insert
 shell-style post-function tag blocks in Python or claim that the current
 `summarize_header` parses docstrings. A Python adapter is separate work.
 
+### Python imports, constants, and operator-facing help
+
+Document each import's actual role with a short comment immediately to its
+right, aligning comments within small related groups where useful; use a
+preceding explanation if it cannot fit. Preserve normal import grouping and
+PEP 8 line-length guidance. Do not relocate imports solely for comment style.
+
+```python
+import argparse           # parse command-line options
+import json               # decode transition manifests
+from pathlib import Path  # construct filesystem paths
+```
+
+Prefer readable constant declarations; align assignments and right-hand
+comments narrowly within logically related groups when helpful. Explain units,
+ranges and contract significance as needed; avoid excessive whitespace or
+whole-module alignment. Preserve names, order, types and values in audits.
+Use the smallest appropriate lint suppression scope; justify the actual
+constraint (including a module-wide line metric only when necessary), rather
+than decomposing code merely to reduce physical line count.
+
+Determine whether a module docstring is consumed by `--help` (e.g.
+`ArgumentParser(description=__doc__)`). In that case use concise operator-facing
+purpose, action categories, prerequisites and safety restrictions; let argparse
+supply the generated usage/options list. Put detailed architecture, historical
+context and implementation rationale in organized adjacent comments and
+function/class docstrings. A second unassigned triple-quoted string is not
+another module docstring. `RawDescriptionHelpFormatter` is a possible deliberate
+help-presentation change, not a comment-only edit. Check the resulting `--help`
+when affected; docstring-excluded AST parity does not prove help output parity.
+
 ## JavaScript conventions
 
 Use conventional JavaScript comments to establish a clear distinction between module documentation, function contracts and implementation commentary.
@@ -322,6 +400,34 @@ For the Step 1.9 audit, maintain a ledger under `task_1.9/` with each file's
 status: `PENDING`, `INSPECTED`, `DRAFTED`, `VALIDATED`, `ACCEPTED`, or `BLOCKED`.
 Include reviewed revision and any separately scoped functional issues.
 
+### Retrospective audit completion and enforcement
+
+For retrospective audits, establish exact scoped sources and current contracts,
+including HANDOFF, scope, packaging and architecture as relevant; present the
+assessment before drafting. Use the same block-level standard as new code.
+Explain relevant Bash dynamic scope, `BASH_SOURCE`, pseudo-booleans, `jq`
+flags/filters, and action versus reporting status at use sites. Independently
+reread every function after drafting; document coverage exceptions by stable
+searchable anchor, not just line number. Classify technically wrong or
+materially missing contracts as BLOCKING and wording/formatting refinements
+as OPTIONAL; present substantive findings together, not serial optional
+revisions. For a blocker-only review report only substantive blockers, or
+recommend acceptance when none remain. Never invent evidence or guarantees.
+Validate complete-file syntax and structural equivalence when applicable;
+report baseline failures and unrun checks separately. Independently document
+any authorized functional correction and its evidence even if committed with
+readability work. Use the patch-delivery skill for the four separate delivery
+phases and exact input custody. Do not expand scope or accept the audit on
+behalf of the maintainer. The audit is not provenance, release, packaging,
+installation or native acceptance.
+
+**Completion gate for both development and audit:** before delivery, account
+for actual contracts, relevant known defects, all nontrivial edited blocks,
+source identities and modes, applicable checker coverage and test limitations.
+For audits include the full scoped function coverage and proposed ledger
+status. If a material requirement is unmet, say exactly which one and why;
+never report an unqualified completion as accepted.
+
 ## Safety and review gates
 
 - Preserve accepted KWin identity/ownership, non-destructive broker restart,
@@ -352,6 +458,7 @@ Include reviewed revision and any separately scoped functional issues.
 7. Audit-ledger status proposal and remaining blockers; `ACCEPTED` is reserved
    for the maintainer after examining inline readability and factual accuracy.
 
-Finish only when all in-scope interpreted and C++ production sources have
-been reviewed and accepted; completing this audit does not certify the source transfer,
-license provenance, tarball, installed image or native acceptance.
+Finish only when all designated in-scope sources have been reviewed, qualified
+as applicable and accepted by the maintainer; do not silently expand a tool
+audit into a production audit. Completing this audit does not certify source
+transfer, license provenance, tarball, installed image or native acceptance.
