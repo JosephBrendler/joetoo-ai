@@ -173,12 +173,17 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, temp_name = tempfile.mkstemp(prefix=".rc.conf.joetoo-", dir=path.parent)
         try:
-            # fdopen wraps the acquired descriptor; a successful context manager
-            # closes it; flush Python's buffer and sync the file before publishing
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write(revised)
-                f.flush()
-                os.fsync(f.fileno())
+            # fdopen wraps the acquired descriptor in a Python file object;
+            # closefd=False retains descriptor ownership in this function;
+            # flush Python's buffer and sync the file before publishing
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8", closefd=False) as f:
+                    f.write(revised)
+                    f.flush()
+                    os.fsync(f.fileno())
+            finally:
+                # release the descriptor even if file-object construction fails
+                os.close(fd)
             # set the selected mode on the temporary inode before atomic replacement
             os.chmod(temp_name, permissions)
             os.replace(temp_name, path)
