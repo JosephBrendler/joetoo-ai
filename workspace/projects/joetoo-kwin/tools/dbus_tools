@@ -3,34 +3,44 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Print D-Bus query examples for the installed package or development runtime.
 # No D-Bus method, service start, or graphical operation is executed here.
+
+## shellcheck will complain things in single quotes don't expand, but that is intentional here
+# shellcheck disable=SC2016
+
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_var_stub
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_func_stub
 source /usr/sbin/script_header_joetoo
 checknotroot
 [[ -n ${verbosity:-} ]] || verbosity=$notice
 
-j_msg "-${notice}" -p 'D-Bus diagnostic examples (copy into the same graphical user shell)'
+# Single quotes preserve literal shell variables in the printed examples.
+# The operator, not this script, decides whether to execute any query.
+j_msg "-${notice}" -p "D-Bus diagnostic examples (copy into the same graphical user shell)"
 j_msg "-${notice}" -mp 'jbus="org.joetoo.KWinBridge"; jpath="/org/joetoo/KWinBridge"'
 j_msg "-${notice}" -mp 'kbus="org.kde.KWin"; kpath="/org/kde/KWin"'
 j_msg "-${notice}" -mp 'cbus="org.joetoo.KWinCloseNative"; cpath="/org/joetoo/KWinCloseNative"'
 j_msg "-${notice}" -mp 'fdbus="org.freedesktop.DBus"; fdpath="/org/freedesktop/DBus"'
-j_msg "-${notice}" -p 'Introspect the current interfaces (availability depends on the running session)'
+# Introspection lists methods; it is not evidence of operational readiness.
+j_msg "-${notice}" -p "Introspect the current interfaces (availability depends on the running session)"
 j_msg "-${notice}" -mp 'qdbus6 "$jbus" "$jpath"'
 j_msg "-${notice}" -mp 'qdbus6 "$kbus" "$kpath"'
 j_msg "-${notice}" -mp 'qdbus6 "$cbus" "$cpath"'
 j_msg "-${notice}" -mp 'qdbus6 "$kbus" /Scripting'
-j_msg "-${notice}" -p 'Read-only broker state and ownership queries'
+# The broker JSON examples pipe the reply to jq; ownership and load-state
+# examples address the bus daemon or KWin rather than the broker registry.
+j_msg "-${notice}" -p "Read-only broker state and ownership queries"
 j_msg "-${notice}" -mp 'qdbus6 "$jbus" "$jpath" "$jbus.ListManaged" | jq .'
 j_msg "-${notice}" -mp 'qdbus6 "$jbus" "$jpath" "$jbus.RegistryStatus" | jq .'
 j_msg "-${notice}" -mp 'qdbus6 "$fdbus" "$fdpath" "$fdbus.GetNameOwner" "$jbus"'
 j_msg "-${notice}" -mp 'qdbus6 "$kbus" /Scripting org.kde.kwin.Scripting.isScriptLoaded joetoo-bridge'
 j_msg "-${notice}" -mp 'qdbus6 "$kbus" /Effects org.kde.kwin.Effects.isEffectLoaded joetoo_managed_close'
+# Probe availability only; busctl is optional, never executed by this tool.
 if command -v busctl >/dev/null 2>&1; then
-    j_msg "-${notice}" -p 'Optional busctl introspection (not required by joetoo-kwin)'
+    j_msg "-${notice}" -p "Optional busctl introspection (not required by joetoo-kwin)"
     j_msg "-${notice}" -mp 'busctl --user introspect "$jbus" "$jpath"'
     j_msg "-${notice}" -mp 'busctl --user introspect "$kbus" "$kpath"'
     j_msg "-${notice}" -mp 'busctl --user introspect "$cbus" "$cpath"'
     j_msg "-${notice}" -mp 'busctl --user introspect "$fdbus" "$fdpath"'
 fi
-j_msg "-${notice}" -p 'Do not invoke mutating methods or unload scripts during managed operation.'
-j_msg "-${notice}" -p 'Review/redact diagnostic JSON before sharing; it can contain private session data.'
+j_msg "-${notice}" -p "Do not invoke mutating methods or unload scripts during managed operation."
+j_msg "-${notice}" -p "Review/redact diagnostic JSON before sharing; it can contain private session data."

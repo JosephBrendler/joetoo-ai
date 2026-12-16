@@ -1,6 +1,7 @@
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Maintenance tool contracts; never contact the real session or OpenRC."""
+import errno
 import importlib.machinery
 import importlib.util
 import json
@@ -91,6 +92,36 @@ class PureContractTests(unittest.TestCase):
             with self.subTest(values=values), self.assertRaises(runtime.Refusal):
                 runtime.resident_policy(*values)
 
+    def test_atomic_write_fdopen_failure_releases_descriptor(self):
+        """The descriptor and temporary pathname belong to atomic_write."""
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / 'account'
+            target.write_bytes(b'original')
+            target.chmod(0o640)
+            acquired = []
+
+            def fail_open(fd, *_args, **_kwargs):
+                acquired.append(fd)
+                raise OSError('injected fdopen failure')
+
+            with patch.object(runtime.os, 'fdopen', side_effect=fail_open):
+                with self.assertRaisesRegex(OSError, 'injected fdopen failure'):
+                    runtime.atomic_write(target, b'revised', 0o640)
+            self.assertEqual(len(acquired), 1)
+            try:
+                with self.assertRaises(OSError) as closed:
+                    os.fstat(acquired[0])
+                self.assertEqual(closed.exception.errno, errno.EBADF)
+            finally:
+                # Avoid leaking the descriptor if the regression reappears.
+                try:
+                    os.close(acquired[0])
+                except OSError:
+                    pass
+            self.assertEqual(target.read_bytes(), b'original')
+            self.assertEqual(target.stat().st_mode & 0o777, 0o640)
+            self.assertEqual(list(Path(directory).iterdir()), [target])
+
     def test_regular_file_identity_and_no_symlink(self):
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / 'file'
@@ -103,6 +134,64 @@ class PureContractTests(unittest.TestCase):
             link.symlink_to(file)
             with self.assertRaises(runtime.Refusal):
                 runtime.file_identity(link)
+
+
+class ReportingTests(unittest.TestCase):
+    """Exercise actual wrapper policy with a disposable header/action stub."""
+
+    def test_action_and_reporting_status_matrix(self):
+        # No real header, Python regression, JS regression, service or D-Bus
+        # action is run. Only replace the source line in a temporary copy.
+        header = """notice=5
+err=3
+checknotroot() { :; }
+j_msg() { printf '%s\\n' "$*"; }
+handle_result() {
+    case "$1" in
+        11) return 1 ;;
+        *) return "$REPORT_RC" ;;
+    esac
+}
+decode_right_status() { printf 'DECODE:%s\\n' "$1"; return "$1"; }
+python3() { printf 'ACTION:python\\n'; return "$ACTION_RC"; }
+node() { printf 'ACTION:node\\n'; return "$NODE_RC"; }
+"""
+        cases = ((0, 0, 0), (7, 1, 7), (0, 4, 1), (7, 5, 7), (7, 0, 7))
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            tools = project / 'tools'
+            tools.mkdir()
+            (project / 'header').write_text(header)
+            for name in ('regression_test', 'restart_joetoo-kwind'):
+                source = (ROOT / 'tools' / name).read_text()
+                original = 'source /usr/sbin/script_header_joetoo'
+                self.assertEqual(source.count(original), 1)
+                wrapper = tools / name
+                wrapper.write_text(source.replace(original, 'source "$STUB_HEADER"'))
+                for action, report, expected in cases:
+                    with self.subTest(name=name, action=action, report=report):
+                        env = {'PATH': os.environ['PATH'], 'STUB_HEADER': str(project / 'header'),
+                               'ACTION_RC': str(action), 'REPORT_RC': str(report),
+                               'NODE_RC': '0'}
+                        result = subprocess.run(['bash', str(wrapper), 'development'],
+                                                env=env, capture_output=True, text=True,
+                                                check=False)
+                        self.assertEqual(result.returncode, expected, result.stdout)
+                        self.assertIn('ACTION:python', result.stdout)
+                        self.assertEqual('DECODE:' in result.stdout,
+                                         report != int(action != 0))
+                        if name == 'regression_test':
+                            self.assertEqual('ACTION:node' in result.stdout, expected == 0)
+                        if action == 0 and report:
+                            self.assertIn('Action succeeded; reporting failed', result.stdout)
+            # A separate JS failure after successful Python must not be lost.
+            result = subprocess.run(['bash', str(tools / 'regression_test')],
+                                    env={**env, 'ACTION_RC': '0', 'REPORT_RC': '0',
+                                         'NODE_RC': '11'}, capture_output=True,
+                                    text=True, check=False)
+            self.assertEqual(result.returncode, 11, result.stdout)
+            self.assertIn('ACTION:node', result.stdout)
+            self.assertNotIn('DECODE:', result.stdout)
 
 
 class WorkflowTests(unittest.TestCase):

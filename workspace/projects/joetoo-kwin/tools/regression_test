@@ -9,17 +9,51 @@ set -o pipefail
 checknotroot
 [[ -n ${verbosity:-} ]] || verbosity=$notice
 
+# The shared header reports a bitmask, not the original command exit status.
+# Keep these separate so a reporting fault cannot turn a failed action into
+# success. Reporting faults must be visible to the caller.
+report_maintenance_result() # Complete an AAR result line and retain action status
+{
+    local action_rc=$1 label=$2 report_rc=0 expected=0
+
+    # The action already printed its own output. Start a separate result line.
+    j_msg "-${notice}" -pn "$label"
+    handle_result "$action_rc" completed failed "$notice" || report_rc=$?
+
+    # In the reviewed header only bit 0 represents the action's failure.
+    # Any other bit, or a missing expected bit, is a reporting anomaly.
+    if (( action_rc != 0 )); then expected=1; fi
+    if (( report_rc != expected )); then
+        j_msg "-${err}" -p "Result reporting fault [$report_rc]; action status [$action_rc]"
+        # Decoder returns the same bitmask; its nonzero status is expected.
+        decode_right_status "$report_rc" || :
+        if (( action_rc == 0 )); then
+            j_msg "-${err}" -p 'Action succeeded; reporting failed. Inspect before repeating.'
+            return 1
+        fi
+    fi
+    return "$action_rc"
+}
+# @usage report_maintenance_result ACTION_RC LABEL
+# @args $1: original action exit status; $2: label for the result line
+# @ret original nonzero action status, 1 for reporting-only fault, else 0
+# @deps j_msg, handle_result, decode_right_status
+# @rule never substitute the reporting bitmask for a failed action status
+
+# Run discovery from the project, even when invoked from another directory.
+# Preserve a caller-supplied TMPDIR; /var/tmp is the development default.
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P) || exit 1
 cd "$project_dir" || exit 1
 export TMPDIR=${TMPDIR:-/var/tmp}
 j_msg "-${notice}" -p 'Running complete Python regression'
+# Capture the action exit status before any message or other command.
 result=0
 python3 -B -m unittest discover -s tests -p 'test_*.py' || result=$?
-j_msg "-${notice}" -pn 'Python regression result:'
-handle_result "$result" completed failed "$notice" || :
-if (( result != 0 )); then exit "$result"; fi
+# A failed action or reporting-only fault blocks further qualification.
+report_maintenance_result "$result" 'Python regression result:' || exit $?
 j_msg "-${notice}" -p 'Running complete JavaScript regression'
+# Reset the captured status for the independent JavaScript action.
+result=0
 node --test tests/test_*.js || result=$?
-j_msg "-${notice}" -pn 'JavaScript regression result:'
-handle_result "$result" completed failed "$notice" || :
-exit "$result"
+report_maintenance_result "$result" 'JavaScript regression result:'
+exit $?
