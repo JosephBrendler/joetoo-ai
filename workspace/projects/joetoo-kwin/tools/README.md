@@ -8,6 +8,25 @@ session, with no concurrent joetoo-kwin commands, direct D-Bus mutations,
 service administration, source edits or package updates. None of these
 commands starts applications, stops KWin or force-cleans managed windows.
 
+## Prerequisites for native development
+
+First install a compatible joetoo-kwin package through Portage (`emerge`),
+then complete the per-account configuration described by the installed
+`/usr/share/joetoo-kwin/README_user_configuration` and the
+[user manual](../docs/joetoo-kwin_user_manual.md). Verify normal production
+operation before selecting the development checkout. Additional source
+qualification tools and dependencies must be available as needed.
+
+Both runtimes share the installed OpenRC user service, global service
+configuration, native KWin components and account environment allowlist.
+The allowlist in `${XDG_CONFIG_HOME:-$HOME/.config}/rc/rc.conf` is configured
+by the user, following the package instructions; preserve existing names and
+other settings. The runtime selector changes only its service override block
+in `${XDG_CONFIG_HOME:-$HOME/.config}/rc/conf.d/joetoo-kwind`, not `rc.conf`.
+It requires the installed service and global loader to match the reviewed
+checkout contract; divergent versions need manual integration review.
+Offline source editing and independent unit tests need not use a live service.
+
 ## Inventory and disposition
 
 | Tool | Purpose / disposition |
@@ -15,7 +34,6 @@ commands starts applications, stops KWin or force-cleans managed windows.
 | `joetoo-kwind-select-runtime` | New account-local runtime selection, read-only status/preview, bounded restart implementation |
 | `restart_joetoo-kwind` | New explicit development/production restart wrapper; full regression before stop |
 | `regression_test` | Retained and corrected: complete Python/JS regression, source-relative cwd, actual exit status |
-| `joetoo-kwind-configure-openrc-user` | Retained: independent literal `rc_env_allow` check/apply; not invoked automatically by selection |
 | `joetoo-kwin-stage-upstream` | Retained: curated source staging, parity, release checks; not an installation tool |
 | `joetoo-kwin-cppcheck`, `eslint-kwin.config.mjs` | Retained: development lint configuration/checks |
 | `dbus_tools` | Retained: read-only command-reference candidate for optional installed diagnostics |
@@ -23,6 +41,12 @@ commands starts applications, stops KWin or force-cleans managed windows.
 | Historical RDP identity and observation tools | Archived together with dedicated tests in [RDP identity experiments](../archive/rdp-identity-experiments/README.md) |
 | Historical SDL registration/placement tools | Archived in [SDL experiments](../archive/sdl-registration-placement-experiments/README.md); current production lifecycle/placement tests call the runtime directly |
 | Old POC installer/restart, early correlation probe and POC override template | Archived in [pre-0.1.4 maintenance tools](../archive/maintenance-pre-0.1.4/README.md), now including retired installer and correlation-probe tests |
+
+The former standalone OpenRC environment configuration helper is now
+[archived](../archive/maintenance-pre-0.1.4/README.md): package instructions
+provide the account setup procedure, and neither active runtime selects
+or changes the allowlist automatically. Its five helper-specific tests are
+retired; the independent packaged template test remains active.
 
 The active regression wrapper discovers only tests in `tests/`. Historical
 tools and tests are not active qualification requirements or supported native
