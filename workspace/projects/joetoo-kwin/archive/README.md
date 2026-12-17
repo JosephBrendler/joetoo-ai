@@ -19,6 +19,13 @@ only their repository paths changed. Their READMEs describe their historical
 development stage. The current OpenRC/broker implementation is in the parent
 project directory. The Step 1 CLI and planner remain archived prototypes.
 
+## Retired maintenance tools
+
+- [Pre-0.1.4 maintenance tools](maintenance-pre-0.1.4/README.md) —
+  original POC installer/restart, early correlation probe and POC override;
+  replacement tools and remaining diagnostic harnesses are indexed in
+  the [current inventory](../tools/README.md).
+
 ## Completed task records
 
 - [Step 1.4 closure](step1.4/HANDOFF.md) — accepted registry, managed identity,
@@ -60,7 +67,13 @@ are also accepted/merged and archived.
 [V1 0.1.3 maintenance](task_v1_0.1.3/README.md) and its
 [archived handoff](task_v1_0.1.3/HANDOFF.md) record qualified development and
 administrative evidence at `98ae2fd`; all five task files are retained.
-The development record is archived before PR/merge; official source/ebuild
-release and installed acceptance are still pending. See the
+The 0.1.3 release and installed acceptance subsequently completed.
+[V1 0.1.4 maintenance](task_v1_0.1.4/README.md) is accepted and closed on
+December 16, 2026 (EST); all 14 prior task records and the new
+[production acceptance evidence](task_v1_0.1.4/production-release-acceptance-evidence-2026-12-16.md)
+are retained. 0.1.4 is current, V1 closed and V2 not opened. The
+[archived handoff](task_v1_0.1.4/HANDOFF.md) records the remaining signed
+closure publication and designated [PR #45](https://github.com/JosephBrendler/joetoo-ai/pull/45)
+approval and merge into `main`. See the
 [project status and maintenance policy](../README.md#future-development-and-maintenance).
 Archival records are not active permission.

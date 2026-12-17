@@ -17,6 +17,15 @@ It then conditionally sources the administrator and account layers, **in order**
    absolute, or `$HOME/.config/rc/conf.d/joetoo-kwind` if unset and HOME is
    absolute — optional account override.
 
+The optional account override is owned by the graphical account, with private
+mode `0600` recommended for manual configuration and enforced whenever the
+maintenance selector writes it. The root-managed global and system-wide
+user-service files normally use `0644`. Repository templates are not private
+account files. The loader itself does not require an exact account mode;
+legacy migration verifies the old POC file before replacing it. Read-only
+previews do not change the active file. Original permissions are retained in
+private recovery metadata for reviewed rollback.
+
 **Important:** If `XDG_CONFIG_HOME` is set but *relative*, the present OpenRC
 loader does not load the account override; do not assume it falls back to HOME.
 The CLI launch-plan loader has different XDG fallback rules.

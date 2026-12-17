@@ -115,11 +115,21 @@ class XdgDiscoveryTests(PlannerHarness, unittest.TestCase):
     def test_user_discovery_for_layout_move_and_no_config_for_numeric_move(self):
         self.user.write_text(self.config.read_text())
         self.client.write_text(self.client.read_text().replace('#-----[ test fixture injection marker ]', r'''
-qdbus6() { printf 'CALL:%s\n' "$*" >> "$TRACE"; case $3 in *.SubmitMove) printf 'rid\n';; *.Status) printf 'OK verified\n';; esac; }
+qdbus6() {
+    printf 'CALL:%s\n' "$*" >> "$TRACE"
+    case $3 in
+        *.SubmitMove) printf '0123456789abcdef0123456789abcdef\n' ;;
+        *.Status)
+            [[ $4 == 0123456789abcdef0123456789abcdef ]] || return 1
+            printf 'OK verified\n' ;;
+    esac
+}
 #-----[ test fixture injection marker ]'''))
         result = subprocess.run(['bash', str(self.client), '-m', 'r'], env=self.env, text=True, capture_output=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('.Status 0123456789abcdef0123456789abcdef', self.calls.read_text())
         self.assertIn('SubmitMove', self.calls.read_text())
         self.user.unlink(); self.system.unlink(); self.calls.unlink()
         result = subprocess.run(['bash', str(self.client), '-m', '2'], env=self.env, text=True, capture_output=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('.Status 0123456789abcdef0123456789abcdef', self.calls.read_text())

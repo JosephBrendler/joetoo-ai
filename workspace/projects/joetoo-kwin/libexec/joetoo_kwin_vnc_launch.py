@@ -706,17 +706,17 @@ class Supervisor:
             # image-quality settings; -FullScreen=0 requests a windowed viewer;
             # host::port selects an explicit TCP port, not a VNC display
             # number; 127.0.0.1 connects to the local forward returned by
-            # start_tunnel(); DEVNULL and close_fds isolate inherited I/O and
-            # descriptors; start a new session so this worker owns the child
+            # start_tunnel(); stdin DEVNULL and close_fds isolate inherited
+            # input/extra descriptors; output inherits the worker's private
+            # log or DEVNULL. Start a new session so this worker owns the child
             # group; retain the Popen handle beyond frontend handoff rather
             # than waiting at the end of this creation scope
             # pylint: disable-next=consider-using-with
             self.viewer = subprocess.Popen(
                 ['vncviewer', '-via', '', '-Fullcolor', '-QualityLevel', '9',
                  '-FullScreen=0', f'127.0.0.1::{port}'],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL, start_new_session=True,
-                close_fds=True)
+                stdin=subprocess.DEVNULL, stdout=None, stderr=None,
+                start_new_session=True, close_fds=True)
             # associate the freshly spawned viewer PID with the already armed
             # broker request; KWin UUID selection and actual
             # desktop-role/lifetime correlation remain the broker's
@@ -1098,6 +1098,61 @@ def preflight():
     os.close(descriptor)
 
 
+def open_application_log():
+    """Open the CLI-prepared private diagnostic destination, or use DEVNULL.
+
+    This runs in the frontend, so an open failure can be reported on stderr
+    without altering its machine-readable JSON stdout or worker status.
+    """
+    path = os.environ.get('JOETOO_KWIN_APPLICATION_LOG', '')
+    if not path:
+        return subprocess.DEVNULL
+    descriptor = None
+    try:
+        if not os.path.isabs(path):
+            raise ValueError('absolute diagnostic path required')
+        descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW
+                             | os.O_NONBLOCK | os.O_CLOEXEC)
+        info = os.fstat(descriptor)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                or stat.S_IMODE(info.st_mode) != 0o600):
+            raise ValueError('private diagnostic file required')
+    except (OSError, ValueError):
+        if descriptor is not None:
+            try:
+                os.close(descriptor)
+            except OSError:
+                # Do not retry a possibly released descriptor.
+                pass
+        print('joetoo-kwin: VNC application log unavailable; using DEVNULL',
+              file=sys.stderr)
+        return subprocess.DEVNULL
+    return descriptor
+
+
+def start_worker(folder):
+    """Spawn the existing detached supervisor with optional diagnostic output."""
+    log_fd = open_application_log()
+    try:
+        # Only the worker's standard streams inherit the opened destination.
+        # The frontend keeps its JSON stdout and closes its own log FD below.
+        # pylint: disable-next=consider-using-with
+        return subprocess.Popen(
+            [sys.executable, __file__, '--worker', str(folder)],
+            stdin=subprocess.PIPE, stdout=log_fd,
+            stderr=(subprocess.STDOUT if log_fd != subprocess.DEVNULL
+                    else subprocess.DEVNULL),
+            start_new_session=True, close_fds=True, text=True)
+    finally:
+        if log_fd != subprocess.DEVNULL:
+            try:
+                os.close(log_fd)
+            except OSError:
+                # A reporting descriptor must not orphan a spawned worker.
+                print('joetoo-kwin: VNC log descriptor close failed',
+                      file=sys.stderr)
+
+
 # keep frontend polling, cancellation and fresh cleanup proof together for V1
 # pylint: disable-next=too-many-branches,too-many-statements
 def launch(job):
@@ -1154,16 +1209,12 @@ def launch(job):
     # invoke this same Python file using sys.executable and --worker plus the
     # private directory; stdin=PIPE with text=True permits JSON text transfer;
     # close unrelated descriptors and isolate the worker in its own session;
-    # stdout/stderr go to DEVNULL because status is exchanged through files;
+    # stdout/stderr go to the shared private diagnostic log or DEVNULL;
+    # status is still exchanged through the separate runtime files;
     # retain the handle without a Popen context manager, which would wait for
     # the worker and therefore could wait for the entire viewer lifetime
     # the detached worker must survive a successful frontend return
-    # pylint: disable-next=consider-using-with
-    worker = subprocess.Popen(
-        [sys.executable, __file__, '--worker', str(folder)],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True, close_fds=True, text=True)
+    worker = start_worker(folder)
     # send one complete JSON object through the owned stdin pipe; close signals
     # EOF to json.load() in the worker and may flush buffered data; a write or
     # close exception does not prove that the worker received no valid job;

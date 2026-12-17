@@ -82,6 +82,8 @@ config-readme|README_joetoo_kwin_templates_conf.md
 selector|eselect/joetoo-kwin.eselect
 config-readme|eselect/README_eselect_configs_conf.md
 
+# Optional installed diagnostic reference; not a runtime dependency.
+diagnostic|tools/dbus_tools|tools/joetoo-kwin-dbus-tools
 docs|docs/configuration-reference.md
 docs|docs/joetoo-kwin_user_manual.md
 native|native/managed-close/CMakeLists.txt

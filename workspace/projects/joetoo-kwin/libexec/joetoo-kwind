@@ -102,6 +102,25 @@ CORRELATION_SETTLE_MIN_MS = 100
 CORRELATION_SETTLE_MAX_MS = 2000
 
 
+# Fixed placement-confirmation contract, in logical pixels. This is not a
+# layout default: no configuration layer may enlarge the acceptance bound.
+PLACEMENT_TOLERANCE_PX = 1
+
+
+def placement_geometry_matches(observed, expected, keys=("x", "y", "width", "height")):
+    """Compare observed frame components to validated placement intent."""
+    # The observation validator rejects nonnumeric values and booleans. Keep
+    # nonfinite values and invalid dimensions from satisfying a small target;
+    # huge JSON integers can overflow conversion to float and fail closed.
+    try:
+        return all(math.isfinite(observed[key])
+                   and (key not in ("width", "height") or observed[key] >= 1)
+                   and abs(observed[key] - expected[key]) <= PLACEMENT_TOLERANCE_PX
+                   for key in keys)
+    except OverflowError:
+        return False
+
+
 def correlation_settle_seconds():
     """Validate the configured broker-wide identity observation interval."""
     raw = os.environ.get("JOETOO_KWIND_CORRELATION_SETTLE_MS",
@@ -1357,10 +1376,14 @@ class Broker(dbus.service.Object):
                 'geometry': frame,
                 'desktops': list(desktops),
                 'on_all_desktops': bool(window["on_all_desktops"]),
-                'geometry_match': frame == trace["target"],
-                'position_match': all(frame[k] == trace["target"][k] for k in ("x", "y")),
-                'size_match': all(frame[k] == trace["target"][k] for k in ("width", "height")),
-                'desktop_match': desktops == [trace["desktop"]] and not window["on_all_desktops"],
+                'geometry_match':
+                    placement_geometry_matches(frame, trace["target"]),
+                'position_match':
+                    placement_geometry_matches(frame, trace["target"], ("x", "y")),
+                'size_match':
+                    placement_geometry_matches(frame, trace["target"], ("width", "height")),
+                'desktop_match':
+                    desktops == [trace["desktop"]] and not window["on_all_desktops"],
             }
         # unreliable diagnostic geometry is reported as unavailable
         # pylint: disable-next=broad-exception-caught
@@ -2282,10 +2305,10 @@ class Broker(dbus.service.Object):
             observed = self.observed_windows.get(identifier)
             if observed is not None:
                 geo = observed["geometry"]
-                # exact geometry equality and desktop membership must both hold;
+                # Geometry must match within the inclusive logical-pixel bound
+                # and desktop membership must still match exactly;
                 # KWin's acceptance of the assignment alone does not prove placement
-                desired = all(geo[key] == r[key]
-                              for key in ("x", "y", "width", "height"))
+                desired = placement_geometry_matches(geo, r)
                 desktop_ok = (observed["desktops"] == [r["desktop"]]
                               and not observed["on_all_desktops"])
                 if r["kind"] in ("move_optional", "sdl"):

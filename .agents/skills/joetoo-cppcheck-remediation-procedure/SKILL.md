@@ -16,6 +16,19 @@ repositories, install/load native modules, invoke live services, or commit.
 The build system and packaging contract remain authoritative. Analysis-only
 workarounds must not leak into production flags, ebuilds or curated sources.
 
+Use the [patch-delivery skill](../joetoo-patch-delivery/SKILL.md) for exact
+working-source custody, independent Git and filesystem modes, maintainer
+refinement reconciliation, language-checker selection, permission-sensitive
+fixtures, integrated invocation and four separately runnable delivery phases.
+Use the [canonical maintainability skill](../joetoo-source-maintainability/SKILL.md)
+for novice-maintainer explanations and bounded review of recurring resource
+and permission defects. These are completion requirements, not optional
+formatting suggestions.
+
+`validate_scripts` is not a C/C++ checker. Use Cppcheck and the actual native
+build/syntax workflow; JS uses ESLint and appropriate syntax/tests. The same
+review/decision/remediation/qualification principles apply, not the same checker.
+
 ## 1. Establish reproducible baseline
 
 - Record branch, HEAD, full source hashes/modes, tool versions, compiler,
@@ -96,8 +109,9 @@ exists: reconcile its IDs, target and rationale with the maintainer docket.
 
 Use verified patch delivery against the exact pre-edit bytes. Run applicable
 complete builds, negative-control analysis, focused regression tests and
-mode/hash/whitespace checks after every stage and independently after actual
-application. Separate commentary-only work: compare complete tokens or real
+mode/hash/whitespace checks after every stage and independent post-application
+parity verification. Repeat expensive builds only when identity, environment
+or changed contracts warrant it; disclose unavailable qualification. Separate commentary-only work: compare complete tokens or real
 compiler preprocessed output with source locations handled explicitly; retain
 macros, literals and suppression targets. Do not claim AST/token equivalence
 without proof. Use Doxygen-compatible contracts and tutorial inline comments

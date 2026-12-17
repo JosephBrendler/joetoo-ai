@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
-CLI = Path(__file__).resolve().parents[1] / 'tools/joetoo-kwin-correlation-probe'
+CLI = (Path(__file__).resolve().parents[1] / 'archive/maintenance-pre-0.1.4' /
+       'tools/joetoo-kwin-correlation-probe')
 
 
 class ProbeCLITests(unittest.TestCase):
