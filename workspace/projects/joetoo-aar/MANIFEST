@@ -1,0 +1,24 @@
+# Reviewed publication inventory; not an installation manifest.
+# Excludes generated patch and all run/delivery fixture directories.
+# SHA256SUMS covers every listed file except itself.
+.gitignore
+README.md
+SCOPE.md
+CONTRACT.md
+REFERENCES.md
+HANDOFF.md
+QUALIFICATION.md
+MANIFEST
+aar.sh
+aar.conf.example
+tests/stubs.sh
+tests/cases.sh
+tests/integration.sh
+tests/run.sh
+evidence/qualification.log
+evidence/dependencies.log
+evidence/source-identities.log
+evidence/maintainability.md
+evidence/delivery-verification.log
+evidence/pre-acceptance-correction-2026-12-17.md
+evidence/SHA256SUMS

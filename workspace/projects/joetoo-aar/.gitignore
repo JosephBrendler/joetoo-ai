@@ -1,0 +1,5 @@
+# Per-invocation disposable fixtures and raw diagnostic logs stay local.
+evidence/run.*/
+evidence/delivery.*/
+# Local review snapshot duplicates published source and earlier status text.
+evidence/candidate.patch

@@ -1,0 +1,26 @@
+joetoo-ai baseline: 74f4d4e8a4b544d24c7fc619acf1d99022c148d4 Merge pull request #43 from JosephBrendler/task/joetoo-kwin-v1-0.1.3-production-acceptance
+KWin pinned reference: 9ba8c8556e324ba3124f7ce696839d3d099556bd tool update comment/readability audit acceptance
+1888b7eee603efb70aa8a6bf1cca628bfa84ad85
+  Git blob for joetoo-kwin
+4fdcccd4ff2c9c06ccf4640d39c52ccaca09a4d0
+  Git blob for tools/restart_joetoo-kwind
+d82c3cf66c785ca0060e09d9555f9c5bd1e35138
+  Git blob for tools/regression_test
+5b5a6995a0b284beba604a5d3240d064b6ac7e50
+  Git blob for libexec/joetoo-kwin-launch-functions
+upstream HEAD: f6d01aceff5f7d5d1e28bda7d91d869699ddd9a8 joetoolkit-1.0.28.tbz2 - validate_scripts bugfix
+overlay HEAD: fb792ff578c7439882995cb305dd7e6f2476c804 codex-cli-bin-0.178.0.ebuild
+917da816dfe1c478c74fd6809a54f02df38c0ec38019009f585ed557983ae59b  /usr/sbin/script_header_joetoo
+705dfdaa8016281f40dc707b8af24a1c644dd24665ad1ef49198892085db0f15  /usr/sbin/script_header_joetoo_uiassets
+8dd7bb85f3d73382fdf4e541810aa12b32695a1c2cf9b44a04d5b5fa60bc0600  /usr/sbin/script_header_joetoo_unicode
+28cf07f0d70ff492ceb8baaadeae15fbf9183fb3584efd5c6b9a6698e8f49d0b  /usr/sbin/script_header_joetoo_registries
+cbbff39706c10303f1592bd90d0bb51ca268cc2c814fa3cd3be3178af1faf574  /usr/sbin/script_header_joetoo_compat
+917da816dfe1c478c74fd6809a54f02df38c0ec38019009f585ed557983ae59b  /home/joe/joetoo-upstream/dev-util/script_header_joetoo/script_header_joetoo
+f41b807772a028c27e18e5eeeeb363ad6ce1a0e40e2dcaede8235ed0723c000a  /home/joe/joetoo-upstream/dev-util/joetoolkit/joetoolkit/tmux-workflow
+GNU bash, version 5.3.20(1)-release (x86_64-pc-linux-gnu)
+BusyBox v1.36.1 (2026-12-12 14:44:53 EST) multi-call binary.
+ShellCheck - shell script analysis tool
+version: 0.11.0
+license: GNU General Public License, version 3
+website: https://www.shellcheck.net
+lrwxrwxrwx 1 nobody nobody 4 Feb 13  2026 /bin/sh -> bash

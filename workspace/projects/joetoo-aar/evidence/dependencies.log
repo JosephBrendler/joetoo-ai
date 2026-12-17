@@ -1,0 +1,62 @@
+sh candidate assertions: PASS suite: 3167 checks
+
+sh / source-nounset (exit status in qualification.log)
+/usr/sbin/script_header_joetoo: line 45: JOETOO_ENVIRONMENT_ALREADY_SOURCED: unbound variable
+
+sh / calls-nounset (exit status in qualification.log)
+integration action payload
+[32;1m * [0mreal visible success ...
+integration action payload
+[32;1m * [0mreal visible success result: ([32;1mcompleted[0m)[73C[34;1m[ [32;1mOk [34;1m][0m
+PASS real-header success, failure, state, output, logging
+
+sh / log-fault (exit status in qualification.log)
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+/usr/sbin/script_header_joetoo: line 4069: /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/run.ltcck1/sh-integration/absent/log: No such file or directory
+
+sh / text-fault (exit status in qualification.log)
+DEPENDENCY DEFECT: handle_result lost descriptive emit failure
+bash candidate assertions: PASS suite: 3167 checks
+
+bash / source-nounset (exit status in qualification.log)
+/usr/sbin/script_header_joetoo: line 45: JOETOO_ENVIRONMENT_ALREADY_SOURCED: unbound variable
+
+bash / calls-nounset (exit status in qualification.log)
+integration action payload
+[32;1m * [0mreal visible success ...
+integration action payload
+[32;1m * [0mreal visible success result: ([32;1mcompleted[0m)[73C[34;1m[ [32;1mOk [34;1m][0m
+PASS real-header success, failure, state, output, logging
+
+bash / log-fault (exit status in qualification.log)
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+/usr/sbin/script_header_joetoo: line 4069: /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/run.ltcck1/bash-integration/absent/log: No such file or directory
+
+bash / text-fault (exit status in qualification.log)
+DEPENDENCY DEFECT: handle_result lost descriptive emit failure
+busybox candidate assertions: PASS suite: 3167 checks
+
+busybox / source-nounset (exit status in qualification.log)
+/home/joe/joetoo-ai/workspace/projects/joetoo-aar/tests/integration.sh: /usr/sbin/script_header_joetoo: line 45: JOETOO_ENVIRONMENT_ALREADY_SOURCED: parameter not set
+
+busybox / calls-nounset (exit status in qualification.log)
+/home/joe/joetoo-ai/workspace/projects/joetoo-aar/tests/integration.sh: line 3823: arithmetic syntax error
+
+busybox / log-fault (exit status in qualification.log)
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+/home/joe/joetoo-ai/workspace/projects/joetoo-aar/tests/integration.sh: line 4069: can't create /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/run.ltcck1/busybox-integration/absent/log: nonexistent directory
+
+busybox / text-fault (exit status in qualification.log)
+/home/joe/joetoo-ai/workspace/projects/joetoo-aar/tests/integration.sh: line 3823: arithmetic syntax error
+
+BusyBox full-header inherited failure
+/home/joe/joetoo-ai/workspace/projects/joetoo-aar/tests/integration.sh: line 3823: arithmetic syntax error
+
+Default Bash logging contrast
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+/usr/sbin/script_header_joetoo: line 4069: /home/joe/joetoo-ai/workspace/projects/joetoo-aar/evidence/run.ltcck1/bash-integration/absent/log: No such file or directory
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+ 💥 [31;1;1m!! [0mError: logFile is not writable
+PASS real-header logging fault
