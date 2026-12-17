@@ -128,8 +128,12 @@ The maintainer accepted representative gmki91 native M01/M02/M03 and M05
 and complete regression (1310 Python/180 JS). See
 [native corrective evidence](native-corrective-acceptance-evidence-2026-12-15.md)
 and [M05 evidence](m05-resource-advisory-evidence-2026-12-15.md).
-This does not satisfy the remaining integer-scale Wayland/XWayland, native
-X11 or installed 0.1.4 gates. M04 is still deferred; no release is claimed.
+At that checkpoint integer-scale Wayland/XWayland, native X11 and installed
+0.1.4 gates remained. The December 16 bounded platform regression subsequently
+passed on gmki91 (both outputs at 100%) and nuthuvia (native X11) at
+`11faea4`. See [native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md).
+Final source acceptance remains with the maintainer; installed 0.1.4
+qualification is still pending. M04 is deferred; no release is claimed.
 
 ## Maintenance runtime re-tooling (approved direction)
 
@@ -245,7 +249,9 @@ It reports original path, backup name and octal mode, not archive integrity
 or transition completion. Preserve historical recovery records. The final
 active regression baseline is 1174 Python/134 JS; skill consolidation is
 complete. See [stabilization evidence](maintenance-tool-stabilization-evidence-2026-12-16.md).
-Remaining native and release gates below are unchanged.
+The remaining development platform checks subsequently passed; see
+[native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md). Release and installed-package
+qualification gates below remain in force.
 
 ## Boundaries and progression
 

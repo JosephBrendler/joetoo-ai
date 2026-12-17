@@ -19,7 +19,7 @@ requirement of this task.
 | Packaging revision 0.1.3-r1 | Released; gmki91 installed checks passed |
 | M01 structured IPC | Native gmki91 and regression accepted; exact ID and sanitized snapshot export |
 | M02 diagnostic routing | Native gmki91 and regression accepted; M02-D evidence only, no display correction |
-| M03 fractional geometry | Native gmki91 and regression accepted; integer-scale Wayland/XWayland and native X11 pending |
+| M03 fractional geometry | Native fractional-scale gmki91 accepted; 100%-scale gmki91 Wayland/XWayland and nuthuvia native X11 passed; active regression PASS |
 | M04 multi-output architecture | Deferred to V2; unopened |
 | M05 resource advisory | Native healthy probe/launch and controlled EMFILE accepted; closure confirmed |
 | KWin SDK revision on gmki91 | Rebuilt against 6.7.6-r1; protected executable-freshness WARN remains |
@@ -34,13 +34,18 @@ requirement of this task.
 | OpenRC helper descriptor correction and retirement | Signed/published `078288a` and `70f02f0`; five helper tests retired, independent packaged configuration test retained |
 | Current active source regression | 1174 Python (187.272 s)/134 JS (132.975614 ms), all 1308 PASS; exact candidate verified and published at `70f02f0` |
 | SK01–SK14 skill improvement/consolidation | Six Markdown files accepted and signed/published `4e3d1cb`; canonical source maintainability skill with compatibility entry point |
-| Remaining platform and installed 0.1.4 qualification, administrative closure and release | Pending |
+| Evidence consolidation | Signed/published `11faea4`; five task documentation files independently verified |
+| gmki91 100%-scale Wayland/XWayland | Development checkout at `11faea4`; exact requested frames, XWayland viewer close, 57/57 original associations preserved, 59 successful requests |
+| nuthuvia native X11 | Installed 0.1.3-r1 obsolete checkpoint reset PASS; development checkout at `11faea4`; exact Konsole moves/placement, RDP placement, verified native X11 closures, 3 successful requests, no retained registrations or reservations |
+| Final development source acceptance, source transfer, release, installed 0.1.4 qualification and administrative closure | Pending maintainer acceptance/publication and release gates |
 
 The last accepted official release remains 0.1.3 (ebuild 0.1.3-r1); no 0.1.4 release or fleet deployment is
 claimed. Existing 0.1.3 acceptance is not revoked. The original Step 1.9
 remains closed; V2 remains unopened.
 
 ## Evidence index
+
+- [native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md) — December 16; 100%-scale Wayland/XWayland and native X11 results, obsolete checkpoint recovery, runtime provenance and qualification limits.
 
 - [Maintenance runtime and tool retirement, December 16](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md) — native selection results, F02/T01, archive rationale and measured retirement acceptance.
 - [Maintenance tool stabilization and skill consolidation, December 16](maintenance-tool-stabilization-evidence-2026-12-16.md) — inventory, readability, descriptor correction, final helper retirement, checkpoints and regression progression.
