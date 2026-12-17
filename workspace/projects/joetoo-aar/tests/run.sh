@@ -9,6 +9,10 @@ TEST_TMP=$(mktemp -d "$TEST_PROJECT/evidence/run.XXXXXX")
 export TEST_PROJECT TEST_TMP
 printf 'Evidence: %s\n' "$TEST_TMP"
 TEST_FAILURES=0
+case ${TEST_HEADER_DIR:-/usr/sbin} in
+    /*) ;;
+    *) printf '%s\n' 'Use an absolute trusted TEST_HEADER_DIR' >&2; exit 2 ;;
+esac
 
 check() # Execute one named subprocess and compare its exact exit status
 {
@@ -58,29 +62,31 @@ for TEST_SHELL in sh bash busybox dash ksh mksh yash zsh; do
     check "$TEST_SHELL-bare-action" 37 "$@" "$TEST_PROJECT/tests/cases.sh" bare-action-fail
     check "$TEST_SHELL-bare-report" 1 "$@" "$TEST_PROJECT/tests/cases.sh" bare-report-fail
     check "$TEST_SHELL-bare-combined" 37 "$@" "$TEST_PROJECT/tests/cases.sh" bare-action-and-report-fail
-    if [ -r /usr/sbin/script_header_joetoo ]; then
+    if [ -r "${TEST_HEADER_DIR:-/usr/sbin}/script_header_joetoo" ]; then
         # Each shell gets a fresh fixture; repeated extraction must not reuse
         # a prior shell's directory, outputs or log destination.
         mkdir "$TEST_TMP/$TEST_SHELL-integration"
         TEST_INTEGRATION_TMP=$TEST_TMP/$TEST_SHELL-integration
-        case $TEST_SHELL in
-            busybox)
-                # Full-header ash failure is an observed dependency defect.
-                # Preserve and check the exact failure, separately from the
-                # candidate-only suite; a changed result requires inspection.
-                check "$TEST_SHELL-header-known-failure" 2 env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" normal
-                check "$TEST_SHELL-header-failure-cause" 0 grep -q \
-                    'line 3823: arithmetic syntax error' \
-                    "$TEST_TMP/$TEST_SHELL-header-known-failure.log"
-                ;;
-            *)
-                check "$TEST_SHELL-header" 0 env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" normal
-                check "$TEST_SHELL-metadata" 0 env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" metadata
-                ;;
-        esac
+        # Separate known header faults from candidate failures. This
+        # probe exits before aar.sh is sourced. Unexpected failures count.
+        TEST_PROBE_LOG=$TEST_TMP/$TEST_SHELL-baseline.log
+        if ! env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" baseline > "$TEST_PROBE_LOG" 2>&1; then
+            if grep -Eq '3823:.*arithmetic (syntax error|expression)' "$TEST_PROBE_LOG"; then
+                printf 'BLOCKED %s header arithmetic (3823)\n' "$TEST_SHELL"
+            elif [ "$TEST_SHELL" = zsh ] && grep -q 'script_header_joetoo:1304: parse error' "$TEST_PROBE_LOG"; then
+                printf '%s\n' 'BLOCKED zsh header parse (1304)'
+            else
+                printf 'FAIL %s header baseline, inspect %s\n' "$TEST_SHELL" "$TEST_PROBE_LOG"
+                TEST_FAILURES=$(( TEST_FAILURES + 1 ))
+            fi
+            continue
+        fi
+        for TEST_INTEGRATION in normal metadata text-fault log-fault; do
+            check "$TEST_SHELL-$TEST_INTEGRATION" 0 env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" "$TEST_INTEGRATION"
+        done
         # These probes report observed dependency limitations, without treating
         # them as candidate portability passes or suppressing their diagnostics.
-        for TEST_PROBE in source-nounset calls-nounset log-fault text-fault; do
+        for TEST_PROBE in source-nounset calls-nounset; do
             if env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" "$TEST_PROBE" > "$TEST_TMP/$TEST_SHELL-$TEST_PROBE.log" 2>&1; then
                 printf 'DEPENDENCY PROBE %s %s: exit 0\n' "$TEST_SHELL" "$TEST_PROBE"
             else
@@ -91,9 +97,8 @@ for TEST_SHELL in sh bash busybox dash ksh mksh yash zsh; do
         printf '%s\n' 'UNAVAILABLE installed header integration'
     fi
 done
-if command -v bash >/dev/null 2>&1 && [ -r /usr/sbin/script_header_joetoo ]; then
-    # Compare with POSIX mode: default Bash recovers from the header's colon
-    # redirection fault, while the POSIX-shell probes exit inside the dependency.
+if command -v bash >/dev/null 2>&1 && [ -r "${TEST_HEADER_DIR:-/usr/sbin}/script_header_joetoo" ]; then
+    # Also exercise default Bash separately from POSIX mode.
     check bash-default-log-fault 0 env TEST_TMP="$TEST_TMP/bash-integration" \
         bash "$TEST_PROJECT/tests/integration.sh" log-fault
 fi

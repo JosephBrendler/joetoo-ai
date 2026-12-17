@@ -19,9 +19,9 @@ sh tests/run.sh
 
 The runner retains a new `evidence/run.*` directory containing raw logs and
 disposable integration fixtures. It installs nothing. ShellCheck uses its
-POSIX (`sh`) mode and the existing installed header variable-analysis stub.
-Missing optional shells/checks are reported. Real-header probes are conditional
-on its availability; this host's full-header ash defect is identified explicitly.
+POSIX (`sh`) mode when available. The default integration directory is
+`/usr/sbin`. Select an alternative only from a trusted, complete header
+tree. The runner sources shell code from that directory in child shells.
 
 ## Active direction
 
@@ -33,8 +33,24 @@ qualified that checkpoint with documented dependency limitations.
 
 The [architecture review](evidence/reporting-family-architecture-review-2026-12-17.md)
 and [consumer audit](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
-led to the [expanded design](ARCHITECTURE.md). The current source still
-defines `report_action` and `announce_act_report`. The planned shared entry
-point is `j_aar`. The reporting primitives will evolve in this project before
-maintainer-controlled header integration. The [inventory](MANIFEST) excludes
-generated run directories. No redesign implementation or release is claimed.
+led to the [expanded design](ARCHITECTURE.md). The maintainer assembled the
+reporting primitives at `dd56baf`. The [development candidate](evidence/family-candidate-2026-12-17.md)
+replaces the two previous wrapper entry points. Source the candidate only
+in a disposable test shell after header initialization. This replaces
+three function definitions for the lifetime of that shell.
+
+```sh
+if j_aar --rigorous --silent "$notice" "Check input" test -r ./MANIFEST; then
+    result=0
+else
+    result=$?
+fi
+printf 'aggregate=%s action=%s report=%s\n' "$result" "$aar_action_rc" "$aar_hr_ret"
+
+# End of commands
+
+```
+
+Use `handle_result "$saved_rc"` for an already completed action. Guard
+nonzero returns and save the original code separately. A successful
+action with a failed report must not be repeated automatically.

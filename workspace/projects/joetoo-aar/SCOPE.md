@@ -14,9 +14,8 @@ original action status, independent reporting outcomes and caller policy.
 ## Boundaries
 
 - Develop the proposed bit assignments, decoder contract and diagnostic
-  ownership only in `workspace/projects/joetoo-aar/`. The current revision
-  records design and evidence. Executable replacement and test changes follow
-  separately. Keep the qualified checkpoint reproducible.
+  ownership only in `workspace/projects/joetoo-aar/`. The implementation and initial tests
+  are candidates for review. Preserve the qualified checkpoint in history.
 - The approved guidance edits also cover `.agents/skills/` packages
   `joetoo-source-maintainability`, `joetoo-shell-development` and
   `joetoo-patch-delivery`. This exception covers reusable practices only.

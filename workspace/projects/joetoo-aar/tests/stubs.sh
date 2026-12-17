@@ -1,64 +1,79 @@
 #!/bin/sh
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Controlled dependencies: numeric statuses are not Joetoo pseudo-booleans.
+# Only the messaging dependencies are replaced here. The real reporting
+# family stays active until the final isolated raw-mask test.
+# Header globals are consumed by sourced functions.
+# shellcheck disable=SC2034
+TRUE=0 FALSE='' notice=5 err=3 STDOUT=1 STDERR=2 LOG=4 INTERPRET=8
+# shellcheck disable=SC2034
+CONDITIONAL=64 FORCE=128 SILENCE=256 SEVERITY_OFFSET=15
+# shellcheck disable=SC2034
+BBon='' Boff='' BGon='' BRon='' no_msg=' \b'
 
-reset_stubs() # Reset fault injection and observable messaging effects
+reset_stubs() # Reset independent delivery injections and observation state
 {
-    TEST_EVENTS='' TEST_MSG_TRACE='' TEST_MESSAGES=0 TEST_DECODES=0
-    TEST_ANN_FAIL=0 TEST_LINE_FAIL=0 TEST_DIAG_FAIL=0
-    TEST_OK='' TEST_FAIL='' TEST_LEVEL='' TEST_ACTION_SEEN=''
-    unset TEST_MASK TEST_DECODER_RC TEST_NEST_REPORT TEST_NEST_DECODE
+    # shellcheck disable=SC2034
+    verbosity=5 loglevel=5 LOGGING='' QUIET=0 DEBUG='' INTERACTIVE=''
+    # shellcheck disable=SC2034
+    UNICODE_CAPABLE='' UNICODE_DISABLE='' bin_check_mark_button='' bin_cross_mark=''
+    TEST_EVENTS='' TEST_TEXT='' TEST_SYMBOL='' TEST_MOVE='' TEST_MASK=''
+    TEST_TEXT_RC=0 TEST_SYMBOL_RC=0 TEST_DIAG_RC=0 TEST_WIDTH=80 TEST_CUF_RC=0
+    TEST_ANN_FAIL=0 TEST_LINE_FAIL=0 TEST_DIAGS=0 TEST_NEST=''
 }
 # @usage reset_stubs
-# @ret 0; resets TEST_* counters, traces and injections
-# @vars Writes TEST_* globals for this isolated test process.
+# @ret 0 on reset
 
-j_msg() # Record message order and inject independent delivery failures
+termwidth() # Supply decimal width or deliberately malformed data
 {
-    TEST_EVENTS=${TEST_EVENTS}J
-    TEST_MESSAGES=$(( TEST_MESSAGES + 1 ))
-    TEST_MSG_TRACE="$TEST_MSG_TRACE$*|"
-    # Use call number to distinguish first announcement, fresh result line,
-    # and later diagnostic delivery. Return failures without printing output.
-    case $TEST_MESSAGES in
-        1) return "$TEST_ANN_FAIL" ;;
-        2) return "$TEST_LINE_FAIL" ;;
-        *) return "$TEST_DIAG_FAIL" ;;
-    esac
+    printf '%s' "$TEST_WIDTH"
 }
-# @usage j_msg OPTIONS... MESSAGE
-# @ret Injected status; records literal option/message sequence
-# @vars Writes TEST_EVENTS, TEST_MESSAGES, TEST_MSG_TRACE; reads TEST_*_FAIL.
+# @usage termwidth
+# @ret printf status
 
-handle_result() # Return an injected bitmask or the normal action-failed bit
+CUF() # Observe movement separately from its success
 {
-    TEST_EVENTS=${TEST_EVENTS}H
-    # Nested dependency calls stress the candidate's PRIVATE positional frame,
-    # including configuration/result mutations before the outer call returns.
-    if [ "${TEST_NEST_REPORT-}" ]; then
-        unset TEST_NEST_REPORT
-        report_action 23 4 nested-ok nested-fail || :
-    fi
-    # Observations are public to the test suite that sources this module.
     # shellcheck disable=SC2034
-    TEST_ACTION_SEEN=$1 TEST_OK=$2 TEST_FAIL=$3 TEST_LEVEL=$4
-    return "${TEST_MASK-$(( $1 != 0 ))}"
+    TEST_MOVE=$1
+    return "$TEST_CUF_RC"
 }
-# @usage handle_result ACTION_RC OK FAIL LEVEL
-# @ret TEST_MASK, or bit 0 from ACTION_RC
-# @vars Writes TEST_EVENTS and argument observations; reads injection globals.
+# @usage CUF CELLS
+# @ret Injected movement status
 
-decode_right_status() # Model decoder's input-mask return rather than success
+emit() # Capture descriptive writes
 {
-    TEST_EVENTS=${TEST_EVENTS}D
-    TEST_DECODES=$(( TEST_DECODES + 1 ))
-    if [ "${TEST_NEST_DECODE-}" ]; then
-        unset TEST_NEST_DECODE
-        report_action 19 3 || :
-    fi
-    return "${TEST_DECODER_RC-$1}"
+    # shellcheck disable=SC2034
+    TEST_MASK=$1 TEST_TEXT=$2
+    TEST_EVENTS=${TEST_EVENTS}T
+    return "$TEST_TEXT_RC"
 }
-# @usage decode_right_status MASK
-# @ret Input mask by default, or TEST_DECODER_RC for injection
-# @vars Writes TEST_EVENTS/TEST_DECODES; reads decoder/nesting injections.
+# @usage emit MASK TEXT
+# @ret Injected text status
+
+j_msg() # Classify stages by their switches rather than by invocation count
+{
+    case $2 in
+        -m)
+            if [ "$3" = -p ]; then
+                # shellcheck disable=SC2034
+                TEST_SYMBOL=$7
+                TEST_EVENTS=${TEST_EVENTS}I
+                return "$TEST_SYMBOL_RC"
+            fi ;;
+        -pn)
+            case $4 in
+                *' result:') TEST_EVENTS=${TEST_EVENTS}L; return "$TEST_LINE_FAIL" ;;
+                *) TEST_EVENTS=${TEST_EVENTS}J; return "$TEST_ANN_FAIL" ;;
+            esac ;;
+        -p)
+            case $4 in *' ...') TEST_EVENTS=${TEST_EVENTS}J; return "$TEST_ANN_FAIL" ;; esac ;;
+    esac
+    TEST_DIAGS=$(( TEST_DIAGS + 1 ))
+    if [ "$TEST_NEST" ]; then
+        TEST_NEST=''
+        j_aar --rigorous --silent 4 inner false || :
+    fi
+    return "$TEST_DIAG_RC"
+}
+# @usage j_msg LEVEL OPTIONS... -- TEXT
+# @ret Independent injected announcement, line, indicator or diagnostic status

@@ -68,8 +68,37 @@ each to zero on entry, assign its final value even on early returns and
 never unset it. Only private scratch is removed. The [consumer audit](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
 tracks behavior changes requiring review before integration.
 
+## Candidate behavior under review
+
+For this implementation the byte grammar is 0 or an unsigned decimal
+without leading zeroes up to 255. This is narrower than the old isint
+predicate. Both primitives return 4 on invalid action input, even though
+legacy handle_result returned 1. An invalid level returns 64 plus the
+valid action bit. Empty severity selects notice. Legacy surplus operands
+on the two reporting primitives remain ignored. The decoder treats an
+empty or omitted operand as zero and rejects additional operands.
+
+`rs_detail`, `hr_detail` and `aar_detail` accumulate the corresponding
+stage flags. `drs_detail` records decoder write trouble. An independent
+diagnostic callback can overwrite a child's last results. Read the
+outermost operation's published record after it returns. Suppression
+leaves `hr_text_rc` empty. A silent action leaves `aar_result_line_rc`
+empty. No valid action means an empty action code. A skipped child has
+a zero-initialized return variable and invalid input in the parent.
+
+Wrapper messages come from `aar_ok_msg` and `aar_err_msg`. Direct
+handle_result accepts its own positional text. On a valid wrapper call
+`aar_expected_rc` is the expected action bit. Numeric `aar_report_fault`
+is 1 for a reporting discrepancy or additional mask bits and 0 otherwise.
+It excludes announcement faults. On invalid usage these two fields and
+the stage codes are empty, `aar_hr_ret` and `aar_detail` are zero and
+`aar_ret` is 2. Wrapper arguments use the documented order. The wrapper
+does not redirect action output, including in silent mode.
+
 ## Checkpoint interface
-The remainder describes the preserved 6c3996e implementation only.
+
+The remainder describes 6c3996e only. The former report_action and
+announce_act_report names have no aliases in the development candidate.
 
 ### Public calls and results
 

@@ -1,9 +1,9 @@
 # Reporting family design for PR #44
 
-The [checkpoint](CONTRACT.md#checkpoint-interface) is executable today.
-The design below guides the next implementation. The maintainer approved
-the names and direction. Exact mappings, diagnostic ownership and decoder
-behavior remain open for development and review within this project.
+The [candidate](aar.sh) implements the [development contract](CONTRACT.md).
+The historical interface remains reproducible at 6c3996e. The maintainer
+approved the names and direction. Exact mappings, diagnostic ownership
+and decoder behavior remain open for review in this project.
 
 ## Responsibilities
 

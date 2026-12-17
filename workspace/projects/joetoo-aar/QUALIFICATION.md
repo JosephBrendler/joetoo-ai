@@ -4,7 +4,29 @@ The maintainer's [native correction run](evidence/native-pre-acceptance-qualific
 supersedes the pending rerun request at the end of the correction record.
 It does not qualify the [new design](ARCHITECTURE.md).
 
-## Required redesign coverage — pending
+## Initial development qualification
+
+See [results and limits](evidence/family-candidate-2026-12-17.md).
+Run each command separately from the project directory. Check the
+reported evidence directory, blocked dependencies and unavailable tools
+even when the failure count is zero. Use the second command only with
+a reviewed source directory containing the header and its four companions.
+
+```sh
+sh tests/run.sh
+
+# End of commands
+
+```
+
+```sh
+TEST_HEADER_DIR="$HOME/joetoo-upstream/dev-util/script_header_joetoo" sh tests/run.sh
+
+# End of commands
+
+```
+
+## Redesign coverage and remaining acceptance criteria
 
 - Exercise legacy operand counts including status only, default severity,
   explicit empty strings, quoted sentinel, malformed arguments and both
