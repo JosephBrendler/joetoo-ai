@@ -37,13 +37,18 @@ requirement of this task.
 | Evidence consolidation | Signed/published `11faea4`; five task documentation files independently verified |
 | gmki91 100%-scale Wayland/XWayland | Development checkout at `11faea4`; exact requested frames, XWayland viewer close, 57/57 original associations preserved, 59 successful requests |
 | nuthuvia native X11 | Installed 0.1.3-r1 obsolete checkpoint reset PASS; development checkout at `11faea4`; exact Konsole moves/placement, RDP placement, verified native X11 closures, 3 successful requests, no retained registrations or reservations |
-| Final development source acceptance, source transfer, release, installed 0.1.4 qualification and administrative closure | Pending maintainer acceptance/publication and release gates |
+| Development native-platform acceptance | Signed/published `dd6648d`; corrective development accepted |
+| Curated MANIFEST review | 57 entries retained; actual read-only plan: 13 updates, one creation, 43 unchanged, 116 operations/0 failures |
+| Source release preparation | Documentation candidate: release README, incremental licensing review, user manual diagnostic reference; default-off `debug-tools` approved |
+| Source transfer, release, installed 0.1.4 qualification and administrative closure | Pending documentation acceptance/publication and maintainer release gates |
 
 The last accepted official release remains 0.1.3 (ebuild 0.1.3-r1); no 0.1.4 release or fleet deployment is
 claimed. Existing 0.1.3 acceptance is not revoked. The original Step 1.9
 remains closed; V2 remains unopened.
 
 ## Evidence index
+
+- [Source release preparation](source-release-preparation-evidence-2026-12-16.md) — curated inventory, actual transfer plan, attribution review, optional D-Bus diagnostic reference and remaining release gates.
 
 - [native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md) — December 16; 100%-scale Wayland/XWayland and native X11 results, obsolete checkpoint recovery, runtime provenance and qualification limits.
 

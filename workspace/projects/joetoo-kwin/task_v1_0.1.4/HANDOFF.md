@@ -15,21 +15,24 @@ final active source regression 1174 Python/134 JS PASS. Native development
 migration and return to production preserved all 57 managed associations.
 See [task status](README.md) and [runtime evidence](maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md).
 
-**Current candidate/next actor:** bounded 100%-scale Wayland/XWayland
-(gmki91) and native X11 (nuthuvia) development checks passed at `11faea4`;
-[native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md) records outcomes and limits.
-Maintainer reviews and accepts this documentation and final development
-source qualification; then cloud collaborator and maintainer review the
-curated MANIFEST and source-transfer plan. No additional development platform
-testing is indicated. The last observed runtimes on both hosts were checkout
-development over installed 0.1.3-r1; restore production when appropriate using
-[the accepted maintenance tools](../tools/README.md), preserving managed
-clients. No restart is needed for this documentation-only change.
+**Current candidate/next actor:** native-platform compatibility acceptance
+signed/published at `dd6648d`; final corrective development accepted. Curated
+MANIFEST (57 entries) and default-off `debug-tools` disposition approved.
+Read-only transfer plan passed at that source checkpoint; see
+[release preparation evidence](source-release-preparation-evidence-2026-12-16.md).
+Maintainer reviews, accepts and publishes the release documentation candidate
+then dispositions the diagnostic example path discrepancy recorded in evidence,
+repeats the plan, performs curated transfer and verifies parity and
+pre-tarup checks. Preserve unrelated upstream changes; no additional
+development platform testing is indicated. Last observed runtimes were
+checkout development over installed 0.1.3-r1; restore/select production when
+appropriate using [the accepted maintenance tools](../tools/README.md),
+preserving managed clients. No restart required for documentation.
 
-**Remaining gates:** final development source acceptance; curated MANIFEST review,
-source transfer, tarball and ebuild integration; optional `debug-tools`
-packaging disposition and enabled/disabled image checks; installed 0.1.4
-native acceptance; administrative closure/archive and PR/merge. No 0.1.4
+**Remaining gates:** maintainer acceptance/publication of release preparation,
+updated plan, source transfer/parity/release checks, tarball and ebuild
+integration, `debug-tools` enabled/disabled image checks, installed 0.1.4
+native acceptance, administrative closure/archive and PR/merge. No 0.1.4
 release or fleet rollout claimed. Maintainer alone signs/pushes, operates
 native transitions, integrates protected repositories and accepts publication.
 The independent joetoo-aar project is not part of this maintenance task.

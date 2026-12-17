@@ -1,4 +1,4 @@
-# joetoo-kwin — 0.1.3 source release
+# joetoo-kwin — 0.1.4 source release
 
 <!-- Copyright 2026 Joseph Brendler; SPDX-License-Identifier: GPL-3.0-or-later -->
 
@@ -12,6 +12,24 @@ This is the **curated source distribution**, not a self-installing program.
 The intended production delivery mechanism is the Gentoo
 `dev-util/joetoo-kwin` ebuild. Building the source archive does not install
 the software, configure a user account, start the broker, or load a KWin effect.
+
+## 0.1.4 maintenance
+
+- Separate structured D-Bus response capture from stderr diagnostics (M01).
+- Provide private, configurable CLI/application diagnostic logs; preserve
+  existing launch and viewer lifetimes and fall back on log setup failure (M02).
+- Accept an absolute difference of up to one logical pixel per requested
+  frame component while retaining actual fractional observations (M03).
+- Add a non-blocking inotify capacity advisory to confirmed launch planning
+  and execution; never change system limits automatically (M05).
+- Correct descriptor ownership in the affected launch resource/VNC paths.
+- Provide an optional D-Bus diagnostic command reference (see below).
+
+Development qualification covered fractional-scale and 100%-scale Wayland
+(including XWayland clients) and native X11 with KWin 6.7.6. The final active
+source regression baseline was 1174 Python and 134 JavaScript tests. These
+results precede source packaging and installed 0.1.4 acceptance; they do not
+certify a new package build or broader compositor compatibility.
 
 ## 0.1.3 maintenance
 
@@ -59,6 +77,7 @@ prebuilt native effect or an automatic upgrade/rebuild mechanism.
 | [`joetoo-kwin-per-run-template.conf`](joetoo-kwin-per-run-template.conf) | Short, copyable launch-plan template |
 | [`joetoo-kwin-template.conf`](joetoo-kwin-template.conf) | Long, annotated configuration reference template |
 | [`eselect/`](eselect/) | Optional-to-use user profile selection module (intended to be installed with the package) |
+| `tools/joetoo-kwin-dbus-tools` | Optional diagnostic command reference; prints examples without invoking D-Bus methods |
 | [`docs/`](docs/) | User manual and comprehensive CLI configuration reference |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Design and component ownership; historical links may refer to the separate development repository |
 | [`MANIFEST`](MANIFEST) | Record of files curated from `joetoo-ai`, including the mapping from development `release/README.md` to this root `README.md` |
@@ -135,6 +154,17 @@ The command `-c` does not launch planned applications, but it **does**
 source trusted configuration. Neither the source archive nor the ebuild
 should silently populate or replace a user's active configuration, enable a
 service, or load a native KWin effect.
+
+## Optional diagnostic reference
+
+The distribution includes `tools/joetoo-kwin-dbus-tools`. The intended
+default-off Gentoo USE flag `debug-tools` controls installation as
+`/usr/bin/joetoo-kwin-dbus-tools`. This executable prints shell variable
+assignments and read-only D-Bus query examples; it neither establishes those
+variables in the calling shell nor executes the displayed commands. The same
+queries work without the utility. See the [user manual](docs/joetoo-kwin_user_manual.md),
+Part B, for the abbreviations, usage and interpretation limits. Normal
+runtime operation does not require the utility.
 
 ## Documentation
 

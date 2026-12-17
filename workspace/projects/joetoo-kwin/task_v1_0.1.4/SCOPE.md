@@ -196,9 +196,9 @@ workers may need them. A loaded resident replacement is refused when managed
 records remain. Complete source regression precedes stop; all native
 operations require operator control.
 
-The maintainer also proposed optional D-Bus reference delivery. Candidate
+The maintainer approved optional D-Bus reference delivery on December 16.
 MANIFEST mapping: `tools/dbus_tools` to `tools/joetoo-kwin-dbus-tools`;
-proposed local USE flag `debug-tools` (default off) and installed command
+approved local USE flag `debug-tools` (default off) and intended installed command
 `/usr/bin/joetoo-kwin-dbus-tools`. It prints read-only examples, not direct
 actions. Ebuild/metadata changes and both flag variants remain release-stage
 maintainer work. Final documentation/evidence review precedes source transfer.
@@ -252,6 +252,20 @@ complete. See [stabilization evidence](maintenance-tool-stabilization-evidence-2
 The remaining development platform checks subsequently passed; see
 [native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md). Release and installed-package
 qualification gates below remain in force.
+
+## Curated source release preparation (approved December 16)
+
+Retain all 57 current MANIFEST mappings. Include the D-Bus reference in the
+source archive; the default-off flag controls installation only. Update the
+curated release README, incremental licensing record and user manual's
+diagnostic reference. Do not add development tools, tests or archives to
+the source inventory. The maintainer's read-only plan at `dd6648d` validated
+57 entries; 13 updates, one creation, 43 unchanged, zero failures. See
+[release preparation evidence](source-release-preparation-evidence-2026-12-16.md).
+Repeat the plan after accepting this documentation, preserve unrelated
+upstream work, then perform transfer, parity and pre-tarup checks as separate
+maintainer gates. Actual archive, ebuild, installed image and native acceptance
+remain outstanding.
 
 ## Boundaries and progression
 

@@ -500,6 +500,107 @@ was captured.
 
 ## Part B — Standalone KWinBridge D-Bus reference
 
+### Debugging with the optional D-Bus command reference
+
+The optional `joetoo-kwin-dbus-tools` command is a convenience reference for
+the current graphical user's session bus. It prints shell abbreviations
+and example queries, using the ordinary `qdbus6` and `jq` commands. It
+does not execute the examples, export variables into your calling shell,
+start the broker, load scripts/effects, or modify windows. It provides no
+additional D-Bus methods or authority.
+
+The source distribution contains this utility; with the intended default-off
+Gentoo USE flag `debug-tools` enabled, it is installed as
+`/usr/bin/joetoo-kwin-dbus-tools`. In the development project use
+`./tools/dbus_tools` instead. The installed command is optional; every
+query below is available without it. Run as the graphical account, not root.
+
+```bash
+joetoo-kwin-dbus-tools
+
+# End of commands
+
+```
+
+Copy the desired variable assignments and then individual sample commands
+into the same graphical user shell. Do not source or evaluate the utility
+output. In particular, the abbreviations are ordinary shell variables, not
+shell aliases, D-Bus object registrations, or settings that persist after
+the shell exits.
+
+| Variable | Expanded value | Meaning |
+| --- | --- | --- |
+| `jbus` | `org.joetoo.KWinBridge` | Broker service and interface |
+| `jpath` | `/org/joetoo/KWinBridge` | Broker object |
+| `kbus` | `org.kde.KWin` | KWin service |
+| `kpath` | `/KWin` | KWin support-information object; verify on your version |
+| `cbus` | `org.joetoo.KWinCloseNative` | Native close service and interface |
+| `cpath` | `/org/joetoo/KWinCloseNative` | Native close object |
+| `fdbus` | `org.freedesktop.DBus` | Session bus daemon service/interface |
+| `fdpath` | `/org/freedesktop/DBus` | Session bus daemon object |
+
+The following standalone example initializes the abbreviations explicitly,
+so it also works with `debug-tools` disabled. KWin has several objects and
+interfaces; its service name is not a universal interface name. Enumerate
+the actual objects before querying a version-dependent path. If the
+reference prints `kpath=/org/kde/KWin`, do not assume that object exists:
+use `/KWin` for support information when the object listing confirms it.
+
+```bash
+jbus=org.joetoo.KWinBridge; jpath=/org/joetoo/KWinBridge
+kbus=org.kde.KWin; kpath=/KWin
+cbus=org.joetoo.KWinCloseNative; cpath=/org/joetoo/KWinCloseNative
+fdbus=org.freedesktop.DBus; fdpath=/org/freedesktop/DBus
+
+qdbus6 "$jbus" "$jpath"
+qdbus6 "$kbus"
+qdbus6 "$kbus" "$kpath"
+qdbus6 "$cbus" "$cpath"
+
+qdbus6 "$jbus" "$jpath" "$jbus.RegistryStatus" | jq .
+qdbus6 "$jbus" "$jpath" "$jbus.ListManaged" | jq .
+qdbus6 "$fdbus" "$fdpath" "$fdbus.GetNameOwner" "$jbus"
+qdbus6 "$kbus" /Scripting org.kde.kwin.Scripting.isScriptLoaded joetoo-bridge
+qdbus6 "$kbus" /Effects org.kde.kwin.Effects.isEffectLoaded joetoo_managed_close
+
+# End of commands
+
+```
+
+For example, the abbreviated RegistryStatus invocation is exactly the
+ordinary D-Bus call written with the full names:
+
+```bash
+qdbus6 org.joetoo.KWinBridge /org/joetoo/KWinBridge org.joetoo.KWinBridge.RegistryStatus | jq .
+
+# End of commands
+
+```
+
+Interpret the results together:
+
+- Introspection identifies exposed interfaces/methods and signatures, not
+  whether a transaction is authorized or the broker is operational.
+- RegistryStatus reports recovery (require `ready`), observation
+  synchronization, counts and pending/uncertain work. Service presence alone
+  is insufficient; after a restart use the documented bounded readiness gate.
+- ListManaged reports managed registrations and last-known state, not live
+  remote-session health or all observed windows.
+- GetNameOwner identifies the service's current unique bus owner; a changed
+  owner may indicate restart. Owner names alone do not prove identity or
+  authorization.
+- Script/effect load checks report named component availability, not protocol
+  readiness or ABI compatibility. If a service/object is absent, inspect the
+  current graphical session and ordinary CLI/service status before proceeding.
+- If `busctl` exists, the utility also prints optional introspection examples.
+  It is not required. Do not invoke mutating methods merely because they are
+  visible; use the CLI for managed operations.
+
+Review and redact diagnostic output before sharing: inventory may contain
+private session, recipe, window and remote-target information. These queries
+are for diagnosis, not a replacement for the normal CLI or the transaction
+and authorization rules below.
+
 ### Addresses, introspection and safe queries
 
 These are session-bus services for the current graphical user:

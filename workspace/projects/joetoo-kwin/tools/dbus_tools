@@ -29,7 +29,7 @@ j_msg "-${notice}" -p "D-Bus diagnostic examples (copy into the same graphical u
 # the header severity; the displayed assignments initialize bus names and object
 # paths only when executed in the session shell
 j_msg "-${notice}" -mp 'jbus="org.joetoo.KWinBridge"; jpath="/org/joetoo/KWinBridge"'
-j_msg "-${notice}" -mp 'kbus="org.kde.KWin"; kpath="/org/kde/KWin"'
+j_msg "-${notice}" -mp 'kbus="org.kde.KWin"; kpath="/KWin"'
 j_msg "-${notice}" -mp 'cbus="org.joetoo.KWinCloseNative"; cpath="/org/joetoo/KWinCloseNative"'
 j_msg "-${notice}" -mp 'fdbus="org.freedesktop.DBus"; fdpath="/org/freedesktop/DBus"'
 
