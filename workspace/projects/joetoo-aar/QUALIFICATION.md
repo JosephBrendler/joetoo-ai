@@ -1,8 +1,10 @@
 # Qualification result — 2026-12-15
 
-Candidate qualification passed; shared-header migration remains a proposal.
-No candidate defect is currently known. These checks do not establish fleet
-acceptance or full POSIX portability of the unchanged Joetoo header.
+The results below are the original 2026-12-15 qualification of the candidate
+published at `a0a914b970747f4942783a1f93808edf39b7c1b0`. The current corrected
+candidate has separate [pre-acceptance evidence](evidence/pre-acceptance-correction-2026-12-17.md).
+Shared-header migration remains a proposal; original passes do not establish
+qualification of changed source or fleet portability.
 
 | Check | Observed result |
 | --- | --- |
@@ -71,8 +73,8 @@ paths are nounset-safe. The header's opening notes explicitly defer nounset.
 
 Candidate limitations (conditional-function errexit, synchronous result lifetime,
 dependency state and shell-fatal errors) and unresolved API/policy choices are
-separate from those verified defects; see [CONTRACT](CONTRACT.md). Acceptance
-of result names/modes/announcement policy remains a maintainer review decision.
+separate from those verified defects; see [CONTRACT](CONTRACT.md). The maintainer approved the corrected result names and message policy;
+mode/announcement policy and overall acceptance remain review decisions.
 
 ## Evidence and source audit
 
@@ -86,8 +88,8 @@ of result names/modes/announcement policy remains a maintainer review decision.
   functions and supporting test code reviewed from initial drafting onward.
 - [delivery verification](evidence/delivery-verification.log): final isolated
   application, byte/mode checks for the original 18-file review snapshot, and
-  qualification of that applied candidate. Source/test bytes remain unchanged;
-  publication documentation and inventory were subsequently updated.
+  qualification of that applied candidate. These records describe the original source/test bytes; publication inventory
+  and the subsequent correction have their own identities.
 - [MANIFEST](MANIFEST) and [checksums](evidence/SHA256SUMS): exact current
   publication inventory and its file identities. The local generated patch,
   six raw run directories and two delivery fixture directories are excluded.

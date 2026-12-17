@@ -4,9 +4,12 @@
 
 `report_action ACTION_RC LEVEL [OK FAIL]` reports an already saved, canonical
 decimal shell status (0..255), at severity 0..7. Message operands are paired;
-omitting them reads `AAR_SUCCESS_MESSAGE` / `AAR_FAILURE_MESSAGE`, defaulting
-to `completed` / `failed`. Explicit empty messages and the initialized header's
-`no_msg` sentinel pass through unchanged. The header defines their rendering.
+omitting them reads optional caller configuration `aar_ok_msg` /
+`aar_err_msg`. Unset configuration passes empty strings. Explicit arguments
+(including empty strings) take precedence over configuration. Empty text selects
+`handle_result`'s own defaults (currently `success!` / `error!`); the initialized
+header's quoted `"$no_msg"` sentinel suppresses descriptive text but retains the
+right-margin indicator. AAR provides no independent fallback text.
 
 `announce_act_report [--silent|--output] LEVEL LABEL COMMAND [ARGS...]` runs
 exactly one literal argument vector in the current shell. Default `--output`
@@ -19,12 +22,12 @@ Both publish these six bindings after completing all callbacks:
 
 | Binding | Meaning |
 | --- | --- |
-| `AAR_ACTION_RC` | Original action status |
-| `AAR_REPORT_RC` | Raw `handle_result` exit status, including action bit |
-| `AAR_EXPECTED_RC` | 0 for successful action, 1 for failed action |
-| `AAR_REPORT_FAULT` | Numeric status classification: 0 when mask equals expected, otherwise 1 |
-| `AAR_ANNOUNCE_RC` | First `j_msg` status; 0 for standalone `report_action` |
-| `AAR_RESULT_LINE_RC` | Second `j_msg` status; 0 if no second call |
+| `aar_action_rc` | Original action status |
+| `aar_report_rc` | Raw `handle_result` exit status, including action bit |
+| `aar_expected_rc` | 0 for successful action, 1 for failed action |
+| `aar_report_fault` | Numeric status classification: 0 when mask equals expected, otherwise 1 |
+| `aar_announce_rc` | First `j_msg` status; 0 for standalone `report_action` |
+| `aar_result_line_rc` | Second `j_msg` status; 0 if no second call |
 
 These are numeric statuses, not Joetoo pseudo-boolean flags. Invalid arguments
 return 2, print a diagnostic and clear all six bindings to empty: no action or
@@ -101,7 +104,8 @@ after a guarded convenience call. An aggregate of 1 alone cannot tell action
 status 1 from reporting-only failure; this deliberate compatibility convention
 is useful for simple gates but insufficient for retries or accounting.
 
-Remaining review decisions: accept the six result-binding names, explicit mode
-switches, paired message overrides, and the documented continue-on-announcement-
-failure policy. These form one coherent candidate proposal, not additional
-implementation milestones. No lower-level contract change is proposed here.
+The maintainer approved the lowercase result names and optional message
+configuration names, with default/suppression policy delegated to the header.
+Candidate acceptance, explicit mode switches, paired message overrides and
+continue-on-announcement-failure policy remain subject to PR #44 review. No
+lower-level contract change is proposed here.

@@ -17,27 +17,22 @@ active maintenance branch. The initial working tree was clean.
 documents and review evidence only. Stop before acceptance, signed commits,
 publication/PR, upstream integration, installed-header changes or deployment.
 
-**Latest result — local collaborator:** bounded development complete; the
-maintainer's follow-up explicitly authorizes commit, push and draft PR on this
-branch. The maintainer subsequently requested an inventory review and explicit
-staging approval before staging. The index remains empty pending that approval.
-Two public functions/four private
-helpers; all-mask/strict-mode/nesting/state tests pass on available sh/Bash/ash;
-ShellCheck and syntax pass. Actual Bash header and metadata checks pass; inherited
-ash, nounset and reporting defects are explicitly separated in
-[QUALIFICATION](QUALIFICATION.md). Complete curated diff and isolated application
-evidence are linked there. Functional source/tests are unchanged. The reviewed
-20-file publication inventory is [MANIFEST](MANIFEST); focused final evidence is
-retained. Six raw run directories, two delivery fixture directories and the
-redundant generated patch remain local and ignored. Documentation/checksums
-reflect this inventory review.
+**Latest result — cloud collaborator:** PR #44 is open and draft at
+`a0a914b970747f4942783a1f93808edf39b7c1b0`. The maintainer authorized
+lowercase result/configuration names and removal of AAR-specific message
+fallbacks, retaining explicit empty arguments and the header's sentinel policy.
+The proposed corrective patch and revised candidate checks are described in
+[correction evidence](evidence/pre-acceptance-correction-2026-12-17.md).
+Original local qualification and inherited header defects remain recorded in
+[QUALIFICATION](QUALIFICATION.md). Cloud stub tests passed; native header
+integration and ShellCheck of the correction remain to be run. The patch is
+for maintainer application; no cloud commit, push, or PR update occurred.
 
-**Next actor / decision:** maintainer approves staging the reviewed inventory;
-local collaborator then completes the already authorized signed commit, push
-and draft PR. Maintainer subsequently directs independent cloud review of the
-published branch. That review should check
-the contract, positional-frame accounting, independent statuses, caller policy,
-strict-mode limits and dependency-defect classification. It is not invoked by
-this handoff. No additional implementation stage is proposed.
+**Next actor / decision:** maintainer verifies, previews and applies the
+correction, reruns `sh tests/run.sh` on the installed header and reviews the
+retained evidence. If satisfied, maintainer signs and publishes the correction
+on the existing branch and decides PR #44 acceptance after review. No KWin
+or installed-header changes, fleet migration or additional task is authorized.
 
-**Acceptance / publication decisions:** reserved for maintainer; none recorded.
+**Acceptance / publication decisions:** naming/message policy approved;
+corrected candidate acceptance and publication remain reserved.

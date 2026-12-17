@@ -6,7 +6,7 @@
 # Definitions only: sourcing this file neither initializes nor emits anything.
 # Private storage uses function positional parameters, which POSIX restores
 # after a call. No scratch globals, local extension, eval, or action subshell.
-# AAR_* result globals describe the last COMPLETED call. Copy them immediately
+# aar_* result globals describe the last COMPLETED call. Copy them immediately
 # for accounting across calls. They are not a stack or an asynchronous API.
 
 _aar_invalid() # Reject an invalid interface call and invalidate prior results
@@ -14,16 +14,16 @@ _aar_invalid() # Reject an invalid interface call and invalidate prior results
     # API misuse must be diagnosable even without working header functions.
     # Empty results mean no action/report was attempted, not success status 0.
     printf '%s\n' "AAR: invalid arguments: $1" >&2 || :
-    AAR_ACTION_RC='' AAR_REPORT_RC='' AAR_EXPECTED_RC='' AAR_REPORT_FAULT=''
-    AAR_ANNOUNCE_RC='' AAR_RESULT_LINE_RC=''
+    aar_action_rc='' aar_report_rc='' aar_expected_rc='' aar_report_fault=''
+    aar_announce_rc='' aar_result_line_rc=''
     return 2
 }
 # @usage _aar_invalid REASON
 # @args $1: fixed interface diagnostic
 # @ret 2; prints to stderr; clears all six AAR result globals
 # @deps printf, :
-# @vars Writes AAR_ACTION_RC, AAR_REPORT_RC, AAR_EXPECTED_RC,
-# @append AAR_REPORT_FAULT, AAR_ANNOUNCE_RC, AAR_RESULT_LINE_RC.
+# @vars Writes aar_action_rc, aar_report_rc, aar_expected_rc,
+# @append aar_report_fault, aar_announce_rc, aar_result_line_rc.
 # @req Private helper; exactly one argument.
 # @rule Do not leave stale successful results after an invalid call.
 
@@ -47,10 +47,11 @@ report_action() # Report a saved action status without losing its original value
     esac
 
     # Frame: action, severity, success text, failure text, expected mask.
-    # The '-' expansion preserves deliberately empty configured messages.
+    # The outer '-' preserves explicit empty arguments even with configuration.
+    # Unset configuration passes empty text, selecting the header defaults.
     # The header decides how empty text and its no_msg sentinel are rendered.
-    set -- "$1" "$2" "${3-${AAR_SUCCESS_MESSAGE-completed}}" \
-        "${4-${AAR_FAILURE_MESSAGE-failed}}" "$(( $1 != 0 ))"
+    set -- "$1" "$2" "${3-${aar_ok_msg-}}" \
+        "${4-${aar_err_msg-}}" "$(( $1 != 0 ))"
     # Expand the saved $? as an operand BEFORE set replaces the shell status.
     # Appending it to this invocation's argv survives nested dependency calls.
     if handle_result "$1" "$3" "$4" "$2"; then
@@ -79,15 +80,15 @@ report_action() # Report a saved action status without losing its original value
     # overwritten these globals; the private positional frame remains intact.
     # Public output bindings are consumed by callers sourcing this library.
     # shellcheck disable=SC2034
-    AAR_ACTION_RC=$1 AAR_REPORT_RC=$6 AAR_EXPECTED_RC=$5
-    AAR_ANNOUNCE_RC=0 AAR_RESULT_LINE_RC=0
+    aar_action_rc=$1 aar_report_rc=$6 aar_expected_rc=$5
+    aar_announce_rc=0 aar_result_line_rc=0
     if [ "$6" -eq "$5" ]; then
-        AAR_REPORT_FAULT=0
+        aar_report_fault=0
     else
-        AAR_REPORT_FAULT=1
+        aar_report_fault=1
     fi
     [ "$1" -eq 0 ] || return "$1"
-    return "$AAR_REPORT_FAULT"
+    return "$aar_report_fault"
 }
 # @usage report_action ACTION_RC LEVEL [OK FAIL]
 # @args $1: captured canonical decimal status 0..255; $2: severity 0..7
@@ -95,14 +96,14 @@ report_action() # Report a saved action status without losing its original value
 # @ret Original nonzero action status; else 1 for reporting fault; else 0.
 # @cont Invalid arguments return 2 and clear all result globals.
 # @deps handle_result, j_msg, decode_right_status, _aar_invalid
-# @vars Reads AAR_SUCCESS_MESSAGE/AAR_FAILURE_MESSAGE (completed/failed), err
+# @vars Reads optional aar_ok_msg/aar_err_msg, err
 # @append (fallback 3), and dependencies' header policy/state.
-# @vars Writes AAR_ACTION_RC, AAR_REPORT_RC, AAR_EXPECTED_RC,
-# @append AAR_REPORT_FAULT (numeric 0/1), AAR_ANNOUNCE_RC=0,
-# @append AAR_RESULT_LINE_RC=0. Dependencies may change their own globals.
+# @vars Writes aar_action_rc, aar_report_rc, aar_expected_rc,
+# @append aar_report_fault (numeric 0/1), aar_announce_rc=0,
+# @append aar_result_line_rc=0. Dependencies may change their own globals.
 # @req Initialized messaging dependencies with the inspected bitmask contract.
 # @rule No application policy, retries, PN dependency or decoder propagation.
-# @note AAR_REPORT_RC is raw handle_result status, not the action status.
+# @note aar_report_rc is raw handle_result status, not the action status.
 # @warn Copy results before another AAR call; guard aggregate return under -e.
 
 _aar_invoke() # Remove the saved presentation frame and execute literal argv
@@ -135,20 +136,20 @@ _aar_complete() # Finish a captured operation and combine presentation outcomes
     report_action "$2" "$7" "$5" "$6" || :
     # Public output bindings are consumed by callers sourcing this library.
     # shellcheck disable=SC2034
-    AAR_ANNOUNCE_RC=$3 AAR_RESULT_LINE_RC=$1
+    aar_announce_rc=$3 aar_result_line_rc=$1
 
     # A failed announcement never cancels or repeats the operation. After
     # completion, action failure wins; presentation-only faults aggregate to 1.
     [ "$2" -eq 0 ] || return "$2"
     if [ "$3" -ne 0 ] || [ "$1" -ne 0 ]; then return 1; fi
-    return "$AAR_REPORT_FAULT"
+    return "$aar_report_fault"
 }
 # @usage _aar_complete LINE_RC ACTION_RC ANN_RC MODE OK FAIL LEVEL LABEL ARGV...
 # @args Private positional frame captured by _aar_run
 # @ret Original nonzero action status; else 1 for presentation fault; else 0.
 # @deps j_msg, report_action
 # @vars Writes six AAR result globals through report_action, then announcement
-# @append and result-line statuses; reads err (fallback 3), AAR_REPORT_FAULT.
+# @append and result-line statuses; reads err (fallback 3), aar_report_fault.
 # @req Valid frame; dependencies return normally without modifying AAR APIs.
 # @rule Complete reporting despite independently failed announcements.
 
@@ -214,21 +215,21 @@ _aar_run() # Keep a private presentation frame across current-shell action calls
 announce_act_report() # Announce and report an ordinary current-shell operation
 {
     # Capture configured messages before invoking the action, which may change
-    # configuration or nest this wrapper. Defaults are values, not global writes.
+    # configuration or nest this wrapper. Unset values select the header defaults; no global writes.
     case ${1-} in
         --silent)
             shift
-            _aar_run silent "${AAR_SUCCESS_MESSAGE-completed}" \
-                "${AAR_FAILURE_MESSAGE-failed}" "$@"
+            _aar_run silent "${aar_ok_msg-}" \
+                "${aar_err_msg-}" "$@"
             ;;
         --output)
             shift
-            _aar_run output "${AAR_SUCCESS_MESSAGE-completed}" \
-                "${AAR_FAILURE_MESSAGE-failed}" "$@"
+            _aar_run output "${aar_ok_msg-}" \
+                "${aar_err_msg-}" "$@"
             ;;
         *)
-            _aar_run output "${AAR_SUCCESS_MESSAGE-completed}" \
-                "${AAR_FAILURE_MESSAGE-failed}" "$@"
+            _aar_run output "${aar_ok_msg-}" \
+                "${aar_err_msg-}" "$@"
             ;;
     esac
 }
@@ -238,9 +239,9 @@ announce_act_report() # Announce and report an ordinary current-shell operation
 # @ret Original nonzero action status; else 1 for any captured presentation
 # @append fault; else 0. Invalid arguments return 2 with empty results.
 # @deps _aar_run and its messaging dependencies; supplied action
-# @vars Reads AAR_SUCCESS_MESSAGE/AAR_FAILURE_MESSAGE (completed/failed), err;
-# @append writes AAR_ACTION_RC, AAR_REPORT_RC, AAR_EXPECTED_RC,
-# @append AAR_REPORT_FAULT, AAR_ANNOUNCE_RC, AAR_RESULT_LINE_RC.
+# @vars Reads optional aar_ok_msg/aar_err_msg, err;
+# @append writes aar_action_rc, aar_report_rc, aar_expected_rc,
+# @append aar_report_fault, aar_announce_rc, aar_result_line_rc.
 # @req Action must return normally, explicitly handle errors and preserve AAR
 # @append function definitions/result bindings. Header must be initialized.
 # @rule Default output mode preserves the established LEVEL LABEL ARGV API.

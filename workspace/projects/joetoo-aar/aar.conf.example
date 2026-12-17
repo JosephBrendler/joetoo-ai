@@ -1,5 +1,9 @@
 # Optional assignments for an application's trusted user configuration file.
 # The library does not source files or overwrite the caller's configuration.
-AAR_SUCCESS_MESSAGE=completed
-AAR_FAILURE_MESSAGE=failed
+# Unset or empty: use handle_result defaults (success! / error!).
+# Uncomment to override descriptive text for this application.
+# aar_ok_msg=completed
+# aar_err_msg=failed
+# To suppress descriptive text after header initialization: aar_ok_msg="$no_msg"
+# and/or aar_err_msg="$no_msg".
 # Severity, presentation mode and label are explicit per-call operands.

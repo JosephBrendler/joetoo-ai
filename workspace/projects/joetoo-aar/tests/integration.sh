@@ -26,6 +26,8 @@ case ${1-normal} in
     calls-nounset) set -u ;;
 esac
 set -e
+# Start from header-owned defaults, independent of inherited environment.
+unset aar_ok_msg aar_err_msg
 
 require() # Stop integration qualification at the first mismatched result
 {
@@ -49,26 +51,65 @@ integration_action() # Mutate state and optionally emit controlled action output
 case ${1-normal} in
     normal|calls-nounset)
         announce_act_report --silent "$notice" 'real quiet success' integration_action silent 0
-        require "$AAR_ACTION_RC/$AAR_REPORT_RC/$AAR_REPORT_FAULT" 0/0/0 header-success
+        require "$aar_action_rc/$aar_report_rc/$aar_report_fault" 0/0/0 header-success
         require "$INTEGRATION_STATE" changed header-current-shell
         # Sentinel and paired empty text use the header's existing policy.
         report_action 0 "$notice" "$no_msg" "$no_msg"
-        require "$AAR_REPORT_RC" 0 header-no-msg-sentinel
+        require "$aar_report_rc" 0 header-no-msg-sentinel
         if report_action 23 "$info" '' ''; then
             require success failure header-empty-message-failure
         else
-            require "$?/$AAR_REPORT_RC" 23/1 header-empty-message-failure
+            require "$?/$aar_report_rc" 23/1 header-empty-message-failure
         fi
         if announce_act_report "$info" 'real output failure' integration_action output 37; then
             require success failure header-failed-action
         else
-            require "$?/$AAR_ACTION_RC/$AAR_REPORT_RC/$AAR_REPORT_FAULT" 37/37/1/0 header-action-failure
+            require "$?/$aar_action_rc/$aar_report_rc/$aar_report_fault" 37/37/1/0 header-action-failure
         fi
         # Exercise real delivery and log writing exclusively in the test root.
         QUIET=$FALSE LOGGING=$TRUE
         announce_act_report --output "$notice" 'real visible success' integration_action output 0
-        require "$AAR_REPORT_RC/$AAR_ANNOUNCE_RC/$AAR_RESULT_LINE_RC" 0/0/0 header-visible-success
+        require "$aar_report_rc/$aar_announce_rc/$aar_result_line_rc" 0/0/0 header-visible-success
         grep -q 'real visible success' "$logFile"
+        # Inspect actual descriptive output without requiring a particular
+        # colour or status glyph. AAR's explicit empty operands must reach
+        # handle_result even when caller configuration supplies other text.
+        report_action 0 "$notice" > "$TEST_TMP/default-ok" 2>&1
+        grep -Fq 'success!' "$TEST_TMP/default-ok"
+        if report_action 37 "$notice" > "$TEST_TMP/default-err" 2>&1; then
+            require success failure default-error-status
+        else
+            require "$?" 37 default-error-status
+        fi
+        grep -Fq 'error!' "$TEST_TMP/default-err"
+        aar_ok_msg=custom-success aar_err_msg=custom-failure
+        announce_act_report --silent "$notice" custom integration_action silent 0 > "$TEST_TMP/custom-ok" 2>&1
+        grep -Fq 'custom-success' "$TEST_TMP/custom-ok"
+        if report_action 37 "$notice" > "$TEST_TMP/custom-err" 2>&1; then
+            require success failure custom-error-status
+        else
+            require "$?" 37 custom-error-status
+        fi
+        grep -Fq 'custom-failure' "$TEST_TMP/custom-err"
+        report_action 0 "$notice" '' '' > "$TEST_TMP/explicit-empty" 2>&1
+        grep -Fq 'success!' "$TEST_TMP/explicit-empty"
+        report_action 0 "$notice" "$no_msg" "$no_msg" > "$TEST_TMP/sentinel" 2>&1
+        require "$aar_report_rc" 0 sentinel-report-status
+        if grep -Eq 'success!|custom-success' "$TEST_TMP/sentinel"; then
+            require visible suppressed sentinel-descriptive-text
+        fi
+        grep -Fq 'Ok' "$TEST_TMP/sentinel"
+        if report_action 37 "$notice" "$no_msg" "$no_msg" > "$TEST_TMP/sentinel-err" 2>&1; then
+            require success failure sentinel-error-status
+        else
+            require "$?/$aar_report_rc" 37/1 sentinel-error-status
+        fi
+        if grep -Eq 'error!|custom-failure' "$TEST_TMP/sentinel-err"; then
+            require visible suppressed sentinel-error-description
+        fi
+        grep -Fq '!!' "$TEST_TMP/sentinel-err"
+        unset aar_ok_msg aar_err_msg
+        printf '%s\n' 'PASS real-header default, custom, explicit-empty and suppression policy'
         printf '%s\n' 'PASS real-header success, failure, state, output, logging'
         ;;
     log-fault)
@@ -77,8 +118,8 @@ case ${1-normal} in
         if report_action 0 "$notice"; then
             require success failure header-log-fault
         else
-            require "$?/$AAR_ACTION_RC/$AAR_REPORT_FAULT" 1/0/1 header-log-fault
-            require "$(( AAR_REPORT_RC & 16 ))" 16 header-log-bit
+            require "$?/$aar_action_rc/$aar_report_fault" 1/0/1 header-log-fault
+            require "$(( aar_report_rc & 16 ))" 16 header-log-bit
         fi
         printf '%s\n' 'PASS real-header logging fault'
         ;;
@@ -96,7 +137,7 @@ case ${1-normal} in
         # @ret 1 on first call, 0 thereafter; test-only dependency replacement
         # @vars Increments TEST_EMITS in this child process.
         report_action 0 "$notice"
-        require "$AAR_REPORT_RC/$AAR_REPORT_FAULT" 0/0 header-hidden-text-failure
+        require "$aar_report_rc/$aar_report_fault" 0/0 header-hidden-text-failure
         printf '%s\n' 'DEPENDENCY DEFECT: handle_result lost descriptive emit failure'
         ;;
     metadata)

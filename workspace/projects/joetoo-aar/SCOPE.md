@@ -25,6 +25,10 @@ Acceptance targets for review:
   unchanged header dependencies and actual metadata extraction where practicable.
 - Record source identities, unavailable checks and inherited defects accurately.
 
+On 2026-12-17 the maintainer authorized the bounded PR #44 correction:
+lowercase result and optional message variables, header-owned defaults and
+suppression, focused tests, documentation and evidence. No header changes.
+
 No integration acceptance, native fleet qualification or application regression
 execution is part of this effort. Existing KWin regressions do not exercise
 these independent candidates; the focused suite is their regression suite.

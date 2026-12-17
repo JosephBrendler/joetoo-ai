@@ -35,8 +35,10 @@ another branch and was read using `git show`, without switching that branch.
 The [publication inventory](MANIFEST) retains source, tests and the focused
 qualification records. Generated run/delivery directories and the redundant local
 `evidence/candidate.patch` snapshot are ignored and excluded from publication.
-The functional source and test bytes are unchanged from that qualified snapshot.
-README/HANDOFF record subsequent publication authorization and inventory review.
+The original qualification snapshot is retained as historical evidence.
+The approved pre-acceptance naming and message-policy correction is described
+in [correction evidence](evidence/pre-acceptance-correction-2026-12-17.md).
+Default descriptions and suppression remain owned by `handle_result`.
 The [published branch](https://github.com/JosephBrendler/joetoo-ai/tree/task/joetoo-aar-development/workspace/projects/joetoo-aar)
 and its PR diff are the review source after publication. Acceptance and integration
 remain pending.
