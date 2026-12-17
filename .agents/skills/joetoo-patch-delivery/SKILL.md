@@ -89,6 +89,46 @@ complete or correct.
   accommodate them. If complete verification must occur in the maintainer's
   checkout, disclose that limitation and require it before real application.
 
+### Exact source and permission custody
+
+Before producing a patch, establish the complete exact bytes of each existing
+target that will be modified, removed or relocated. A known clean committed
+target at the pinned revision is sufficient; a reported or reasonably suspected
+local edit to a target requires its complete actual contents (uploaded file,
+accessible checkout, or reconstruction verified against its full identity).
+Unknown changed target contents are a blocking prerequisite, not an invitation
+to guess hunks. Use existing conversation evidence to avoid redundant status
+requests; ask only for missing target identities or bytes. Unrelated dirty files
+may remain if their custody and exclusion are established. A generator may
+construct the candidate locally from complete pinned sources if producer bytes
+cannot be transferred; do not claim the generated patch has already passed.
+
+Record separately: (1) Git blob ID (content), (2) Git tree/index mode (file type
+and executable classification), and (3) actual filesystem permission bits.
+Neither blob IDs nor content checksums encode permissions. Git mode 100755
+can describe a file with actual mode 0700; a shebang does not establish mode.
+Inspect actual permission bits, not just Git status. Preserve them on content
+edits, temporary replacement, copies and relocations; preserve Git mode
+independently. Never normalize to 0644/0755 or change permissions to silence
+lint. Pin and qualify intentional mode changes separately. If actual recipient
+permissions are unknown, obtain or record them at preflight and verify that the
+real application preserves them; do not assert unobserved permissions. Git
+application may recreate files under umask; if qualification demonstrates
+mode drift, explicitly preserve/restore the recorded prior modes for only
+the authorized targets, checking their content identities first.
+
+### Maintainer refinements after delivery
+
+The original expected-output manifest and PASS record describe the exact
+candidate qualified at delivery. Retain them unchanged. A later intentional
+maintainer edit is a new source state, not a retroactive failure of that record.
+Compare the actual complete refined source with the qualified candidate;
+classify documentation, executable and permission differences separately,
+perform proportionate qualification, and record new identities and acceptance.
+Do not overwrite refinements or rewrite the old verifier to accept new bytes.
+An unexplained mismatch before initial verification remains a delivery failure.
+The exact-source prerequisite above applies to every subsequent patch.
+
 ## 2. Construct the complete patch against the correct source state
 
 - Prepare **complete baseline and candidate files** in an isolated staging area preserving full Git-root-relative directory structure.
@@ -183,6 +223,80 @@ the fail-closed behavior and leave the real checkout unchanged.
 
 **Preflight output must distinguish temporary application from actual application.** For example, label output `TEMPORARY PREFLIGHT FIXTURE` and state `Real checkout unchanged`. `Applied patch ... cleanly` printed by the preflight is not an indication that the user's real file has been modified.
 
+### Select the actual language checker (`validate_scripts`)
+
+The current published Joetoo validator accepts at most one positional target,
+a file or directory (default: invocation directory). Directory targets walk
+recursively. Examples (run from a directory that contains the intended stub
+or use an explicit stub):
+
+```bash
+validate_scripts ./path/to/script
+validate_scripts ./path/to/directory/
+validate_scripts -s ./path/to/script
+validate_scripts -l ./path/to/script
+validate_scripts -l ./path/to/directory/
+validate_scripts -lC ./path/to/shell_library
+validate_scripts -lC ./path/to/directory/
+validate_scripts -l -C=./script_header_joetoo.shellcheck_filtered_stub ./path/to/shell_library
+
+# End of commands
+
+```
+
+Without a mode flag the normal default is syntax checking; `-s` explicitly
+selects syntax, `-l` selects lint (last `-s`/`-l` wins). For recognized shell
+scripts lint uses ShellCheck; for recognized Python 3 scripts it uses Pylint
+(syntax mode parses the Python AST). Perl uses `perl -c` in both modes.
+`-C` requires lint mode and adds static ShellCheck context only. With `-C`,
+search from the target directory toward the physical invocation directory for
+`script_header_joetoo.shellcheck_filtered_stub`; `-C=FILE` selects an explicit
+readable context file. Missing required context is a failure. The stub is not
+executed. This is useful for shell scripts sourcing `script_header_joetoo`,
+and especially for function libraries using its functions, variables and
+conventions whose caller, rather than the library, sources the header.
+
+For recognized Python and Perl scripts, `-C` adds no context and is unnecessary
+but harmless with `-l`. This does not mean arbitrary shebang-less inputs are
+safe: directory traversal skips shebang-less files; the special explicit
+single-file `-lC` path treats a shebang-less file as Bash. Use that exception
+only for an actual compatible shell library. Explicitly qualify other
+shebang-less sources with appropriate language tools (e.g. Python AST/Pylint,
+shell syntax/ShellCheck); do not add a shebang or misclassify a module solely
+for validator coverage. `validate_scripts` is not a C/C++ or JavaScript
+checker: use Cppcheck and real build/syntax qualification for C/C++, ESLint
+and appropriate Node/embedded-JS syntax/tests for JS. Apply the same evidence,
+decision, scoped-remediation and validation paradigm. Verify installed tool
+versions/help and actual per-file checking; ingestion or exit zero alone does
+not establish coverage.
+
+### Permission-sensitive fixtures and integrated invocation
+
+Explicitly establish and verify a test fixture's required actual mode after
+creation when its permissions are part of the test. Creation-mode arguments
+are affected by umask; a deliberately insecure directory requested as 0755
+may actually be 0700. Use disposable test resources, not real production
+paths. Qualify relevant cases under representative inherited masks (for
+example 0022 and 0077), without changing the interactive shell's umask.
+Qualify the real integrated wrapper's parent environment: cwd, umask,
+exports, interpreter, resource paths and prerequisites. A passing independent
+child invocation is not proof of success under its actual caller. Reproduce
+relevant conditions safely; do not weaken production policy or test expectations
+merely to pass. Record what ran and what remains unrun.
+
+### Progress and complete evidence
+
+Stream long-running qualification output while retaining full logs where
+practical. For silent work, provide stage announcements, periodic elapsed-time
+reports, or actual completed-work progress; never invent percentages. In
+suitable interactive shell workflows already using `script_header_joetoo`,
+consider `progress_inline CURRENT TOTAL` (positive total, valid completed
+step); inspect the installed contract and `/usr/bin/demonstrate_header`.
+Keep terminal controls out of noninteractive evidence logs and restore any
+modified terminal state on failure or interruption. No new header dependency
+is needed for a Python preflight. Preserve action exit status independently
+of logging and progress presentation.
+
 ## 5. Bundle related deliverables in one verified ZIP
 
 **Default for a patch + preflight, several ordered patches, or other companion files: ONE versioned ZIP download.** A single verified archive gives the maintainer one file to download, one extraction directory, one checksum check, and one consistent set of relative paths. This workflow succeeded when separately linked Python preflight downloads were unreliable. It is an **observed workflow improvement**, not a guarantee that ZIP downloads are always more reliable.
@@ -198,7 +312,7 @@ For a preflight-enabled source patch, prefer files directly at ZIP root:
 - `README.txt` or `APPLY_INSTRUCTIONS.md` (exact filenames, prerequisites, sequence, checks, stop conditions)
 - `SHA256SUMS` (checksum lines for **every other bundle file**, including README; do not include the ZIP or checksum file itself)
 
-The README must identify which script is **preflight-only**, the exact checkout/apply cwd, patch order, expected source state, expected changed paths, and the two separate decisions: **(1) extract, verify checksums, preflight; (2) only after PASS, apply to the real checkout**. Preflight output must explicitly identify any `git apply` as occurring in a disposable fixture.
+The README must identify which script is **preflight-only**, the exact checkout/apply cwd, patch order, expected source state, expected changed paths, and the five separate phases in section 6 (preflight, preview, apply, verify, optional detailed review). Preflight output must explicitly identify any `git apply` as occurring in a disposable fixture.
 
 **Version replacements unambiguously.** If a bad patch, validator, or ZIP is corrected, publish a distinct basename (`_v2`, `-revised`, etc.) for the replacement bundle. State which older bundle is obsolete. Avoid `*.zip` or `*.patch` wildcards that might accidentally choose stale content. Do not overwrite an existing extraction directory: choose a new versioned directory or stop and reconcile.
 
@@ -217,171 +331,163 @@ A `SHA256SUMS` check detects corrupted or mismatched bundle contents; it does no
 
 If offering a standalone patch as an alternative, use a separately complete, tested path from that download to application. **Never** tell a ZIP-only recipient to run `git apply` on a hypothetical standalone download path, and do not refer to a bundled Python script as if it were already in `~/Downloads` outside the extraction directory.
 
-## 6. Maintainer workflow: 
-1. extraction and preflight within a subsell first (maintainer will copy results to return to ai assistant for confirmationthen). Do not include maintainer-preview diff commands in the preflight snippet.
-2. maintainer preview diff using a separate copy/paste snippet, if accepted, then - 
-3. apply patch within a subshell (maintainer will copy results to return to ai assistant for confirmationthen)
-4. run post-application validation (maintainer will copy results to return to ai assistant for confirmationthen)
-5. submit copy/pasted output with results from relevant steps to ai assistanc with clarifying observatons or further instructions for next step
+## 6. Maintainer workflow
+
+Deliver all five applicable, independently runnable command blocks **in one
+response**, in order, and mirror them in bundled `APPLY_INSTRUCTIONS.md`:
+
+1. **Preflight:** integrity/extraction, exact input checks, isolated application
+   and applicable qualification; no changes to the actual checkout.
+2. **Preview:** full proposed diff, including new/deleted files; no checkout
+   changes. Inspect the proposed content before authorizing application.
+3. **Apply:** only after a successful preflight and deliberate maintainer review;
+   reconfirm identities, check/apply verbosely, detect every skipped or missing
+   path. No automatic application after preflight.
+4. **Verify:** independently check actual output bytes, modes, paths, whitespace
+   and applicable qualification; no reapplication. Exact candidate parity may
+   carry forward tests already established in preflight when the relevant
+   environment and dependencies are unchanged; explain any remaining checks.
+
+5. **Detailed review (optional to run):** show the complete resulting diff
+   in a separate block, including new files. Use a temporary index or handle
+   the expected difference exit status from no-index comparisons explicitly.
+   Compare against the preview. Leave the real index untouched.
+
+Keep phase 4 concise enough to paste back. Include short test results,
+status with untracked paths and a summary. Keep full evidence dumps and
+unbounded logs separate. Exercise all five blocks against the delivery.
+Do not print full diffs in phases 1, 3 or 4 (including from companion scripts).
+Summary stats, pathname lists, whitespace checks and concise error excerpts
+are appropriate. For a small standalone patch, phase 1 may be a lightweight
+read-only applicability check; preserve the five phases unless the maintainer
+explicitly approves the existing small-patch exception in section 6.3.
 
 ### 6.1 Mandatory conversational delivery of runnable commands
 
-The assistant's delivery response must be operationally self-contained. A download link, description of the verification procedure, or reference to commands in a bundled README is not sufficient.
+Provide the artifact link first, then all five complete copy/paste blocks in
+the same response. Do not substitute “see the bundled README”, wait for a
+second response or combine the preview into preflight. The maintainer may
+return outputs at any gate but need not request subsequent snippets. Each
+block uses its own explicit paths, intended cwd, pager overrides, explanatory
+failure diagnostics and a subshell where appropriate. End shell blocks with
+`# End of commands` and a blank line before the closing fence. Honor the
+repository's no-signing/no-publication boundary. Check every actual path,
+filename and checksum against the delivered bundle.
 
-For every patch delivery, present the complete, copy-and-paste-ready shell command blocks in the conversational response, using actual verified filenames, paths, prerequisite source states, checksums, and expected changed-file paths.
+### 6.2 Five-phase ZIP workflow and preflight receipt
 
-Present the applicable phases separately and in execution order:
+Lead with the ZIP link and require extraction into a fresh directory. Verify
+ZIP integrity, listing and SHA256SUMS before running any companion code.
+For a companion qualification preflight, publish a small durable PASS receipt
+beside the extracted delivery only after all required checks succeed. Remove
+or invalidate a stale receipt before a new preflight; write the new receipt
+atomically. Bind it to the pinned revision/branch, exact patch or generated
+patch checksum, relevant input bytes and modes, expected outputs, and the
+applicable qualification contract. Phase 3 must verify the receipt and
+reconfirm current input identities; missing, stale, changed or failed evidence
+blocks application. Do not rely on a shell variable exported inside a prior
+subshell; it cannot persist into the next snippet. A receipt is local custody
+evidence, not a signature or a substitute for human preview. Keep validation
+proportionate and do not make a new confirmation turn mandatory.
 
-1. **Download:** provide the verified artifact link and identify its expected download location.
-2. **Extraction and preflight:** verify archive integrity and checksums, extract into a fresh directory, and run the isolated preflight without modifying the maintainer's checkout.
-3. **Preview diff** provide copy/pasteable command(s) in separate snippent
-3. **Actual application:** explicitly condition this phase on successful preflight. Verify the required working-source state, inspect the patch, perform `git apply --check`, apply with verbose output, reject skipped paths, and verify resulting files and hashes.
-4. **Post-application validation:** provide the applicable syntax, lint, regression, whitespace, file-permission, and working-tree checks as independently repeatable commands.
-5. **Maintainer review:** provide commands for examining the complete changes, including new or untracked files that ordinary `git diff` does not display.
-
-Do not substitute instructions such as "see the bundled README" for any required command block. The bundled README remains necessary as a durable, portable reference, but supplements rather than replaces the conversational instructions.
-
-When local generation of a patch is necessary, explain the limitation, identify the generated patch and checksum filenames, and provide complete commands for both generation/preflight and subsequent application. Never assume that a patch was generated merely because a generator was delivered.
-
-For every runnable command block:
-
-- Use the exact intended working directory.
-- Use explicit, verified filenames rather than wildcard artifact selection.
-- Follow the repository's noninteractive Git and shell-snippet conventions.
-- End with a harmless Bash comment and an additional blank line before the closing code fence.
-- Identify expected successful results and explicit stop conditions.
-- Do not include commit, push, merge, installation, or deployment commands unless specifically authorized.
-
-Before delivery, reconcile every conversational command block with the actual artifact contents and bundled instructions. Treat inconsistent filenames, paths, hashes, or prerequisites as delivery defects.
-
-For a preflight-enabled delivery, give the actual, filled-in preflight command first. **Only after a `PASS` should the recipient apply any patch to the real checkout.** The example below is a template; substitute the real delivered names and paths before publication:
-
-Every prerequisite check that can terminate a recipient command block must emit an explanatory diagnostic on failure. Avoid silent termination caused by a bare test command combined with set -e.
+Use exact verified names in real deliveries. The following illustrates the
+command responsibilities for a companion script (its CLI is delivery-specific,
+not a universal interface); adapt to the implemented companion:
 
 ```bash
 (
     set -euo pipefail
-    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
-    python3 "$HOME/Downloads/actual-preflight.py"
-)
-
-# End of commands
-
-```
-
-For actual application, use a subshell so a failure does not terminate the maintainer's interactive Bash session. Check both Git's exit status **and** its `--verbose` messages, including skipped-patch detection; verify each expected target after each step. A template for **one** patch:
-
-```bash
-(
-    set -euo pipefail
-    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
-    patch="$HOME/Downloads/actual-name.patch"
-    test -f "$patch"
-
-    git --no-pager apply --stat "$patch"
-    git --no-pager apply --check --whitespace=error "$patch"
-    output=$(git --no-pager apply --verbose --whitespace=error "$patch" 2>&1) || {
-        printf '%s\n' "$output" >&2
-        exit 1
-    }
-    printf '%s\n' "$output"
-    if [[ $output == *"Skipped patch"* ]] ||
-       [[ $output != *"Applied patch workspace/projects/joetoo-kwin/libexec/joetoo-kwind cleanly."* ]]; then
-        printf 'STOP: intended broker patch was not verified as applied\n' >&2
-        exit 1
-    fi
-
-    git --no-pager diff --check
-    python3 -m py_compile libexec/joetoo-kwind
-    git --no-pager status --short
-)
-
-# End of commands
-
-```
-
-**Template caveats:** use the **actual expected path(s)** in the applied-message checks; this example is only for an update to `joetoo-kwind`. For a series, loop over the exact ordered filenames, and check all expected paths for each patch. Do not rely on `git apply --stat` alone, a broad `*.patch` glob, or the presence of a preflight output message to claim real application.
-
-`set -euo pipefail` helps stop on failed commands, and the subshell keeps `exit` from terminating the parent interactive shell. **Neither restores changes already made to disk.** If an unexpected failure occurs after a successful first application, **stop and inspect** rather than automatically rolling back or continuing.
-
-For simple single patches without a preflight, the recipient instructions must still cover path, branch/source-state expectations, `--stat`, `--check`, actual `--verbose` application, skip detection, syntax/focused tests where applicable, and post-apply status.
-
-### 6.2 ZIP workflow: two deliberate phases, using extracted paths
-
-When delivering a ZIP, **lead with the ZIP link** and state clearly that it must be unzipped. Supply the following **two separate runnable phases** with actual filenames substituted. The names below are templates, not user-ready instructions.
-
-**Phase 1a — extract, verify checksums, run isolated preflight; no checkout edits:**
-
-```bash
-(
-    set -euo pipefail
-    archive="$HOME/Downloads/actual-increment-bundle.zip"
-    extract_dir="$HOME/Downloads/actual-increment-extracted"
-
-    test -f "$archive"
-    if [[ -e $extract_dir ]]; then
-        printf 'STOP: extraction directory already exists: %s\n' "$extract_dir" >&2
-        exit 1
-    fi
+    export LC_ALL=C GIT_PAGER=cat PAGER=cat
+    archive="$HOME/Downloads/actual-bundle.zip"
+    dest="$HOME/Downloads/actual-bundle"
+    [[ -f $archive && ! -e $dest && ! -L $dest ]] || { echo 'STOP: archive or destination'; exit 1; }
     unzip -t "$archive"
     unzip -l "$archive"
-    mkdir -p "$extract_dir"
-    unzip "$archive" -d "$extract_dir"
-    (cd "$extract_dir" && sha256sum -c SHA256SUMS)
-
-    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
-    python3 "$extract_dir/actual-preflight.py"
+    mkdir "$dest"
+    unzip "$archive" -d "$dest"
+    (cd "$dest" && sha256sum -c SHA256SUMS)
+    cd "$HOME/joetoo-ai"
+    python3 -B "$dest/preflight.py"
 )
 
 # End of commands
 
-
 ```
-
-**Phase 1b - only after a preflight PASS, maintainer previews diff**
-```bash
-# command(s) to present diff to maintainer for preview
-
-# End of commands
-
-
-```
-
-**Phase 2 — only after preflight PASS, apply the verified extracted patch:**
 
 ```bash
 (
     set -euo pipefail
-    cd "$HOME/joetoo-ai/workspace/projects/joetoo-kwin"
-    patch="$HOME/Downloads/actual-increment-extracted/actual-name.patch"
-
-    test -f "$patch"
-    git --no-pager apply --stat "$patch"
-    git --no-pager apply --check --whitespace=error "$patch"
-    output=$(git --no-pager apply --verbose --whitespace=error "$patch" 2>&1) || {
-        printf '%s\n' "$output" >&2
-        exit 1
-    }
-    printf '%s\n' "$output"
-    if [[ $output == *"Skipped patch"* ]] ||
-       [[ $output != *"Applied patch workspace/projects/joetoo-kwin/libexec/joetoo-kwind cleanly."* ]]; then
-        printf 'STOP: expected path was not reported applied\n' >&2
-        exit 1
-    fi
-    git --no-pager diff --check
-    python3 -m py_compile libexec/joetoo-kwind
-    git --no-pager status --short
+    dest="$HOME/Downloads/actual-bundle"
+    [[ -f $dest/actual.patch ]] || { echo 'STOP: patch missing'; exit 1; }
+    (cd "$dest" && sha256sum -c SHA256SUMS)
+    cat "$dest/actual.patch"
 )
 
 # End of commands
 
 ```
 
-The two examples use one broker file, one patch, and a bundled `SHA256SUMS`. Replace all names and expected paths for the actual delivery; adapt the path check for multiple files, new files, or deletions. If the bundle contains multiple ordered patches, apply and verify them one by one, in the documented order. Do not make successful preflight *automatically* apply anything to the real checkout.
+```bash
+(
+    set -euo pipefail
+    export LC_ALL=C GIT_PAGER=cat PAGER=cat
+    dest="$HOME/Downloads/actual-bundle"
+    cd "$HOME/joetoo-ai"
+    (cd "$dest" && sha256sum -c SHA256SUMS)
+    python3 -B "$dest/preflight.py" --check-input
+    git --no-pager apply --check --whitespace=error "$dest/actual.patch"
+    output=$(git --no-pager apply --verbose --whitespace=error "$dest/actual.patch" 2>&1) || {
+        printf '%s\n' "$output" >&2; exit 1;
+    }
+    printf '%s\n' "$output"
+    [[ $output != *'Skipped patch'* && $output == *'Applied patch actual/path cleanly.'* ]] || {
+        echo 'STOP: expected application messages absent'; exit 1;
+    }
+)
 
-The extraction path in Phase 2 **must match** Phase 1. If a directory already exists, stop; choose an explicit new versioned directory and update both phases rather than silently extracting over stale files. `set -euo pipefail` and the subshell catch many failures without closing the interactive shell, but neither supplies rollback after a partial real application.
+# End of commands
 
-**Self-contained recipient commands:** each runnable block must assign its own patch/archive path **inside that block** and verify the named file exists. Do not rely on a `$patch` variable left in the maintainer's interactive shell or an earlier snippet. A checksum check must cover the same explicitly assigned file that subsequent patch commands will use.
+```
+
+```bash
+(
+    set -euo pipefail
+    export LC_ALL=C GIT_PAGER=cat PAGER=cat
+    dest="$HOME/Downloads/actual-bundle"
+    cd "$HOME/joetoo-ai"
+    (cd "$dest" && sha256sum -c SHA256SUMS)
+    python3 -B "$dest/preflight.py" --verify
+    git --no-pager diff --check
+    git --no-pager status --short --untracked-files=all
+)
+
+# End of commands
+
+```
+
+```bash
+(
+    set -euo pipefail
+    export LC_ALL=C GIT_PAGER=cat PAGER=cat
+    dest="$HOME/Downloads/actual-bundle"
+    cd "$HOME/joetoo-ai"
+    (cd "$dest" && sha256sum -c SHA256SUMS)
+    python3 -B "$dest/preflight.py" --review
+)
+
+# End of commands
+
+```
+
+The illustrated `--review` verifies actual outputs and displays their diff.
+The companion's `--check-input` in this illustration must actually enforce
+its PASS receipt; `--verify` must independently establish output parity.
+For generated patches, preview and apply the exact generated artifact and
+verify its receipt-bound hash; bundle checksums alone do not cover it.
+Use the actual expected path messages for every patch and prescribed cwd,
+including nested project paths. For ordered patches verify each stage before
+continuing. A subshell protects the interactive shell but is not rollback.
+Never overwrite an extraction directory or blindly retry a partial apply.
 
 ### 6.3 Small-patch interactive review and application
 
@@ -436,7 +542,7 @@ A patch response is incomplete unless it contains, in this order:
 1. **Exact artifact links:** ZIP **first** when it is the selected delivery format (explicitly **requires unzip**); standalone `.patch` first for a patch-only delivery. Link companion files separately only when actually offered and supported by their own instructions.
 2. **Applicability:** repository, nested project path, branch, pinned commit, *expected working-file source state*, required patch order, and known uncommitted-state limitations.
 3. **Exact contents:** modified/new/deleted files and targeted categories; no vague “includes docs.”
-4. **Copy-and-run instructions:** preflight **before** real application, then correct-format actual application, with exact filenames and paths. Include unzip before use if relevant.
+4. **Copy-and-run instructions:** all five separate phases in one response (preflight, preview, apply, verify, optional detailed review), with exact filenames and paths. Include unzip before use if relevant.
 5. **Verification actually performed:** fixture root/cwd, sequential apply result, complete-file syntax/AST or focused-test results, post-apply output parity, and explicit unrun checks. Distinguish local preflight from human-side validation.
 6. **Expected observable results:** precise `git status --short` entries, content-check result, lint changes if known, and whether unrelated modifications remain intact.
 7. **Stop conditions and disposition:** what to do on divergence, what files supersede old versions, and maintainer responsibility for review/commit/push.
@@ -459,7 +565,11 @@ A patch response is incomplete unless it contains, in this order:
 - [ ] Every temporary Git fixture stays commit-free (`HEAD` is unborn); no script invokes `git commit`, tampers with signing policy, or requests a GPG passphrase.
 - [ ] If ZIP: archive layout, regular-file/path safety, listing, extraction into a fresh directory, each checksum, README filenames, and extracted byte parity were verified.
 - [ ] All download links point to files that exist now; replacement versions and the exact extracted relative paths are unambiguous.
-- [ ] ZIP instructions use two distinct phases: download/extract/checksum/preflight, then deliberate real checkout application after PASS; all workflows stop on failures.
+- [ ] Exact complete bytes of every affected existing target are known; unknown local edits block production; unrelated dirty files are preserved.
+- [ ] Git blob, Git mode and actual filesystem permissions are accounted for independently; intentional changes are recorded.
+- [ ] All five runnable phases appear in order in one response and in the bundle instructions; full diff display is confined to preview and optional detailed review (unless the explicit small-patch exception applies).
+- [ ] Companion preflight PASS receipt binds the exact patch, inputs, outputs and qualification; application reconfirms inputs and rejects absent/stale receipts. Verification is independently runnable without reapplying.
+- [ ] Actual checker selection/coverage, relevant fixture modes and parent environment are established; progress is visible and logs retained for long operations. Do not rerun already established exact-candidate qualification without reason.
 - [ ] Acceptance, commit, and publication remain with the maintainer.
 
 If a required check cannot be completed, **label the deliverable unverified and state the precise limitation**. Do not upgrade a partial-fixture result into a full-source or behavioral guarantee.

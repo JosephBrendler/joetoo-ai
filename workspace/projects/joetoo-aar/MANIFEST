@@ -21,4 +21,8 @@ evidence/source-identities.log
 evidence/maintainability.md
 evidence/delivery-verification.log
 evidence/pre-acceptance-correction-2026-12-17.md
+ARCHITECTURE.md
+evidence/native-pre-acceptance-qualification-2026-12-17.md
+evidence/reporting-family-architecture-review-2026-12-17.md
+evidence/upstream-consumer-compatibility-audit-2026-12-17.md
 evidence/SHA256SUMS

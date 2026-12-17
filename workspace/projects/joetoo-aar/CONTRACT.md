@@ -1,6 +1,77 @@
-# Proposed function-family contract
+# Reporting contracts
 
-## Public calls and results
+## Development interface
+
+The maintainer approved `j_aar`, `hr_rs_ret`, `aar_hr_ret` and `aar_ret`.
+The following concrete design is for qualification in this project only.
+See [ownership and nesting](ARCHITECTURE.md). No shared API has shipped.
+
+| Proposed call | Result |
+|---|---|
+| `right_status [--normal\|--rigorous] STATUS [LEVEL]` | `rs_ret` indicator mask |
+| `handle_result [--normal\|--rigorous] STATUS [OK [FAIL [LEVEL]]]` | `hr_ret` combined mask |
+| `decode_right_status MASK` | `drs_ret` returns the valid mask unchanged, returns 1 on invalid input |
+| `j_aar [--normal\|--rigorous] [--silent\|--output] LEVEL LABEL COMMAND [ARGS...]` | `aar_ret` aggregate action-priority status |
+
+Retain default notice severity for legacy reporting and output mode for
+the wrapper. Preserve status-only calls. Unset or empty text selects header
+defaults. A quoted `"$no_msg"` suppresses only the description. The wrapper
+snapshots `aar_ok_msg` and `aar_err_msg` without rewriting caller configuration.
+Guard missing operands before expansion. Validate decimal action codes
+0..255 and levels 0..7 before arithmetic. Audit historical integer forms
+before tightening accepted inputs. Reject invalid wrapper usage with 2
+before execution and invalidate prior stage results. An action returning
+2 remains distinguishable by its recorded action status.
+
+## Proposed portable mask
+
+| Bit | Value | Meaning and test |
+|---|---:|---|
+| 0 | 1 | Valid action status was nonzero, regardless of output suppression |
+| 1 | 2 | Indicator construction yielded no usable indicator after fallback |
+| 2 | 4 | Missing or invalid action status, no inferred action failure |
+| 3 | 8 | Requested Unicode asset missing unexpectedly, use ASCII fallback |
+| 4 | 16 | A logging failure was positively identified |
+| 5 | 32 | Width lookup or requested cursor positioning failed |
+| 6 | 64 | Invalid severity, preserve bit 0 if the action was valid |
+| 7 | 128 | Descriptive or indicator emission returned failure |
+
+Validate status first, then severity. Stop on invalid input before ordinary
+rendering. Combine independent faults by OR. Preserve the raw child mask
+in `hr_rs_ret`, capture the exact text status in `hr_text_rc` and the
+original operation in `hr_action_rc`. Compare the complete child mask
+with expected 0 or 1. Flag missing as well as extra bits. Leave an
+inconsistent raw result available for diagnosis. In the proposed combined
+mask restore the valid action bit and flag the inconsistency in the detail
+record. Treat a mismatch as reporting trouble even if no higher bit is set.
+
+Proposed extended diagnostic flags in a separate variable are 256 for
+descriptive failure, 512 for indicator delivery failure, 1024 for an
+action-bit discrepancy and 2048 for a failed diagnostic write. Keep them
+out of shell returns. Map delivery failures explicitly to bit 7. Do not
+truncate extended flags and assume the low byte communicates every detail.
+The decoder should use phase-neutral wording for bit 7. Preserve its raw
+mask return and record diagnostic write trouble separately. Existing
+no-argument decoder behavior defaults to zero. Qualify that legacy form
+before changing validation.
+
+`aar_hr_ret` captures `hr_ret`. Keep `aar_action_rc`, `aar_announce_rc`
+and `aar_result_line_rc` separately. Return the original nonzero action
+status, otherwise 1 on primary reporting or announcement failure, else 0.
+Diagnostic delivery never revises that result. For action 42 plus text
+failure and successful indicator delivery, expect `hr_rs_ret=1`,
+`hr_ret=129`, `aar_hr_ret=129` and `aar_ret=42`. With action zero the same
+fault gives 0, 128, 128 and 1. Capture detailed results immediately.
+
+The return variables belong to the function named by their prefix. Set
+each to zero on entry, assign its final value even on early returns and
+never unset it. Only private scratch is removed. The [consumer audit](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
+tracks behavior changes requiring review before integration.
+
+## Checkpoint interface
+The remainder describes the preserved 6c3996e implementation only.
+
+### Public calls and results
 
 `report_action ACTION_RC LEVEL [OK FAIL]` reports an already saved, canonical
 decimal shell status (0..255), at severity 0..7. Message operands are paired;
@@ -47,7 +118,7 @@ and decoder are best effort after a known fault. Decoder return is deliberately
 ignored: its contract returns the input mask, not delivery success. Their
 individual delivery statuses are not additional output bindings.
 
-## POSIX storage and action requirements
+### POSIX storage and action requirements
 
 Each invocation stores its working frame in its own positional parameters.
 Private helpers shift away presentation operands to dispatch quoted `"$@"`;
@@ -90,7 +161,7 @@ builtins is outside this interface's behavioral preservation contract. Interface
 validation precedes reporting; action-status precedence applies to valid calls,
 while malformed calls return the documented interface error 2.
 
-## Rigorous use without a third public API
+### Rigorous use without a third public API
 
 Execute the action directly, immediately save its status, call `report_action`
 conditionally, then immediately copy the result bindings into caller-owned
@@ -108,4 +179,4 @@ The maintainer approved the lowercase result names and optional message
 configuration names, with default/suppression policy delegated to the header.
 Candidate acceptance, explicit mode switches, paired message overrides and
 continue-on-announcement-failure policy remain subject to PR #44 review. No
-lower-level contract change is proposed here.
+lower-level change was part of that checkpoint.

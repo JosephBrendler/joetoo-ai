@@ -1,4 +1,31 @@
-# Qualification result — 2026-12-15
+# Qualification by source revision
+
+The maintainer's [native correction run](evidence/native-pre-acceptance-qualification-2026-12-17.md)
+supersedes the pending rerun request at the end of the correction record.
+It does not qualify the [new design](ARCHITECTURE.md).
+
+## Required redesign coverage — pending
+
+- Exercise legacy operand counts including status only, default severity,
+  explicit empty strings, quoted sentinel, malformed arguments and both
+  modes. Compare output channels, logging, suppression and primary returns.
+- Inject text-only, indicator-only, combined, cursor, asset, log and
+  diagnostic failures. Prove each reachable bit and fallback. Test every
+  raw mask with successful and failed actions, including mismatched bit 0,
+  original statuses 1, 2, 42, 127 and 255 and extended flags above 255.
+- Check zero initialization, early cleanup, stale results and nested calls
+  through actions and diagnostics. Verify one diagnostic owner, no recursive
+  fault loop and no duplicated action. Test literal argv, empty operands,
+  current-shell changes and guarded versus bare strict-mode calls.
+- Compare unchanged and candidate header functions in disposable fixtures.
+  Require native Bash and BusyBox ash checks, POSIX ShellCheck and actual
+  metadata extraction. Separate inherited limitations, unavailable shells
+  and unexpected failures. Retest the corrected arithmetic independently.
+- Exercise [consumer patterns](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
+  with harmless stubs. Check legacy control flow, especially nonzero gates
+  and reset recovery. No live service or application operations.
+
+## Qualification result — 2026-12-15
 
 The results below are the original 2026-12-15 qualification of the candidate
 published at `a0a914b970747f4942783a1f93808edf39b7c1b0`. The current corrected

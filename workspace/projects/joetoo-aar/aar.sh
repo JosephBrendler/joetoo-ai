@@ -212,7 +212,7 @@ _aar_run() # Keep a private presentation frame across current-shell action calls
 # @rule Action runs exactly once in the current shell, even if j_msg fails.
 # @note Does not change shell options, traps, IFS or the caller's argv.
 
-announce_act_report() # Announce and report an ordinary current-shell operation
+j_aar() # Announce and report an ordinary current-shell operation
 {
     # Capture configured messages before invoking the action, which may change
     # configuration or nest this wrapper. Unset values select the header defaults; no global writes.
@@ -249,3 +249,195 @@ announce_act_report() # Announce and report an ordinary current-shell operation
 # @append overwrite prior results. Direct AAR remains available for policy.
 # @warn Guard nonzero returns under -e. No wrapper can preserve arbitrary
 # @append action-function errexit behavior; exit/exec/option/trap changes escape.
+
+right_status()  # (POSIX) right-margin indicator of status $1, per severity $2
+{ rs_ret=0; _rs_CUF_OK="$TRUE"
+  # guard - reject zero args or non integer status code (check in that order)
+  if [ $# -lt 1 ] || ! isint $1 ; then
+    j_msg "-${err}"  "\nError: right_status requires integer status code"
+    return $(( rs_ret | ( 1 << 2 ) ))   # bit 2 = invalid status code
+  fi
+  _rs_status=$1; _rs_lvl=${2:-$notice}  # default to notice severity
+  [ "$_rs_status" -eq 0 ] || rs_ret=$(( rs_ret | ( 1 << 0 ) ))   # bit 0 = surveilled action failed (propogate status)
+  # guard - reject non integer or out of range severity (check in that order)
+  if ! isint "$_rs_lvl" || [ "$_rs_lvl" -lt 0 ] || [ "$_rs_lvl" -gt 7 ] ; then
+    j_msg "-${err}"  "\nError: right_status requires valid integer severity"
+    return $(( rs_ret | ( 1 << 6 ) ))   # bit 6 = invalid severity level passed
+  fi
+  # choose ascii or emoji messages per policy - use _rs_width to know how far from right margin to print status
+  # presently _rs_width=7 in all cases [ Ok ], [ !! ], [ <2-col-emoju> ] are all 6 cols
+  #   plus 1 col to ensure a character ON the right margin does now result it terminal adding extra newline
+  #   (include guard against unset $bin_unicode_chars)
+  if [ "$_rs_status" -eq 0 ]; then
+    if [ "$UNICODE_CAPABLE" ] && [ ! "$UNICODE_DISABLE" ] && [ "$bin_check_mark_button" ]; then
+      [ -z "$bin_check_mark_button" ] && rs_ret=$(( rs_ret | (1 << 3) ))   # bit 3 = emoji failed to render (precook error)
+      _rs_msg="${BBon}[ ${Boff}${bin_check_mark_button} ${BBon}]${Boff}"
+      _rs_width=7
+    else
+      _rs_msg="${BBon}[ ${BGon}Ok ${BBon}]${Boff}"
+      _rs_width=7
+    fi
+  else
+    if [ "$UNICODE_CAPABLE" ] && [ ! "$UNICODE_DISABLE" ] && [ "$bin_cross_mark" ]; then
+      [ -z "$bin_cross_mark" ] && rs_ret=$(( rs_ret | (1 << 3) ))   # bit 3 = emoji failed to render (precook error)
+      _rs_msg="${BBon}[ ${Boff}${bin_cross_mark} ${BBon}]${Boff}"
+      _rs_width=7
+    else
+      _rs_msg="${BBon}[ ${BGon}!! ${BBon}]${Boff}"
+      _rs_width=7
+    fi
+  fi
+  # if _rs_msg is null, the status mmessage was not rendered properly
+  [ -z "$_rs_msg" ] && rs_ret=$(( rs_ret | (1 << 1) ))   # bit 1 = right status failed to render
+  # get termwidth and calculate status position
+  _rs_tw=$(termwidth) || rs_ret=$(( rs_ret | ( 1 << 5 ) ))   # bit 5 = termwidth / CUF failure
+  isint "$_rs_tw" || _rs_tw=80 # default to 80 just in case {though termwidth() should do that anyway}
+  _rs_move=$(( _rs_tw - _rs_width ))
+  [ "$_rs_move" -lt 0 ] && _rs_move=0
+  # apply silence policy to cursor movement like emit will do for printing
+  if [ "$QUIET" ] && [ ! "$INTERACTIVE" ]; then _rs_CUF_OK="$FALSE"; fi
+  # apply severity handling to cursor movement like emit will do for printing
+  if [ "$_rs_CUF_OK" ] ; then
+    # use the passed severity level to gate the d_do logic
+    d_do '
+      #move the cursor. absolute start at left edge, then fwd to calculated position; unset and return if error
+      printf "%b" "\r"
+      if ! CUF "$_rs_move" ; then
+        unset -v _rs_status _rs_lvl _rs_msg _rs_tw _rs_width _rs_move _rs_CUF_OK
+        return $(( rs_ret | ( 1 << 5 ) ))   # bit 5 = termwidth / CUF failure
+      fi
+    ' "$_rs_lvl"
+  fi
+  # verify logging works
+  if [ "$LOGGING" ]; then
+    : >>"$logFile" 2>/dev/null || rs_ret=$(( rs_ret | (1 << 4) ))
+  fi
+
+  # call j_msg with -m -p flags to supress prefix, -t to supress timestamp; -N force newline; _rs_lvl for severity
+  j_msg "-${_rs_lvl}" -m -p -t -N "$_rs_msg"
+
+  [ $? -eq 0 ] || rs_ret=$(( rs_ret | ( 1 << 7 ) ))   # bit 7 = internal emit failure
+  unset -v _rs_status _rs_lvl _rs_msg _rs_tw _rs_width _rs_move _rs_CUF_OK _rs_bitmask _rs_dest; return "$rs_ret" ; }
+# @usage right_status <status_code> [severity_level] || <fail-action>
+# @args $1 integer status code (0=Ok, nonzero=failure); $2 severity level (default=notice)
+# @vars LOGGING, DEBUG, QUIET, UNICODE_CAPABLE, UNICODE_DISABLE
+# @deps j_msg emit termwidth CUF isint emoji_safe d_do
+# @ret 0 on success; bitmask on any failure
+# @cont bit 0 (1) - action failed
+# @cont bit 1 (2) right_status failed to render
+# @cont bit 2 (4) - invalid status code passed
+# @cont bit 3 (8) emoji rendering failure
+# @cont bit 4 (16) logging failure
+# @cont bit 5 (32) - termwidth / CUF failure
+# @cont bit 6 (64) - severity level invalid
+# @cont bit 7 (128) - internal emit failure
+# @rule severity-aware reporting; output suppressed if verbosity < level unless FORCE is set
+# @rule prints to stdout/stderr; uses emit directly to manage bitmask and avoid j_msg prefixing
+# @cont preserves context-aware logging: e.g. j_msg "-${notice}" -n "doing work"; right_status $? 5
+# @rule cursor movement handled via '\r' and CUF, gated by d_do with passed severity
+# @note acts as a surveillance proxy: reports observed results of previous commands
+# @ex j_msg "-${info}" -n "creating file"; sudo touch /tmp/file; right_status $? 6
+# @note right_status is a canonical UI primitive for the "report-result" step of the
+# @cont announce/act/report idiom.
+
+
+handle_result()  # (POSIX) if status $1 is 0, descriptive result $2 else $3; then right_status
+{ hr_ret=0; _hr_status="$1"; _hr_ok_msg_in="$2"; _hr_err_msg_in="$3"
+  _hr_lvl=${4:-$notice}  # default to notice severity
+  # guard: reject invalid status code
+  if ! isint "$_hr_status" ; then j_msg "-${err}" "error: handle_result requires \$1 to be integer exit_status"; return 1; fi
+  # pick case and construct the appropriate message
+  case "$_hr_status" in
+    0 )
+      if [ "$_hr_ok_msg_in" = "${no_msg}" ] ; then _hr_msg=""; else _hr_msg=" (${BGon}${_hr_ok_msg_in:-success!}${Boff})"; fi
+      ;;
+    * )
+      if [ "$_hr_err_msg_in" = "${no_msg}" ] ; then _hr_msg=""; else _hr_msg=" (${BRon}${_hr_err_msg_in:-error!}${Boff})"; fi
+      ;;
+  esac
+  # cannot just use j_msg to build bitmask and get emit to print status
+  #   b/c policy dictates j_msg applies PREFIX when asked to set severity
+  # so handle_result must build its own bitmask for emit (no PREFIX, no TIMESTAMP, CONDITIONAL, SEVERITY)
+  # use the severity-appropriate destination (STDOUT/STDERR)
+  # IMPORTANT: No NEWLINE (right_status does that), No PREFIX, No TIMESTAMP
+  [ "$_hr_lvl" -le 4 ] && _hr_dest=$STDERR || _hr_dest=$STDOUT
+  # load bitmask as described above
+  _hr_bitmask=$(( _hr_dest | INTERPRET | CONDITIONAL | ( _hr_lvl << SEVERITY_OFFSET ) ))
+  # apply global envinoment to bitmask so emit can apply policies (standard j_msg logic, but NO TIMESTAMP)
+  [ "$LOGGING" ] && _hr_bitmask=$(( _hr_bitmask | LOG ))
+  [ "$DEBUG" ]   && _hr_bitmask=$(( _hr_bitmask | FORCE ))
+  [ "$QUIET" ]   && _hr_bitmask=$(( _hr_bitmask | SILENCE ))
+  # call emit (not j_msg) to emit the descriptive text (if any)
+  [ ! -z "$_hr_msg" ] && emit "$_hr_bitmask" "$_hr_msg"
+  # now call right_status to render status symbol and close the line on screen and in log, as applicable
+  right_status "$_hr_status" "$_hr_lvl"; hr_ret=$?
+  unset -v _hr_status _hr_ok_msg_in _hr_err_msg_in _hr_lvl _hr_msg _hr_bitmask _hr_dest; return "$hr_ret" ; }
+# @usage handle_result <status> <ok_msg> <err_msg> [severity] || <fail-action>
+# @args $1 exit status; $2 success text; $3 error text; $4 severity (default=notice)
+# @vars LOGGING, DEBUG, QUIET, no_msg
+# @deps j_msg emit right_status isint
+# @ret returns exit status from right_status ($hr_ret)
+# @note severity-aware; uses emit with custom bitmask to append text without timestamp, prefix, or newline
+# @note only constructs the message string for the branch matching the status
+# @note preserves context-aware logging: j_msg "-${notice}" -n "task"; handle_result $? "done" "failed" 5
+# @note prints inline descriptive text, then calls right_status to close the line
+# @ex j_msg "-${notice}" -n "syncing data"; do_sync; handle_result $? "ok" "failed" 5
+# @note handle_result is a canonical UI primitive for the "report-result" step of the
+# @cont announce/act/report idiom.
+
+
+decode_right_status()   # (POSIX) decode right_status return bitmask
+{ drs_ret=0; _drs_status=${1:-0}
+  if ! isint "$_drs_status"; then
+    j_msg "-${err}" -p "decode_right_status requires integer <right_status_result>"
+    return 1; fi
+    # bit 0 - surveilled/reported action itself returned nonzero
+    if [ $(( _drs_status & (1 << 0) )) -ne 0 ]; then
+        j_msg "-${notice}" -m "right_status bit 0 set: reported operation returned nonzero"
+    fi
+    # bit 1 - status message construction failure
+    if [ $(( _drs_status & (1 << 1) )) -ne 0 ]; then
+        j_msg "-${err}" -m "right_status bit 1 set: status message was empty"
+    fi
+    # bit 2 - invalid/missing status argument supplied to right_status
+    if [ $(( _drs_status & (1 << 2) )) -ne 0 ]; then
+        j_msg "-${err}" -m "right_status bit 2 set: invalid status argument"
+    fi
+    # bit 3 - unicode status-symbol error
+    if [ $(( _drs_status & (1 << 3) )) -ne 0 ]; then
+        j_msg "-${err}" -m "right_status bit 3 set: rnicode status-symbol error"
+    fi
+    # bit 4 - logging destination failure
+    if [ $(( _drs_status & (1 << 4) )) -ne 0 ]; then
+        j_msg "-${err}" -m "right_status bit 4 set: failed to access logFile"
+    fi
+    # bit 5 - terminal width or cursor movement failure
+    if [ $(( _drs_status & (1 << 5) )) -ne 0 ]; then
+        j_msg "-${err}" -m "right_status bit 5 set: termwidth/CUF failure"
+    fi
+    # bit 6 - invalid severity argument
+    if [ $(( _drs_status & (1 << 6) )) -ne 0 ]; then
+        j_msg "-${err}" -m "right_status bit 6 set: invalid severity"
+    fi
+    # bit 7 - final j_msg failure
+    if [ $(( _drs_status & (1 << 7) )) -ne 0 ]; then
+        j_msg "-${err}" -m "right_status bit 7 set: final j_msg failed"
+    fi
+    drs_ret="$_drs_status"
+    unset -v _drs_status
+    return "$drs_ret"
+}
+# @usage decode_right_status <right_status_result>
+# @args 1: integer bitmask returned by right_status or handle_result
+# @ret emits descriptions of set bits; returns input bitmask; 1 if arg is invalid
+# @deps isint j_msg
+# @vars err notice
+# @rule bit 0: reported/surveilled operation returned nonzero
+# @rule bit 1: right_status status-message construction failed
+# @rule bit 2: right_status received invalid/missing status argument
+# @rule bit 3: right_status unicode status-symbol error
+# @rule bit 4: right_status failed to access logFile
+# @rule bit 5: right_status termwidth/CUF failure
+# @rule bit 6: right_status received invalid severity
+# @rule bit 7: right_status final j_msg failed
+# @note multiple bits may be set; each set bit is reported independently

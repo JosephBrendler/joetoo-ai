@@ -1,34 +1,43 @@
-# Authorized development scope
+# Modernize and qualify the POSIX Joetoo announce-act-report function family
 
-The maintainer's 2026-12-15 task authorizes this bounded, independent candidate
-development under `workspace/projects/joetoo-aar/`: source comparison, proposed
-contracts, implementation, automated qualification, readability audit and handoff.
-These proposals are not maintainer acceptance decisions.
+The maintainer expanded the 2026-12-15 candidate objective on 2026-12-17
+after native review. Continue on `task/joetoo-aar-development` in draft
+[PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44).
 
-Only this directory may change. Use the existing separate task branch
-`task/joetoo-aar-development`; preserve the KWin maintenance branch and all
-reference repositories. Do not install, retrofit applications, administer hosts,
-run reference application workflows, or change header contracts. Acceptance,
-signed commits, publication, integration and fleet deployment remain reserved.
+Develop and qualify reusable POSIX reporting in `aar.sh`, including careful
+modernization of `right_status()` and `handle_result()` in a manner that
+minimizes (but includes) associated backward compatibility implications.
+Keep `decode_right_status()` public. Introduce `j_aar()` and absorb the
+previous candidate's standalone `report_action()` responsibilities. Preserve the
+original action status, independent reporting outcomes and caller policy.
 
-Acceptance targets for review:
+## Boundaries
 
-- Preserve original action failure, distinguish raw reporting results and
-  inconsistent masks, guard decoder returns, support severity and custom text.
-- Offer same-line silent and separate-line output presentation; independently
-  capture both announcement calls, without cancelling or repeating an action.
-- Provide independent statuses for caller recovery/accounting without an engine.
-- Use POSIX syntax, literal argv, current-shell execution and nested-call storage
-  without scratch globals. Document reserved results and errexit limitations.
-- Test actual candidate functions with injected failures, all reporting masks,
-  strict-mode contexts, nesting, arguments, state, available shells, actual
-  unchanged header dependencies and actual metadata extraction where practicable.
-- Record source identities, unavailable checks and inherited defects accurately.
+- Develop the proposed bit assignments, decoder contract and diagnostic
+  ownership only in `workspace/projects/joetoo-aar/`. The current revision
+  records design and evidence. Executable replacement and test changes follow
+  separately. Keep the qualified checkpoint reproducible.
+- The approved guidance edits also cover `.agents/skills/` packages
+  `joetoo-source-maintainability`, `joetoo-shell-development` and
+  `joetoo-patch-delivery`. This exception covers reusable practices only.
+- Examine actual dependencies and callers. Include focused compatibility
+  fixtures and propose consumer adaptations only where demonstrated behavior
+  requires them. Keep upstream changes advisory. Avoid unrelated header work,
+  bulk retrofits, live application workflows and deployment.
+- KWin V1 remains closed at 0.1.4. V2 has not opened. Its existing helpers
+  remain compatibility references.
 
-On 2026-12-17 the maintainer authorized the bounded PR #44 correction:
-lowercase result and optional message variables, header-owned defaults and
-suppression, focused tests, documentation and evidence. No header changes.
+## Acceptance criteria
 
-No integration acceptance, native fleet qualification or application regression
-execution is part of this effort. Existing KWin regressions do not exercise
-these independent candidates; the focused suite is their regression suite.
+Use the [design](ARCHITECTURE.md), [interfaces](CONTRACT.md) and
+[qualification matrix](QUALIFICATION.md). Demonstrate legacy calls, explicit
+portability limits, exact-once current-shell execution, guarded failures,
+nested state, metadata extraction, suppression and distinct action/report
+outcomes. Quantify changed behavior and any required adaptations. Preserve
+the original test evidence. Identify unavailable checks and inherited faults.
+
+The maintainer controls acceptance, signed commits, PR publication and merge.
+After qualification the maintainer incorporates selected functions into
+`joetoo-upstream/dev-util/script_header_joetoo`, verifies integrations and
+publishes the source with `tarup`, then updates the `joetoo` ebuild using
+`ebup` and qualifies the installed package. These remain separate decisions.

@@ -1,38 +1,24 @@
-# Joetoo AAR — review handoff
+# PR #44 — reporting family modernization
 
-**Task and authority:** maintainer's 2026-12-15 request to complete independent
-candidate development and qualification in this directory. This records that
-request, without adding acceptance or publication authority.
+**Branch** `task/joetoo-aar-development` into `main`. The maintainer signed
+and pushed checkpoint `6c3996e731554d24fcc9ab589c4c5a85972b9754` after
+`a0a914b`, then confirmed the revised objective for the open draft
+[PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44).
+The checkpoint still implements the two original public helpers.
 
-**Scope and design:** [SCOPE](SCOPE.md), [proposed contract](CONTRACT.md),
-[inspected references](REFERENCES.md).
+**Current work** covers the [revised scope](SCOPE.md), evidence, proposed
+[architecture](ARCHITECTURE.md), [contracts](CONTRACT.md) and the three
+named skills. The scope package is for maintainer review. It changes no
+executable AAR source. See the [native findings](evidence/native-pre-acceptance-qualification-2026-12-17.md)
+and [consumer review](evidence/upstream-consumer-compatibility-audit-2026-12-17.md).
 
-**Baseline and allowed paths:** task branch `task/joetoo-aar-development`,
-base `74f4d4e8a4b544d24c7fc619acf1d99022c148d4`; changes only under
-`workspace/projects/joetoo-aar/`. KWin reference is pinned to
-`9ba8c8556e324ba3124f7ce696839d3d099556bd`, read without checking out its
-active maintenance branch. The initial working tree was clean.
+**Next actor** is the maintainer reviewing the scope package and initial
+design. The next executable work is to implement the family and focused
+tests in the AAR project, resolving the [open compatibility cases](QUALIFICATION.md)
+against the real dependencies. Preserve the approved names and ownership
+rules. The precise bit mapping, decoder return and diagnostic owner are
+development proposals. This dispatcher grants no additional authority.
 
-**Authorized activity / stop conditions:** candidate source, focused tests,
-documents and review evidence only. Stop before acceptance, signed commits,
-publication/PR, upstream integration, installed-header changes or deployment.
-
-**Latest result — cloud collaborator:** PR #44 is open and draft at
-`a0a914b970747f4942783a1f93808edf39b7c1b0`. The maintainer authorized
-lowercase result/configuration names and removal of AAR-specific message
-fallbacks, retaining explicit empty arguments and the header's sentinel policy.
-The proposed corrective patch and revised candidate checks are described in
-[correction evidence](evidence/pre-acceptance-correction-2026-12-17.md).
-Original local qualification and inherited header defects remain recorded in
-[QUALIFICATION](QUALIFICATION.md). Cloud stub tests passed; native header
-integration and ShellCheck of the correction remain to be run. The patch is
-for maintainer application; no cloud commit, push, or PR update occurred.
-
-**Next actor / decision:** maintainer verifies, previews and applies the
-correction, reruns `sh tests/run.sh` on the installed header and reviews the
-retained evidence. If satisfied, maintainer signs and publishes the correction
-on the existing branch and decides PR #44 acceptance after review. No KWin
-or installed-header changes, fleet migration or additional task is authorized.
-
-**Acceptance / publication decisions:** naming/message policy approved;
-corrected candidate acceptance and publication remain reserved.
+**Stop before** edits outside the [approved paths](SCOPE.md), installation,
+application retrofits, acceptance, commit, push, merge or release without
+the applicable maintainer authorization. Official repositories remain advisory.

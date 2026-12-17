@@ -1,5 +1,15 @@
 # Inspected reference sources and comparison
 
+## Expanded review on 2026-12-17
+
+See the [consumer audit](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
+and [header findings](evidence/reporting-family-architecture-review-2026-12-17.md)
+for published upstream sources at `b8b077fb` and the separate local edit.
+[Shell coding conventions](https://github.com/JosephBrendler/joetoo-upstream/blob/b8b077fb/doc/shell_coding_conventions.md)
+cover architecture, state ownership and the metadata key.
+
+## Historical candidate comparison
+
 All observations below come from retrieved local source, not historical memory.
 KWin definitions/callers were inspected with `git show` at exactly
 `9ba8c8556e324ba3124f7ce696839d3d099556bd`; the current task checkout contains
