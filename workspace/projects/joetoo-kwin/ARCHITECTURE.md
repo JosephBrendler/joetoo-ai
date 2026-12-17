@@ -6,7 +6,11 @@ This document defines the architecture, design requirements, component
 responsibilities, interfaces, operational contracts and safety invariants
 of joetoo-kwin Version 1. It describes the system independently of its
 incremental development sequence. Section 12 records Version 2 considerations,
-not an approved implementation plan.
+not an approved implementation plan. The accepted current V1 release is
+0.1.4; V1 maintenance is closed and V2 remains unopened. Administrative
+closure is designated for approval and merge into `main` via [PR #45](https://github.com/JosephBrendler/joetoo-ai/pull/45).
+See the development
+repository [production acceptance record](archive/task_v1_0.1.4/production-release-acceptance-evidence-2026-12-16.md).
 
 The [source distribution README](README.md), [user manual](docs/joetoo-kwin_user_manual.md)
 and [configuration reference](docs/configuration-reference.md) describe usage
@@ -894,7 +898,7 @@ managed-close response decode sites; other decode and native authorization
 bounds remain unchanged. This is a report capacity correction, not broader
 close authority.
 
-### CLI and application diagnostics (V1 0.1.4 candidate)
+### CLI and application diagnostics (V1 0.1.4)
 
 The ordinary-user CLI uses the existing `script_header_joetoo` `j_msg`
 logging policy; `LOGGING`, `logFile`, `loglevel` and `verbosity` are operator
@@ -938,7 +942,7 @@ normalization or multi-output support. Report successful placement identity
 and available before/after detail separately at result severity; unfamiliar
 broker response formats retain their text. AAR completion precedes result
 detail. Local viewer outcome is not remote authentication/usability.
-See [corrective native evidence](task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md).
+See [corrective native evidence](archive/task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md).
 
 ### Inotify launch-resource advisory (V1 0.1.4)
 
@@ -956,7 +960,7 @@ bounded doubled suggestion with administrator-only temporary/persistent
 configuration advice. No automatic sysctl change, privileges, monitoring,
 new state in recipes or broker, or dry-run/snapshot probe is introduced.
 See [configuration reference](docs/configuration-reference.md#inotify-launch-resource-advisory)
-and [M05 evidence](task_v1_0.1.4/m05-resource-advisory-evidence-2026-12-15.md).
+and [M05 evidence](archive/task_v1_0.1.4/m05-resource-advisory-evidence-2026-12-15.md).
 
 ## 12. Version 2 Considerations
 
@@ -1134,7 +1138,7 @@ not authorize V2 implementation or relax the existing safety contracts.
   genuine mismatch rejection; do not merely lengthen the timeout or accept
   broad pixel rounding/tolerance. The later V1 0.1.4 M03 correction
   establishes the bounded requested-frame contract above; see
-  [gmki91 native acceptance](task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md).
+  [gmki91 native acceptance](archive/task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md).
 - **OpenRC/broker startup readiness:** immediate `RegistryStatus` can fail
   after OpenRC reports started, while subsequent operations succeed. Separate
   service-started and broker-ready semantics; evaluate bounded readiness
@@ -1251,7 +1255,7 @@ a live managed registry. A changed or unproved resident is not silently
 reloaded over existing managed records.
 
 The optional D-Bus command-reference source `tools/joetoo-kwin-dbus-tools`
-is a diagnostic delivery candidate, not a runtime dependency. Proposed
+is an accepted optional diagnostic delivery, not a runtime dependency. The
 default-off local USE flag `debug-tools` installs the prefixed command in
 `/usr/bin`; source and installed mapping remain separate. It prints
 read-only examples, not automatic D-Bus mutations or service operations.

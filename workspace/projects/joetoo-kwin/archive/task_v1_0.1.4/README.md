@@ -1,4 +1,4 @@
-# joetoo-kwin V1 maintenance — 0.1.4 (active)
+# joetoo-kwin V1 maintenance — 0.1.4 (accepted, closed)
 
 ## Approved direction — December 14, 2026 (EST)
 
@@ -39,14 +39,20 @@ requirement of this task.
 | nuthuvia native X11 | Installed 0.1.3-r1 obsolete checkpoint reset PASS; development checkout at `11faea4`; exact Konsole moves/placement, RDP placement, verified native X11 closures, 3 successful requests, no retained registrations or reservations |
 | Development native-platform acceptance | Signed/published `dd6648d`; corrective development accepted |
 | Curated MANIFEST review | 57 entries retained; actual read-only plan: 13 updates, one creation, 43 unchanged, 116 operations/0 failures |
-| Source release preparation | Documentation candidate: release README, incremental licensing review, user manual diagnostic reference; default-off `debug-tools` approved |
-| Source transfer, release, installed 0.1.4 qualification and administrative closure | Pending documentation acceptance/publication and maintainer release gates |
+| Source release preparation | Accepted at signed/pushed `75ba2d1`; corrected `/KWin` example; contextual ShellCheck PASS |
+| Curated tarball and overlay | Source `b8b077fb`, overlay `3cc1736c`; published 0.1.4, 59 archive files verified |
+| Installed Wayland | gmki91: 57 recovered windows, six fractional moves, verified temporary launch/close, enabled diagnostic parity |
+| Installed native X11 | nuthuvia: four exact moves, Konsole and SDL RDP launch/close, zero retained reservations, disabled diagnostic exclusion |
+| Technical acceptance and task closure | Accepted by maintainer December 16; archived record; signed closure commit/push and [PR #45](https://github.com/JosephBrendler/joetoo-ai/pull/45) approval/merge into `main` remain maintainer actions |
 
-The last accepted official release remains 0.1.3 (ebuild 0.1.3-r1); no 0.1.4 release or fleet deployment is
-claimed. Existing 0.1.3 acceptance is not revoked. The original Step 1.9
-remains closed; V2 remains unopened.
+0.1.4 is the current accepted source release and ebuild, superseding
+0.1.3/0.1.3-r1 on the tested hosts. V1 and this maintenance effort are closed;
+V2 is not opened. No fleet rollout is claimed. The closure-only documentation
+revision does not modify or republish the released tarball or ebuild.
 
 ## Evidence index
+
+- [Final production release and installed acceptance](production-release-acceptance-evidence-2026-12-16.md) — published identities, package inspection, native Wayland/X11 results, closure and residual observations.
 
 - [Source release preparation](source-release-preparation-evidence-2026-12-16.md) — curated inventory, actual transfer plan, attribution review, optional D-Bus diagnostic reference and remaining release gates.
 
@@ -69,14 +75,14 @@ remains closed; V2 remains unopened.
   qualification and release progression.
 - [V2 multi-output notes](version-2-multi-output-notes.md) — exploratory
   findings, deferred design questions and current workaround.
-- [Active handoff](HANDOFF.md) — dispatcher and next actor.
-- [Archived 0.1.3 task](../archive/task_v1_0.1.3/README.md) and
-  [installed acceptance](../archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md)
+- [Archived handoff](HANDOFF.md) — final disposition and remaining administrative actions.
+- [Archived 0.1.3 task](../task_v1_0.1.3/README.md) and
+  [installed acceptance](../task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md)
   — prior baseline and residual observations.
-- [Architecture](../ARCHITECTURE.md#12-version-2-considerations) and
-  [V1 development plan](../DEVELOPMENT_PLAN_V1.md) — established contracts
+- [Architecture](../../ARCHITECTURE.md#12-version-2-considerations) and
+  [V1 development plan](../../DEVELOPMENT_PLAN_V1.md) — established contracts
   and historical development gates.
 
 Original terminal logs and screenshots remain private. Evidence is normalized.
-Project-level status/navigation points to this active task; archived
-acceptance is historical and must not be rewritten.
+Project-level status/navigation points to this closed archival record.
+Earlier acceptance remains historical; no new task is authorized.

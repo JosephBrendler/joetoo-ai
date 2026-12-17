@@ -99,5 +99,5 @@ are not implicitly authorized suppressions. Do not claim project-wide shell
 qualification until coverage and results are recorded. No live operation,
 archive closure, publication or release is authorized by this record.
 
-The companion [ShellCheck remediation skill](../../../../.agents/skills/joetoo-shellcheck-remediation-procedure/SKILL.md)
+The companion [ShellCheck remediation skill](../../../../../.agents/skills/joetoo-shellcheck-remediation-procedure/SKILL.md)
 records reusable procedure and the validation lessons; it remains DRAFT.

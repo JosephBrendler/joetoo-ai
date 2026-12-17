@@ -132,8 +132,8 @@ At that checkpoint integer-scale Wayland/XWayland, native X11 and installed
 0.1.4 gates remained. The December 16 bounded platform regression subsequently
 passed on gmki91 (both outputs at 100%) and nuthuvia (native X11) at
 `11faea4`. See [native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md).
-Final source acceptance remains with the maintainer; installed 0.1.4
-qualification is still pending. M04 is deferred; no release is claimed.
+At that checkpoint installed 0.1.4 qualification remained pending. It is
+now accepted as recorded in the final disposition below. M04 remains deferred.
 
 ## Maintenance runtime re-tooling (approved direction)
 
@@ -187,7 +187,7 @@ and native X11 regression and installed-package qualification must use a
 verified selected runtime, not assume legacy POC copies are production.
 
 The tools inventory, archived paths and candidate transition procedure are
-in [tools/README.md](../tools/README.md). The initial replacement retained
+in [tools/README.md](../../tools/README.md). The initial replacement retained
 historical installer tests; the December 16 disposition below supersedes
 that temporary choice.
 Only verified CLI/service shadows are retired during the native migration;
@@ -200,8 +200,8 @@ The maintainer approved optional D-Bus reference delivery on December 16.
 MANIFEST mapping: `tools/dbus_tools` to `tools/joetoo-kwin-dbus-tools`;
 approved local USE flag `debug-tools` (default off) and intended installed command
 `/usr/bin/joetoo-kwin-dbus-tools`. It prints read-only examples, not direct
-actions. Ebuild/metadata changes and both flag variants remain release-stage
-maintainer work. Final documentation/evidence review precedes source transfer.
+actions. Ebuild/metadata changes and both flag variants were release-stage maintainer
+work; final documentation/evidence review preceded source transfer.
 
 ## Retire completed RDP experiments and obsolete test obligations (approved December 16)
 
@@ -232,7 +232,7 @@ build records/effect and account environment allowlist. The selector requires
 byte-for-byte agreement of the installed service/global loader with the
 reviewed checkout; divergent contracts require manual integration review.
 Offline source editing and independent tests need not use a live broker.
-Follow [the tools procedure](../tools/README.md); no separate POC install.
+Follow [the tools procedure](../../tools/README.md); no separate POC install.
 
 The installed user configuration instructions already describe literal
 `rc_env_allow` setup and merging of existing allowlist entries. The selector
@@ -250,8 +250,8 @@ or transition completion. Preserve historical recovery records. The final
 active regression baseline is 1174 Python/134 JS; skill consolidation is
 complete. See [stabilization evidence](maintenance-tool-stabilization-evidence-2026-12-16.md).
 The remaining development platform checks subsequently passed; see
-[native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md). Release and installed-package
-qualification gates below remain in force.
+[native platform compatibility evidence](native-platform-compatibility-evidence-2026-12-16.md). Release and installed-package qualification gates below were subsequently
+satisfied (see final disposition).
 
 ## Curated source release preparation (approved December 16)
 
@@ -265,7 +265,7 @@ the source inventory. The maintainer's read-only plan at `dd6648d` validated
 Repeat the plan after accepting this documentation, preserve unrelated
 upstream work, then perform transfer, parity and pre-tarup checks as separate
 maintainer gates. Actual archive, ebuild, installed image and native acceptance
-remain outstanding.
+were outstanding at this preparation checkpoint; see final disposition.
 
 ## Boundaries and progression
 
@@ -294,3 +294,15 @@ configuration precedence, recovery/snapshot and managed-close contracts.
 
 At task opening no new development test had been run. Subsequent checkpoint
 and qualification evidence is indexed in [task status](README.md).
+
+## Final acceptance — December 16, 2026 (EST)
+
+The maintainer accepted 0.1.4 and explicitly closed this bounded maintenance
+effort. The completed release and installed qualification are recorded in
+[production acceptance evidence](production-release-acceptance-evidence-2026-12-16.md). M01–M03/M05, maintenance
+tooling and platform compatibility are accepted; M04 is deferred, not active.
+V1 is closed, 0.1.4 is current, and V2 is unopened. No new implementation,
+fleet deployment, Python 3.15 support or diagnostic-policy change is authorized.
+Archival publication and approval/merge of [PR #45](https://github.com/JosephBrendler/joetoo-ai/pull/45)
+into `main` remain maintainer-controlled; this is the designated administrative
+closure of the maintenance branch, not a new development task.

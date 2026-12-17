@@ -2,7 +2,7 @@
 
 ## Accepted baseline and packaging maintenance
 
-Prior accepted upstream 0.1.3: [archived evidence](../archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md).
+Prior accepted upstream 0.1.3: [archived evidence](../task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md).
 Maintainer reports signed/pushed overlay commit `390fff43`, replacing the
 0.1.3 ebuild with 0.1.3-r1, adding README_user_configuration and regenerating
 metadata. Manifest unchanged in Git (same source archive); pkgcheck reported

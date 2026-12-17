@@ -58,9 +58,9 @@ references were reviewed; historical records are not rewritten.
 | Original mixed OpenRC setup test file | Preserve superseded POC installer integration and POC override-only cases; retain current helper and packaged template tests active |
 | Active RDP placement tests | Direct current runtime calls, preserve existing broker/process/identity cases and targeted callback/observer/cancellation checks |
 
-Archive indexes: [Stage A](../archive/rdp-identity-experiments/README.md),
-[SDL experiments](../archive/sdl-registration-placement-experiments/README.md),
-[old maintenance tools](../archive/maintenance-pre-0.1.4/README.md).
+Archive indexes: [Stage A](../rdp-identity-experiments/README.md),
+[SDL experiments](../sdl-registration-placement-experiments/README.md),
+[old maintenance tools](../maintenance-pre-0.1.4/README.md).
 
 ## First preflight finding and corrected disposition (v2)
 

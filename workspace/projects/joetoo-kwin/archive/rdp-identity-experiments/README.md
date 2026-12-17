@@ -33,4 +33,4 @@ source layout and explicit maintainer approval for any native operations;
 passing historical headless tests would not establish current native support.
 The [maintainer proof protection](AGENTS.md) continues to apply.
 
-See [current tools](../../tools/README.md) and the [retirement record](../../task_v1_0.1.4/maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md).
+See [current tools](../../tools/README.md) and the [retirement record](../task_v1_0.1.4/maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md).

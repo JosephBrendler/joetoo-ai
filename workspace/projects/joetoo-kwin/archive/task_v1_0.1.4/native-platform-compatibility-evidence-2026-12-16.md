@@ -168,7 +168,7 @@ publication remain with the maintainer.
 At the last supplied status both hosts were using the selected development
 runtime over installed 0.1.3-r1. Restoration of the preferred display/session
 configuration or return to production was not reported for these runs. Use
-the existing [maintenance workflow](../tools/README.md) when appropriate;
+the existing [maintenance workflow](../../tools/README.md) when appropriate;
 never discard recovery state or managed ownership to change runtimes.
 
 Next: final development source acceptance, curated MANIFEST review, official

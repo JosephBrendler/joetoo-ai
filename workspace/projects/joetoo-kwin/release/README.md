@@ -28,8 +28,11 @@ the software, configure a user account, start the broker, or load a KWin effect.
 Development qualification covered fractional-scale and 100%-scale Wayland
 (including XWayland clients) and native X11 with KWin 6.7.6. The final active
 source regression baseline was 1174 Python and 134 JavaScript tests. These
-results precede source packaging and installed 0.1.4 acceptance; they do not
-certify a new package build or broader compositor compatibility.
+results precede source packaging. Installed 0.1.4 was subsequently accepted
+on gmki91 Wayland and nuthuvia native X11 against KWin 6.7.6; both optional
+diagnostic installation variants passed. This is not broader compositor
+compatibility or fleet-rollout certification. Historical evidence is retained
+in the joetoo-ai development repository.
 
 ## 0.1.3 maintenance
 

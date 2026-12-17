@@ -39,4 +39,4 @@ suite. Original versions of the active mixed tests and all dependencies remain
 available at the pinned Git checkpoint. No native operation is implied by this
 archive.
 
-See [current tools](../../tools/README.md) and [retirement evidence](../../task_v1_0.1.4/maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md).
+See [current tools](../../tools/README.md) and [retirement evidence](../task_v1_0.1.4/maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md).

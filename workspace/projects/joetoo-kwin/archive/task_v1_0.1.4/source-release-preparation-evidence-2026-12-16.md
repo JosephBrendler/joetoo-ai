@@ -94,3 +94,10 @@ release if authorized; this is not a broker or compositor protocol defect.
    Fleet deployment, administrative closure and PR/merge remain maintainer
    decisions. No source transfer, archive publication, installation or
    installed 0.1.4 qualification is claimed here.
+
+## Subsequent disposition
+
+This preparation record preserves the earlier checkpoint and its then-open
+gates. The maintainer corrected `/KWin`, signed/pushed `75ba2d1`, published
+the source and ebuild, and accepted installed 0.1.4 on both backends.
+See [final production release and installed acceptance](production-release-acceptance-evidence-2026-12-16.md).

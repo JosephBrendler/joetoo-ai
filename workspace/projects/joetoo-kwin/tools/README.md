@@ -52,7 +52,7 @@ The active regression wrapper discovers only tests in `tests/`. Historical
 tools and tests are not active qualification requirements or supported native
 commands. Retain tests because they qualify current product or maintenance
 contracts, not because a superseded tool once had tests. See the
-[retirement evidence](../task_v1_0.1.4/maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md)
+[retirement evidence](../archive/task_v1_0.1.4/maintenance-runtime-and-tool-retirement-evidence-2026-12-16.md)
 for the precise disposition and baseline qualification limits.
 
 ## Runtime selection and restart

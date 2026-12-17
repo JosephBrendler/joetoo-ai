@@ -81,17 +81,24 @@ is complete with documented residual observations. The maintainer accepted
 qualification. See [installed production evidence](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md).
 This does not reopen Step 1.9, authorize fleet rollout or open Version 2.
 
-The maintainer opened [0.1.4 maintenance](task_v1_0.1.4/README.md) on
-December 14, 2026 (EST), separate from archived Step 1.9. M01/M02/M03
-and M05 corrective development qualification on gmki91 completed on
-December 15; final headless regression 1310 Python/180 JS. Source checkpoint
-`2a1e556` precedes the verified M05 working candidate and consolidated
-evidence. See [native corrective evidence](task_v1_0.1.4/native-corrective-acceptance-evidence-2026-12-15.md)
-and [M05 evidence](task_v1_0.1.4/m05-resource-advisory-evidence-2026-12-15.md).
-Next: signed corrective checkpoint, maintenance runtime tooling replacement,
-remaining platform and official release/installed qualification, then closure.
-See the [active handoff](task_v1_0.1.4/HANDOFF.md) for current gates.
-No 0.1.4 release is claimed; accepted 0.1.3 production and V2 boundary remain.
+The maintainer opened [0.1.4 maintenance](archive/task_v1_0.1.4/README.md) on
+December 14, 2026 (EST), separate from archived Step 1.9. M01/M02/M03 and M05
+corrective development, maintenance tooling and native platform qualification
+are accepted. Pre-retirement regression was 1310 Python/180 JS; the final
+active baseline after intentional retirement is 1174 Python/134 JS PASS.
+Development-native compatibility was accepted at `dd6648d` and source
+release preparation plus D-Bus reference correction at `75ba2d1`.
+Official source `b8b077fb` and overlay `3cc1736c` publish 0.1.4.
+On December 16 the maintainer accepted installed 0.1.4 Wayland on gmki91
+(57 preserved managed windows) and native X11 on nuthuvia (no retained
+registrations/reservations after launch/close tests). Both diagnostic USE
+flag variants passed. See [production release evidence](archive/task_v1_0.1.4/production-release-acceptance-evidence-2026-12-16.md) and
+[archived handoff](archive/task_v1_0.1.4/HANDOFF.md).
+0.1.4 supersedes 0.1.3/0.1.3-r1 as the active V1 release. V1 and the 0.1.4
+maintenance effort are closed. Closure archive publication, approval and
+merge of `task/joetoo-kwin-v1-0.1.4-maintenance` into `main` through
+[PR #45](https://github.com/JosephBrendler/joetoo-ai/pull/45) remain maintainer actions.
+V2/M04 remains unopened; no fleet rollout is authorized.
 
 ## Numbered implementation and review gates — V1 closure checkpoint
 
