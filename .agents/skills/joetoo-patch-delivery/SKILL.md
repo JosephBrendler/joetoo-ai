@@ -611,3 +611,16 @@ If a required check cannot be completed, **label the deliverable unverified and 
   and preserve separate preflight, application and post-application gates.
 
 The central procedure is **correct paths → complete-file isolated application → per-stage syntax and semantic checks → verified single-bundle delivery where applicable → extracted checksum check → preflight PASS → deliberate real application → observable postconditions**.
+
+## Reconcile the final candidate
+
+Compare the pushed tree with the verified output before reusing earlier
+results. Recheck manual edits, regenerate affected checksums and rerun
+the relevant tests. Derive published statistics from the extracted final
+archive. Restrict fixture exclusions to generated directories such as
+`evidence/run.*`. Confirm that `tests/run.sh` remains in the inventory.
+
+Keep all five phases separate. Verify the unstaged candidate in phase 4
+before any staging. Preserve detailed logs and summarize passes, blocked
+dependencies, unavailable tools and failures separately. Reserve complete
+diff output for phases 2 and 5.

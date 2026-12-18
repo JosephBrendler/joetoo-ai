@@ -15,7 +15,7 @@ esac
 # source-nounset probe intentionally records its inherited initialization fault.
 # A trusted absolute test directory may select a disposable header copy.
 JOETOO_HEADER_DIR=${TEST_HEADER_DIR:-/usr/sbin}
-# shellcheck source=/dev/null
+# shellcheck source=../script_header_joetoo.shellcheck_filtered_stub
 . "$JOETOO_HEADER_DIR/script_header_joetoo" || exit 2
 LOGGING=$FALSE DEBUG=$FALSE QUIET=$TRUE INTERACTIVE=$FALSE
 logFile=$TEST_TMP/header.log
@@ -149,6 +149,25 @@ case ${1-normal} in
         fi
         printf '%s\n' 'PASS descriptive failure preserved'
         ;;
+    cursor)
+        # exercise the candidate CUF with real header constants and isint
+        require "$(CUF)" "${CSI}1C" default-count
+        require "$(CUF '')" "${CSI}1C" empty-count
+        require "$(d_do_argv 5 CUF 12)" "${CSI}12C" cursor-sequence
+        if CUF invalid; then exit 1; else require "$?" 1 invalid-count; fi
+
+        # force a distinctive write error in a child without changing
+        # the real printf used by the remainder of this process
+        (
+            # d_do_argv dispatches CUF, which calls this replacement printf
+            # only this child shell should see the injected failure
+            # shellcheck disable=SC2329
+            printf() { return 42; }
+            if d_do_argv 5 CUF 2; then exit 1; else [ "$?" -eq 42 ]; fi
+            [ "$dda_ret/$dda_state" = 42/ran ]
+        )
+        printf '%s\n' 'PASS cursor output, validation and write failure'
+        ;;
     metadata)
         # summarize_header enumerates a fixed header filename convention.
         # Copy ONLY the candidate to a disposable fixture, then temporarily
@@ -156,14 +175,14 @@ case ${1-normal} in
         mkdir "$TEST_TMP/metadata"
         cp "$TEST_PROJECT/aar.sh" "$TEST_TMP/metadata/script_header_joetoo"
         JOETOO_HEADER_DIR=$TEST_TMP/metadata
-        for INTEGRATION_FN in _aar_byte decode_right_status _aar_diagnose _rs_indicator _rs_position right_status _hr_describe handle_result _aar_invoke _aar_finish j_aar; do
+        for INTEGRATION_FN in _aar_byte decode_right_status _aar_diagnose _rs_indicator _rs_position right_status _hr_emit handle_result _aar_invoke _aar_finish j_aar d_do_argv CUF; do
             summarize_header -f "$INTEGRATION_FN" > "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q "$INTEGRATION_FN()" "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q 'usage' "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q 'returns' "$TEST_TMP/meta-$INTEGRATION_FN"
         done
-        grep -q '128 emission' "$TEST_TMP/meta-right_status"
-        printf '%s\n' 'PASS actual summarize_header extraction: eleven functions'
+        grep -Fq 'bit 7 (128) emission failure' "$TEST_TMP/meta-right_status"
+        printf '%s\n' 'PASS actual summarize_header extraction: thirteen functions'
         ;;
     source-nounset) printf '%s\n' 'Header initialization supports nounset' ;;
     *) printf '%s\n' 'Unknown integration mode' >&2; exit 2 ;;

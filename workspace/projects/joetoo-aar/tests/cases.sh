@@ -133,6 +133,36 @@ case ${1-suite} in
         equal "$?/$aar_action_rc" 37/37 without-errexit
         ;;
     suite)
+        # exercise both zero outcomes, then a failing action and bad input
+        capture d_do_argv 7 action_status 42
+        equal "$TEST_RC/$dda_ret/$dda_state/$TEST_EVENTS" 0/0/skipped/ skipped
+        capture d_do_argv 5 action_status 0
+        equal "$TEST_RC/$dda_ret/$dda_state/$TEST_EVENTS" 0/0/ran/A ran
+        capture d_do_argv 5 action_status 42
+        equal "$TEST_RC/$dda_ret/$dda_state/$TEST_EVENTS" 42/42/ran/AA failed
+        capture d_do_argv 8 action_status 0
+        equal "$TEST_RC/$dda_ret/$dda_state/$TEST_EVENTS" 2/2/invalid/AA level
+        capture d_do_argv 5
+        equal "$TEST_RC/$dda_state" 2/invalid missing
+        capture d_do_argv 5 ''
+        equal "$TEST_RC/$dda_state" 2/invalid empty
+        capture d_do_argv 5 false
+        equal "$TEST_RC/$dda_state" 1/ran no-args
+        capture d_do_argv 5 'true; true' 2>"$TEST_TMP/literal.log"
+        equal "$TEST_RC/$dda_state" 127/ran no-eval
+        capture d_do_argv 5 test 'two words; *' = 'two words; *'
+        equal "$TEST_RC/$dda_state" 0/ran literal
+        capture d_do_argv 5 test -z ''
+        equal "$TEST_RC/$dda_state" 0/ran empty-operand
+        capture d_do_argv 5 d_do_argv 7 false
+        equal "$TEST_RC/$dda_state" 0/ran nested-skip
+        DEBUG=$TRUE
+        capture d_do_argv 7 action_status 2
+        equal "$TEST_RC/$dda_state" 2/ran debug
+        verbosity=''
+        capture d_do_argv 5 true
+        equal "$TEST_RC/$dda_state" 2/invalid invalid-verbosity
+        reset_stubs
         equal "$aar_action_rc" source-sentinel definitions-only
         equal "${aar_ok_msg+set}/${aar_err_msg+set}" / config-untouched
         for TEST_MODE in --normal --rigorous; do

@@ -169,3 +169,18 @@ Do not silently convert a script to another shell, replace `j_msg` with generic 
 - Related joetoo skill: `pseudo-boolean-framework` (directory may presently use `pseudo-boolean_framework`).
 
 The source and test runner available on the target system are authoritative over this skill's examples and function inventory if versions differ.
+
+## Distinguish dependency failures from candidate failures
+
+Record the interpreter, invocation mode, header directory and hashes of
+the selected header and modules. In a fresh process, source the header
+alone and exercise the same messaging path as the test. In a second
+process initialize that header first, then source the candidate. Verify
+which definitions are active. Reload guards can leave an earlier copy in
+memory. Keep published and locally corrected runs separate.
+
+Check what each helper actually returns. In upstream b8b077fb, d_do
+returns zero after ordinary dispatch or suppression and evaluates a single
+command string. Avoid untrusted strings. CUF can mask a failed write.
+A screen fallback can also hide a failed log. Test the destination itself
+before claiming delivery.

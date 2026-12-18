@@ -209,3 +209,25 @@ configuration names, with default/suppression policy delegated to the header.
 Candidate acceptance, explicit mode switches, paired message overrides and
 continue-on-announcement-failure policy remain subject to PR #44 review. No
 lower-level change was part of that checkpoint.
+
+## Development helpers for conditional execution and cursor writes
+
+The candidate leaves the header's public `d_do` unchanged. Use the new
+`d_do_argv LEVEL COMMAND [ARGS...]` only for work that may be skipped.
+The level and verbosity must each be 0 through 7. Nonempty DEBUG overrides
+the threshold after validation. The command runs directly in the current
+shell, even for one word. Use a named function for compound commands and
+return failures explicitly. Do not pass a shell program as a single string.
+
+| Event | dda_state | dda_ret and function status |
+|---|---|---|
+| Invalid input or verbosity | invalid | 2 |
+| Level above threshold, DEBUG empty | skipped | 0 |
+| Dispatch attempted, including lookup failure | ran | Exact command status |
+
+Save both values before another call. A return of 2 can be a command result.
+The helper assumes ordinary synchronous return, including guarded failures.
+The candidate `CUF` keeps the existing count default and isint validation.
+Invalid input returns 1. A valid request returns the printf status. This
+exposes write failures to callers including _rs_position, which maps them
+to bit 5 (32). Audit callers that assume valid input always returns zero.

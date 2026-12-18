@@ -81,7 +81,7 @@ for TEST_SHELL in sh bash busybox dash ksh mksh yash zsh; do
             fi
             continue
         fi
-        for TEST_INTEGRATION in normal metadata text-fault log-fault; do
+        for TEST_INTEGRATION in normal cursor metadata text-fault log-fault; do
             check "$TEST_SHELL-$TEST_INTEGRATION" 0 env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" "$TEST_INTEGRATION"
         done
         # These probes report observed dependency limitations, without treating
@@ -103,8 +103,15 @@ if command -v bash >/dev/null 2>&1 && [ -r "${TEST_HEADER_DIR:-/usr/sbin}/script
         bash "$TEST_PROJECT/tests/integration.sh" log-fault
 fi
 if command -v shellcheck >/dev/null 2>&1; then
-    check shellcheck-posix 0 shellcheck -x -P SCRIPTDIR -s sh \
-        "$TEST_PROJECT/aar.sh" "$TEST_PROJECT/tests/stubs.sh" \
+    # aar.sh is a definitions-only library with no runtime header import
+    # prepend a static source hint to a disposable lint copy. ShellCheck
+    # reads the tracked stub. No shell executes this file or the stub
+    {
+        printf '%s\n' '#!/bin/sh' '. ./script_header_joetoo.shellcheck_filtered_stub'
+        sed '1d' "$TEST_PROJECT/aar.sh"
+    } > "$TEST_TMP/aar.sh"
+    check shellcheck-posix 0 shellcheck -x -P "$TEST_PROJECT" -P SCRIPTDIR -s sh \
+        "$TEST_TMP/aar.sh" "$TEST_PROJECT/tests/stubs.sh" \
         "$TEST_PROJECT/tests/cases.sh" "$TEST_PROJECT/tests/run.sh" \
         "$TEST_PROJECT/tests/integration.sh"
 else

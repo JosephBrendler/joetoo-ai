@@ -76,3 +76,13 @@ a second invocation. Record unavailable environments and separate failures
 of dependencies from those of the candidate. Report changed interfaces,
 affected consumers and migration implications. Preserve maintainer control
 over acceptance, installation, packaging and publication.
+
+## Retained state and repeated calls
+
+Follow success, failure and invalid arguments with a second call in the
+same shell. Check the first result before the second call, then check
+that published fields were reset and private scratch was cleared. Test
+empty arguments, spaces, literal wildcards and a changed IFS. Exercise
+nested actions and diagnostic callbacks separately, checking the outer
+result and guard cleanup. Put potentially fatal redirections in disposable
+child shells and record whether each child returned or terminated.

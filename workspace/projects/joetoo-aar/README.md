@@ -19,9 +19,18 @@ sh tests/run.sh
 
 The runner retains a new `evidence/run.*` directory containing raw logs and
 disposable integration fixtures. It installs nothing. ShellCheck uses its
-POSIX (`sh`) mode when available. The default integration directory is
+POSIX (`sh`) mode with the tracked filtered stub when available.
+See [qualification](QUALIFICATION.md) for the static analysis setup and
+[contracts](CONTRACT.md) for the d_do_argv and CUF candidates.
+Only source aar.sh in a disposable test shell. It overrides CUF as well
+as the reporting functions. The default integration directory is
 `/usr/sbin`. Select an alternative only from a trusted, complete header
 tree. The runner sources shell code from that directory in child shells.
+
+[Step 7C](QUALIFICATION.md#step-7c) passed against upstream
+`script_header_joetoo` 1.0.15 on gmki91. The sh, Bash POSIX and BusyBox
+ash runs passed integration and both nounset probes. Consumer policy
+and visual checks remain open. See [HANDOFF](HANDOFF.md).
 
 ## Active direction
 
@@ -37,7 +46,7 @@ led to the [expanded design](ARCHITECTURE.md). The maintainer assembled the
 reporting primitives at `dd56baf`. The [development candidate](evidence/family-candidate-2026-12-17.md)
 replaces the two previous wrapper entry points. Source the candidate only
 in a disposable test shell after header initialization. This replaces
-three function definitions for the lifetime of that shell.
+right_status, handle_result, decode_right_status and CUF for that shell.
 
 ```sh
 if j_aar --rigorous --silent "$notice" "Check input" test -r ./MANIFEST; then

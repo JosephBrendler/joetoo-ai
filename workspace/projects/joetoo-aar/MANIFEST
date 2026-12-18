@@ -11,6 +11,7 @@ QUALIFICATION.md
 MANIFEST
 aar.sh
 aar.conf.example
+script_header_joetoo.shellcheck_filtered_stub
 tests/stubs.sh
 tests/cases.sh
 tests/integration.sh

@@ -474,3 +474,17 @@ Finish only when all designated in-scope sources have been reviewed, qualified
 as applicable and accepted by the maintainer; do not silently expand a tool
 audit into a production audit. Completing this audit does not certify source
 transfer, license provenance, tarball, installed image or native acceptance.
+
+## Verify the reader can trace a report
+
+For each positional rewrite, show the input and output slots, what is
+discarded, and which callback can overwrite shared names. Explain how
+quoted "$@" preserves each argument. Trace one complete failure, such
+as action 42 plus text failure yielding mask 129, detail 256 and final
+wrapper status 42. Label injected defensive cases separately from faults
+observed in ordinary execution.
+
+After renaming a function, check metadata, examples, dependency lists,
+test inventories and expected help text. Exercise the actual extractor
+against the final source. Inspect meaningful field contents as well as
+headings, including wrapped continuation lines.

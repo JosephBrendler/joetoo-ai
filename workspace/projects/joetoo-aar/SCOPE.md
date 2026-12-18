@@ -17,8 +17,9 @@ original action status, independent reporting outcomes and caller policy.
   ownership only in `workspace/projects/joetoo-aar/`. The implementation and initial tests
   are candidates for review. Preserve the qualified checkpoint in history.
 - The approved guidance edits also cover `.agents/skills/` packages
-  `joetoo-source-maintainability`, `joetoo-shell-development` and
-  `joetoo-patch-delivery`. This exception covers reusable practices only.
+  `joetoo-source-maintainability`, `joetoo-shell-development`,
+  `joetoo-patch-delivery`, `announce-act-report` and `script_header_joetoo`.
+  This exception covers reusable practices only.
 - Examine actual dependencies and callers. Include focused compatibility
   fixtures and propose consumer adaptations only where demonstrated behavior
   requires them. Keep upstream changes advisory. Avoid unrelated header work,
@@ -40,3 +41,8 @@ After qualification the maintainer incorporates selected functions into
 `joetoo-upstream/dev-util/script_header_joetoo`, verifies integrations and
 publishes the source with `tarup`, then updates the `joetoo` ebuild using
 `ebup` and qualifies the installed package. These remain separate decisions.
+
+The maintainer authorized development of a literal-argument companion
+`d_do_argv` and a write-status-preserving `CUF` in the AAR candidate.
+Keep legacy `d_do` and upstream sources untouched during qualification.
+The committed filtered stub is a static analysis input only.
