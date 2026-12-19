@@ -212,7 +212,7 @@ case ${1-suite} in
         TEST_DIAG_RC=3 TEST_NEST=yes
         capture j_aar --rigorous --silent 5 test action_status 42
         equal "$TEST_RC/$aar_hr_ret/$aar_detail/$TEST_DIAGS" 42/129/2816/2 recursion
-        equal "${_adr_ACTIVE-unset}/${_drs_ACTIVE-unset}" unset/unset guard-cleanup
+        equal "${_ad_ACTIVE-unset}/${_drs_ACTIVE-unset}" unset/unset guard-cleanup
         reset_stubs
         capture right_status 0
         equal "$rs_detail/$TEST_MOVE" 0/ quiet
@@ -274,9 +274,31 @@ case ${1-suite} in
         equal "$TEST_RC" 2 missing-command
         capture decode_right_status 256
         equal "$TEST_RC/$drs_ret" 1/1 decoder-range
+        # Invalid input must use the same cleanup path as a valid mask.
+        equal "${_drs_bit+x}${_drs_text+x}${_drs_level+x}${_drs_ACTIVE+x}" '' decoder-clean
         capture decode_right_status
         equal "$TEST_RC" 0 decoder-default
         equal "${_hr_mode-unset}/${_rs_level-unset}/${_aar_opts-unset}" unset/unset/unset cleanup
+
+        # Simulate an active outer decoder. A nested call must return
+        # before it writes either published results or loop variables.
+        _drs_ACTIVE=$TRUE _drs_bit=128 _drs_text=outer _drs_level=3
+        drs_ret=129 drs_detail=2048
+        capture decode_right_status 32
+        equal "$TEST_RC/$drs_ret/$drs_detail" 1/129/2048 reentry-publication
+        equal "$_drs_ACTIVE/$_drs_bit/$_drs_text/$_drs_level" "$TRUE/128/outer/3" reentry-state
+        unset _drs_ACTIVE _drs_bit _drs_text _drs_level
+        capture decode_right_status
+        equal "$TEST_RC/$drs_ret/$drs_detail" 0/0/0 decoder-reset
+
+        # Exercise punctuation as caller data, independent of stage detection.
+        reset_stubs
+        TEST_ANN_LABEL='' TEST_RESULT_LABEL=''
+        capture j_aar --output 5 'two words' action_status 0
+        equal "$TEST_ANN_LABEL" 'two words' unchanged-label
+        equal "$TEST_RESULT_LABEL" 'two words result:' result-label
+        capture j_aar --silent 5 'my result:' action_status 0
+        equal "$TEST_EVENTS" JALTIJATI silent-label-suffix
 
         # Each failed announcement remains independent of the actual report.
         # Rigorous presentation trouble must never trigger a second action

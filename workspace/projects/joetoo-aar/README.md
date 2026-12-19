@@ -31,14 +31,22 @@ tree. The runner sources shell code from that directory in child shells.
 `script_header_joetoo` 1.0.15 on gmki91. The sh, Bash POSIX and BusyBox
 ash runs passed integration and both nounset probes. The [native 7D record](QUALIFICATION.md#7d1-native-execution-complete)
 confirms the expected legacy behavior changes under injected faults.
-[Step 7E](QUALIFICATION.md#step-7e) includes a [seven-case terminal example](examples/visual.bash).
-Run `bash --noprofile --norc examples/visual.bash` here with the trusted
-1.0.15 source tree. Check red !! and green Ok visually.
-Shared deployment remains pending.
+[Step 7E evidence](evidence/step7e-native-2026-12-19.md) records the
+terminal checks, maintainer review and corrected regression suite.
+The final native run on gmki91 passed sh, Bash POSIX, BusyBox ash,
+ShellCheck and focused consumer checks with zero qualification failures.
+See [qualification](QUALIFICATION.md#step-7e) for the separate producer
+Zsh failure and [seven-case example](examples/visual.bash).
 
 ## Active direction
 
 [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44) remains draft.
+**Next is Step 7F** — reconcile the contract and assess remaining risks
+before acceptance. [HANDOFF](HANDOFF.md) identifies the working tree
+qualified on top of `889ca38` and the pending decisions.
+
+## Development history
+
 The maintainer published the original candidate at `a0a914b` and the
 [pre-acceptance correction](evidence/pre-acceptance-correction-2026-12-17.md)
 at `6c3996e`. The [native run](evidence/native-pre-acceptance-qualification-2026-12-17.md)

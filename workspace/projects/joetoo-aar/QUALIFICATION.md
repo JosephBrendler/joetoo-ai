@@ -1,8 +1,41 @@
 # Qualification by source revision
 
-The maintainer's [native correction run](evidence/native-pre-acceptance-qualification-2026-12-17.md)
-supersedes the pending rerun request at the end of the correction record.
-It does not qualify the [new design](ARCHITECTURE.md).
+## Step 7E
+
+**Native QA passed on 2026-12-19.** The [Step 7E record](evidence/step7e-native-2026-12-19.md)
+identifies the qualified tree, retained terminal output, R01–R06 dispositions
+and limitations. Use this record for the current candidate. Earlier entries
+describe the revisions they tested.
+
+### 7E.1 Terminal presentation
+
+All seven cases matched at 80 and 292 columns after test reconciliation.
+The wider run covers the proposed wide-terminal check. Earlier native
+runs covered 129 and 139 columns. Only the producer used 132 columns.
+The earlier pseudo-terminal captures establish emitted colors and cursor
+movements. Native transcripts preserve text and results.
+
+For a repeat, run `bash --noprofile --norc examples/visual.bash` from
+the project root with a trusted 1.0.15 source tree and all standard
+streams attached to a UTF-8 terminal. Check six aligned markers, green
+Ok and red !!, prompt reset, separate payload, icon-only and filtering.
+For future demonstrate_header integration retain the two portable
+functions in [visual.bash](examples/visual.bash) separately from its Bash launcher.
+
+### 7E.2 Maintainer review and regression
+
+Commit `889ca38` plus the Step 7E.2 v2 test changes passed native lint,
+the 6,919-check preflight, integration and both nounset probes under sh,
+Bash POSIX and BusyBox ash. The focused consumer rerun passed. The local
+evidence directory is `evidence/run.7Zqtqr/`. Native failures were zero.
+
+### 7F pending
+
+Reconcile the final [contract](CONTRACT.md) with the implementation.
+Review the separate producer Zsh header parse failure at line 1305
+and the runner's line-1304 check. Retain [Strategy A](#7d3-transition-assessment)
+and assess residual risk before release. The native result cannot
+establish Zsh integration or safe boot behavior under injected faults.
 
 ## Step 7D disposition — 2026-12-18
 
@@ -69,36 +102,6 @@ text failure, then a genuine BUILD failure as a control. Verify the loaded
 header identity, action status, mask and subsequent boot path over serial.
 If reporting alone aborts boot, correct that gate before distributing the
 affected image. Neither the QEMU exercise nor this adaptation has run.
-
-## Step 7E
-
-On 2026-12-18 the maintainer ran the original companion on gmki91 in
-xterm-256color at 129 columns with UTF-8 and Unicode enabled. All seven
-tuples matched. Case 03 separated the payload, 04 omitted descriptive text
-and 07 suppressed the filtered message. The pasted text passed to od lacks
-the live terminal control sequences. It cannot establish the original colors.
-
-The maintainer approved red for ASCII failure. The candidate now uses BRon
-for !! and retains BGon for Ok. This changes presentation only. Tests cover
-both ASCII colors and fallback after icon failure.
-
-Run [visual.bash](examples/visual.bash) from the project root with
-`bash --noprofile --norc examples/visual.bash` in a UTF-8 terminal.
-Use the trusted 1.0.15 source checkout and the candidate together. Leave
-all three standard streams on the terminal. For eventual demonstrate_header
-integration take both functions between the portable markers once the
-shared header provides j_aar. Keep the development launcher here.
-
-- Repeat at 80 and 132 columns and compare with the 129-column baseline.
-  Record terminal, font, width, Unicode availability and screenshots.
-- Six markers should align without wrapping or overwriting text. Check
-  green Ok in 05 and red !! in 06. Inspect the prompt for color leakage.
-- Expect aggregate/action/mask/detail of 1/1/1/0 in 02 and 06 and
-  0/0/0/0 elsewhere. Verify the layout of 03, 04 and 07 as above.
-- Producer pseudo-terminals at 80, 129 and 132 columns emitted six cursor
-  movements of 73, 122 and 125 cells respectively and the expected colors.
-  Native glyph widths and colors remain open. Record ASCII fallback
-  separately if Unicode is unavailable.
 
 ## Step 7D
 

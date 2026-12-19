@@ -175,7 +175,7 @@ case ${1-normal} in
         mkdir "$TEST_TMP/metadata"
         cp "$TEST_PROJECT/aar.sh" "$TEST_TMP/metadata/script_header_joetoo"
         JOETOO_HEADER_DIR=$TEST_TMP/metadata
-        for INTEGRATION_FN in _aar_byte decode_right_status _aar_diagnose _rs_indicator _rs_position right_status _hr_emit handle_result _aar_invoke _aar_finish j_aar d_do_argv CUF; do
+        for INTEGRATION_FN in isbyte_val decode_right_status _aar_diagnose _rs_indicator _rs_position right_status _hr_emit handle_result _aar_invoke _aar_finish j_aar d_do_argv CUF; do
             summarize_header -f "$INTEGRATION_FN" > "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q "$INTEGRATION_FN()" "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q 'usage' "$TEST_TMP/meta-$INTEGRATION_FN"

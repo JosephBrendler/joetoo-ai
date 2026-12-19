@@ -61,12 +61,27 @@ j_msg() # Classify stages by their switches rather than by invocation count
                 return "$TEST_SYMBOL_RC"
             fi ;;
         -pn)
-            case $4 in
-                *' result:') TEST_EVENTS=${TEST_EVENTS}L; return "$TEST_LINE_FAIL" ;;
-                *) TEST_EVENTS=${TEST_EVENTS}J; return "$TEST_ANN_FAIL" ;;
-            esac ;;
+            # Silent announcements leave the line open, even if the
+            # caller's own label happens to end in " result:".
+            TEST_EVENTS=${TEST_EVENTS}J
+            return "$TEST_ANN_FAIL" ;;
         -p)
-            case $4 in *' ...') TEST_EVENTS=${TEST_EVENTS}J; return "$TEST_ANN_FAIL" ;; esac ;;
+            # The output layout starts with -p -- LABEL and closes
+            # with -p -n -- TEXT. Record both payloads independently.
+            if [ "$3" = -n ] && [ "$4" = -- ]; then
+                # shellcheck disable=SC2034
+                TEST_RESULT_LABEL=$5
+                TEST_EVENTS=${TEST_EVENTS}L
+                return "$TEST_LINE_FAIL"
+            fi
+            # Diagnostics also use -p -- TEXT. During diagnosis let
+            # them reach the fault injector below, regardless of text.
+            if [ "$3" = -- ] && [ -z "${_ad_ACTIVE-}${_drs_ACTIVE-}" ]; then
+                # shellcheck disable=SC2034
+                TEST_ANN_LABEL=$4
+                TEST_EVENTS=${TEST_EVENTS}J
+                return "$TEST_ANN_FAIL"
+            fi ;;
     esac
     TEST_DIAGS=$(( TEST_DIAGS + 1 ))
     if [ "$TEST_NEST" ]; then
