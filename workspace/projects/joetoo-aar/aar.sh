@@ -123,7 +123,7 @@ decode_right_status() # (POSIX) Explain a rs bitmask while preserving its numeri
 # @usage decode_right_status [MASK]
 # @ret Valid mask unchanged. Empty or omitted means 0
 # @cont Invalid input or reentry returns 1
-# @vars drs_detail (2048 on delivery failure), TRUE, notice, err
+# @vars drs_ret (returned mask), drs_detail (2048 on delivery failure), TRUE, notice, err
 # @deps isbyte_val, j_msg
 # @rule Guard nonzero returns even on successful diagnostic delivery.
 
