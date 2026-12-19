@@ -940,20 +940,3 @@ d_do_argv() # (POSIX) Run literal arguments when the requested severity level is
 # @rule Use a named function for compound work. Return failures explicitly
 # @warn Commands must return control. Guard nonzero results under set -e
 # @ex d_do_argv 5 CUF 10
-
-CUF() # (POSIX) Move the cursor right and preserve the terminal write status
-{
-    # keep the header's default count and integer validation. Use this
-    # invocation's $1 directly so no variable needs cleanup
-    if ! isint "${1:-1}"; then return 1; fi
-
-    # CSI starts the control sequence and C selects forward movement
-    # leave printf last so the function returns its exit status unchanged
-    printf '%b' "${CSI}${1:-1}C"
-}
-# @usage CUF [COUNT]
-# @args Missing or empty COUNT defaults to 1. Retains isint semantics
-# @ret 1 for invalid input, otherwise the status of printf
-# @deps isint, printf
-# @vars Reads CSI from the initialized header
-# @note A successful write cannot confirm the terminal moved the cursor
