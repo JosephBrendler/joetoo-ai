@@ -229,6 +229,18 @@ case ${1-suite} in
         capture right_status 0 7
         equal "$TEST_RC/$TEST_MOVE" 32/83 debug
         reset_stubs
+        # the ordinary stubs use empty colors. Give each color a distinct
+        # token so a green failure cannot look like a passing test
+        BGon='<green>' BRon='<red>'
+        capture right_status 0
+        equal "$TEST_RC/$TEST_SYMBOL" '0/[ <green>Ok ]' ascii-success-color
+        capture right_status 42
+        equal "$TEST_RC/$TEST_SYMBOL" '1/[ <red>!! ]' ascii-failure-color
+        UNICODE_CAPABLE=$TRUE
+        capture right_status 42
+        equal "$TEST_RC/$TEST_SYMBOL" '9/[ <red>!! ]' missing-failure-icon
+        BGon='' BRon=''
+        reset_stubs
         UNICODE_CAPABLE=0
         capture right_status 0
         equal "$TEST_RC/$TEST_SYMBOL" '8/[ Ok ]' fallback

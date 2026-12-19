@@ -292,6 +292,7 @@ shellcheck_protection_function() {
     UNICODE_CAPABLE=0
     UNICODE_DISABLE=""
     PN=""
+    user=""
 
     # ---[ header: script_header_joetoo ]---------------------------------------------
     BBon=""
@@ -299,6 +300,7 @@ shellcheck_protection_function() {
     BRon=""
     Boff=""
     CONDITIONAL=""
+    CSI=""
     DEBUG=""
     FALSE=""
     FORCE=""
@@ -319,6 +321,7 @@ shellcheck_protection_function() {
     TRUE=""
     UNICODE_CAPABLE=""
     UNICODE_DISABLE=""
+    alert=""
     bin=""
     debug=""
     dev=""
@@ -331,8 +334,10 @@ shellcheck_protection_function() {
     name=""
     no_msg=""
     notice=""
+    out=""
     prefix=""
     rs_ret=""
+    user=""
     verbosity=""
     warn=""
     # ---[ header: script_header_joetoo_uiassets ]------------------------------------
@@ -341,6 +346,8 @@ shellcheck_protection_function() {
     # ---[ header: script_header_joetoo_unicode ]-------------------------------------
     cat=""
     construction=""
+    hand=""
+    information=""
     mask=""
     repeat=""
     # ---[ header: script_header_joetoo_registries ]----------------------------------
@@ -349,7 +356,9 @@ shellcheck_protection_function() {
     LOGGING=""
     # ---[ header: script_header_joetoo_extended ]------------------------------------
     IFS=""
+    next=""
     opts=""
     result=""
+    token=""
 
 }

@@ -29,8 +29,12 @@ tree. The runner sources shell code from that directory in child shells.
 
 [Step 7C](QUALIFICATION.md#step-7c) passed against upstream
 `script_header_joetoo` 1.0.15 on gmki91. The sh, Bash POSIX and BusyBox
-ash runs passed integration and both nounset probes. Consumer policy
-and visual checks remain open. See [HANDOFF](HANDOFF.md).
+ash runs passed integration and both nounset probes. The [native 7D record](QUALIFICATION.md#7d1-native-execution-complete)
+confirms the expected legacy behavior changes under injected faults.
+[Step 7E](QUALIFICATION.md#step-7e) includes a [seven-case terminal example](examples/visual.bash).
+Run `bash --noprofile --norc examples/visual.bash` here with the trusted
+1.0.15 source tree. Check red !! and green Ok visually.
+Shared deployment remains pending.
 
 ## Active direction
 

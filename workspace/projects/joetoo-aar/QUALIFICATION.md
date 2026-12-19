@@ -4,6 +4,119 @@ The maintainer's [native correction run](evidence/native-pre-acceptance-qualific
 supersedes the pending rerun request at the end of the correction record.
 It does not qualify the [new design](ARCHITECTURE.md).
 
+## Step 7D disposition — 2026-12-18
+
+### 7D.1 Native execution complete
+
+The maintainer ran the Step 7D v1 preflight, application and independent
+verification on gmki91 over signed checkpoint `5149f91`. All 6,909 controlled
+checks, ten upstream source hashes, 42 focused cases, output parity, syntax,
+whitespace and project checksums passed. The post-application native rerun
+confirmed both summary gates. This supersedes the pending native confirmation
+in the [original case record](evidence/step7d-consumers-2026-12-17.md).
+
+```text
+PASS suite: 6909 checks
+PASS 10 source pins and 42 consumer cases
+PASS actual application and output parity
+PASS actual output parity, inventory, index and syntax; no reapplication
+PASS project checksums
+PASS 10 upstream SHA-256 checks
+PASS Step 7D focused consumer checks
+```
+
+Several tests require a known failure to reproduce. Unchanged legacy
+control flow under all faults was disproved. No field failure rate can
+be inferred from these deliberately injected cases.
+
+### 7D.2 Findings triaged
+
+| ID | Disposition reported by the maintainer or demonstrated in tests |
+|---|---|
+| D01 | Maintainer logged the tmux decoder errexit defect in joetoolkit BUG_tracker. Guard the decoder separately. |
+| D02 | The tested KWin reset paths did not replay successful operations. No V1 change. |
+| D03 | Retain the demonstrated conservative legacy branches as a migration risk. A reporting fault alone reached the init BUILD failure branch. |
+| D04 | Maintainer logged the cursor write defect in script_header_joetoo BUG_tracker. Candidate CUF propagates the error. Release remains pending. |
+| D05 | Defer crossbuild-tools to its existing modernization backlog. The maintainer reports authoritative runtime sourcing in newer build tooling. Check the header loaded in any target image separately. |
+| D06 | Maintainer logged lost rsync status in joetoobuild-tools BUG_tracker. Only the caller can capture that status in time. |
+
+### 7D.3 Transition assessment
+
+Keep one mask contract for default, normal and rigorous reporting.
+Rigorous mode adds diagnostics. The consumer owns operational policy.
+For valid action status passed to handle_result, bit 0 records failure.
+A shell OR branch tests the entire return byte. A successful action can
+therefore still reach a failure branch when a new reporting fault is visible.
+This distinction applies to the reporting mask. j_aar returns an aggregate
+and publishes its action status separately.
+
+The maintainer selected Strategy A. Current interactive use is satisfactory.
+Adapt ordinary consumers incrementally. Reopen the compatibility mode
+question only if qualification shows materially greater regression risk.
+There is no fleet-wide measurement of reporting failure frequency. Confirm residual risk acceptance at 7F before release.
+The maintainer has not authorized deployment. Earlier recommendations to
+synchronize all embedded copies now are superseded by the D05 deferral.
+
+During diagnosis preserve the original action code, reporting mask and
+detail before another report. A generic error message alone cannot recover
+those values. Check actual state before retrying anything non-idempotent.
+Review callers that automatically retry, roll back, skip cleanup or abort
+boot before relying on correction after deployment.
+
+For initramfs, the recommended pre-release QEMU exercise is a normal boot,
+then a disposable image with a successful BUILD load and an isolated forced
+text failure, then a genuine BUILD failure as a control. Verify the loaded
+header identity, action status, mask and subsequent boot path over serial.
+If reporting alone aborts boot, correct that gate before distributing the
+affected image. Neither the QEMU exercise nor this adaptation has run.
+
+## Step 7E
+
+On 2026-12-18 the maintainer ran the original companion on gmki91 in
+xterm-256color at 129 columns with UTF-8 and Unicode enabled. All seven
+tuples matched. Case 03 separated the payload, 04 omitted descriptive text
+and 07 suppressed the filtered message. The pasted text passed to od lacks
+the live terminal control sequences. It cannot establish the original colors.
+
+The maintainer approved red for ASCII failure. The candidate now uses BRon
+for !! and retains BGon for Ok. This changes presentation only. Tests cover
+both ASCII colors and fallback after icon failure.
+
+Run [visual.bash](examples/visual.bash) from the project root with
+`bash --noprofile --norc examples/visual.bash` in a UTF-8 terminal.
+Use the trusted 1.0.15 source checkout and the candidate together. Leave
+all three standard streams on the terminal. For eventual demonstrate_header
+integration take both functions between the portable markers once the
+shared header provides j_aar. Keep the development launcher here.
+
+- Repeat at 80 and 132 columns and compare with the 129-column baseline.
+  Record terminal, font, width, Unicode availability and screenshots.
+- Six markers should align without wrapping or overwriting text. Check
+  green Ok in 05 and red !! in 06. Inspect the prompt for color leakage.
+- Expect aggregate/action/mask/detail of 1/1/1/0 in 02 and 06 and
+  0/0/0/0 elsewhere. Verify the layout of 03, 04 and 07 as above.
+- Producer pseudo-terminals at 80, 129 and 132 columns emitted six cursor
+  movements of 73, 122 and 125 cells respectively and the expected colors.
+  Native glyph widths and colors remain open. Record ASCII fallback
+  separately if Unicode is unavailable.
+
+## Step 7D
+
+Run from the project directory with Python 3.9+, Bash and the reviewed
+upstream c9a48535 source files. The optional compatibility test reads
+ten files and rejects changed bytes before starting any fragment.
+
+```sh
+python3 -B tests/consumers.py "$HOME/joetoo-upstream"
+
+# End of commands
+
+```
+
+Expect 42 cases and a final PASS. The [producer evidence](evidence/step7d-consumers-2026-12-17.md)
+explains why some cases deliberately require nonzero exits. Keep the
+[Step 7C](#step-7c) native record separate from this Bash caller test.
+
 ## Step 7C
 
 **Passed on gmki91, 2026-12-17.** The maintainer ran `sh tests/run.sh`

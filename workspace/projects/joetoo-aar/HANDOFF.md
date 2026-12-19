@@ -1,40 +1,30 @@
 # PR #44 — reporting family modernization
 
-The maintainer pushed `60c5bb845de7a439bcae0f9d9db920f6c7e505a2`
-on `task/joetoo-aar-development` into draft PR #44 targeting main.
-The committed assembly follows the scope checkpoint. The proposed
-implementation and initial qualification are pending maintainer review.
+The maintainer signed and pushed `5149f9102db817a14761bd45339cb36aa55ed9c7`
+on `task/joetoo-aar-development`. Keep [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44)
+in draft against main. Follow [scope](SCOPE.md), [architecture](ARCHITECTURE.md)
+and the [candidate contract](CONTRACT.md).
 
-See [scope](SCOPE.md), [architecture](ARCHITECTURE.md), [contracts](CONTRACT.md)
-and [initial results](evidence/family-candidate-2026-12-17.md). Controlled
-tests pass on available shells. Header-specific limits and unrun checks
-are recorded separately.
+**7C and 7D** — [Native dependency checks](QUALIFICATION.md#step-7c)
+and [native consumer checks](QUALIFICATION.md#7d1-native-execution-complete)
+passed. The [six dispositions](QUALIFICATION.md#7d2-findings-triaged)
+and [transition assessment](QUALIFICATION.md#7d3-transition-assessment)
+close the focused investigation. Known failure-path differences remain.
+Keep equal masks across modes. The maintainer selected Strategy A. Reconsider a transitional mode
+only if further tests show materially greater risk. Shared rollout and residual risk acceptance remain open.
 
-**Step 6** assembled the original eleven functions. The review keeps
-the executable lines intact and aligns the metadata test with `_hr_emit`
-and the bit 7 label. The [focused audit](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
-leaves implicit callers and embedded copies open. The development contract
-remains subject to compatibility testing.
+**7E in progress** — The original 129-column run passed all numeric checks.
+The red ASCII failure correction and [reusable example](examples/visual.bash)
+need native visual confirmation at 80 and 132 columns and a 129-column recheck.
 
-**Step 7C passed.** The [native record](QUALIFICATION.md#step-7c)
-covers upstream 1.0.15 at `c9a48535`. On gmki91, sh, Bash POSIX and
-BusyBox ash passed all required cases and both nounset probes.
-ShellCheck passed. The earlier ash arithmetic and sourcing failures
-are resolved for this source run. Installed qualification remains open.
+**Next actor** — Maintainer, run [Step 7E](QUALIFICATION.md#step-7e).
+Record screenshots, terminal configuration, width and unexpected results.
+Stop on a source mismatch. Keep presentation defects separate from action
+and reporting status. No crossbuild-tools work in this increment.
 
-**Next actor** is the maintainer. Review the combined unstaged changes,
-retain the native logs and make the signed checkpoint commit. Keep
-PR #44 in draft while completing the remaining Step 7 work.
-
-- **7D** Use isolated tmux-workflow and KWin fixtures to confirm a
-  reporting fault cannot cause a successful action to run twice.
-  Review implicit status checks, CUF errors and embedded header copies.
-- **7E** Check terminal positioning and visual presentation interactively.
-- **7F** Reconcile the contract with the results and record remaining risks.
-
-Steps 8–10 remain reserved for PR review and acceptance, upstream
-integration and publication, then ebuild release and installed checks.
-
-**Stop before** edits outside the [approved paths](SCOPE.md), installation,
-application retrofits, acceptance, commit, push, merge or release without
-the applicable maintainer authorization. Official repositories remain advisory.
+**7F** — Review visual evidence, disposition of high-impact legacy gates,
+the proposed QEMU boot checks and remaining migration risk. Requalify any
+changed behavior. Steps 8–10 remain reserved for acceptance and merge,
+upstream integration and publication, then ebuild release and installed
+checks. No live application workflows, production edits, commits or
+publication without maintainer authorization.

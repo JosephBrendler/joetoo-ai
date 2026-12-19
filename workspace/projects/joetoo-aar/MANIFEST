@@ -11,11 +11,13 @@ QUALIFICATION.md
 MANIFEST
 aar.sh
 aar.conf.example
+examples/visual.bash
 script_header_joetoo.shellcheck_filtered_stub
 tests/stubs.sh
 tests/cases.sh
 tests/integration.sh
 tests/run.sh
+tests/consumers.py
 evidence/qualification.log
 evidence/dependencies.log
 evidence/source-identities.log
@@ -27,4 +29,5 @@ evidence/native-pre-acceptance-qualification-2026-12-17.md
 evidence/reporting-family-architecture-review-2026-12-17.md
 evidence/upstream-consumer-compatibility-audit-2026-12-17.md
 evidence/family-candidate-2026-12-17.md
+evidence/step7d-consumers-2026-12-17.md
 evidence/SHA256SUMS
