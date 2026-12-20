@@ -2,7 +2,7 @@
 
 ## Development interface
 
-This is the accepted Step 7F.2 standalone candidate interface. Native
+The following standalone enhancement builds on the accepted Step 7F.2 interface. Baseline native
 qualification and maintainer review passed; see the
 [Step 7 closure record](evidence/step7-closure-2026-12-19.md). See [ownership and nesting](ARCHITECTURE.md).
 The [previous contract](evidence/step7f-pre-interface-contract-2026-12-19.md)
@@ -12,12 +12,28 @@ is preserved as evidence. No revised shared API has shipped.
 |---|---|
 | `right_status [--diagnose\|--no-diagnose] STATUS [LEVEL]` | `rs_ret` indicator mask |
 | `handle_result [--diagnose\|--no-diagnose] STATUS [OK [FAIL [LEVEL]]]` | `hr_ret` combined mask |
-| `decode_right_status MASK` | `drs_ret` returns the valid mask unchanged; 1 on invalid input |
+| `decode_right_status [MASK [--detail DETAIL]]` | `drs_ret` returns the valid mask unchanged; 1 on invalid input |
 | `j_aar [OPTIONS] LEVEL LABEL COMMAND [ARGS...]` | `aar_ret` aggregate action-priority status |
 
 Retain default notice severity for the legacy reporting primitives and
 status-only calls. Unset or empty text selects header defaults. A quoted
 `"$no_msg"` suppresses only description when using handle_result.
+
+### Help and explicit detail
+
+Each of the four functions accepts standalone `-h` or `--help`. Print to
+stdout with printf and return its write status. Preserve operational
+results, skip logging and execute no action. Help in a label, message
+or command argument remains data. Other calls retain ordinary parsing.
+
+The optional pair follows an explicit MASK operand (empty still means 0).
+DETAIL must be canonical unsigned decimal, zero or any combination of
+256, 512, 1024 and 2048. Reject unknown bits, expressions, leading zeroes
+and malformed argument lists with 1. Explain each set bit of MASK OR
+DETAIL once, subject to header policy. Return MASK alone, even for
+detail-only input. Input 2048 describes an earlier write. drs_detail
+describes this decoder's own delivery. Automatic diagnosis passes saved
+detail and never retries its own failed writes. See [safe techniques](docs/safe-techniques.md).
 
 ### Wrapper options and presentation
 
@@ -136,7 +152,7 @@ delivery, expect hr_rs_ret=1, hr_ret=129, aar_report_ret=129 and aar_ret=42.
 For an action returning zero with the same fault the respective values
 are 0, 128, 128 and 1.
 
-Each function initializes its own published return variable on entry,
+On operational calls each function initializes its own published return variable on entry,
 assigns its final value on every completion path and never unsets it.
 Only private scratch is removed. Save the owning function's published
 results immediately before its next invocation. Nested callbacks may

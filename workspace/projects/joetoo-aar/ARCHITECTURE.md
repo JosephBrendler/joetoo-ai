@@ -53,10 +53,35 @@ the guard on every return and test its cleanup. A failed diagnostic must
 never recursively diagnose itself or replace the primary outcome. Respect
 verbosity, loglevel, severity, quiet and debug policies.
 
+## Why keep a byte and separate detail?
+
+A two-bit summary (action failed, reporting failed) would simplify basic
+policy decisions. It would also repurpose bit 1 and discard the specific
+faults carried by existing masks. Keep the byte to preserve those meanings
+for callers that save only the return code. This avoids a new incompatibility
+while retaining the [accepted consumer risks](QUALIFICATION.md#7d3-transition-assessment).
+
+The [consumer audit](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
+found seven decoder calls in two application files. The reviewed tmux
+checks distinguish bit 0 from higher bits. KWin compares with expected
+0 or 1. These checks alone need no specific higher bit, but their saved
+byte would lose fault identity under the proposed two-bit summary.
+The sample cannot establish fleet-wide compatibility.
+
+The primary mask occupies bits 0..7 and detail deliberately occupies
+bits 8..11. OR restores the original positions without translation:
+`report_status=$(( hr_ret | hr_detail ))`. For example, 129 OR 256
+gives 385 (action failed, emission failed, description failed). The decoder
+uses 385 internally and returns 129. Passing detail by value allows later
+diagnosis of a saved pair without guessing which function last wrote a
+global. The wrapper separately preserves exact action and announcement
+statuses. They cannot be reconstructed from these twelve bits.
+
 ## State and nesting
 
 Use the [shell development rules](../../../.agents/skills/joetoo-shell-development/SKILL.md).
-Initialize each owned return variable to zero on entry. Preserve published
+Initialize each owned return variable on operational entry. Standalone
+help bypasses initialization and preserves the last operation. Preserve published
 values on return. Clean up function-prefixed scratch on all returns.
 Copy child results immediately. A prefix prevents accidental collisions
 between different functions but cannot isolate two calls of the same one.
@@ -69,3 +94,34 @@ skipped stages from attempted success in the detailed record.
 The design assumes synchronous, normally returning dependencies. A shell
 terminated by a redirection error cannot publish results. Test that hazard
 in a disposable child shell. See the [review](evidence/reporting-family-architecture-review-2026-12-17.md).
+
+## If I were to start from scratch
+
+What should a caller get back when three actions finish out of order?
+For one foreground call, the current shell can read the last published
+result immediately. For concurrent work, I would give the caller a job
+handle at submission and a complete result record at collection. This is
+a design alternative, outside the current synchronous contract.
+
+A supervisor could assign a run identifier and a sequence number before
+launching each job. A UUID is useful when combining independent runs.
+Keep the PID for waiting on a live child. A PID can be reused, and the
+same command or label may occur many times.
+
+The simplest design backgrounds only the actions. The parent waits for
+each saved PID, reports one result at a time and owns the records. This
+keeps cursor movement and diagnostics under one writer. Submission-order
+collection can delay a fast job behind a slow one, even while both run.
+
+If each worker must run the whole AAR cycle, have it send one complete
+record over a dedicated channel before exiting. Include the job ID,
+action status, announcement statuses, reporter, mask, detail and final
+wrapper status. The supervisor validates the ID and accepts one result
+per job. Treat a missing or partial record as unavailable, even when
+wait returns zero. Keep action output separate from control data.
+
+A UUID identifies a record and JSON can encode it. Neither shares memory
+between shells. Only the supervisor needs a table, with a policy for
+retiring collected records. Keeping this facility outside the POSIX
+reporters avoids imposing a JSON parser, ID generator or job lifecycle
+on every foreground caller. See [safe techniques](docs/safe-techniques.md).

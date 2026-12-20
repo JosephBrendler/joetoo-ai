@@ -1,42 +1,34 @@
-# PR #44 — reporting family modernization
+# Joetoo AAR — after PR #44
 
-**Step 7 accepted; administrative closure.** The maintainer signed and
-pushed `1531f72` after the [7F.2 native regression and visual review](evidence/step7-closure-2026-12-19.md).
-The one subsequent-to-testing comment in that commit is preserved;
-exact comment-only equivalence and final native contextual lint passed.
-This evidence/checksum update completes Step 7 when verified and signed.
-The archive and graphic remain frozen. No upstream or installed source
-is changed. No additional standalone native tests are required.
+Step 8 complete. The maintainer merged PR #44 at `1c35539` after
+reconciliation with PR #45. [Step 7 evidence](evidence/step7-closure-2026-12-19.md)
+covers the accepted baseline. The frozen archive and graphic remain unchanged.
 
-**Next actor — maintainer, Step 8.** Review this evidence-only patch,
-verify the publication checksums, sign and push the administrative
-checkpoint. Update the [draft PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44)
-description to reflect the final scope, contract, qualification and
-residual risks. Review the entire PR, verify its current base and merge
-status, mark ready for review, obtain approval as appropriate, then
-merge only on explicit maintainer acceptance. The current evidence is
-not itself PR approval or authorization to merge.
+**Current work** on `task/joetoo-aar-upstream-integration` adds help and
+explicit decoder detail to the standalone candidate. See the [contract](CONTRACT.md),
+[design](ARCHITECTURE.md), [safe techniques](docs/safe-techniques.md)
+and [qualification](QUALIFICATION.md). This change is pending maintainer
+verification, acceptance and publication. Prior qualification does not
+cover the new behavior.
 
-Read the [contract](CONTRACT.md), [architecture](ARCHITECTURE.md),
-[qualification](QUALIFICATION.md), [source](aar.sh) and the
-[Step 7 closure record](evidence/step7-closure-2026-12-19.md).
-The earlier [7F.2 producer evidence](evidence/step7f-interface-2026-12-19.md),
-[historical contract](evidence/step7f-pre-interface-contract-2026-12-19.md)
-and [7E evidence](evidence/step7e-native-2026-12-19.md) remain historical.
+**Native follow-up, 2026-12-20.** The initial help and detail build passed
+standalone tests on eight shells. Seven passed header integration. Yash
+failed the pre-candidate baseline in evidence/run.KAoySJ/yash-baseline.log.
+Inspect that log before assigning cause. The native pipeline stopped before
+extended and consumer checks. Repeat them independently. The revised
+help layout and parallel usage notes are pending native review.
 
-**Agreed deferred work.** Retain [Strategy A](QUALIFICATION.md#7d3-transition-assessment)
-and [D01–D06 dispositions](QUALIFICATION.md#7d2-findings-triaged).
-Migrate consumer policy incrementally; keep crossbuild modernization
-in its existing backlog. Require QEMU-backed initramfs qualification
-before affected production distribution. Reconcile the
-[draft graphic](docs/j_aar-execution-flow.png) in future user documentation.
+**Next actor — maintainer.** Review the diff, run native regression with
+the 1.0.16 header, inspect all four help responses and check extended
+diagnostics. Preserve results and publish accepted feedback to joetoo-ai.
+Then establish Step 9 source identities, inspect replacement boundaries
+and requalify after human integration into the authoritative header.
+Step 10 covers packaging and installed qualification. No deployment or
+protected-repository edits are authorized by this handoff.
 
-**Step 9 — reserved:** insert the accepted family into authoritative
-script_header_joetoo, requalify the integrated source and publish only
-with maintainer authorization. **Step 10 — reserved:** prepare the
-ebuild and qualify the installed package. Neither step is completed
-or authorized by Step 7 closure/Step 8 merge.
-
-Follow [project instructions](AGENTS.md). Obtain explicit authorization
-before running or editing aar.sh. No consumer refactoring or deployment
-is part of this administrative checkpoint.
+Retain [Strategy A](QUALIFICATION.md#7d3-transition-assessment) and
+[D01–D06](QUALIFICATION.md#7d2-findings-triaged). Migrate consumer policy
+incrementally. Keep crossbuild modernization in its backlog and require
+QEMU-backed initramfs testing before affected production distribution.
+Reconcile the [draft graphic](docs/j_aar-execution-flow.png) during manual
+development. Follow [project instructions](AGENTS.md).

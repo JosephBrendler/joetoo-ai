@@ -1,7 +1,10 @@
 # Joetoo AAR candidate
 
 Independent POSIX-shell candidate for eventual `script_header_joetoo`
-integration. The standalone candidate is native-qualified and accepted for PR review.
+integration. PR #44 merged at `1c35539`. The standalone follow-up adds
+`-h` and `--help` to all four public AAR functions and optional decoder
+detail. See [safe techniques](docs/safe-techniques.md) for guarded loops
+and saved results. Native acceptance of these additions is pending.
 Nothing here is installed or accepted as a shared-header API.
 
 Start with [SCOPE](SCOPE.md), [the accepted candidate contract](CONTRACT.md), and

@@ -185,7 +185,7 @@ case ${1-suite} in
                 if [ "$TEST_MODE" = --no-diagnose ]; then
                     equal "$TEST_DIAGS" 0 normal-quiet
                 else
-                    equal "$TEST_DIAGS" "$(( 1 + (TEST_ACTION != 0) ))" single-owner
+                    equal "$TEST_DIAGS" "$(( 2 + (TEST_ACTION != 0) ))" single-owner
                 fi
             done
         done
@@ -211,7 +211,7 @@ case ${1-suite} in
         equal "$TEST_RC/$hr_rs_ret/$hr_detail" 129/129/768 both
         TEST_DIAG_RC=3 TEST_NEST=yes
         capture j_aar --diagnose --no-after 5 test action_status 42
-        equal "$TEST_RC/$aar_report_ret/$aar_detail/$TEST_DIAGS" 42/129/2816/2 recursion
+        equal "$TEST_RC/$aar_report_ret/$aar_detail/$TEST_DIAGS" 42/129/2816/4 recursion
         equal "${_ad_ACTIVE-unset}/${_drs_ACTIVE-unset}" unset/unset guard-cleanup
         reset_stubs
         capture right_status 0
@@ -311,7 +311,7 @@ case ${1-suite} in
         reset_stubs
         TEST_SYMBOL_RC=12
         capture handle_result --diagnose 0
-        equal "$TEST_RC/$hr_detail/$TEST_DIAGS" 128/512/1 direct-indicator-failure
+        equal "$TEST_RC/$hr_detail/$TEST_DIAGS" 128/512/2 direct-indicator-failure
         TEST_TEXT_RC=13 TEST_DIAG_RC=14 TEST_NEST=yes
         capture handle_result --diagnose 42
         equal "$TEST_RC/$hr_text_rc/$hr_rs_ret/$hr_detail" 129/13/129/2816 nested-direct
@@ -471,6 +471,8 @@ two'
                                 fi
                                 if [ "$TEST_REPORT_EXPECT" -ne 0 ]; then
                                     TEST_DIAG_EXPECT=$(( TEST_DIAG_EXPECT + 1 + (TEST_ACTION != 0) ))
+                                    # each failed phase also has its own explanation
+                                    TEST_DIAG_EXPECT=$(( TEST_DIAG_EXPECT + ((TEST_DETAIL_EXPECT & 256) != 0) + ((TEST_DETAIL_EXPECT & 512) != 0) ))
                                 fi
                             fi
                             equal "$TEST_DIAGS" "$TEST_DIAG_EXPECT" flag-diag-owner
@@ -506,7 +508,7 @@ two'
         reset_stubs
         TEST_SYMBOL_RC=42 TEST_DIAG_RC=13 TEST_NEST=yes
         capture j_aar --diagnose --no-before --no-descriptive 5 outer action_status 37
-        equal "$TEST_RC/$aar_action_rc/$aar_report_ret/$aar_detail/$TEST_DIAGS" 37/37/129/2560/2 direct-nested-diagnostics
+        equal "$TEST_RC/$aar_action_rc/$aar_report_ret/$aar_detail/$TEST_DIAGS" 37/37/129/2560/3 direct-nested-diagnostics
         equal "${_ad_ACTIVE-unset}/${_drs_ACTIVE-unset}" unset/unset direct-guard-cleanup
         reset_stubs
         aar_ok_msg=outer-ok aar_err_msg=outer-fail
@@ -520,6 +522,79 @@ two'
         capture handle_result --no-diagnose 0
         equal "$TEST_RC/$TEST_DIAGS" 0/0 direct-hr-option
 
+        # help must not disturb any previous report or use messaging
+        reset_stubs
+        rs_ret=32 rs_detail=512 hr_ret=129 hr_detail=256 hr_action_rc=42
+        drs_ret=1 drs_detail=2048 aar_ret=42 aar_report_ret=129 aar_detail=768
+        for TEST_FN in right_status handle_result decode_right_status j_aar; do
+            "$TEST_FN" -h > "$TEST_TMP/short" 2> "$TEST_TMP/help-err"
+            "$TEST_FN" --help > "$TEST_TMP/long" 2>> "$TEST_TMP/help-err"
+            cmp "$TEST_TMP/short" "$TEST_TMP/long"
+            grep -Fq "usage: $TEST_FN " "$TEST_TMP/short" || exit 1
+            for TEST_SECTION in Options Arguments Notes Examples; do
+                grep -Fq "$TEST_SECTION --" "$TEST_TMP/short" || exit 1
+            done
+            UNICODE_CAPABLE=$TRUE UNICODE_DISABLE='' bin_sparkles='MARK' \
+                "$TEST_FN" -h > "$TEST_TMP/glyph"
+            grep -Fq " MARK usage: $TEST_FN " "$TEST_TMP/glyph" || exit 1
+            UNICODE_DISABLE=$TRUE "$TEST_FN" -h > "$TEST_TMP/ascii"
+            grep -Fq " * usage: $TEST_FN " "$TEST_TMP/ascii" || exit 1
+            if grep -q '[.]$' "$TEST_TMP/short"; then exit 1; fi
+            case $TEST_FN in
+                right_status) grep -Fq 'right_status 0' "$TEST_TMP/short" || exit 1 ;;
+                handle_result) grep -Fq '(success!) / (error!)' "$TEST_TMP/short" || exit 1 ;;
+                decode_right_status)
+                    # Verify each index and its decimal weight in the same columns.
+                    TEST_BIT=0
+                    while [ "$TEST_BIT" -lt 12 ]; do
+                        TEST_ROW=$(printf '     %3d (%4d)  ' "$TEST_BIT" "$((1 << TEST_BIT))")
+                        grep -Fq "$TEST_ROW" "$TEST_TMP/short" || exit 1
+                        TEST_BIT=$(( TEST_BIT + 1 ))
+                    done ;;
+                j_aar) grep -Fq 'file="/usr/bin/pylint"' "$TEST_TMP/short" || exit 1 ;;
+            esac
+            [ ! -s "$TEST_TMP/help-err" ]
+            equal "$rs_ret/$rs_detail/$hr_ret/$hr_detail/$hr_action_rc" 32/512/129/256/42 help-reporter
+            equal "$drs_ret/$drs_detail/$aar_ret/$aar_report_ret/$aar_detail" 1/2048/42/129/768 help-owner
+            equal "$TEST_EVENTS/$TEST_DIAGS" /0 help-no-events
+        done
+        capture j_aar -h 5 label action_status 0 2>/dev/null
+        equal "$TEST_RC/$TEST_EVENTS" 2/ help-no-execution
+        capture handle_result 0 -h
+        equal "$TEST_TEXT" ' (-h)' help-literal
+        for TEST_BAD in '' 1 0256 -256 257 4096 '256+512' 'x=256'; do
+            capture decode_right_status 128 --detail "$TEST_BAD"
+            equal "$TEST_RC/$drs_ret" 1/1 invalid-detail
+        done
+        capture decode_right_status 128 --detail
+        equal "$TEST_RC" 1 missing-detail
+        capture decode_right_status 128 --other 256
+        equal "$TEST_RC" 1 unknown-detail
+        # check every high-bit combination against both boundary masks
+        TEST_HIGH=0
+        while [ "$TEST_HIGH" -le 3840 ]; do
+            for TEST_LOW in 0 255; do
+                reset_stubs
+                capture decode_right_status "$TEST_LOW" --detail "$TEST_HIGH"
+                equal "$TEST_RC/$drs_ret/$drs_detail" "$TEST_LOW/$TEST_LOW/0" detail-return
+                for TEST_FLAG in 256 512 1024 2048; do
+                    case $TEST_DIAG_TEXT in
+                        *"report mask $TEST_FLAG:"*) TEST_SEEN=1 ;;
+                        *) TEST_SEEN=0 ;;
+                    esac
+                    equal "$TEST_SEEN" "$(( (TEST_HIGH & TEST_FLAG) != 0 ))" detail-presence
+                done
+            done
+            TEST_HIGH=$(( TEST_HIGH + 256 ))
+        done
+        reset_stubs
+        TEST_DIAG_RC=7
+        capture decode_right_status 129 --detail 3840
+        equal "$TEST_RC/$drs_detail/$TEST_DIAGS" 129/2048/6 detail-write-failure
+        reset_stubs
+        capture decode_right_status 0 --detail 2048
+        equal "$TEST_RC/$drs_detail/$TEST_DIAGS" 0/0/1 earlier-vs-current
+        reset_stubs
         # Exercise every decoder return and both action classes. Only the
         # last matrix replaces the child to inject impossible raw masks.
         TEST_BITS=0
