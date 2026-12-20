@@ -150,7 +150,7 @@ case ${1-normal} in
         printf '%s\n' 'PASS descriptive failure preserved'
         ;;
     cursor)
-        # exercise the candidate CUF with real header constants and isint
+        # exercise the published 1.0.16 CUF with real header constants and isint
         require "$(CUF)" "${CSI}1C" default-count
         require "$(CUF '')" "${CSI}1C" empty-count
         require "$(d_do_argv 5 CUF 12)" "${CSI}12C" cursor-sequence
@@ -175,14 +175,21 @@ case ${1-normal} in
         mkdir "$TEST_TMP/metadata"
         cp "$TEST_PROJECT/aar.sh" "$TEST_TMP/metadata/script_header_joetoo"
         JOETOO_HEADER_DIR=$TEST_TMP/metadata
-        for INTEGRATION_FN in isbyte_val decode_right_status _aar_diagnose _rs_indicator _rs_position right_status _hr_emit handle_result _aar_invoke _aar_finish j_aar d_do_argv CUF; do
+        for INTEGRATION_FN in isbyte_val decode_right_status _aar_diagnose _rs_indicator _rs_position right_status _hr_emit handle_result _aar_invoke _aar_finish j_aar d_do_argv; do
             summarize_header -f "$INTEGRATION_FN" > "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q "$INTEGRATION_FN()" "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q 'usage' "$TEST_TMP/meta-$INTEGRATION_FN"
             grep -q 'returns' "$TEST_TMP/meta-$INTEGRATION_FN"
         done
         grep -Fq 'bit 7 (128) emission failure' "$TEST_TMP/meta-right_status"
-        printf '%s\n' 'PASS actual summarize_header extraction: thirteen functions'
+        # CUF is now owned by the upstream header, not by aar.sh.
+        JOETOO_HEADER_DIR=${TEST_HEADER_DIR:-/usr/sbin}
+        summarize_header -f CUF > "$TEST_TMP/meta-CUF"
+        grep -q 'CUF()' "$TEST_TMP/meta-CUF"
+        grep -q 'usage' "$TEST_TMP/meta-CUF"
+        grep -q 'returns' "$TEST_TMP/meta-CUF"
+        grep -Fq 'status of printf' "$TEST_TMP/meta-CUF"
+        printf '%s\n' 'PASS actual summarize_header extraction: twelve candidate functions and upstream CUF'
         ;;
     source-nounset) printf '%s\n' 'Header initialization supports nounset' ;;
     *) printf '%s\n' 'Unknown integration mode' >&2; exit 2 ;;

@@ -227,7 +227,8 @@ return failures explicitly. Do not pass a shell program as a single string.
 
 Save both values before another call. A return of 2 can be a command result.
 The helper assumes ordinary synchronous return, including guarded failures.
-The candidate `CUF` keeps the existing count default and isint validation.
+The upstream `CUF` (required header 1.0.16 or qualified successor) keeps the existing count default and isint validation.
 Invalid input returns 1. A valid request returns the printf status. This
 exposes write failures to callers including _rs_position, which maps them
-to bit 5 (32). Audit callers that assume valid input always returns zero.
+to bit 5 (32). Audit callers that assume valid input always returns zero. CUF is no longer
+defined by aar.sh.

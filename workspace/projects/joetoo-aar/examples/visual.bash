@@ -118,14 +118,14 @@ if (( $# )) || [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then
     exit 2
 fi
 
-# verify the local project and the reviewed 1.0.15 dependencies before
+# verify the local project and the reviewed 1.0.16 dependencies before
 # sourcing them. The directory change applies only to the hash check
 sha256sum --quiet -c evidence/SHA256SUMS || exit 2
 JOETOO_HEADER_DIR=$HOME/joetoo-upstream/dev-util/script_header_joetoo
 (
     cd "$JOETOO_HEADER_DIR" || exit 2
     sha256sum -c --quiet - <<'PINS'
-d64d4565a0945562220c3d74a4dda077f6271485fbe5f5ae3e0c3cb44a4e3111  script_header_joetoo
+ba813059002ea2dc6ee20f8c663a2667e9613a5be964ae5b3b81546b0c6df0df  script_header_joetoo
 cbbff39706c10303f1592bd90d0bb51ca268cc2c814fa3cd3be3178af1faf574  script_header_joetoo_compat
 28cf07f0d70ff492ceb8baaadeae15fbf9183fb3584efd5c6b9a6698e8f49d0b  script_header_joetoo_registries
 705dfdaa8016281f40dc707b8af24a1c644dd24665ad1ef49198892085db0f15  script_header_joetoo_uiassets

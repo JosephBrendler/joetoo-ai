@@ -15,7 +15,7 @@ import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
 
-# Whole-file pins keep line numbers tied to the reviewed upstream c9a48535.
+# Whole-file pins keep line numbers tied to the reviewed upstream 3bddd385.
 # Review the fragments again before changing any pin or line range.
 SOURCES = {
     "jb-mksys": (
@@ -44,7 +44,7 @@ SOURCES = {
     ),
     "header": (
         "dev-util/script_header_joetoo/script_header_joetoo",
-        "d64d4565a0945562220c3d74a4dda077f6271485fbe5f5ae3e0c3cb44a4e3111",
+        "ba813059002ea2dc6ee20f8c663a2667e9613a5be964ae5b3b81546b0c6df0df",
     ),
     "cb": (
         "dev-sbc/crossbuild-tools/mkenv-files/common/usr/sbin/script_header_joetoo",
@@ -126,7 +126,7 @@ def tmux_tests(lines, header):
         check(f"known early exit {mask}", setup + body, mask)
         check(f"guarded decoder {mask}", setup + guarded, 77, f"die {message}\n")
     # The published decoder independently returns a nonzero input unchanged.
-    check("published decoder", "".join(header[4143:4184]) +
+    check("published decoder", "".join(header[4148:4189]) +
           "set -e\ndecode_right_status 128\necho unreachable", 128)
 
 
@@ -199,7 +199,7 @@ def kwin_tests(lines):
 
 def legacy_tests(src):
     """Isolate the effect of a text fault with the same successful indicator."""
-    old = "".join(src["header"][4099:4130])
+    old = "".join(src["header"][4104:4135])
     # An earlier successful action supplied status zero. A text fault
     # alone trips the candidate's legacy OR gates. No file is created.
     setup = "result=0 TEST_TEXT_RC=42 cmd_seq_file=x _ics_FLAGGED=''\n"
@@ -225,12 +225,13 @@ printf() {
     esac
 }
 """
-    for name, function, status in (("published", "".join(src["header"][1336:1340]), 0),
-                                   ("candidate", '. "$1/aar.sh"\n', 42)):
-        check(name + " CUF", function + write + "CUF 12", status)
-        for action in (0, 37):
-            check(f"{name} CUF in candidate action={action}",
-                  function + write + f"handle_result {action}", (32 if status else 0) + int(bool(action)))
+    # 1.0.16 owns the repaired CUF. The old 1.0.15 behavior remains
+    # recorded in the Step 7D evidence, not as a current expectation.
+    function = "".join(src["header"][1336:1348])
+    check("published CUF", function + write + "CUF 12", 42)
+    for action in (0, 37):
+        check(f"published CUF in candidate action={action}",
+              function + write + f"handle_result {action}", 32 + int(bool(action)))
 
 
 def embedded_tests(src):

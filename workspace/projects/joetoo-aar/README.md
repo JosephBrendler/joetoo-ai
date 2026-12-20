@@ -21,9 +21,9 @@ The runner retains a new `evidence/run.*` directory containing raw logs and
 disposable integration fixtures. It installs nothing. ShellCheck uses its
 POSIX (`sh`) mode with the tracked filtered stub when available.
 See [qualification](QUALIFICATION.md) for the static analysis setup and
-[contracts](CONTRACT.md) for the d_do_argv and CUF candidates.
-Only source aar.sh in a disposable test shell. It overrides CUF as well
-as the reporting functions. The default integration directory is
+[contracts](CONTRACT.md) for d_do_argv and the upstream CUF dependency.
+Only source aar.sh in a disposable test shell after header 1.0.16
+initialization. It overrides the reporting functions, not CUF. The default integration directory is
 `/usr/sbin`. Select an alternative only from a trusted, complete header
 tree. The runner sources shell code from that directory in child shells.
 
@@ -35,15 +35,15 @@ confirms the expected legacy behavior changes under injected faults.
 terminal checks, maintainer review and corrected regression suite.
 The final native run on gmki91 passed sh, Bash POSIX, BusyBox ash,
 ShellCheck and focused consumer checks with zero qualification failures.
-See [qualification](QUALIFICATION.md#step-7e) for the separate producer
-Zsh failure and [seven-case example](examples/visual.bash).
+See [qualification](QUALIFICATION.md#step-7f-baseline) for the subsequent
+1.0.16 dependency migration and the [seven-case example](examples/visual.bash).
 
 ## Active direction
 
 [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44) remains draft.
 **Next is Step 7F** — reconcile the contract and assess remaining risks
-before acceptance. [HANDOFF](HANDOFF.md) identifies the working tree
-qualified on top of `889ca38` and the pending decisions.
+before acceptance. [HANDOFF](HANDOFF.md) identifies the current `b8eb4cf` baseline, dependency qualification
+and the planned interface revision.
 
 ## Development history
 
@@ -58,7 +58,7 @@ led to the [expanded design](ARCHITECTURE.md). The maintainer assembled the
 reporting primitives at `dd56baf`. The [development candidate](evidence/family-candidate-2026-12-17.md)
 replaces the two previous wrapper entry points. Source the candidate only
 in a disposable test shell after header initialization. This replaces
-right_status, handle_result, decode_right_status and CUF for that shell.
+right_status, handle_result and decode_right_status for that shell.
 
 ```sh
 if j_aar --rigorous --silent "$notice" "Check input" test -r ./MANIFEST; then

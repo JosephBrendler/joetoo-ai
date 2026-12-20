@@ -44,5 +44,7 @@ publishes the source with `tarup`, then updates the `joetoo` ebuild using
 
 The maintainer authorized development of a literal-argument companion
 `d_do_argv` and a write-status-preserving `CUF` in the AAR candidate.
-Keep legacy `d_do` and upstream sources untouched during qualification.
+The CUF repair was published upstream in header 1.0.16; aar.sh now
+uses it as a dependency. Keep legacy `d_do` and upstream sources
+untouched during qualification.
 The committed filtered stub is a static analysis input only.

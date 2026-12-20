@@ -50,7 +50,7 @@ for TEST_SHELL in sh bash busybox dash ksh mksh yash zsh; do
     case $TEST_SHELL in
         bash) set -- bash --posix ;;
         busybox) set -- busybox ash ;;
-        zsh) set -- zsh --emulate sh ;;
+        zsh) set -- zsh --emulate sh -f ;;
         *) set -- "$TEST_SHELL" ;;
     esac
     for TEST_SOURCE in aar.sh tests/stubs.sh tests/cases.sh tests/run.sh tests/integration.sh; do
@@ -71,26 +71,23 @@ for TEST_SHELL in sh bash busybox dash ksh mksh yash zsh; do
         # probe exits before aar.sh is sourced. Unexpected failures count.
         TEST_PROBE_LOG=$TEST_TMP/$TEST_SHELL-baseline.log
         if ! env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" baseline > "$TEST_PROBE_LOG" 2>&1; then
-            if grep -Eq '3823:.*arithmetic (syntax error|expression)' "$TEST_PROBE_LOG"; then
-                printf 'BLOCKED %s header arithmetic (3823)\n' "$TEST_SHELL"
-            elif [ "$TEST_SHELL" = zsh ] && grep -q 'script_header_joetoo:1304: parse error' "$TEST_PROBE_LOG"; then
-                printf '%s\n' 'BLOCKED zsh header parse (1304)'
-            else
-                printf 'FAIL %s header baseline, inspect %s\n' "$TEST_SHELL" "$TEST_PROBE_LOG"
-                TEST_FAILURES=$(( TEST_FAILURES + 1 ))
-            fi
+            # The corrected 1.0.16 header is now the required baseline.
+            # Historical arithmetic and parse errors no longer excuse failures.
+            printf 'FAIL %s header baseline, inspect %s\n' "$TEST_SHELL" "$TEST_PROBE_LOG"
+            TEST_FAILURES=$(( TEST_FAILURES + 1 ))
             continue
         fi
         for TEST_INTEGRATION in normal cursor metadata text-fault log-fault; do
             check "$TEST_SHELL-$TEST_INTEGRATION" 0 env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" "$TEST_INTEGRATION"
         done
-        # These probes report observed dependency limitations, without treating
-        # them as candidate portability passes or suppressing their diagnostics.
+        # Both nounset probes must succeed against the corrected dependency.
+        # Preserve the observed status and logs on failure.
         for TEST_PROBE in source-nounset calls-nounset; do
             if env TEST_TMP="$TEST_INTEGRATION_TMP" "$@" "$TEST_PROJECT/tests/integration.sh" "$TEST_PROBE" > "$TEST_TMP/$TEST_SHELL-$TEST_PROBE.log" 2>&1; then
                 printf 'DEPENDENCY PROBE %s %s: exit 0\n' "$TEST_SHELL" "$TEST_PROBE"
             else
                 printf 'DEPENDENCY PROBE %s %s: exit %s (inspect log)\n' "$TEST_SHELL" "$TEST_PROBE" "$?"
+                TEST_FAILURES=$(( TEST_FAILURES + 1 ))
             fi
         done
     else

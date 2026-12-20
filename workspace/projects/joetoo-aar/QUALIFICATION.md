@@ -4,7 +4,7 @@
 
 **Native QA passed on 2026-12-19.** The [Step 7E record](evidence/step7e-native-2026-12-19.md)
 identifies the qualified tree, retained terminal output, R01–R06 dispositions
-and limitations. Use this record for the current candidate. Earlier entries
+and limitations. Use this record for the 7E checkpoint. Earlier entries
 describe the revisions they tested.
 
 ### 7E.1 Terminal presentation
@@ -16,7 +16,7 @@ The earlier pseudo-terminal captures establish emitted colors and cursor
 movements. Native transcripts preserve text and results.
 
 For a repeat, run `bash --noprofile --norc examples/visual.bash` from
-the project root with a trusted 1.0.15 source tree and all standard
+the project root with the launcher-pinned trusted source tree and all standard
 streams attached to a UTF-8 terminal. Check six aligned markers, green
 Ok and red !!, prompt reset, separate payload, icon-only and filtering.
 For future demonstrate_header integration retain the two portable
@@ -29,13 +29,15 @@ the 6,919-check preflight, integration and both nounset probes under sh,
 Bash POSIX and BusyBox ash. The focused consumer rerun passed. The local
 evidence directory is `evidence/run.7Zqtqr/`. Native failures were zero.
 
-### 7F pending
+## Step 7F baseline
 
-Reconcile the final [contract](CONTRACT.md) with the implementation.
-Review the separate producer Zsh header parse failure at line 1305
-and the runner's line-1304 check. Retain [Strategy A](#7d3-transition-assessment)
-and assess residual risk before release. The native result cannot
-establish Zsh integration or safe boot behavior under injected faults.
+The maintainer published and installed header 1.0.16, incorporating the
+CUF repair and HVP/CUP syntax fixes. Commit `b8eb4cf` preserves the
+CUF-free candidate in both aar.sh and a timestamped archive. See the
+[dependency migration record](evidence/step7f-baseline-2026-12-19.md).
+Native requalification of this baseline precedes the new option
+implementation; final contract reconciliation and risk disposition
+remain open. Retain [Strategy A](#7d3-transition-assessment).
 
 ## Step 7D disposition — 2026-12-18
 
@@ -69,7 +71,7 @@ be inferred from these deliberately injected cases.
 | D01 | Maintainer logged the tmux decoder errexit defect in joetoolkit BUG_tracker. Guard the decoder separately. |
 | D02 | The tested KWin reset paths did not replay successful operations. No V1 change. |
 | D03 | Retain the demonstrated conservative legacy branches as a migration risk. A reporting fault alone reached the init BUILD failure branch. |
-| D04 | Maintainer logged the cursor write defect in script_header_joetoo BUG_tracker. Candidate CUF propagates the error. Release remains pending. |
+| D04 | Maintainer logged the cursor write defect in script_header_joetoo BUG_tracker. The repair is now published in header 1.0.16; see the Step 7F baseline. |
 | D05 | Defer crossbuild-tools to its existing modernization backlog. The maintainer reports authoritative runtime sourcing in newer build tooling. Check the header loaded in any target image separately. |
 | D06 | Maintainer logged lost rsync status in joetoobuild-tools BUG_tracker. Only the caller can capture that status in time. |
 
