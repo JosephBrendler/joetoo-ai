@@ -2,8 +2,9 @@
 
 ## Development interface
 
-This is the Step 7F.2 candidate interface, pending native qualification and
-maintainer acceptance. See [ownership and nesting](ARCHITECTURE.md).
+This is the accepted Step 7F.2 standalone candidate interface. Native
+qualification and maintainer review passed; see the
+[Step 7 closure record](evidence/step7-closure-2026-12-19.md). See [ownership and nesting](ARCHITECTURE.md).
 The [previous contract](evidence/step7f-pre-interface-contract-2026-12-19.md)
 is preserved as evidence. No revised shared API has shipped.
 

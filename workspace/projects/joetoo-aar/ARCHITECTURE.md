@@ -2,8 +2,8 @@
 
 The [candidate](aar.sh) implements the [development contract](CONTRACT.md).
 The earlier interface is preserved in the [historical contract](evidence/step7f-pre-interface-contract-2026-12-19.md). The revised independently
-selectable options are approved for development; native qualification and
-acceptance remain pending.
+selectable options passed native qualification and maintainer review.
+See the [Step 7 closure record](evidence/step7-closure-2026-12-19.md).
 
 ## Responsibilities
 

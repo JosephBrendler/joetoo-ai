@@ -1,5 +1,24 @@
 # Qualification by source revision
 
+## Step 7 acceptance — 2026-12-19
+
+The [final closure record](evidence/step7-closure-2026-12-19.md) is the
+authoritative summary for the native-qualified 7F.2 interface and signed
+checkpoint `1531f72`. All four required shell invocations, both nounset
+probes per invocation, ShellCheck, contextual lint and 39 focused
+consumer cases passed. The nine-case native visual review passed.
+Qualification failures: 0. Dash passed producer testing; ksh, mksh and
+yash remain unqualified. The sole post-regression source change is a
+comment; exact equivalence and final native lint permit carrying the
+functional results forward. The acceptance is for the standalone
+candidate, not an installed revised shared header.
+
+The maintainer approved all six residual dispositions in the closure
+record. Step 7 administrative closure is complete upon verification
+and signing of the evidence update. Step 8 review/approval/merge is
+next; steps 9 and 10 are reserved. No additional standalone tests are
+required unless relevant executable bytes or dependencies change.
+
 ## Step 7E
 
 **Native QA passed on 2026-12-19.** The [Step 7E record](evidence/step7e-native-2026-12-19.md)
@@ -37,7 +56,9 @@ CUF-free candidate in both aar.sh and a timestamped archive. See the
 [dependency migration record](evidence/step7f-baseline-2026-12-19.md).
 Native requalification passed with zero failures on gmki91 and was
 committed as `57dffb4`. See the [7F.2 record](evidence/step7f-interface-2026-12-19.md)
-for the new candidate and pending native gate. Retain [Strategy A](#7d3-transition-assessment).
+for the new candidate and its original producer gate. The subsequent
+[final native acceptance](evidence/step7-closure-2026-12-19.md) supersedes
+the pending gate. Retain [Strategy A](#7d3-transition-assessment).
 
 ## Step 7D disposition — 2026-12-18
 
@@ -89,7 +110,9 @@ and publishes its action status separately.
 The maintainer selected Strategy A. Current interactive use is satisfactory.
 Adapt ordinary consumers incrementally. Reopen the compatibility mode
 question only if qualification shows materially greater regression risk.
-There is no fleet-wide measurement of reporting failure frequency. Confirm residual risk acceptance at 7F before release.
+There is no fleet-wide measurement of reporting failure frequency.
+The maintainer confirmed Strategy A and the remaining dispositions at
+[Step 7 closure](evidence/step7-closure-2026-12-19.md).
 The maintainer has not authorized deployment. Earlier recommendations to
 synchronize all embedded copies now are superseded by the D05 deferral.
 
@@ -99,14 +122,17 @@ those values. Check actual state before retrying anything non-idempotent.
 Review callers that automatically retry, roll back, skip cleanup or abort
 boot before relying on correction after deployment.
 
-For initramfs, the recommended pre-release QEMU exercise is a normal boot,
+For initramfs, the required pre-distribution QEMU exercise is a normal boot,
 then a disposable image with a successful BUILD load and an isolated forced
 text failure, then a genuine BUILD failure as a control. Verify the loaded
 header identity, action status, mask and subsequent boot path over serial.
 If reporting alone aborts boot, correct that gate before distributing the
 affected image. Neither the QEMU exercise nor this adaptation has run.
 
-## Step 7D
+## Step 7D — historical 1.0.15 procedure
+
+The current 1.0.16 fixture has ten pins and 39 cases; see the final
+closure record above. The following describes the original 42-case run.
 
 Run from the project directory with Python 3.9+, Bash and the reviewed
 upstream c9a48535 source files. The optional compatibility test reads
@@ -231,8 +257,9 @@ BusyBox ash reported “parameter not set” for the same guard variable.
 All three calls-nounset logs confirmed message policy, state, output
 and logging checks passed after initialization.
 
-The remaining Step 7 work includes representative consumer failure policy,
-legacy status gates, embedded header copies and visual terminal checks.
+At that checkpoint the remaining Step 7 work included representative
+consumer failure policy, legacy status gates, embedded header copies
+and visual terminal checks. Subsequent records above supersede that status.
 
 ## Initial development qualification
 
@@ -256,7 +283,7 @@ TEST_HEADER_DIR="$HOME/joetoo-upstream/dev-util/script_header_joetoo" sh tests/r
 
 ```
 
-## Redesign coverage and remaining acceptance criteria
+## Historical redesign coverage and acceptance criteria
 
 - Exercise legacy operand counts including status only, default severity,
   explicit empty strings, quoted sentinel, malformed arguments and both
@@ -320,7 +347,7 @@ successful work inside an action function can yield success under guarded
 invocation. An explicitly propagated internal failure remains 41. This is a
 documented interface limitation, not a promise to restore arbitrary errexit.
 
-## Verified inherited defects
+## Verified inherited defects at the original checkpoint
 
 1. **Ash arithmetic:** header line 3823 includes `"$notice"` inside arithmetic
    expansion. BusyBox ash rejects it with `arithmetic syntax error` (exit 2).
@@ -338,19 +365,23 @@ documented interface limitation, not a promise to restore arbitrary errexit.
    lost: raw reporting status and candidate aggregate are both 0. Fully unchanged
    header runs and this partial dependency-injection test are distinguished.
 
-No repair or contract change to those dependencies was made. Eventual integration
-should account for these defects in a separate header-maintainer decision; they
-must not be represented as guarantees supplied by this family.
+No repair or contract change to those dependencies was made at that
+checkpoint. Subsequent header releases corrected the ash arithmetic
+and other tracked defects; see the 7C and 7F records above. Integrated
+source requalification remains a separate Step 9 gate, and shell-fatal
+dependency errors remain outside the completion guarantee.
 
-## Limitations and unresolved decisions
+## Residual limitations and dispositions
 
 The original header failed during initialization under nounset.
 [Step 7C](#step-7c) supersedes this limitation for the tested 1.0.15 paths.
 
 Candidate limitations (conditional-function errexit, synchronous result lifetime,
-dependency state and shell-fatal errors) and unresolved API/policy choices are
-separate from those verified defects; see [CONTRACT](CONTRACT.md). The maintainer approved the corrected result names and message policy.
-The revised announcement and diagnostic options are implemented in the 7F.2 candidate; native qualification and overall acceptance remain pending.
+dependency state and shell-fatal errors) remain separate from inherited
+defects; see [CONTRACT](CONTRACT.md). The maintainer approved the revised
+API and policy choices and accepted the native standalone candidate.
+See the [final risk disposition](evidence/step7-closure-2026-12-19.md).
+Upstream and installed qualification must follow in steps 9 and 10.
 
 ## Evidence and source audit
 

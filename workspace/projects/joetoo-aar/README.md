@@ -1,9 +1,10 @@
 # Joetoo AAR candidate
 
 Independent POSIX-shell candidate for eventual `script_header_joetoo`
-integration. Nothing here is installed or accepted as a shared-header API.
+integration. The standalone candidate is native-qualified and accepted for PR review.
+Nothing here is installed or accepted as a shared-header API.
 
-Start with [SCOPE](SCOPE.md), [the proposed contract](CONTRACT.md), and
+Start with [SCOPE](SCOPE.md), [the accepted candidate contract](CONTRACT.md), and
 [the reference comparison](REFERENCES.md). Source is [aar.sh](aar.sh), with
 an optional [message configuration template](aar.conf.example).
 [Qualification](QUALIFICATION.md) separates candidate results from inherited
@@ -41,9 +42,13 @@ See [qualification](QUALIFICATION.md#step-7f-baseline) for the subsequent
 ## Active direction
 
 [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44) remains draft.
-**Step 7F.2** implements the independent options and reporter dispatch.
-[HANDOFF](HANDOFF.md) identifies the signed, native-qualified `57dffb4`
-baseline and the remaining qualification and acceptance work. The
+**Step 7 is accepted.** [Final evidence](evidence/step7-closure-2026-12-19.md)
+records the complete revised-interface native run against header 1.0.16,
+the nine-case visual acceptance, comment-only equivalence, final lint,
+and agreed residual risks. The signed `1531f72` implementation checkpoint
+is preserved unchanged. [HANDOFF](HANDOFF.md) directs administrative
+closure and Step 8 PR review/approval/merge; upstream integration and
+installed qualification remain reserved. The
 [execution-flow diagram](docs/j_aar-execution-flow.png) is a draft reference,
 not yet an authoritative user-manual illustration.
 

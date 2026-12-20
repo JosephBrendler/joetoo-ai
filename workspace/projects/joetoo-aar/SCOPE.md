@@ -39,6 +39,11 @@ For 7F.2 qualify all twelve valid diagnostic/presentation combinations,
 reject contradictions and no-announcement combinations before execution,
 verify both reporter paths and keep one action-priority aggregate.
 The archived candidate and upstream header remain unchanged.
+The [Step 7 closure record](evidence/step7-closure-2026-12-19.md)
+records acceptance of these standalone criteria and the final
+risk dispositions. The QEMU-backed initramfs gate remains mandatory
+before affected production distribution; it is not a prerequisite to
+reviewing or merging the standalone development PR.
 
 The maintainer controls acceptance, signed commits, PR publication and merge.
 After qualification the maintainer incorporates selected functions into
