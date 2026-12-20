@@ -19,9 +19,15 @@ This skill complements the `script-header-joetoo` and `pseudo-boolean-framework`
 2. Consult `summarize_header -f j_msg`, `summarize_header -f handle_result`, `summarize_header -f right_status`, and `summarize_header -f decode_right_status` where available. Use `j_msg -h` for its public switches.
 3. Inspect real uses in `joetoo_cli_example` (simple idiom) and `joetoolkit/tmux-workflow` (`cmd_attach`, rigorous idiom) if available.
 4. Confirm positional arguments and the bitmask definitions **from the selected header revision** before interpreting anything beyond the documented action-failed bit. Do not invent a bit layout.
-5. Read and run ./demonstration.sh - understand its forms
-- Run this script with cmdline override prefix to exercise severity/verbosity<br>
-- ( either DEBUG=$TRUE  or verbosity=$iinfo or verbosity=$debug )<br>
+5. Inspect `demonstration.sh` before exercising its examples. Isolate
+   intentional failures in fresh shells. Record the expected exit status
+   for each trial so an early exit cannot hide the remaining tests.
+   In the timestamp pipeline example, use the saved `result` when calling
+   `handle_result "$result" "" "" "$notice"`. At that point `$?` describes
+   the intervening announcement. With ordinary POSIX pipeline semantics,
+   `result` describes the last command, sed. If timestamp itself matters,
+   capture its output and status before formatting. Guard decoder calls
+   under errexit because a valid mask can itself be nonzero.
 6. `demonstrate_header` shows how to create or alter logs/status files and ask to change ownership: inspect effects before running. Do not run test/demo commands merely to document their output.
 
 ## Core concepts — never conflate these values
@@ -171,13 +177,10 @@ Inspect the definitions and callers before adapting them in another project.
 They rely on the sourced header's `j_msg`, `handle_result`,
 `decode_right_status`, severity globals, and the caller's `PN`.
 
-**Plan (2026-12-09):** port both functions to `script_header_joetoo`, where
-the other AAR facilities reside. Until the shared-header implementation is
-available in the target environment, these are project-local reference
-implementations, not assumed header APIs. For new projects, first inspect the
-selected header; where the helpers are absent and useful, propose a focused
-local adaptation of the reference or use the direct idioms above. Do not add
-unnecessary duplicate wrappers when the shared header already supplies them.
+**Development plan (2026-12-17)** — PR #44 prototypes `j_aar` and
+incorporates standalone reporting into `handle_result`. Keep KWin's
+existing helpers local. Verify availability and semantics in the selected
+installed header before proposing any migration.
 
 The eventual header migration should preserve the action-status precedence,
 output-producing AAR form, and caller-owned policy. Verify the selected header

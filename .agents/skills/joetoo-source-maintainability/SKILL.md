@@ -1,6 +1,6 @@
 ---
 name: joetoo-source-maintainability
-description: Write, modify, audit and improve Joetoo Bash, Python, JavaScript, and C++ source comments, function contracts, and extractable metadata using the established script_header_joetoo summarize_header conventions and the joetoo-kwin-stage-upstream explanatory-comment standard. Use for Step 1.9 joetoo-kwin source stabilization and later Joetoo maintainability reviews.
+description: Write, modify, audit and improve Joetoo POSIX shell, Bash, Python, JavaScript, and C++ source comments, function contracts, and extractable metadata using the established script_header_joetoo summarize_header conventions and the joetoo-kwin-stage-upstream explanatory-comment standard. Use for Step 1.9 joetoo-kwin source stabilization and later Joetoo maintainability reviews.
 ---
 
 # Joetoo source maintainability and structured metadata
@@ -162,7 +162,19 @@ Use idiomatic sentences in Python docstrings. Keep documentation-only changes
 separate from refactoring; identify any necessary behavior-preserving Bash
 declaration formatting for metadata extraction explicitly.
 
-## Exact current Bash metadata convention
+### Shell readability and ownership
+
+Apply [Joetoo shell development](../joetoo-shell-development/SKILL.md)
+for the target dialect and variable lifecycle. Explain the distinction
+between scratch, published numeric returns, masks, pseudo-booleans and
+caller-owned strings. Explain positional storage at each layout change,
+including why nested calls require it. Keep examples consistent with the
+function's namespace. Prefer unnumbered comments and retain conventional
+acronyms and literal identifiers. Leave blank code lines entirely empty.
+Use visible escape sequences such as `printf '\033'` for control bytes in
+examples. Avoid invisible paste artifacts. Preserve intentional data.
+
+## Exact current POSIX shell and Bash metadata convention
 
 The source-reviewed `summarize_header()` in
 `joetoo-upstream/dev-util/script_header_joetoo/script_header_joetoo`
@@ -178,7 +190,7 @@ Prefer this formatting when converting `joetoo-kwin` Bash functions:
 ```bash
 file_parity() # Return success only when release inputs have byte/mode parity
 {
-    local src=$1 dest=$2
+    local _fp_src=$1 _fp_dest=$2
     # ... existing implementation, unchanged ...
 }
 # @usage file_parity SRC DEST
@@ -384,7 +396,7 @@ for accuracy/provenance, not as C++ function source.
 4. **Draft:** add adjacent block-level explanations as well as contracts;
    prepare small reviewable batches. Bash may require declaration formatting
    for parser compatibility; make those changes explicit. Do not refactor.
-5. **Validate:** inspect a complete diff; run `bash -n` for shell, appropriate
+5. **Validate:** inspect a complete diff; run dialect-appropriate checks for shell, appropriate
    ShellCheck using Joetoo stubs, Python syntax/AST and focused unittests,
    `node --check` and relevant JS tests, plus relevant C++/CMake build or
    syntax checks when available. For metadata, test actual extraction
@@ -416,7 +428,7 @@ recommend acceptance when none remain. Never invent evidence or guarantees.
 Validate complete-file syntax and structural equivalence when applicable;
 report baseline failures and unrun checks separately. Independently document
 any authorized functional correction and its evidence even if committed with
-readability work. Use the patch-delivery skill for the four separate delivery
+readability work. Use the patch-delivery skill for the five separate delivery
 phases and exact input custody. Do not expand scope or accept the audit on
 behalf of the maintainer. The audit is not provenance, release, packaging,
 installation or native acceptance.
@@ -462,3 +474,17 @@ Finish only when all designated in-scope sources have been reviewed, qualified
 as applicable and accepted by the maintainer; do not silently expand a tool
 audit into a production audit. Completing this audit does not certify source
 transfer, license provenance, tarball, installed image or native acceptance.
+
+## Verify the reader can trace a report
+
+For each positional rewrite, show the input and output slots, what is
+discarded, and which callback can overwrite shared names. Explain how
+quoted "$@" preserves each argument. Trace one complete failure, such
+as action 42 plus text failure yielding mask 129, detail 256 and final
+wrapper status 42. Label injected defensive cases separately from faults
+observed in ordinary execution.
+
+After renaming a function, check metadata, examples, dependency lists,
+test inventories and expected help text. Exercise the actual extractor
+against the final source. Inspect meaningful field contents as well as
+headings, including wrapped continuation lines.

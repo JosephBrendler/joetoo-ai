@@ -312,7 +312,7 @@ For a preflight-enabled source patch, prefer files directly at ZIP root:
 - `README.txt` or `APPLY_INSTRUCTIONS.md` (exact filenames, prerequisites, sequence, checks, stop conditions)
 - `SHA256SUMS` (checksum lines for **every other bundle file**, including README; do not include the ZIP or checksum file itself)
 
-The README must identify which script is **preflight-only**, the exact checkout/apply cwd, patch order, expected source state, expected changed paths, and the four separate phases in section 6 (preflight, preview, apply, verify). Preflight output must explicitly identify any `git apply` as occurring in a disposable fixture.
+The README must identify which script is **preflight-only**, the exact checkout/apply cwd, patch order, expected source state, expected changed paths, and the five separate phases in section 6 (preflight, preview, apply, verify, optional detailed review). Preflight output must explicitly identify any `git apply` as occurring in a disposable fixture.
 
 **Version replacements unambiguously.** If a bad patch, validator, or ZIP is corrected, publish a distinct basename (`_v2`, `-revised`, etc.) for the replacement bundle. State which older bundle is obsolete. Avoid `*.zip` or `*.patch` wildcards that might accidentally choose stale content. Do not overwrite an existing extraction directory: choose a new versioned directory or stop and reconcile.
 
@@ -333,13 +333,13 @@ If offering a standalone patch as an alternative, use a separately complete, tes
 
 ## 6. Maintainer workflow
 
-Deliver all four applicable, independently runnable command blocks **in one
+Deliver all five applicable, independently runnable command blocks **in one
 response**, in order, and mirror them in bundled `APPLY_INSTRUCTIONS.md`:
 
 1. **Preflight:** integrity/extraction, exact input checks, isolated application
    and applicable qualification; no changes to the actual checkout.
 2. **Preview:** full proposed diff, including new/deleted files; no checkout
-   changes. This is the only phase that displays the complete diff.
+   changes. Inspect the proposed content before authorizing application.
 3. **Apply:** only after a successful preflight and deliberate maintainer review;
    reconfirm identities, check/apply verbosely, detect every skipped or missing
    path. No automatic application after preflight.
@@ -348,15 +348,23 @@ response**, in order, and mirror them in bundled `APPLY_INSTRUCTIONS.md`:
    carry forward tests already established in preflight when the relevant
    environment and dependencies are unchanged; explain any remaining checks.
 
+5. **Detailed review (optional to run):** show the complete resulting diff
+   in a separate block, including new files. Use a temporary index or handle
+   the expected difference exit status from no-index comparisons explicitly.
+   Compare against the preview. Leave the real index untouched.
+
+Keep phase 4 concise enough to paste back. Include short test results,
+status with untracked paths and a summary. Keep full evidence dumps and
+unbounded logs separate. Exercise all five blocks against the delivery.
 Do not print full diffs in phases 1, 3 or 4 (including from companion scripts).
 Summary stats, pathname lists, whitespace checks and concise error excerpts
 are appropriate. For a small standalone patch, phase 1 may be a lightweight
-read-only applicability check; preserve the four phases unless the maintainer
+read-only applicability check; preserve the five phases unless the maintainer
 explicitly approves the existing small-patch exception in section 6.3.
 
 ### 6.1 Mandatory conversational delivery of runnable commands
 
-Provide the artifact link first, then all four complete copy/paste blocks in
+Provide the artifact link first, then all five complete copy/paste blocks in
 the same response. Do not substitute “see the bundled README”, wait for a
 second response or combine the preview into preflight. The maintainer may
 return outputs at any gate but need not request subsequent snippets. Each
@@ -366,7 +374,7 @@ failure diagnostics and a subshell where appropriate. End shell blocks with
 repository's no-signing/no-publication boundary. Check every actual path,
 filename and checksum against the delivered bundle.
 
-### 6.2 Four-phase ZIP workflow and preflight receipt
+### 6.2 Five-phase ZIP workflow and preflight receipt
 
 Lead with the ZIP link and require extraction into a fresh directory. Verify
 ZIP integrity, listing and SHA256SUMS before running any companion code.
@@ -411,6 +419,7 @@ not a universal interface); adapt to the implemented companion:
     set -euo pipefail
     dest="$HOME/Downloads/actual-bundle"
     [[ -f $dest/actual.patch ]] || { echo 'STOP: patch missing'; exit 1; }
+    (cd "$dest" && sha256sum -c SHA256SUMS)
     cat "$dest/actual.patch"
 )
 
@@ -456,6 +465,21 @@ not a universal interface); adapt to the implemented companion:
 
 ```
 
+```bash
+(
+    set -euo pipefail
+    export LC_ALL=C GIT_PAGER=cat PAGER=cat
+    dest="$HOME/Downloads/actual-bundle"
+    cd "$HOME/joetoo-ai"
+    (cd "$dest" && sha256sum -c SHA256SUMS)
+    python3 -B "$dest/preflight.py" --review
+)
+
+# End of commands
+
+```
+
+The illustrated `--review` verifies actual outputs and displays their diff.
 The companion's `--check-input` in this illustration must actually enforce
 its PASS receipt; `--verify` must independently establish output parity.
 For generated patches, preview and apply the exact generated artifact and
@@ -518,7 +542,7 @@ A patch response is incomplete unless it contains, in this order:
 1. **Exact artifact links:** ZIP **first** when it is the selected delivery format (explicitly **requires unzip**); standalone `.patch` first for a patch-only delivery. Link companion files separately only when actually offered and supported by their own instructions.
 2. **Applicability:** repository, nested project path, branch, pinned commit, *expected working-file source state*, required patch order, and known uncommitted-state limitations.
 3. **Exact contents:** modified/new/deleted files and targeted categories; no vague “includes docs.”
-4. **Copy-and-run instructions:** all four separate phases in one response (preflight, preview, apply, verify), with exact filenames and paths. Include unzip before use if relevant.
+4. **Copy-and-run instructions:** all five separate phases in one response (preflight, preview, apply, verify, optional detailed review), with exact filenames and paths. Include unzip before use if relevant.
 5. **Verification actually performed:** fixture root/cwd, sequential apply result, complete-file syntax/AST or focused-test results, post-apply output parity, and explicit unrun checks. Distinguish local preflight from human-side validation.
 6. **Expected observable results:** precise `git status --short` entries, content-check result, lint changes if known, and whether unrelated modifications remain intact.
 7. **Stop conditions and disposition:** what to do on divergence, what files supersede old versions, and maintainer responsibility for review/commit/push.
@@ -543,7 +567,7 @@ A patch response is incomplete unless it contains, in this order:
 - [ ] All download links point to files that exist now; replacement versions and the exact extracted relative paths are unambiguous.
 - [ ] Exact complete bytes of every affected existing target are known; unknown local edits block production; unrelated dirty files are preserved.
 - [ ] Git blob, Git mode and actual filesystem permissions are accounted for independently; intentional changes are recorded.
-- [ ] All four runnable phases appear in order in one response and in the bundle instructions; full diff display is confined to preview (unless the explicit small-patch exception applies).
+- [ ] All five runnable phases appear in order in one response and in the bundle instructions; full diff display is confined to preview and optional detailed review (unless the explicit small-patch exception applies).
 - [ ] Companion preflight PASS receipt binds the exact patch, inputs, outputs and qualification; application reconfirms inputs and rejects absent/stale receipts. Verification is independently runnable without reapplying.
 - [ ] Actual checker selection/coverage, relevant fixture modes and parent environment are established; progress is visible and logs retained for long operations. Do not rerun already established exact-candidate qualification without reason.
 - [ ] Acceptance, commit, and publication remain with the maintainer.
@@ -587,3 +611,16 @@ If a required check cannot be completed, **label the deliverable unverified and 
   and preserve separate preflight, application and post-application gates.
 
 The central procedure is **correct paths → complete-file isolated application → per-stage syntax and semantic checks → verified single-bundle delivery where applicable → extracted checksum check → preflight PASS → deliberate real application → observable postconditions**.
+
+## Reconcile the final candidate
+
+Compare the pushed tree with the verified output before reusing earlier
+results. Recheck manual edits, regenerate affected checksums and rerun
+the relevant tests. Derive published statistics from the extracted final
+archive. Restrict fixture exclusions to generated directories such as
+`evidence/run.*`. Confirm that `tests/run.sh` remains in the inventory.
+
+Keep all five phases separate. Verify the unstaged candidate in phase 4
+before any staging. Preserve detailed logs and summarize passes, blocked
+dependencies, unavailable tools and failures separately. Reserve complete
+diff output for phases 2 and 5.
