@@ -75,10 +75,10 @@ _aar_help() # (POSIX) Display one public function's help without reporting an ac
 
     if [ "${UNICODE_CAPABLE-}" ] && [ ! "${UNICODE_DISABLE-}" ]; then
         # set page and unicode prefix (defensive fallback to asterisk if header did not load)
-        SP="${bin_sparkles:-*}"
+        _SP="${bin_sparkles:-*}"
     else
         # set page and unformatted asterisk just to indicate not using unicode prefix
-        SP='*'
+        _SP='*'
     fi
 
     # if terminal is connected to stdout (fd 1), and terminal is not dumb,
@@ -240,9 +240,9 @@ _aar_help() # (POSIX) Display one public function's help without reporting an ac
     esac
 
     # save return code into positional parameter so scratch var can be unset w/o losing it
-    set -- $_ah_ret
+    set -- "$_ah_ret"
     unset -v _page _SP _HC _FC _IP _PC _G _R _ah_ret
-    return $1
+    return "$1"
 }
 # @usage _aar_help FUNCTION
 # @ret Status of printf for a known page, otherwise 2
