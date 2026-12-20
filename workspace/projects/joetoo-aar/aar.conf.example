@@ -6,4 +6,6 @@
 # aar_err_msg=failed
 # To suppress descriptive text after header initialization: aar_ok_msg="$no_msg"
 # and/or aar_err_msg="$no_msg".
-# Severity, presentation mode and label are explicit per-call operands.
+# Severity, label and diagnostic/announcement/descriptive options are explicit
+# per-call operands. Message overrides apply only to descriptive reporting.
+# Defaults: --no-diagnose --before --after --descriptive.

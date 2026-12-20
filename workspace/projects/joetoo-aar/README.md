@@ -36,14 +36,16 @@ terminal checks, maintainer review and corrected regression suite.
 The final native run on gmki91 passed sh, Bash POSIX, BusyBox ash,
 ShellCheck and focused consumer checks with zero qualification failures.
 See [qualification](QUALIFICATION.md#step-7f-baseline) for the subsequent
-1.0.16 dependency migration and the [seven-case example](examples/visual.bash).
+1.0.16 dependency migration and the [nine-case example](examples/visual.bash).
 
 ## Active direction
 
 [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44) remains draft.
-**Next is Step 7F** — reconcile the contract and assess remaining risks
-before acceptance. [HANDOFF](HANDOFF.md) identifies the current `b8eb4cf` baseline, dependency qualification
-and the planned interface revision.
+**Step 7F.2** implements the independent options and reporter dispatch.
+[HANDOFF](HANDOFF.md) identifies the signed, native-qualified `57dffb4`
+baseline and the remaining qualification and acceptance work. The
+[execution-flow diagram](docs/j_aar-execution-flow.png) is a draft reference,
+not yet an authoritative user-manual illustration.
 
 ## Development history
 
@@ -61,12 +63,12 @@ in a disposable test shell after header initialization. This replaces
 right_status, handle_result and decode_right_status for that shell.
 
 ```sh
-if j_aar --rigorous --silent "$notice" "Check input" test -r ./MANIFEST; then
+if j_aar --diagnose --no-after "$notice" "Check input" test -r ./MANIFEST; then
     result=0
 else
     result=$?
 fi
-printf 'aggregate=%s action=%s report=%s\n' "$result" "$aar_action_rc" "$aar_hr_ret"
+printf 'aggregate=%s action=%s report=%s\n' "$result" "$aar_action_rc" "$aar_report_ret"
 
 # End of commands
 

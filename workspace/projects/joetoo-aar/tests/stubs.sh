@@ -20,6 +20,9 @@ reset_stubs() # Reset independent delivery injections and observation state
     TEST_EVENTS='' TEST_TEXT='' TEST_SYMBOL='' TEST_MOVE='' TEST_MASK=''
     TEST_TEXT_RC=0 TEST_SYMBOL_RC=0 TEST_DIAG_RC=0 TEST_WIDTH=80 TEST_CUF_RC=0
     TEST_ANN_FAIL=0 TEST_LINE_FAIL=0 TEST_DIAGS=0 TEST_NEST=''
+    # The calling test suite reads these two observation variables.
+    # shellcheck disable=SC2034
+    TEST_ANN_LABEL='' TEST_RESULT_LABEL=''
 }
 # @usage reset_stubs
 # @ret 0 on reset
@@ -60,9 +63,11 @@ j_msg() # Classify stages by their switches rather than by invocation count
                 TEST_EVENTS=${TEST_EVENTS}I
                 return "$TEST_SYMBOL_RC"
             fi ;;
-        -pn)
-            # Silent announcements leave the line open, even if the
+        -n)
+            # Before-only announcements leave the line open, even if the
             # caller's own label happens to end in " result:".
+            # shellcheck disable=SC2034
+            TEST_ANN_LABEL=$5
             TEST_EVENTS=${TEST_EVENTS}J
             return "$TEST_ANN_FAIL" ;;
         -p)
@@ -86,7 +91,7 @@ j_msg() # Classify stages by their switches rather than by invocation count
     TEST_DIAGS=$(( TEST_DIAGS + 1 ))
     if [ "$TEST_NEST" ]; then
         TEST_NEST=''
-        j_aar --rigorous --silent 4 inner false || :
+        j_aar --diagnose --no-after 4 inner false || :
     fi
     return "$TEST_DIAG_RC"
 }

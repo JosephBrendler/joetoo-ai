@@ -35,6 +35,10 @@ portability limits, exact-once current-shell execution, guarded failures,
 nested state, metadata extraction, suppression and distinct action/report
 outcomes. Quantify changed behavior and any required adaptations. Preserve
 the original test evidence. Identify unavailable checks and inherited faults.
+For 7F.2 qualify all twelve valid diagnostic/presentation combinations,
+reject contradictions and no-announcement combinations before execution,
+verify both reporter paths and keep one action-priority aggregate.
+The archived candidate and upstream header remain unchanged.
 
 The maintainer controls acceptance, signed commits, PR publication and merge.
 After qualification the maintainer incorporates selected functions into

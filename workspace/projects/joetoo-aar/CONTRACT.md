@@ -2,28 +2,67 @@
 
 ## Development interface
 
-The maintainer approved `j_aar`, `hr_rs_ret`, `aar_hr_ret` and `aar_ret`.
-The following concrete design is for qualification in this project only.
-See [ownership and nesting](ARCHITECTURE.md). No shared API has shipped.
+This is the Step 7F.2 candidate interface, pending native qualification and
+maintainer acceptance. See [ownership and nesting](ARCHITECTURE.md).
+The [previous contract](evidence/step7f-pre-interface-contract-2026-12-19.md)
+is preserved as evidence. No revised shared API has shipped.
 
-| Proposed call | Result |
+| Call | Result |
 |---|---|
-| `right_status [--normal\|--rigorous] STATUS [LEVEL]` | `rs_ret` indicator mask |
-| `handle_result [--normal\|--rigorous] STATUS [OK [FAIL [LEVEL]]]` | `hr_ret` combined mask |
-| `decode_right_status MASK` | `drs_ret` returns the valid mask unchanged, returns 1 on invalid input |
-| `j_aar [--normal\|--rigorous] [--silent\|--output] LEVEL LABEL COMMAND [ARGS...]` | `aar_ret` aggregate action-priority status |
+| `right_status [--diagnose\|--no-diagnose] STATUS [LEVEL]` | `rs_ret` indicator mask |
+| `handle_result [--diagnose\|--no-diagnose] STATUS [OK [FAIL [LEVEL]]]` | `hr_ret` combined mask |
+| `decode_right_status MASK` | `drs_ret` returns the valid mask unchanged; 1 on invalid input |
+| `j_aar [OPTIONS] LEVEL LABEL COMMAND [ARGS...]` | `aar_ret` aggregate action-priority status |
 
-Retain default notice severity for legacy reporting and output mode for
-the wrapper. Preserve status-only calls. Unset or empty text selects header
-defaults. A quoted `"$no_msg"` suppresses only the description. The wrapper
-snapshots `aar_ok_msg` and `aar_err_msg` without rewriting caller configuration.
-Guard missing operands before expansion. Validate decimal action codes
-0..255 and levels 0..7 before arithmetic. Audit historical integer forms
-before tightening accepted inputs. Reject invalid wrapper usage with 2
-before execution and invalidate prior stage results. An action returning
-2 remains distinguishable by its recorded action status.
+Retain default notice severity for the legacy reporting primitives and
+status-only calls. Unset or empty text selects header defaults. A quoted
+`"$no_msg"` suppresses only description when using handle_result.
 
-## Proposed portable mask
+### Wrapper options and presentation
+
+| Independent option pair | Default | Effect |
+|---|---|---|
+| `--diagnose` / `--no-diagnose` | `--no-diagnose` | Explain unexpected primary outcomes, without changing their status |
+| `--before` / `--no-before` | `--before` | Initial announcement |
+| `--after` / `--no-after` | `--after` | Closing result announcement |
+| `--descriptive` / `--no-descriptive` | `--descriptive` | Select handle_result or direct right_status |
+
+Options precede LEVEL and may appear in any order. Repeating the same
+option is harmless; specifying both choices in any pair is invalid.
+At least one announcement must be enabled. Unknown options and the
+superseded development options are invalid. Missing level, label or
+command is invalid. Reject malformed calls with 2 before any action or
+ordinary announcement, clear prior stage results, and issue usage text.
+An action returning 2 is distinguished by its recorded action status.
+
+| Before | After | Announcement behavior |
+|---|---|---|
+| On | On | Complete initial LABEL line, action, open LABEL result: line, report |
+| On | Off | Open initial LABEL line, action, report |
+| Off | On | Action, open LABEL result: line, report |
+| Off | Off | Invalid; no action |
+
+Both reporting choices are allowed for each valid announcement layout.
+Use before-only for silent actions; the wrapper does not silence the
+action itself. After-only permits retrospective reporting. The initial
+announcement is the caller-supplied label verbatim; the result
+announcement appends ` result:`. Severity and the initialized header
+govern visibility. A suppressed message is not necessarily an error.
+
+Descriptive reporting invokes handle_result (which invokes right_status);
+indicator-only reporting goes directly to right_status. The wrapper
+snapshots `aar_ok_msg` and `aar_err_msg` without rewriting configuration.
+The messages are ignored in the direct path. The original quoted
+no_msg mechanism remains supported for descriptive mode.
+
+For valid calls execute the literal argument vector exactly once even
+if an announcement fails. The wrapper owns diagnostics; children use
+their no-diagnose default. The direct public primitives accept one
+optional leading diagnostic switch; their legacy positional order is
+unchanged. No aliases for the superseded development options or wrapper
+names are provided.
+
+## Portable reporting mask
 
 | Bit | Value | Meaning and test |
 |---|---:|---|
@@ -41,111 +80,68 @@ rendering. Combine independent faults by OR. Preserve the raw child mask
 in `hr_rs_ret`, capture the exact text status in `hr_text_rc` and the
 original operation in `hr_action_rc`. Compare the complete child mask
 with expected 0 or 1. Flag missing as well as extra bits. Leave an
-inconsistent raw result available for diagnosis. In the proposed combined
+inconsistent raw result available for diagnosis. In the combined
 mask restore the valid action bit and flag the inconsistency in the detail
 record. Treat a mismatch as reporting trouble even if no higher bit is set.
 
-Proposed extended diagnostic flags in a separate variable are 256 for
+Extended diagnostic flags in a separate variable are 256 for
 descriptive failure, 512 for indicator delivery failure, 1024 for an
 action-bit discrepancy and 2048 for a failed diagnostic write. Keep them
 out of shell returns. Map delivery failures explicitly to bit 7. Do not
 truncate extended flags and assume the low byte communicates every detail.
 The decoder should use phase-neutral wording for bit 7. Preserve its raw
-mask return and record diagnostic write trouble separately. Existing
-no-argument decoder behavior defaults to zero. Qualify that legacy form
-before changing validation.
+mask return and record diagnostic write trouble separately. The decoder accepts an omitted or empty mask as zero.
 
-`aar_hr_ret` captures `hr_ret`. Keep `aar_action_rc`, `aar_announce_rc`
-and `aar_result_line_rc` separately. Return the original nonzero action
-status, otherwise 1 on primary reporting or announcement failure, else 0.
-Diagnostic delivery never revises that result. For action 42 plus text
-failure and successful indicator delivery, expect `hr_rs_ret=1`,
-`hr_ret=129`, `aar_hr_ret=129` and `aar_ret=42`. With action zero the same
-fault gives 0, 128, 128 and 1. Capture detailed results immediately.
+### Results and ownership
 
-The return variables belong to the function named by their prefix. Set
-each to zero on entry, assign its final value even on early returns and
-never unset it. Only private scratch is removed. The [consumer audit](evidence/upstream-consumer-compatibility-audit-2026-12-17.md)
-tracks behavior changes requiring review before integration.
+The reporting primitives validate before arithmetic and output. The
+byte grammar is 0 or an unsigned decimal without leading zeroes up to
+255; levels are 0..7. Invalid status returns mask 4; invalid level
+returns 64 plus the valid action bit. Empty level selects notice.
+Legacy surplus operands on the two primitives remain ignored. The
+decoder rejects surplus arguments; omitted or empty mask defaults to zero.
 
-## Candidate behavior under review
+| Wrapper result | Meaning |
+|---|---|
+| `aar_action_rc` | Exact action exit status; empty on invalid invocation |
+| `aar_report_ret` | Raw return of selected reporter (hr_ret or rs_ret); 0 on invalid invocation |
+| `aar_expected_rc` | Expected action bit (0 or 1); empty on invalid invocation |
+| `aar_report_fault` | 0 or 1 for additional mask bits or action-bit disagreement; empty on invalid invocation |
+| `aar_announce_rc` | Initial announcement exit status, empty if skipped |
+| `aar_result_line_rc` | Closing announcement exit status, empty if skipped |
+| `aar_detail` | Wider detail bits; 0 on invalid invocation |
+| `aar_ret` | Aggregate return |
 
-For this implementation the byte grammar is 0 or an unsigned decimal
-without leading zeroes up to 255. This is narrower than the old isint
-predicate. Both primitives return 4 on invalid action input, even though
-legacy handle_result returned 1. An invalid level returns 64 plus the
-valid action bit. Empty severity selects notice. Legacy surplus operands
-on the two reporting primitives remain ignored. The decoder treats an
-empty or omitted operand as zero and rejects additional operands.
+The new common result replaces development-only `aar_hr_ret`, because
+the wrapper may select either reporter. No alias is provided; active
+candidate callers use `aar_report_ret`. Primitive result names remain
+unchanged. A direct indicator report does not reset or overwrite the
+last handle_result record.
 
-`rs_detail`, `hr_detail` and `aar_detail` accumulate the corresponding
-stage flags. `drs_detail` records decoder write trouble. An independent
-diagnostic callback can overwrite a child's last results. Read the
-outermost operation's published record after it returns. Suppression
-leaves `hr_text_rc` empty. A silent action leaves `aar_result_line_rc`
-empty. No valid action means an empty action code. A skipped child has
-a zero-initialized return variable and invalid input in the parent.
+Compare the full reporter mask with the expected bit, and record
+detail bit 10 (1024) on disagreement. The direct path preserves the
+raw right_status mask; handle_result restores the action bit and saves
+the raw child mask in hr_rs_ret. A skipped report on invalid usage is
+distinguished by the empty action status. Skipped announcements are not
+failures. Text suppression leaves hr_text_rc empty.
 
-Wrapper messages come from `aar_ok_msg` and `aar_err_msg`. Direct
-handle_result accepts its own positional text. On a valid wrapper call
-`aar_expected_rc` is the expected action bit. Numeric `aar_report_fault`
-is 1 for a reporting discrepancy or additional mask bits and 0 otherwise.
-It excludes announcement faults. On invalid usage these two fields and
-the stage codes are empty, `aar_hr_ret` and `aar_detail` are zero and
-`aar_ret` is 2. Wrapper arguments use the documented order. The wrapper
-does not redirect action output, including in silent mode.
+The aggregate returns the original nonzero action status, otherwise
+1 on primary reporting or announcement failure, else 0. Diagnostics
+are optional and best effort: failed diagnostic writes add detail bit
+11 (2048) but do not change the primary mask or aggregate. An ordinary
+failed action with mask 1 does not require secondary explanation.
+For action 42 plus textual delivery failure and successful indicator
+delivery, expect hr_rs_ret=1, hr_ret=129, aar_report_ret=129 and aar_ret=42.
+For an action returning zero with the same fault the respective values
+are 0, 128, 128 and 1.
 
-## Checkpoint interface
-
-The remainder describes 6c3996e only. The former report_action and
-announce_act_report names have no aliases in the development candidate.
-
-### Public calls and results
-
-`report_action ACTION_RC LEVEL [OK FAIL]` reports an already saved, canonical
-decimal shell status (0..255), at severity 0..7. Message operands are paired;
-omitting them reads optional caller configuration `aar_ok_msg` /
-`aar_err_msg`. Unset configuration passes empty strings. Explicit arguments
-(including empty strings) take precedence over configuration. Empty text selects
-`handle_result`'s own defaults (currently `success!` / `error!`); the initialized
-header's quoted `"$no_msg"` sentinel suppresses descriptive text but retains the
-right-margin indicator. AAR provides no independent fallback text.
-
-`announce_act_report [--silent|--output] LEVEL LABEL COMMAND [ARGS...]` runs
-exactly one literal argument vector in the current shell. Default `--output`
-preserves the existing KWin call shape. It emits a complete announcement, then
-an open result line after the action. `--silent` leaves the initial line open
-and issues no second announcement. It snapshots configured result messages
-before running the action. It does not parse shell command text.
-
-Both publish these six bindings after completing all callbacks:
-
-| Binding | Meaning |
-| --- | --- |
-| `aar_action_rc` | Original action status |
-| `aar_report_rc` | Raw `handle_result` exit status, including action bit |
-| `aar_expected_rc` | 0 for successful action, 1 for failed action |
-| `aar_report_fault` | Numeric status classification: 0 when mask equals expected, otherwise 1 |
-| `aar_announce_rc` | First `j_msg` status; 0 for standalone `report_action` |
-| `aar_result_line_rc` | Second `j_msg` status; 0 if no second call |
-
-These are numeric statuses, not Joetoo pseudo-boolean flags. Invalid arguments
-return 2, print a diagnostic and clear all six bindings to empty: no action or
-report was attempted. Return 2 otherwise remains ambiguous with action status
-2; the bindings disambiguate it.
-
-Aggregate return: original nonzero action status; otherwise 1 if the reporting
-mask differs from expected, or either captured announcement failed; otherwise 0.
-An expected mask of 1 is **not** a separate reporting fault. The action runs
-despite announcement failure, and is never retried. A successful action followed
-by a presentation failure must be inspected before a caller considers repetition.
-
-Mask diagnostics state observed/expected values, original action status and
-unexpected bits (`mask & ~1`). Missing or spurious action bit is diagnosed by
-whole-mask comparison, including mask zero for a failed action. Diagnostics
-and decoder are best effort after a known fault. Decoder return is deliberately
-ignored: its contract returns the input mask, not delivery success. Their
-individual delivery statuses are not additional output bindings.
+Each function initializes its own published return variable on entry,
+assigns its final value on every completion path and never unsets it.
+Only private scratch is removed. Save the owning function's published
+results immediately before its next invocation. Nested callbacks may
+overwrite a child's last result; the outer completion restores its own
+published frame. For an action run directly, save the exact status before
+calling handle_result or right_status, and guard their nonzero returns.
 
 ### POSIX storage and action requirements
 
@@ -160,7 +156,7 @@ decoder dependencies. The outer completion republishes its own results. Copy
 the result bindings immediately before any later AAR call. They are not a stack,
 an accumulation mechanism, or safe for asynchronous/reentrant signal-trap use.
 Do not bind them read-only or shadow them with Bash dynamically scoped locals.
-No other candidate variables are assigned. Header dependencies have their own
+Private scratch is cleaned up; header dependencies have their own
 global writes and reentrancy limitations; this library cannot repair those.
 
 Actions may intentionally modify ordinary variables, cwd, and IFS. Function
@@ -190,25 +186,6 @@ builtins is outside this interface's behavioral preservation contract. Interface
 validation precedes reporting; action-status precedence applies to valid calls,
 while malformed calls return the documented interface error 2.
 
-### Rigorous use without a third public API
-
-Execute the action directly, immediately save its status, call `report_action`
-conditionally, then immediately copy the result bindings into caller-owned
-accounting state. Decide continuation/recovery using the original action status
-and the separate presentation statuses. Capture direct announcements separately.
-This retains the broker-reset distinction between mission outcome, safe recovery,
-and accumulated reporting trouble without inventing a workflow engine.
-
-For an ordinary operation, independent results can also be copied immediately
-after a guarded convenience call. An aggregate of 1 alone cannot tell action
-status 1 from reporting-only failure; this deliberate compatibility convention
-is useful for simple gates but insufficient for retries or accounting.
-
-The maintainer approved the lowercase result names and optional message
-configuration names, with default/suppression policy delegated to the header.
-Candidate acceptance, explicit mode switches, paired message overrides and
-continue-on-announcement-failure policy remain subject to PR #44 review. No
-lower-level change was part of that checkpoint.
 
 ## Development helpers for conditional execution and cursor writes
 

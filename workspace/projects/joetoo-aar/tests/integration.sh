@@ -57,8 +57,8 @@ integration_action() # Mutate state and optionally emit controlled action output
 
 case ${1-normal} in
     normal|calls-nounset)
-        j_aar --silent "$notice" 'real quiet success' integration_action silent 0
-        require "$aar_action_rc/$aar_hr_ret/$aar_report_fault" 0/0/0 header-success
+        j_aar --no-after "$notice" 'real quiet success' integration_action silent 0
+        require "$aar_action_rc/$aar_report_ret/$aar_report_fault" 0/0/0 header-success
         require "$INTEGRATION_STATE" changed header-current-shell
         # Sentinel and paired empty text use the header's existing policy.
         handle_result 0 "$no_msg" "$no_msg" "$notice"
@@ -71,12 +71,12 @@ case ${1-normal} in
         if j_aar "$info" 'real output failure' integration_action output 37; then
             require success failure header-failed-action
         else
-            require "$?/$aar_action_rc/$aar_hr_ret/$aar_report_fault" 37/37/1/0 header-action-failure
+            require "$?/$aar_action_rc/$aar_report_ret/$aar_report_fault" 37/37/1/0 header-action-failure
         fi
         # Exercise real delivery and log writing exclusively in the test root.
         QUIET=$FALSE LOGGING=$TRUE
-        j_aar --output "$notice" 'real visible success' integration_action output 0
-        require "$aar_hr_ret/$aar_announce_rc/$aar_result_line_rc" 0/0/0 header-visible-success
+        j_aar --before --after "$notice" 'real visible success' integration_action output 0
+        require "$aar_report_ret/$aar_announce_rc/$aar_result_line_rc" 0/0/0 header-visible-success
         grep -q 'real visible success' "$logFile"
         # Inspect actual descriptive output without requiring a particular
         # colour or glyph. Direct handle_result ignores wrapper settings.
@@ -89,14 +89,34 @@ case ${1-normal} in
         fi
         grep -Fq 'error!' "$TEST_TMP/default-err"
         aar_ok_msg=custom-success aar_err_msg=custom-failure
-        j_aar --silent "$notice" custom integration_action silent 0 > "$TEST_TMP/custom-ok" 2>&1
+        j_aar --no-after "$notice" custom integration_action silent 0 > "$TEST_TMP/custom-ok" 2>&1
         grep -Fq 'custom-success' "$TEST_TMP/custom-ok"
-        if j_aar --silent "$notice" custom integration_action silent 37 > "$TEST_TMP/custom-err" 2>&1; then
+        if j_aar --no-after "$notice" custom integration_action silent 37 > "$TEST_TMP/custom-err" 2>&1; then
             require success failure custom-error-status
         else
             require "$?" 37 custom-error-status
         fi
         grep -Fq 'custom-failure' "$TEST_TMP/custom-err"
+        # Test the new direct path with both a skipped initial announcement
+        # and an unchanged earlier descriptive report. The action runs in
+        # the caller's shell and the direct path ignores configured text.
+        j_aar --no-before --no-descriptive "$notice" 'direct retrospective' integration_action output 0 > "$TEST_TMP/direct-ok" 2>&1
+        require "$aar_report_ret/$aar_announce_rc/$aar_result_line_rc/$hr_ret" 0//0/1 header-direct
+        grep -Fq 'direct retrospective result:' "$TEST_TMP/direct-ok"
+        grep -Fq 'integration action payload' "$TEST_TMP/direct-ok"
+        grep -Fq 'Ok' "$TEST_TMP/direct-ok"
+        if grep -Eq 'custom-success|success!' "$TEST_TMP/direct-ok"; then
+            require visible suppressed direct-no-description
+        fi
+        if j_aar --no-descriptive --no-after "$notice" 'direct failure' integration_action silent 37 > "$TEST_TMP/direct-err" 2>&1; then
+            require success failure header-direct-failure
+        else
+            require "$?/$aar_report_ret/$aar_announce_rc/$aar_result_line_rc" 37/1/0/ header-direct-failure
+        fi
+        grep -Fq '!!' "$TEST_TMP/direct-err"
+        if grep -Eq 'custom-failure|error!' "$TEST_TMP/direct-err"; then
+            require visible suppressed direct-no-error-description
+        fi
         handle_result 0 '' '' "$notice" > "$TEST_TMP/explicit-empty" 2>&1
         grep -Fq 'success!' "$TEST_TMP/explicit-empty"
         handle_result 0 "$no_msg" "$no_msg" "$notice" > "$TEST_TMP/sentinel" 2>&1
@@ -121,11 +141,11 @@ case ${1-normal} in
     log-fault)
         # A nonexistent parent is deliberate; no path outside TEST_TMP is used.
         LOGGING=$TRUE logFile=$TEST_TMP/absent/log
-        if j_aar --silent "$notice" log-test true; then
+        if j_aar --no-after "$notice" log-test true; then
             require success failure header-log-fault
         else
             require "$?/$aar_action_rc/$aar_report_fault" 1/0/1 header-log-fault
-            require "$(( aar_hr_ret & 16 ))" 16 header-log-bit
+            require "$(( aar_report_ret & 16 ))" 16 header-log-bit
         fi
         printf '%s\n' 'PASS real-header logging fault'
         ;;
@@ -182,6 +202,9 @@ case ${1-normal} in
             grep -q 'returns' "$TEST_TMP/meta-$INTEGRATION_FN"
         done
         grep -Fq 'bit 7 (128) emission failure' "$TEST_TMP/meta-right_status"
+        grep -Fq -- '--diagnose' "$TEST_TMP/meta-right_status"
+        grep -Fq -- '--no-descriptive' "$TEST_TMP/meta-j_aar"
+        grep -Fq 'aar_report_ret' "$TEST_TMP/meta-j_aar"
         # CUF is now owned by the upstream header, not by aar.sh.
         JOETOO_HEADER_DIR=${TEST_HEADER_DIR:-/usr/sbin}
         summarize_header -f CUF > "$TEST_TMP/meta-CUF"

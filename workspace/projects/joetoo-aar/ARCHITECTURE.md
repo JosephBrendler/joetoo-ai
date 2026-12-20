@@ -1,9 +1,9 @@
 # Reporting family design for PR #44
 
 The [candidate](aar.sh) implements the [development contract](CONTRACT.md).
-The historical interface remains reproducible at 6c3996e. The maintainer
-approved the names and direction. Exact mappings, diagnostic ownership
-and decoder behavior remain open for review in this project.
+The earlier interface is preserved in the [historical contract](evidence/step7f-pre-interface-contract-2026-12-19.md). The revised independently
+selectable options are approved for development; native qualification and
+acceptance remain pending.
 
 ## Responsibilities
 
@@ -14,8 +14,10 @@ retain operational decisions. See [source conventions](REFERENCES.md).
 
 1. `j_aar()` snapshots presentation options, announces, invokes literal
    arguments once in the current shell, captures the action status immediately,
-   and opens a separate result line for output-producing actions. Preserve
-   independent initial and result-line failures. For ordinary returning
+   and optionally opens a separate result line. Enable before, after or
+   both; reject neither. Dispatch exactly one chosen reporter through the
+   common finishing helper. Preserve independent initial and result-line
+   failures and the common reporting mask. For ordinary returning
    failures retain the checkpoint policy of continuing after announcement
    trouble. Never replay an operation to repair output.
 2. `handle_result()` validates before arithmetic or output, chooses text,
@@ -30,12 +32,13 @@ retain operational decisions. See [source conventions](REFERENCES.md).
    decides whether to continue, recover, retry or terminate. A stopped
    service remains stopped even when its status message failed.
 
-## Proposed diagnostic ownership
+## Diagnostic ownership
 
-Default to normal mode. Rigorous mode adds best-effort diagnostics. For the
-same primary outcomes both modes publish the same masks and returns.
+Default to no diagnostics. The optional --diagnose switch adds best-effort
+diagnostics. For the same primary outcomes either choice publishes the
+same masks and returns.
 For each direct reporting call the outermost public operation owns one
-diagnostic pass. A parent requests normal reporting from its children,
+diagnostic pass. A parent leaves diagnostics disabled in its children,
 combines their results, then invokes the public decoder at most once if
 unexpected bits or an action-bit discrepancy exist. An ordinary failed
 action with mask 1 needs no secondary explanation. A missing expected bit

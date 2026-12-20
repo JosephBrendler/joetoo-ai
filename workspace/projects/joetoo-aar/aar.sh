@@ -286,7 +286,7 @@ _rs_position() # (POSIX) helper to apply the header's screen policy before movin
 right_status() # (POSIX) output action status near right margin; retrun action, reporting faults
 {
     # this function uses up to three input positional parameters -
-    #   $1 = MODE (--normal or --rigorous)(defaults to --normal)
+    #   $1 = MODE (--no-diagnose or --diagnose)(defaults to --no-diagnose)
     #   $2 = STATUS
     #   $3 = LEVEL (defaults to notice)
     # this function assigns three positional parameters to retain callback-safe values for -
@@ -295,14 +295,14 @@ right_status() # (POSIX) output action status near right margin; retrun action, 
     #   $3 = $rs_detail - global additional status information
 
     # initialize localized scratch variables
-    _rs_mode=--normal
+    _rs_mode=--no-diagnose
 
     # initialize global variables which will intentionally not be unset --
     rs_ret=0 rs_detail=0
 
     # start fresh. Consume an optional mode with shift so
     # STATUS and LEVEL always occupy $1 and $2 after option parsing
-    case ${1-} in --normal|--rigorous) _rs_mode=$1; shift ;; esac
+    case ${1-} in --no-diagnose|--diagnose) _rs_mode=$1; shift ;; esac
 
     # read severity LEVEL from $2, default to notice
     _rs_level=${2:-$notice}
@@ -380,9 +380,9 @@ right_status() # (POSIX) output action status near right margin; retrun action, 
     # unset localized scratch variables
     unset _rs_mode _rs_level _rs_payload
 
-    # if mode is rigorous, then call _aar_diagnose -> decode_right_status to
+    # if diagnostics are enabled, then call _aar_diagnose -> decode_right_status to
     # generate output explaining all codes found in the bitmask
-    if [ "$1" = --rigorous ]; then
+    if [ "$1" = --diagnose ]; then
         # if diagnostics fail, set $3 (details) bit 11 (binary value 2048) - "diagnostic delivery failure"
         # format: _aar_diagnose MASK DETAIL ANNOUNCE_RC RESULT_LINE_RC
         # (there is no ANNOUNCE_RC or RESULT_LINE_RC in this case, so set those inputs = 0)
@@ -393,7 +393,7 @@ right_status() # (POSIX) output action status near right margin; retrun action, 
     rs_ret=$2 rs_detail=$3
     return "$rs_ret"
 }
-# @usage right_status [--normal|--rigorous] STATUS [LEVEL]
+# @usage right_status [--no-diagnose|--diagnose] STATUS [LEVEL]
 # @args Canonical 0..255 status, severity 0..7 (default notice)
 # @ret rs_ret combines the flags below. Zero means all flags are clear
 # @cont  bit 0 (1) action
@@ -413,7 +413,7 @@ right_status() # (POSIX) output action status near right margin; retrun action, 
 # @cont  * bit 11 (2048) diagnostic delivery failure
 # @deps isbyte_val, _rs_indicator, _rs_position, j_msg, _aar_diagnose
 # @req Initialized header, including logFile when logging is enabled.
-# @rule Rigorous mode adds diagnostics without changing the return mask
+# @rule The diagnostic option adds diagnostics without changing the return mask
 
 _hr_emit() # (POSIX) helper to emit text without prefix, timestamp or newline
 {
@@ -478,7 +478,7 @@ _hr_emit() # (POSIX) helper to emit text without prefix, timestamp or newline
 handle_result() # (POSIX) print surveilled outcome; call right_status with result
 {
     # this function uses up to five input positional parameters -
-    #   $1 = MODE (--normal or --rigorous)(defaults to --normal)
+    #   $1 = MODE (--no-diagnose or --diagnose)(defaults to --no-diagnose)
     #   $2 = STATUS
     #   $3 = OK - text to print if describing success
     #   $4 = FAIL- text to print if describing failure
@@ -494,7 +494,7 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
     # After descriptive text is emitted, positional parameters are re-used -
     #  keeping the first four and assigning $5 with descriptive text message
     #   (set -- "$1" "$2" "$3" "$4" "$hr_text_rc")
-    # Then, prior to calling _aar_diagnose under --rigorous, they are re-used again -
+    # Then, prior to calling _aar_diagnose under --diagnose, they are re-used again -
     #   (set -- "$_hr_mode" "$hr_ret" "$hr_detail" "$hr_action_rc" "$hr_rs_ret" "$hr_text_rc")
     #   $1 = $_hr_mode
     #   $2 = $hr_ret - the function's updated bitmask
@@ -510,11 +510,11 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
     hr_ret=0; hr_rs_ret=0; hr_detail=0; hr_text_rc=''; hr_action_rc=''
 
     # (re) initialize localized variables
-    _hr_mode=--normal; _hr_outcome_text=''; _hr_level=''
+    _hr_mode=--no-diagnose; _hr_outcome_text=''; _hr_level=''
 
     # shift removes only a recognized mode, so this leaves
     # status, ok_msg, err_msg, and severity in the original legacy order
-    case "${1-}" in --normal|--rigorous) _hr_mode=$1; shift ;; esac
+    case "${1-}" in --no-diagnose|--diagnose) _hr_mode=$1; shift ;; esac
 
     # assign severity level (defalt to notice)
     _hr_level=${4:-$notice}
@@ -540,7 +540,7 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
     if [ "$hr_ret" -le 1 ]; then
         # expand the old arguments before replacing them;
         # Save $1 mode, $2 action, $3 level, $4 expected action bit, $5 OK and $6 FAIL
-        # for example, 42 with no other args gives --normal 42 5 1 "" ""
+        # for example, 42 with no other args gives --no-diagnose 42 5 1 "" ""
         # the ${var-} action expands $2, $3 to empty if unset
         set -- "$_hr_mode" "$1" "$_hr_level" "$hr_ret" "${2-}" "${3-}"
 
@@ -562,7 +562,7 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
         fi
 
         # keep slots 1 to 4 and replace both messages with $5 text status;
-        # the right_status child runs in normal mode so only this caller may diagnose
+        # the right_status child runs with diagnostics disabled so only this caller may diagnose
         set -- "$1" "$2" "$3" "$4" "$hr_text_rc"
 
         # call right_status STATUS LEVEL, and immediately save its exit status in hr_rs_ret
@@ -601,9 +601,9 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
     # unset localized scratch variables
     unset _hr_mode _hr_level _hr_outcome_text
 
-    # if mode is rigorous, then call _aar_diagnose -> decode_right_status to
+    # if diagnostics are enabled, then call _aar_diagnose -> decode_right_status to
     # generate output explaining all codes found in the bitmask
-    if [ "$1" = --rigorous ]; then
+    if [ "$1" = --diagnose ]; then
         # call _aar_diagnose MASK DETAIL ANNOUNCE_RC RESULT_LINE_RC
         # (if it fails, change only $3 - set bit 11 (2048) - "diagnostic delivery failure")
         _aar_diagnose "$2" "$3" 0 0 || set -- "$1" "$2" "$(( $3 | 2048 ))" "$4" "$5" "$6"
@@ -614,7 +614,7 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
 
     return "$hr_ret"
 }
-# @usage handle_result [--normal|--rigorous] STATUS [OK [FAIL [LEVEL]]]
+# @usage handle_result [--no-diagnose|--diagnose] STATUS [OK [FAIL [LEVEL]]]
 # @args Empty text selects defaults. Quote "$no_msg" to skip text only
 # @ret hr_ret preserves the action bit and combines right_status faults with
 # @append bit 7 (128) for text failure; zero means all flags are clear
@@ -640,59 +640,75 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
 
 _aar_invoke() # (POSIX) j_aar helper to dispatch literal action arguments in the current shell
 {
-    # the first seven words hold announcement status, mode, layout,
-    # OK, FAIL, level and label; drop them from this copy only
+    # the first nine words hold announcement status, diagnostic, before, after,
+    # descriptive, OK, FAIL, level and label; drop them from this copy only
     # "$@" now starts with the command
-    shift 7
+    shift 9
 
     # run COMMAND [ARGS...] without eval or a subshell so argument boundaries
     # and ordinary shell effects survive
     "$@"
 }
-# @usage _aar_invoke ANN MODE LAYOUT OK FAIL LEVEL LABEL COMMAND [ARGS...]
+# @usage _aar_invoke ANN DIAGNOSTIC BEFORE AFTER DESCRIPTIVE OK FAIL LEVEL LABEL COMMAND [ARGS...]
 # @ret Original action status
 # @warn Guarded functions must explicitly propagate internal failures.
 
 _aar_finish() # (POSIX) j_aar helper to report completed action, publish outcomes
 {
-    # this function uses seven input positional parameters -
+    # this function uses eight input positional parameters -
     #   $1 = action - exit status of surveilled command
-    #   $2 = announcement - j_msg announcement messaage exit status
-    #   $3 = line status - j_msg descriptive text message exit status
-    #   $4 = MODE (--normal or --rigorous)(defaults to --normal)
-    #   $5 = OK- text to print if describing success
-    #   $6 = FAIL- text to print if describing failure
-    #   $7 = LEVEL (severity, defaults to notice)
+    #   $2 = announcement - j_msg announcement message exit status (empty if skipped)
+    #   $3 = line status - j_msg results announcement exit status (empty if skipped)
+    #   $4 = DIAGNOSTIC (Joetoo pseudoboolean, defaults to FALSE)
+    #   $5 = DESCRIPTIVE (Joetoo pseudoboolean, defaults to TRUE)
+    #   $6 = OK- text to print if describing success
+    #   $7 = FAIL- text to print if describing failure
+    #   $8 = LEVEL (severity)
     # this function assigns positional parameters to retain callback-safe values for -
-    #   after handle_result --
-    #   (set -- "$1" "$2" "$3" "$4" "$?" "$hr_detail"
+    #   after handle_result or right_status --
+    #   (set -- "$1" "$2" "$3" "$4" "$?" "$hr_detail" or "$rs_detail")
     #   keeps $1-$4 as above
-    #   $5 = new hr bitmask
-    #   $6 = new hr detail
+    #   $5 = new reporting bitmask
+    #   $6 = new reporting detail
 
-    # call handle_result --normal STATUS OK FAIL LEVEL
-    # (request normal reporting so j_aar owns diagnostics);
-    # after, keep slots 1 to 4 and replace 5 to 7 with the returned
+    # call handle_result STATUS OK FAIL LEVEL for descriptive reporting
+    # or call right_status STATUS LEVEL directly for indicator-only reporting
+    # (default to no diagnostics in the child so j_aar owns diagnostics);
+    # after, keep slots 1 to 4 and replace 5 to 8 with the returned
     # status (0 or $?) bitmask and detail.
-    if handle_result "$1" "$5" "$6" "$7"; then
-        set -- "$1" "$2" "$3" "$4" 0 "$hr_detail"
+    if [ "$5" ]; then
+        if handle_result "$1" "$6" "$7" "$8"; then
+            set -- "$1" "$2" "$3" "$4" 0 "$hr_detail"
+        else
+            set -- "$1" "$2" "$3" "$4" "$?" "$hr_detail"
+        fi
     else
-        set -- "$1" "$2" "$3" "$4" "$?" "$hr_detail"
+        if right_status "$1" "$8"; then
+            set -- "$1" "$2" "$3" "$4" 0 "$rs_detail"
+        else
+            set -- "$1" "$2" "$3" "$4" "$?" "$rs_detail"
+        fi
+    fi
+
+    # Record a missing or spurious action bit on either reporting path.
+    # handle_result already corrects this bit and records its disagreement;
+    # for the direct path retain the raw mask and add bit 10 (1024) to detail.
+    if [ "$(( $5 & 1 ))" -ne "$(( $1 != 0 ))" ]; then
+        set -- "$1" "$2" "$3" "$4" "$5" "$(( $6 | 1024 ))"
     fi
 
     # call _aar_diagnose MASK DETAIL ANNOUNCE_RC RESULT_LINE_RC
-    # note that the diagnostic treats a suppressed descriptive text line as equivalent
-    # to emit exit status 0 (thus ${3:-0});
+    # note that the diagnostic treats a skipped announcement or result line
+    # as equivalent to emit exit status 0 (thus ${2:-0} and ${3:-0});
     # on failure keep slots 1 to 5 and add bit 11 (2048) to detail in $6
-    if [ "$4" = --rigorous ]; then
-        _aar_diagnose "$5" "$6" "$2" "${3:-0}" ||
+    if [ "$4" ]; then
+        _aar_diagnose "$5" "$6" "${2:-0}" "${3:-0}" ||
             set -- "$1" "$2" "$3" "$4" "$5" "$(( $6 | 2048 ))"
     fi
 
-    # publish global valuse after callbacks;
+    # publish global values after callbacks;
     aar_action_rc=$1 aar_announce_rc=$2 aar_result_line_rc=$3
-    aar_hr_ret=$5 aar_detail=$6
-
+    aar_report_ret=$5 aar_detail=$6
 
     # example: an action returning 42 predicts mask 1;
     # mask 129 therefore means reporting also failed;
@@ -702,9 +718,9 @@ _aar_finish() # (POSIX) j_aar helper to report completed action, publish outcome
     if [ "$aar_action_rc" -ne 0 ]; then aar_expected_rc=1; fi
 
     aar_report_fault=0
-    # if the mask returned by hr differs from the expected result there must have been a reporting fault,
+    # if the mask returned by the reporter differs from the expected result there must have been a reporting fault,
     # but a corrected low bit can hide disagreement, so check detail bit 10 as well
-    if [ "$aar_hr_ret" -ne "$aar_expected_rc" ] || [ "$(( aar_detail & 1024 ))" -ne 0 ]; then
+    if [ "$aar_report_ret" -ne "$aar_expected_rc" ] || [ "$(( aar_detail & 1024 ))" -ne 0 ]; then
         aar_report_fault=1
     fi
 
@@ -713,32 +729,62 @@ _aar_finish() # (POSIX) j_aar helper to report completed action, publish outcome
     # secondary diagnostic trouble stays in detail so it cannot change retry policy
     aar_ret=$aar_action_rc
     if [ "$aar_ret" -eq 0 ]; then
-        if [ "$aar_report_fault" -ne 0 ] || [ "$aar_announce_rc" -ne 0 ] ||
+        if [ "$aar_report_fault" -ne 0 ] || [ "${aar_announce_rc:-0}" -ne 0 ] ||
            [ "${aar_result_line_rc:-0}" -ne 0 ]; then
             aar_ret=1
         fi
     fi
     return "$aar_ret"
 }
-# @usage _aar_finish ACTION ANN LINE MODE OK FAIL LEVEL
+# @usage _aar_finish ACTION ANN LINE DIAGNOSTIC DESCRIPTIVE OK FAIL LEVEL
 # @ret Action status first, otherwise 1 for primary presentation failure or 0
 # @vars Publishes j_aar results from the private invocation frame.
-# @deps handle_result, _aar_diagnose
-# @note _aar_finish is just a helper - j_aar makes its own decsion with
+# @deps handle_result, right_status, _aar_diagnose
+# @note _aar_finish is just a helper - j_aar makes its own decision with
 # @append access to global published results
 
 j_aar() # (POSIX) Announce, execute exactly once and report result of surveilled action
 {
     # clear the preceding call's results
-    aar_ret=0 aar_hr_ret=0 aar_detail=0
+    aar_ret=0 aar_report_ret=0 aar_detail=0
     aar_action_rc='' aar_announce_rc='' aar_result_line_rc=''
     aar_expected_rc='' aar_report_fault=''
 
-    # consume optional mode and layout and shift for each so that afterward,
+    # consume optional independent flags and shift for each so that afterward,
     # positional parameters begin: LEVEL LABEL COMMAND [ARGS...]
-    _aar_mode=--normal _aar_layout=--output
-    case ${1-} in --normal|--rigorous) _aar_mode=$1; shift ;; esac
-    case ${1-} in --silent|--output) _aar_layout=$1; shift ;; esac
+    # TRUE is nonempty (0), FALSE is empty; test them as strings, not numbers
+    _aar_DIAGNOSTIC=$FALSE
+    _aar_ANN_BEFORE=$TRUE
+    _aar_ANN_AFTER=$TRUE
+    _aar_DESCRIPTIVE=$TRUE
+
+    # Remember the explicit choice in each pair separately from its default.
+    # Repeating the same choice is harmless; contradictory choices are misuse.
+    # No callbacks run until all options are parsed and the choices are saved.
+    _aar_seen_diag='' _aar_seen_before='' _aar_seen_after='' _aar_seen_desc=''
+    while [ "$#" -gt 0 ]; do
+        case $1 in
+            --diagnose|--no-diagnose)
+                if [ "$_aar_seen_diag" ] && [ "$_aar_seen_diag" != "$1" ]; then aar_ret=2; fi
+                _aar_seen_diag=$1
+                if [ "$1" = --diagnose ]; then _aar_DIAGNOSTIC=$TRUE; else _aar_DIAGNOSTIC=$FALSE; fi ;;
+            --before|--no-before)
+                if [ "$_aar_seen_before" ] && [ "$_aar_seen_before" != "$1" ]; then aar_ret=2; fi
+                _aar_seen_before=$1
+                if [ "$1" = --before ]; then _aar_ANN_BEFORE=$TRUE; else _aar_ANN_BEFORE=$FALSE; fi ;;
+            --after|--no-after)
+                if [ "$_aar_seen_after" ] && [ "$_aar_seen_after" != "$1" ]; then aar_ret=2; fi
+                _aar_seen_after=$1
+                if [ "$1" = --after ]; then _aar_ANN_AFTER=$TRUE; else _aar_ANN_AFTER=$FALSE; fi ;;
+            --descriptive|--no-descriptive)
+                if [ "$_aar_seen_desc" ] && [ "$_aar_seen_desc" != "$1" ]; then aar_ret=2; fi
+                _aar_seen_desc=$1
+                if [ "$1" = --descriptive ]; then _aar_DESCRIPTIVE=$TRUE; else _aar_DESCRIPTIVE=$FALSE; fi ;;
+            *) break ;;
+        esac
+        shift
+    done
+    unset _aar_seen_diag _aar_seen_before _aar_seen_after _aar_seen_desc
 
     # after shifts, this function uses three or more input positional parameters -
     #   $1 = LEVEL
@@ -750,140 +796,152 @@ j_aar() # (POSIX) Announce, execute exactly once and report result of surveilled
     # reject severity level other than 0-7;
     case ${1-} in [0-7]) ;; *) aar_ret=2 ;; esac
 
+    # At least one announcement must accompany either kind of report.
+    if [ ! "$_aar_ANN_BEFORE" ] && [ ! "$_aar_ANN_AFTER" ]; then aar_ret=2; fi
+
     # (require a level, label and command before printing or running)
     if [ "$#" -lt 3 ] || [ "$aar_ret" -ne 0 ]; then
-        unset _aar_mode _aar_layout
+        unset _aar_DIAGNOSTIC _aar_ANN_BEFORE _aar_ANN_AFTER _aar_DESCRIPTIVE
         aar_ret=2
-        printf '%s\n' 'j_aar [--normal|--rigorous] [--silent|--output] LEVEL LABEL COMMAND [ARGS...]' >&2 || :
-        # return aar_ret = 2 with empty aar_action_rc to distinguishes invalid severity level
+        printf '%s\n' \
+            'j_aar [--diagnose|--no-diagnose] [--before|--no-before] [--after|--no-after]' \
+            '      [--descriptive|--no-descriptive] LEVEL LABEL COMMAND [ARGS...]' >&2 || :
+        # return aar_ret = 2 with empty aar_action_rc to distinguish invalid options or severity
         # (misuse) from an action exit of 2
         return "$aar_ret"
     fi
 
     # example call with optional arguments already consumed
-    # j_aar --rigorous --silent 5 check test -r "two words"
+    # j_aar --diagnose --no-after 5 check test -r "two words"
     # the remaining list is LEVEL=5, LABEL=check, COMMAND=test, -r, "two words"
-    # prepend $1 mode, $2 layout, $3 OK and $4 FAIL to that list
-    # $5 is now level, $6 label and $7 onward the command and arguments
+    # prepend $1 diagnostic, $2 before, $3 after, $4 descriptive, $5 OK and $6 FAIL to that list
+    # $7 is now level, $8 label and $9 onward the command and arguments
     # saving both messages prevents a nested action changing those choices
 
-    # After assigning input parameters, the function prepends $1 mode, $2 layout, $3 OK and $4 FAIL
-    set -- "$_aar_mode" "$_aar_layout" "${aar_ok_msg-}" "${aar_err_msg-}" "$@"
-    #   $1 = MODE - [--normal|--rigorous]
-    #   $2 = LAYOUT - [--silent|--output]
-    #   $3 = OK- text to print if describing success
-    #   $4 = FAIL- text to print if describing failure
-    #   $5 = LEVEL - severity (required)
-    #   $6 = LABEL - announcement of action to be surveilled
-    #   $7 = COMMAND - command to be executed
-    #   $8+ = [ARGS...] - zero+ arguments for command
-
+    # After assigning input parameters, the function prepends the four flags, OK and FAIL
+    # (LEVEL, LABEL, COMMAND, [ARGS...] convey with "$@"
+    set -- "$_aar_DIAGNOSTIC" "$_aar_ANN_BEFORE" "$_aar_ANN_AFTER" "$_aar_DESCRIPTIVE" \
+        "${aar_ok_msg-}" "${aar_err_msg-}" "$@"
+    #   $1 = DIAGNOSTIC
+    #   $2 = BEFORE
+    #   $3 = AFTER
+    #   $4 = DESCRIPTIVE
+    #   $5 = OK- text to print if describing success
+    #   $6 = FAIL- text to print if describing failure
+    #   $7 = LEVEL - severity (required)
+    #   $8 = LABEL - announcement of action to be surveilled
+    #   $9 = COMMAND - command to be executed
+    #   ${10}+ = [ARGS...] - zero+ arguments for command
 
     # unset scratch variables used to transfer optional input parameters
-    unset _aar_mode _aar_layout
+    unset _aar_DIAGNOSTIC _aar_ANN_BEFORE _aar_ANN_AFTER _aar_DESCRIPTIVE
 
-    # LAYOUT --silent means the surveilled command is expected or intended to
+    # A before-only layout means the surveilled command is expected or intended
     # to generate no output, so j_aar makes an announcement with no newline, to keep
     # the line open, pending collection of the command's result and reporting thereof
-    # Note: presently, j_aar does not redirect the command to silence its output;
-    # thus, if the surveilled action is expected to print, use LAYOUT --output
-    if [ "$2" = --silent ]; then _aar_opts=-pn; else _aar_opts=-p; fi
+    # Note: j_aar does not redirect the command to silence its output;
+    # thus, if the surveilled action is expected to print, enable the after announcement.
 
     # prepend the announcement status. "$@" copies every old slot one position right;
-    # in else, expand $? immediately; the command now starts at $8,
-    # (which explains shift 7 in _aar_invoke)
-    if j_msg "-${5}" "$_aar_opts" -- "${6}"; then
-        set -- 0 "$@"
+    # in else, expand $? immediately; the command now starts at $10,
+    # (which explains shift 9 in _aar_invoke). An empty status means no attempt.
+    if [ ! "$2" ]; then
+        set -- '' "$@"
+    elif [ "$3" ]; then
+        if j_msg "-${7}" -p -- "${8}"; then set -- 0 "$@"; else set -- "$?" "$@"; fi
     else
-        set -- "$?" "$@"
+        # Open the line for the result of a before-only action.
+        if j_msg "-${7}" -n -p -- "${8}"; then set -- 0 "$@"; else set -- "$?" "$@"; fi
     fi
-    # After announcing the action, the function prepends the status of the announcement
-    #   $1 = announcement j_msg exit status
-    #   $2 = MODE - [--normal|--rigorous]
-    #   $3 = LAYOUT - [--silent|--output]
-    #   $4 = OK- text to print if describing success
-    #   $5 = FAIL- text to print if describing failure
-    #   $6 = LEVEL - severity (required)
-    #   $7 = LABEL - announcement of action to be surveilled
-    #   $8 = COMMAND - command to be executed
-    #   $9+ = [ARGS...] - zero+ arguments for command
-
-    # unset scratch variable used to assign j_msg options
-    unset _aar_opts
+    # After the optional initial announcement, the function prepends its status
+    #   $1 = announcement j_msg exit status (empty if skipped)
+    #   $2 = DIAGNOSTIC
+    #   $3 = BEFORE
+    #   $4 = AFTER
+    #   $5 = DESCRIPTIVE
+    #   $6 = OK- text to print if describing success
+    #   $7 = FAIL- text to print if describing failure
+    #   $8 = LEVEL - severity (required)
+    #   $9 = LABEL - announcement of action to be surveilled
+    #   ${10} = COMMAND - command to be executed
+    #   ${11}+ = [ARGS...] - zero+ arguments for command
 
     # run once even if the announcement failed;
-    # save the action status first and keep just the old seven bookkeeping fields, dropping the command and its args
-    #. The new order
-    # is action, announcement, mode, layout, OK, FAIL, level and label
+    # save the action status first and keep just the old nine bookkeeping fields, dropping the command and its args
+    # The new order is action, announcement, diagnostic, before, after, descriptive, OK, FAIL, level and label
     if _aar_invoke "$@"; then
-        set -- 0 "$1" "$2" "$3" "$4" "$5" "$6" "$7"
+        set -- 0 "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9"
     else
-        set -- "$?" "$1" "$2" "$3" "$4" "$5" "$6" "$7"
+        set -- "$?" "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9"
     fi
     # After running the command, the function prepends the command's exit status,
     #   and drops the command and its arguments
     #   $1 = action status - exit status of surveilled command
     #   $2 = announcement j_msg exit status
-    #   $3 = MODE - [--normal|--rigorous]
-    #   $4 = LAYOUT - [--silent|--output]
-    #   $5 = OK- text to print if describing success
-    #   $6 = FAIL- text to print if describing failure
-    #   $7 = LEVEL - severity (required)
-    #   $8 = LABEL - announcement of action to be surveilled
+    #   $3 = DIAGNOSTIC
+    #   $4 = BEFORE
+    #   $5 = AFTER
+    #   $6 = DESCRIPTIVE
+    #   $7 = OK- text to print if describing success
+    #   $8 = FAIL- text to print if describing failure
+    #   $9 = LEVEL - severity (required)
+    #   ${10} = LABEL - announcement of action to be surveilled
 
-    # in --output layout, the model is -
+    # with both announcements enabled, the model is -
     # j_msg <announcement>
     # result=0; <command runs verbosely> || result=$?
-    # j_msg -n <done announcement; result:> (leaves line open)
-    # >>> so, in output mode record the "result label's" own status
+    # j_msg -n <announcement; result:> (leaves line open)
+    # >>> so, when after is enabled record the "result label's" own status
     #   as well as the result of the surveilled command <<<
-    # handle_result "$result" ... (closes line)
     #
-    # but in --silent layout, the model is -
+    # but in the before-only layout, the model is -
     # j_msg -n <announcement>
     # result=0; <command runs silently> || result=$?
-    # handle_result "$result" ...
+    # handle_result "$result" ... or right_status "$result" ...
     # so there is no second j_msg and thus an empty "line status" means no extra line was attempted
+    # With after only, the first announcement is skipped and the result line
+    # is opened after the action, before either reporter closes it.
 
-    if [ "$4" = --silent ]; then
-        _aar_line=''   # --silent layout has no "result label/line status" - otherwise add one here in elif and collect its status
-    elif j_msg "-${7}" -p -n -- "${8} result:"; then
+    if [ ! "$5" ]; then
+        _aar_line=''   # no after announcement - otherwise add one here and collect its status
+    elif j_msg "-${9}" -p -n -- "${10} result:"; then
         _aar_line=0
     else
         _aar_line=$?
     fi
-    # insert line status at $3 and drop layout and label
-    set -- "$1" "$2" "$_aar_line" "$3" "$5" "$6" "$7"
+    # insert line status at $3 and drop before, after and label
+    set -- "$1" "$2" "$_aar_line" "$3" "$6" "$7" "$8" "$9"
     #   $1 = action status - exit status of surveilled command
-    #   $2 = announcement j_msg exit status
+    #   $2 = announcement j_msg exit status (empty if skipped)
     #   $3 = _aar_line - exit status of results announcement (if applicable)
-    #   $4 = MODE - [--normal|--rigorous]
-    #   $5 = OK- text to print if describing success
-    #   $6 = FAIL- text to print if describing failure
-    #   $7 = LEVEL - severity (defalult = notice)
+    #   $4 = DIAGNOSTIC
+    #   $5 = DESCRIPTIVE
+    #   $6 = OK- text to print if describing success
+    #   $7 = FAIL- text to print if describing failure
+    #   $8 = LEVEL - severity (required)
 
-    # unset the localized scratch variable used to collect result of results announcement (if applicable)
+    # unset the temporary scratch variable used to collect the result announcement status
     unset _aar_line
 
-    # pass action, announcement, line status, mode, OK, FAIL and level to _aar_finish
+    # pass action, announcement, line status, diagnostic, descriptive, OK, FAIL and level to _aar_finish
     # (its final status becomes the return value of j_aar)
     _aar_finish "$@"
 }
-# @usage j_aar [--normal|--rigorous] [--silent|--output] LEVEL LABEL
-# @append COMMAND [ARGS...]
+# @usage j_aar [--diagnose|--no-diagnose] [--before|--no-before] [--after|--no-after]
+# @append [--descriptive|--no-descriptive] LEVEL LABEL COMMAND [ARGS...]
 # @args LEVEL 0..7, one label and literal command argv
-# @opts Default --normal --output. Use --silent for quiet actions
+# @opts Default --no-diagnose --before --after --descriptive. Use --no-after for quiet actions
 # @ret Action failure first, otherwise 1 for primary reporting failure or 0
-# @cont Usage errors return 2 before running the command
+# @cont Usage errors (including contradictory options or no announcement) return 2 before execution
 # @vars aar_ret is the final status. aar_action_rc is the exact action result
-# @cont aar_hr_ret and aar_detail preserve the reporting mask and detail
+# @cont aar_report_ret and aar_detail preserve the reporting mask and detail of the chosen reporter
 # @cont aar_expected_rc is the expected action bit
 # @cont aar_report_fault flags an unexpected mask or action-bit mismatch
-# @cont aar_announce_rc and aar_result_line_rc record separate message writes
-# @cont The caller supplies optional aar_ok_msg and aar_err_msg
+# @cont aar_announce_rc and aar_result_line_rc record separate message writes; empty means skipped
+# @cont The caller supplies optional aar_ok_msg and aar_err_msg (descriptive reporting only)
 # @deps j_msg, _aar_invoke, _aar_finish
 # @warn Guard under set -e. Actions must return control to the shell
-# @ex j_aar --silent 5 "Check access" test -r "two words"
+# @ex j_aar --no-after 5 "Check access" test -r "two words"
 
 d_do_argv() # (POSIX) Run literal arguments when the requested severity level is visible
 {

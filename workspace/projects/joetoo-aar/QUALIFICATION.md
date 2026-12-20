@@ -17,7 +17,7 @@ movements. Native transcripts preserve text and results.
 
 For a repeat, run `bash --noprofile --norc examples/visual.bash` from
 the project root with the launcher-pinned trusted source tree and all standard
-streams attached to a UTF-8 terminal. Check six aligned markers, green
+streams attached to a UTF-8 terminal. For the original run, check six aligned markers, green
 Ok and red !!, prompt reset, separate payload, icon-only and filtering.
 For future demonstrate_header integration retain the two portable
 functions in [visual.bash](examples/visual.bash) separately from its Bash launcher.
@@ -35,9 +35,9 @@ The maintainer published and installed header 1.0.16, incorporating the
 CUF repair and HVP/CUP syntax fixes. Commit `b8eb4cf` preserves the
 CUF-free candidate in both aar.sh and a timestamped archive. See the
 [dependency migration record](evidence/step7f-baseline-2026-12-19.md).
-Native requalification of this baseline precedes the new option
-implementation; final contract reconciliation and risk disposition
-remain open. Retain [Strategy A](#7d3-transition-assessment).
+Native requalification passed with zero failures on gmki91 and was
+committed as `57dffb4`. See the [7F.2 record](evidence/step7f-interface-2026-12-19.md)
+for the new candidate and pending native gate. Retain [Strategy A](#7d3-transition-assessment).
 
 ## Step 7D disposition — 2026-12-18
 
@@ -77,8 +77,9 @@ be inferred from these deliberately injected cases.
 
 ### 7D.3 Transition assessment
 
-Keep one mask contract for default, normal and rigorous reporting.
-Rigorous mode adds diagnostics. The consumer owns operational policy.
+Keep one mask contract for reporting with or without diagnostics.
+The former normal/rigorous names are historical; the revised switches
+are --no-diagnose and --diagnose. The consumer owns operational policy.
 For valid action status passed to handle_result, bit 0 records failure.
 A shell OR branch tests the entire return byte. A successful action can
 therefore still reach a failure branch when a new reporting fault is visible.
@@ -348,8 +349,8 @@ The original header failed during initialization under nounset.
 
 Candidate limitations (conditional-function errexit, synchronous result lifetime,
 dependency state and shell-fatal errors) and unresolved API/policy choices are
-separate from those verified defects; see [CONTRACT](CONTRACT.md). The maintainer approved the corrected result names and message policy;
-mode/announcement policy and overall acceptance remain review decisions.
+separate from those verified defects; see [CONTRACT](CONTRACT.md). The maintainer approved the corrected result names and message policy.
+The revised announcement and diagnostic options are implemented in the 7F.2 candidate; native qualification and overall acceptance remain pending.
 
 ## Evidence and source audit
 
