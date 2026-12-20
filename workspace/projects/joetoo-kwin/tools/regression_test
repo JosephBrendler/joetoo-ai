@@ -1,39 +1,100 @@
 #!/bin/bash
 # Copyright 2025-2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-# tools/regression_test - run only and all of the joetoo-kwin regresstion tests
-
+# complete development regression; no native session operations; load installed
+# joetoo message helpers and severity globals; the two ShellCheck source
+# directives identify analysis stubs, not runtime files
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_var_stub
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_func_stub
 source /usr/sbin/script_header_joetoo
 
-set -o pipefail   # capture proper status from pipelines
+# make a pipeline report its rightmost nonzero status if any; neither wrapper
+# currently uses a pipeline in its own action sequence
+set -o pipefail
 
-#-----[ variables ]------------------------------------------------------------------------
+# checknotroot exits 1 as root; otherwise return to the script
+checknotroot
 
-PN=${0##*/}   #  like =$(basename $0) but w/o subshell and function call
+# verbosity is a header global; ${verbosity:-} substitutes empty for unset or
+# empty values; || assigns notice only when the test fails
+[[ -n ${verbosity:-} ]] || verbosity=$notice
 
-BUILD=$(date +%Y%m%d)
+# handle_result returns a reporting bitmask, not the original action code;
+# retain both so reporting cannot hide a failed action
+report_maintenance_result() # complete result line and retain action status
+{
+    # function positional parameters are distinct from script arguments; local
+    # limits these variables to this invocation (and called functions through
+    # Bash dynamic scope); both status values start independently
+    local action_rc=$1 label=$2 report_rc=0 expected=0
 
-[ -z "$verbosity" ] && verbosity="${notice}"  # assign default if null; allow calling program to dictate
+    # action output is already complete; -pn suppresses prefix and newline so
+    # handle_result can append its result on the same line
+    j_msg "-${notice}" -pn "$label"
+    # pass the saved action status and success/failure text to handle_result;
+    # its return is a reporting bitmask, not the action code; || captures $?
+    # immediately only on nonzero return, leaving zero otherwise
+    handle_result "$action_rc" completed failed "$notice" || report_rc=$?
 
-user="joe"
-project_dir="/home/${user}/joetoo-ai/workspace/projects/joetoo-kwin"
-fdbus="org.freedesktop.DBus"
-fdpath="/org/freedesktop/DBus"
-jbus="org.joetoo.KWinBridge"
-jpath="/org/joetoo/KWinBridge"
-kbus="org.kde.KWin"
-kpath="/org/kde/KWin"
-cbus="org.joetoo.KWinCloseNative"
-cpath="/org/joetoo/KWinCloseNative"
-tempdir="/var/tmp"
+    # bit 0 represents action failure; expected bitmask is 1 for a nonzero
+    # action and 0 otherwise; arithmetic condition succeeds for a nonzero
+    # expression; any other mask is a reporting anomaly
+    if (( action_rc != 0 )); then expected=1; fi
+    if (( report_rc != expected )); then
+        j_msg "-${err}" -p "Result reporting fault [$report_rc]; action status [$action_rc]"
+        # decoder returns its input mask; || : suppresses that expected nonzero
+        # diagnostic status so it cannot replace the action outcome
+        decode_right_status "$report_rc" || :
+        if (( action_rc == 0 )); then
+            j_msg "-${err}" -p 'Action succeeded; reporting failed. Inspect before repeating.'
+            return 1
+        fi
+    fi
+    # preserve original action failure even if reporting also failed; success
+    # reaches here only with the expected reporting bitmask
+    return "$action_rc"
+}
+# @usage report_maintenance_result ACTION_RC LABEL
+# @args $1: original action exit status; $2: label for the result line
+# @ret original nonzero action status, 1 for reporting-only fault, else 0
+# @deps j_msg, handle_result, decode_right_status
+# @vars notice, err: severity globals from script_header_joetoo
+# @req action already executed; pass its saved exit status (0..255)
+# @rule never substitute the reporting bitmask for a failed action status
+# @append or silently retry an action that succeeded but had a reporting fault
+# @note a report-only failure returns 1 although the action succeeded
+# @cont separate j_msg or decoder failures are not aggregated here
+# @warn inspect action outcome before retrying; this helper does not undo it
 
+# run discovery from project regardless of caller cwd; BASH_SOURCE[0] identifies
+# script; dirname plus /.. names project; cd within command substitution affects
+# only its subshell, pwd -P reports physical path; exit 1 on failure
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P) || exit 1
+cd "$project_dir" || exit 1
 
-#-----[ functions ]------------------------------------------------------------------------
+# export gives both test child processes the selected temporary directory; :-
+# uses /var/tmp for an unset or empty value
+export TMPDIR=${TMPDIR:-/var/tmp}
+j_msg "-${notice}" -p 'Running complete Python regression'
 
-#-----[ main script ]----------------------------------------------------------------------
-python3 -B -m unittest discover -s tests -p 'test_*.py'
+# capture the action exit status before any message or other command
+result=0
 
-node --test tests/test_*.js
+# run unittest as a module; -B prevents bytecode files; -s sets discovery root;
+# quoted -p pattern reaches unittest rather than expanding in Bash; || retains
+# nonzero test status for independent AAR reporting
+python3 -B -m unittest discover -s tests -p 'test_*.py' || result=$?
+# a failed action or reporting-only fault blocks further qualification
+report_maintenance_result "$result" 'Python regression result:' || exit $?
+
+j_msg "-${notice}" -p 'Running complete JavaScript regression'
+# reset the captured status for the independent JavaScript action
+result=0
+# bash expands the unquoted glob into JavaScript test paths; node runs its test
+# runner on those arguments; capture nonzero status before report
+node --test tests/test_*.js || result=$?
+report_maintenance_result "$result" 'JavaScript regression result:'
+
+# exit with the reporter return code immediately; $? refers to the preceding
+# function, not the earlier child process
+exit $?

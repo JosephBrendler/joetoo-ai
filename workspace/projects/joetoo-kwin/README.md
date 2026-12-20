@@ -3,13 +3,32 @@
 Development workspace for replacing joetoo's X11 `xdotool_*` window workflows
 with KWin-compatible tools on **X11 and Wayland**. Version 1 source release
 0.1.0 and 0.1.1 were published and qualified as corrective-round baselines.
-0.1.3 is the accepted V1 production baseline on the tested KWin 6.7.6 hosts,
-with documented limitations; it supersedes 0.1.2. Step 1.9 and Version 1 development are closed
+0.1.4 is the current accepted V1 production source and Gentoo package on
+the tested KWin 6.7.6 hosts, superseding 0.1.3/0.1.3-r1. Step 1.9 and Version 1 development are closed
 following [PR #41](https://github.com/JosephBrendler/joetoo-ai/pull/41); Version 2 development is pending, not opened.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for product contracts
 and [DEVELOPMENT_PLAN_V1.md](DEVELOPMENT_PLAN_V1.md) for development gates.
 
-## Current production baseline — December 12, 2026 (EST)
+## Current production baseline — December 16, 2026 (EST)
+
+The maintainer accepted installed 0.1.4 on gmki91 Wayland and nuthuvia
+native X11, closing the bounded V1 maintenance effort. Official source
+`b8b077fb` and overlay `3cc1736c` publish 0.1.4. Development source
+checkpoint `75ba2d1` includes the corrected D-Bus reference. Final active
+regression was 1174 Python and 134 JS passes after intentional test retirement.
+The packaged broker recovered all 57 managed windows on gmki91, accepted
+fractional placement and verified native Wayland close. Native X11 on
+nuthuvia passed four exact moves, Konsole and SDL RDP registration/placement
+and both verified closes, with no retained registrations or reservations.
+Both optional diagnostic installation variants passed.
+See [production release and installed acceptance](archive/task_v1_0.1.4/production-release-acceptance-evidence-2026-12-16.md) and
+[archived handoff](archive/task_v1_0.1.4/HANDOFF.md).
+V1 is closed; V2 is not opened. The closure documentation is prepared for
+maintainer review, signed commit and push. The designated final approval and
+merge of `task/joetoo-kwin-v1-0.1.4-maintenance` into `main` is [PR #45](https://github.com/JosephBrendler/joetoo-ai/pull/45).
+No completed merge or broader fleet rollout is claimed.
+
+## Previous production baseline — December 12, 2026 (EST)
 
 The maintainer accepted installed 0.1.3 and ended native qualification.
 The bounded maintenance task was merged in [PR #42](https://github.com/JosephBrendler/joetoo-ai/pull/42)
@@ -26,8 +45,9 @@ retry and subsequent complete sweep remain recorded, as do active-window
 sequencing, readiness, and geometry limitations.
 See [installed production acceptance](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md)
 and [archived maintenance task](archive/task_v1_0.1.3/README.md).
-No additional V1 engineering or native qualification is authorized; fleet
-rollout and opening Version 2 are separate maintainer decisions.
+That acceptance closed the 0.1.3 task. The subsequent bounded 0.1.4
+maintenance is now accepted and closed as recorded above; fleet rollout
+and opening Version 2 remain separate maintainer decisions.
 
 ## Current status — December 9, 2026 (EST)
 
@@ -142,10 +162,12 @@ See the [source-release acceptance evidence](archive/task_step1.9/step1.9-source
 
 ## Future development and maintenance
 
-Original Version 1 development is closed. The separate V1 0.1.3 maintenance
-and installed-production qualification are accepted and closed. Version 2
-is pending, not opened. See the [archived handoff](archive/task_v1_0.1.3/HANDOFF.md)
-for the final disposition and next actor.
+The maintainer accepted and closed [0.1.4 corrective maintenance](archive/task_v1_0.1.4/README.md).
+M01/M02/M03 and M05, maintenance tooling, native platform compatibility and
+official installed acceptance are complete. M04 remains deferred.
+See [final production evidence](archive/task_v1_0.1.4/production-release-acceptance-evidence-2026-12-16.md) and the
+[archived handoff](archive/task_v1_0.1.4/HANDOFF.md).
+There is no active V1 task. V2 is pending, not opened.
 The [Version 2 Considerations](ARCHITECTURE.md#12-version-2-considerations)
 are a record of deferred items and design questions, not an approved work plan.
 
@@ -248,7 +270,8 @@ Prior comparisons remain in the [Step 1.5 archive](archive/task_step1.5/README.m
 | --- | --- | --- |
 | `q552u01` | Installed 0.1.3 secondary production-scale launch/sweep | Wayland/XWayland |
 | `slim2` | Installed 0.1.3 native X11 qualification | X11 |
-| `gmki91` | Installed 0.1.3 primary production-scale/lifecycle qualification; earlier X11 evidence retained | Wayland/XWayland |
+| `gmki91` | Installed 0.1.4 primary production acceptance, 57 retained windows; earlier X11 evidence retained | Wayland/XWayland |
+| `nuthuvia` | Installed 0.1.4 native X11 qualification | X11 |
 
 These roles do not authorize native execution. Step 1.5d's `iota01` Wayland
 acceptance remains attributed to that host in the archived evidence.
@@ -272,15 +295,20 @@ The list below is a development quick reference, not a release inventory.
   private runtime checkpoint/reconciliation and durable last-good snapshots.
 - `joetoo-kwin-resident.js`: KWin observation/placement/initial-layout resident.
 - `joetoo-kwin-template.conf`: documented defaults.
-- `user-init.d/`, `user-conf.d/`, `conf.d/` and `poc-user-conf.d/`:
-  user OpenRC and development configuration assets.
+- `user-init.d/`, `user-conf.d/`, `conf.d/` and `account-conf.d/`:
+  packaged OpenRC and account configuration assets.
 - `tests/`: headless regression suites; `archive/`: historical POCs and
   completed tasks, including `archive/step1.4/` and `archive/task_step1.5/`.
 - `archive/task_step1.6/`: accepted and merged Step 1.6 records and supporting originals.
 - `archive/task_step1.7/`: accepted and merged Step 1.7 evidence, logs and closure.
 - `archive/task_step1.8/`: accepted and merged Step 1.8 evidence, screenshots and closure.
 - `archive/task_step1.9/`: accepted, closed and merged V1 packaging/integration evidence and historical handoff.
-- `tools/joetoo-kwind-install-poc`: user-owned installation/checking helper.
+- [Current development tools](tools/README.md): explicit runtime selection,
+  validated broker restart, regression and diagnostic references. The
+  [legacy POC tools](archive/maintenance-pre-0.1.4/README.md),
+  [RDP identity experiments](archive/rdp-identity-experiments/README.md) and
+  [SDL registration/placement experiments](archive/sdl-registration-placement-experiments/README.md)
+  are archived; use the active tool inventory for current qualification.
 
 From the project directory, suitable headless checks include:
 
@@ -288,10 +316,11 @@ From the project directory, suitable headless checks include:
 python3 -m unittest discover -s tests -p 'test_*.py'
 node --test tests/*.js
 bash -n joetoo-kwin
-./tools/joetoo-kwind-install-poc --check
 # End of commands
 ```
 
+Use the [runtime tool procedure](tools/README.md) for read-only status and
+migration previews before selecting the checkout or packaged runtime.
 The OpenRC service can be inspected in a real local Plasma user session using
 `rc-service -U joetoo-kwind status`. Installation, restart, application
 launches, remote network tests, and publication remain **maintainer-operated**
@@ -359,6 +388,7 @@ native-test procedure, not a new production CLI or service requirement.
 
 - [Version 1 architecture](ARCHITECTURE.md)
 - [Version 1 development plan](DEVELOPMENT_PLAN_V1.md)
+- [Archived V1 0.1.4 task](archive/task_v1_0.1.4/README.md)
 - [Project AI collaboration instructions](AGENTS.md)
 - [Historical POCs and probes](archive/README.md)
 - [Step 1.4 completion](archive/step1.4/HANDOFF.md)
@@ -370,7 +400,9 @@ native-test procedure, not a new production CLI or service requirement.
 
 Historical proposals and illustrative targets do not authorize new work.
 The [archived Step 1.9 HANDOFF](archive/task_step1.9/HANDOFF.md) records V1 closure.
-V1 0.1.3 maintenance and installed acceptance are complete; see the
+V1 0.1.4 maintenance and installed acceptance are complete; see the
+[final archived handoff](archive/task_v1_0.1.4/HANDOFF.md) and
+[production evidence](archive/task_v1_0.1.4/production-release-acceptance-evidence-2026-12-16.md). Earlier V1 0.1.3 acceptance remains historical; see the
 [archived maintenance handoff](archive/task_v1_0.1.3/HANDOFF.md) and
 [installed production evidence](archive/task_v1_0.1.3/installed-production-acceptance-evidence-2026-12-12.md). Step 1.9 remains
 archived and V2 is not opened.

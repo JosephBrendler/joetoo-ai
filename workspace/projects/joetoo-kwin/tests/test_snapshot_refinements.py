@@ -443,6 +443,34 @@ class HistoryCliTests(unittest.TestCase):
                 self.assertEqual(before, {p.name: p.read_bytes()
                     for p in self.f.path.parent.glob('snapshot-*.conf')})
 
+    def test_successful_export_with_private_stderr_publishes_clean_snapshot(self):
+        self.select_history_config(2)
+        marker = '*.ExportManagedSnapshot) printf "%s" "$SNAPSHOT_TEXT" ;;'
+        original = self.f.client.read_text()
+        self.assertEqual(original.count(marker), 1)
+        self.f.client.write_text(original.replace(marker,
+            '*.ExportManagedSnapshot) printf "%s" "$SNAPSHOT_TEXT"; '
+            'printf "%s\\n" "PRIVATE_DIAGNOSTIC" >&2 ;;'))
+        run = self.f.run_cli('-S')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(snapshot_read(self.f.path), self.f.env['SNAPSHOT_TEXT'])
+        self.assertNotIn('PRIVATE_DIAGNOSTIC', run.stdout + run.stderr)
+        self.assertIn('details withheld', run.stdout)
+
+    def test_stderr_export_refusal_retains_sanitized_classification(self):
+        self.select_history_config(2)
+        marker = '*.ExportManagedSnapshot) printf "%s" "$SNAPSHOT_TEXT" ;;'
+        original = self.f.client.read_text()
+        self.assertEqual(original.count(marker), 1)
+        self.f.client.write_text(original.replace(marker,
+            '*.ExportManagedSnapshot) printf "%s\\n" '
+            '"Snapshot refused: recovery_unavailable PRIVATE_SECRET" >&2; return 2 ;;'))
+        run = self.f.run_cli('-S')
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn('recovery unavailable or unresolved', run.stdout + run.stderr)
+        self.assertNotIn('PRIVATE_SECRET', run.stdout + run.stderr)
+        self.assertFalse(self.f.path.exists())
+
     def test_export_refusal_is_explained_without_publishing_or_leaking(self):
         self.select_history_config(2)
         good = self.f.run_cli('-S')

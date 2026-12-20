@@ -26,6 +26,15 @@ This skill supplements `.agents/skills/joetoo-source-maintainability/SKILL.md`, 
 - Never modify `joetoo-upstream`, `joetoo`, installed copies, host settings, or running services. Never commit, push, merge, or deploy unless expressly authorized by the maintainer; do not create commits even in disposable preflight Git fixtures, disable signing, or impersonate the maintainer's signature.
 - A user-approved prior decision applies only to the same sufficiently comparable code and contract. It is precedent, **not** blanket permission to suppress all warnings with that code.
 
+Use the [patch-delivery skill](../joetoo-patch-delivery/SKILL.md) for exact
+working-source custody, independent Git and filesystem modes, maintainer
+refinement reconciliation, language-checker selection, permission-sensitive
+fixtures, integrated invocation and four separately runnable delivery phases.
+Use the [canonical maintainability skill](../joetoo-source-maintainability/SKILL.md)
+for novice-maintainer explanations and bounded review of recurring resource
+and permission defects. These are completion requirements, not optional
+formatting suggestions.
+
 ## Phase I — investigation, interaction, and decision closure
 
 ### 0. Establish an exact, reproducible baseline
@@ -105,9 +114,10 @@ A local import may exist to avoid import-time coupling, circular imports, or req
 
 ### Bounded reuse of proven failure patterns
 
-During Phase I, compare resource-acquisition, ownership-transfer and cleanup
-blocks against relevant defects already demonstrated and corrected in the
-project. For example, persistence audit #14 exposed descriptor leaks on
+During Phase I, compare resource-acquisition, ownership-transfer, cleanup
+and permission-handling blocks against relevant defects already demonstrated
+and corrected in the project (including atomic publication modes, actual
+permissions and umask-sensitive test fixtures). For example, persistence audit #14 exposed descriptor leaks on
 file-object construction failure and cleanup-result inaccuracies; RDP audit
 #15 then contained three comparable `os.open()` / `os.fdopen()` transfers.
 Use a small focused failure-injection probe of the actual code, not an
@@ -125,8 +135,10 @@ assumption that similar syntax is necessarily defective.
   acceptance and avoid reopening unrelated tests or creating a growing
   catalogue of speculative defects. Address confirmed Version 1 resource
   defects before the personal documentation review where practical.
-- Do not treat this rule as a mandate to audit every possible exceptional
-  path, nor as authorization for architectural refactoring.
+- Assess operational severity (short-lived utility versus persistent service);
+  investigate comparable concerns before personal readability review when
+  practical. Do not treat this rule as a mandate to audit every possible
+  exceptional path, nor as authorization for architectural refactoring.
 
 ### 4. Interactive decision sequence
 
@@ -145,14 +157,14 @@ If the maintainer has already approved particular items (for example, line wrapp
 ### Pass A — approved mechanical and documentation changes
 
 - Apply approved line wrapping, docstrings, shebang corrections where authorized, unused-import removal and narrowly analyzed idiom conversions.
-- Keep comments close to meaningful blocks and consistent with Joetoo style; preserve legitimate long-form novice-maintainer explanations.
+- Keep comments close to meaningful blocks and consistent with the canonical maintainability skill: individual right-hand import explanations, narrowly aligned constant groups, and concise operator help distinct from maintainer commentary. Preserve legitimate tutorial explanations; verify changed `--help` separately from docstring-excluded AST parity.
 - Verify full-file syntax and compare the baseline and result at each coherent increment. For comments/formatting, compare Python AST with source-position attributes ignored; when docstrings change, compare after removing **only genuine module/class/function docstring nodes** from both trees.
 - A different AST is not automatically a defect, but it is **not** evidence of identical code. Enumerate any approved AST changes (e.g. `dict(...)` to a literal or type-check rewrites) and test their behavioral consequences; do not mask arbitrary differences by overbroad normalization.
 
 ### Pass B — approved policy decisions, local suppressions, and focused tests
 
 - Implement **only** the maintainer's decided warning dispositions; preserve intentional exact-type guards, import locality, boundary exception semantics, callback ordering and protected internal protocols where required.
-- Attach `# pylint: disable-next=<symbolic-warning>` immediately to the intended statement when possible. For a method/region suppression, explain why a narrower directive cannot cover the warning. Avoid file-wide disables and omnibus suppression lists solely to obtain 10.00/10.
+- Attach `# pylint: disable-next=<symbolic-warning>` immediately to the intended statement when possible. Use the smallest appropriate statement, method, class or region scope. A module metric such as `too-many-lines` may require a module-level exception; justify it against documentation needs and architectural cohesion, assess executable complexity separately, and never split code or widen a suppression merely for the score.
 - Place a truthful adjacent comment explaining the contract or constraint, not “Pylint is wrong” or an unverified claim of necessity. Check that the suppression actually applies to the reported warning and does not hide others.
 - Validate suspected false positives with independent focused tests/probes, and record exact results. Include positive and negative cases for authentication, booleans, aliases, missing fields, callback failures, resource cleanup, or state transitions as relevant.
 - Record separately any authorized semantic correction; do not label a behavior-changing fix as a comment-only or strictly mechanical patch.

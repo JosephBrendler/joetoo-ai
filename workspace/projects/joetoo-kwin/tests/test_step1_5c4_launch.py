@@ -28,6 +28,13 @@ launch_resource() {
     printf 'resource:%s\n' "$1" >> "$TRACE"
     case $1 in
         local-path) command python3 "$(dirname -- "${BASH_SOURCE[0]}")/joetoo_kwin_launch_resources.py" "$@" ;;
+        inotify)
+            # Start healthy; optionally simulate depletion after confirmation.
+            if [[ ${M05_AFTER_CONFIRM:-} == yes ]] && grep -qx confirm "$TRACE"; then
+                printf '%s\n' '{"state":"instance-limit","warning":"Inotify fixture warning"}'
+            else
+                printf '%s\n' '{"state":"available","warning":null}'
+            fi ;;
         snapshot) printf '{"owner":":owner","ids":["one"],"count":%s}\n' "${SNAPSHOT_COUNT:-1}" ;;
         provision) [[ ${PROVISION_FAIL:-} != yes ]] || return 1; printf '%s\n' "$3" ;;
         verify) [[ ${VERIFY_FAIL:-} != yes ]] || return 1; printf '%s\n' "$3" ;;
@@ -46,6 +53,21 @@ launch_resource() {
         self.assertLess(trace.index('confirm'), trace.index('resource:provision'))
         self.assertLess(trace.index('resource:provision'), trace.index('submit:1'))
         self.assertIn('required [3]', result.stdout)
+
+    def test_inotify_rechecks_and_warns_once_without_veto(self):
+        result = self.run_client(M05_AFTER_CONFIRM='yes')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        events = [line for line in self.calls.read_text().splitlines()
+                  if line == 'confirm' or line == 'resource:inotify'
+                  or line.startswith('submit:')]
+        self.assertEqual(events, [
+            'resource:inotify', 'confirm',
+            'resource:inotify', 'submit:1',
+            'resource:inotify', 'submit:2',
+            'resource:inotify', 'submit:3',
+        ])
+        self.assertEqual(result.stdout.count('Inotify fixture warning'), 1)
+        self.assertIn('Configured layout: [3/3]', result.stdout)
 
     def test_dry_run_is_offline_and_mixed_slots_remain_in_file_order(self):
         self.write_config(['7|dolphin|local|', '7|konsole|local|btop', '7|dolphin|local|.'])
@@ -117,6 +139,8 @@ launch_resource() {
         self.assertNotEqual(result.returncode, 0)
         trace = self.calls.read_text()
         self.assertIn('resource:snapshot', trace)
+        self.assertEqual(trace.count('resource:inotify'), 1)
+        self.assertLess(trace.index('resource:inotify'), trace.index('confirm'))
         self.assertNotIn('resource:provision', trace)
         self.assertNotIn('submit:', trace)
 

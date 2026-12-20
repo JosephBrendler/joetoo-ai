@@ -119,6 +119,16 @@ class AsyncPlacementTests(TestCase):
         self.assertEqual(json.loads(self.broker.GetManaged('win-001'))
                          ['window']['placement'], 'succeeded')
 
+    def test_managed_fractional_confirmation_retains_registration(self):
+        ids = self.arm_managed()
+        self.register(ids)
+        self.broker.Complete(ids['placement_request_id'], 'VERIFY', self.details())
+        self.event('changed', self.window(x=18, y=55, w=815.5, h=918.5))
+        self.assertTrue(self.broker.Status(ids['placement_request_id']).startswith('OK '))
+        record = json.loads(self.broker.GetManaged('win-001'))['window']
+        self.assertEqual(record['placement'], 'succeeded')
+        self.assertEqual(record['presence'], 'present')
+
     def test_managed_placement_before_registration(self):
         ids = self.arm_managed()
         self.broker.Complete(ids['placement_request_id'], 'VERIFY', self.details())

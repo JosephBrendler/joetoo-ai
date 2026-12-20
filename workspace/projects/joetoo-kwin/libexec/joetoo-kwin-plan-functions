@@ -29,9 +29,14 @@ plan_defaults() # Reset built-in launch, geometry and operation-policy defaults
     # Close is independent of launch geometry and remote authentication.
     managed_close_timeout_ms=15000
     managed_close_total_timeout_ms=300000
+    # These close settings are validated indirectly and consumed by the CLI.
+    # shellcheck disable=SC2034
     managed_close_prepare_timeout_ms=300000
+    # shellcheck disable=SC2034
     managed_close_x11_grab_ms=100
+    # shellcheck disable=SC2034
     managed_close_poll_ms=100
+    # shellcheck disable=SC2034
     managed_close_dbus_timeout_ms=3000
     snapshot_history_depth=10
     snapshot_validation_timeout_ms=30000
@@ -62,7 +67,10 @@ plan_defaults() # Reset built-in launch, geometry and operation-policy defaults
     #-----[ pending configuration disposition: RDP diagnostic retention ]
     # resolved unsuccessful missions only; zero retains none;
     # not part of saved launch intent or registration bounds
+    # The launch library consumes the RDP retention settings in the child environment.
+    # shellcheck disable=SC2034
     rdp_mission_retention_seconds=86400
+    # shellcheck disable=SC2034
     rdp_mission_retention_limit=20
     rdp_registration_timeout_ms=300000
     rdp_registration_poll_ms=100
@@ -343,6 +351,8 @@ validate_plan() # Validate recipes and rebuild global offline planning inputs
                     "$rdp_remote_width" "$rdp_remote_height" "$RDP_SMART_SIZING" \
                     "$rdp_initial_client_width" "$rdp_initial_client_height" "$rdp_windowing_backend" \
                     "$rdp_security_protocol" "$rdp_certificate_policy") || return 2
+                # The launch library consumes validated rdp_bounds in RDP job construction.
+                # shellcheck disable=SC2034
                 rdp_bounds=$(python3 "$_vp_sftp_dir/joetoo_kwin_rdp_target.py" --bounds \
                     "$rdp_windowing_backend" "$rdp_registration_timeout_ms" "$rdp_registration_poll_ms" \
                     "$rdp_registration_event_limit" "$rdp_registration_window_limit" "$rdp_backend_log_byte_limit" \

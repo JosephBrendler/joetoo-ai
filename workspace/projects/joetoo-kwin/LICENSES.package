@@ -22,4 +22,15 @@
 # Detailed review evidence and maintainer acceptance records are retained in
 # the joetoo-ai development repository under the joetoo-kwin Step 1.9
 # source-release audit records.
+# INCREMENTAL 0.1.4 REVIEW (2026-12-16):
+# The historical 53-file finding above is retained as recorded. At dd6648d,
+# the curated MANIFEST contains 57 entries (56 at the accepted 0.1.3
+# production baseline); the sole new mapping in this increment is
+# tools/dbus_tools -> tools/joetoo-kwin-dbus-tools. It carries Joseph
+# Brendler copyright (2025-2026) and GPL-3.0-or-later attribution.
+# All 57 selected sources were checked for copyright/license markers or
+# the documented metadata exceptions. The changed source inventory and
+# attribution were reviewed; no new license or header exception identified.
+# This is an incremental attribution review, not a renewed third-party
+# provenance investigation or an inspection of the eventual tarball.
 GPL-3.0-or-later

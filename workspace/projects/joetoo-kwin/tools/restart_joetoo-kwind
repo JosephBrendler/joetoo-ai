@@ -1,226 +1,113 @@
 #!/bin/bash
 # Copyright 2025-2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-# restart_joetoo-kwind - restart joetoo-kwind service; optionally run unit tests
+# maintainer-only, validated OpenRC user restart; no POC installer
+# or effect reload
 
+# load installed Joetoo message helpers and severity globals; the two
+# ShellCheck source directives identify analysis stubs, not runtime files
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_var_stub
 # shellcheck source=/usr/sbin/script_header_joetoo.shellcheck_func_stub
 source /usr/sbin/script_header_joetoo
 
-set -o pipefail   # capture proper status from pipelines
+# make a pipeline report its rightmost nonzero status if any; neither wrapper
+# currently uses a pipeline in its own action sequence
+set -o pipefail
 
-PN=${0##*/}   #  like =$(basename $0) but w/o subshell and function call
+# checknotroot exits 1 as root; otherwise return to the script
+checknotroot
 
-BUILD=$(date +%Y%m%d)
+#-----[ variables ]-------------------------------------------------------------------------
 
-[ -z "$verbosity" ] && verbosity="${notice}"  # assign default if null; allow calling program to dictate
+# verbosity is a header global; ${verbosity:-} substitutes empty for unset or
+# empty values; || assigns notice only when the test fails
+[[ -n ${verbosity:-} ]] || verbosity=$notice
 
-user="joe"
-project_dir="/home/${user}/joetoo-ai/workspace/projects/joetoo-kwin"
-fdbus="org.freedesktop.DBus"
-fdpath="/org/freedesktop/DBus"
-jbus="org.joetoo.KWinBridge"
-jpath="/org/joetoo/KWinBridge"
-kbus="org.kde.KWin"
-kpath="/org/kde/KWin"
-cbus="org.joetoo.KWinCloseNative"
-cpath="/org/joetoo/KWinCloseNative"
-tempdir="/var/tmp"
+#-----[ functions ]-------------------------------------------------------------------------
 
-# ShellCheck thinks varlist is unused, but it is in script_header_joetoo
-# shellcheck disable=SC2034
-varlist="PN BUILD user rlv.project_dir bus path"
+# handle_result returns a reporting bitmask, not the original action code;
+# retain both so reporting cannot hide a failed action
+report_maintenance_result() # complete result line and retain action status
+{
+    # function positional parameters are distinct from script arguments; local
+    # limits these variables to this invocation (and called functions through
+    # Bash dynamic scope); both status values start independently
+    local action_rc=$1 label=$2 report_rc=0 expected=0
 
-usage() {
-    local msg=""
-    msg="${BWon}usage: ${BGon}${PN}${Boff} [test|notest]"
-    j_msg "-${notice}" -p "$msg"
-    msg="${BYon}Note: ${BGon}${PN}${Boff}${Con} will ask if you want to test, if you supply no arg${Boff}"
-    j_msg "-${notice}" -p "$msg"
-}
+    # action output is already complete; -pn suppresses prefix and newline so
+    # handle_result can append its result on the same line
+    j_msg "-${notice}" -pn "$label"
+    # pass the saved action status and success/failure text to handle_result;
+    # its return is a reporting bitmask, not the action code; || captures $?
+    # immediately only on nonzero return, leaving zero otherwise
+    handle_result "$action_rc" completed failed "$notice" || report_rc=$?
 
-[ $# -gt 1 ] && { usage; exit 1 ; }
-[[ "$1" == "-h" ]] && { usage; exit 0 ; }
-
-separator "$(hostname)" "${PN}-${BUILD}"
-show_config
-j_msg "-${notice}" -mp ""
-
-old_dir="$(pwd)"
-j_msg "-${notice}" -p "PWD: [$PWD]"
-j_msg "-${notice}" -p -n "Moving to [$project_dir]"
-cd "$project_dir" || die "failed to cd $project_dir"
-right_status 0
-
-j_msg "-${notice}" -p -n "Stopping joetoo-kwind service"
-rc-service -U joetoo-kwind stop &>/dev/null
-right_status $? "$notice"
-
-j_msg "-${notice}" -p "Running ./tools/joetoo-kwind-install-poc --update"
-
-./tools/joetoo-kwind-install-poc --update | sed 's|^|    |'
-result=$?
-j_msg "-${notice}" -p -n "Update done; result:"
-handle_result "$result" "" "" "$notice"
-
-j_msg "-${notice}" -p -n "Unloading joetoo-bridge KWin script"
-output=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript joetoo-bridge)
-handle_result $? "$output" "$output" "$notice"
-
-j_msg "-${notice}" -p -n "Starting joetoo-kwind service"
-rc-service -U joetoo-kwind start >/dev/null 2>&1
-result="$?"
-right_status "$result" "$notice"
-
-#-----[ Ensure native KWin managed-close effect is available ]--------------------------------------
-# The broker starts/reuses the joetoo-bridge JavaScript resident, but it does
-# not load this separate native effect. Do not unload/reload an active effect:
-# it belongs to the KWin session lifecycle, not the broker lifecycle.
-
-close_effect=joetoo_managed_close
-
-dbus_owner() {
-    qdbus6 org.freedesktop.DBus /org/freedesktop/DBus \
-        org.freedesktop.DBus.GetNameOwner "$1" 2>/dev/null
-}
-
-j_msg "-${notice}" -p "Checking native KWin effect [${close_effect}]"
-
-kwin_owner=$(dbus_owner "$kbus") || kwin_owner=''
-close_owner=$(dbus_owner "$cbus") || close_owner=''
-
-if [[ -z $kwin_owner ]]; then
-    j_msg "-${notice}" -p "WARNING: KWin D-Bus owner unavailable; managed close disabled"
-
-elif [[ $close_owner == "$kwin_owner" ]]; then
-    j_msg "-${notice}" -p "Native managed-close effect already available"
-
-else
-    supported=$(qdbus6 "$kbus" /Effects \
-        org.kde.kwin.Effects.isEffectSupported "$close_effect" 2>/dev/null) || supported=''
-
-    loaded=$(qdbus6 "$kbus" /Effects \
-        org.kde.kwin.Effects.isEffectLoaded "$close_effect" 2>/dev/null) || loaded=''
-
-    if [[ $supported == true && $loaded == false ]]; then
-        j_msg "-${notice}" -p "Loading native KWin effect [${close_effect}]"
-        load_result=$(qdbus6 "$kbus" /Effects \
-            org.kde.kwin.Effects.loadEffect "$close_effect" 2>/dev/null) || load_result=''
-        [[ $load_result == true ]] || \
-            j_msg "-${notice}" -p "WARNING: Native effect load request failed"
-
-    elif [[ $supported != true ]]; then
-        j_msg "-${notice}" -p "WARNING: Native effect unavailable or unsupported"
-
-    else
-        j_msg "-${notice}" -p "WARNING: Native effect loaded but D-Bus service unavailable"
-    fi
-
-    # Check the actual registered service, not merely loadEffect's return value.
-    close_owner=$(dbus_owner "$cbus") || close_owner=''
-
-    if [[ $close_owner == "$kwin_owner" ]]; then
-        j_msg "-${notice}" -p "Native managed-close effect available and owned by KWin"
-    else
-        j_msg "-${notice}" -p "WARNING: Native managed-close service not owned by KWin"
-    fi
-fi
-
-if [ $# -eq 0 ]; then
-    answer=""
-    yn_prompt "${BYon}Do you want to run python and javascript unit tests?${Boff}"
-else
-    answer="$1"
-fi
-case "${answer:0:1}" in
-    [yYtT])
-        j_msg "-${notice}" -p "Running python unit tests"
-        if (( verbosity == debug )); then
-            TMPDIR="$tempdir" python3 -m unittest discover -s tests -p 'test_*.py' -v
-        else
-            TMPDIR="$tempdir" python3 -m unittest discover -s tests -p 'test_*.py'
+    # bit 0 represents action failure; expected bitmask is 1 for a nonzero
+    # action and 0 otherwise; arithmetic condition succeeds for a nonzero
+    # expression; any other mask is a reporting anomaly
+    if (( action_rc != 0 )); then expected=1; fi
+    if (( report_rc != expected )); then
+        j_msg "-${err}" -p "Result reporting fault [$report_rc]; action status [$action_rc]"
+        # decoder returns its input mask; || : suppresses that expected nonzero
+        # diagnostic status so it cannot replace the action outcome
+        decode_right_status "$report_rc" || :
+        if (( action_rc == 0 )); then
+            j_msg "-${err}" -p 'Action succeeded; reporting failed. Inspect before repeating.'
+            return 1
         fi
-        result=$?
-        j_msg "-${notice}" -p -n "python tests done; result:"
-        handle_result "$result" "" "" "$notice"
-        j_msg "-${notice}" -p "Running javascript unit tests"
-        TMPDIR="$tempdir" node --test tests/test_*.js
-        result=$?
-        j_msg "-${notice}" -p -n "javascript tests done; result:"
-        handle_result "$result" "" "" "$notice"
-        ;;
-    [nN]) ;;  # no testing
-    *) die "invalid answer in $PN" 2 ;;
+    fi
+    # preserve original action failure even if reporting also failed; success
+    # reaches here only with the expected reporting bitmask
+    return "$action_rc"
+}
+# @usage report_maintenance_result ACTION_RC LABEL
+# @args $1: original action exit status; $2: label for the result line
+# @ret original nonzero action status, 1 for reporting-only fault, else 0
+# @deps j_msg, handle_result, decode_right_status
+# @vars notice, err: severity globals from script_header_joetoo
+# @req action already executed; pass its saved exit status (0..255)
+# @rule never substitute the reporting bitmask for a failed action status
+# @append or silently retry an action that succeeded but had a reporting fault
+# @note a report-only failure returns 1 although the action succeeded
+# @cont separate j_msg or decoder failures are not aggregated here
+# @warn inspect action outcome before retrying; this helper does not undo it
+
+#-----[ main script ]-------------------------------------------------------------------------
+
+# require explicit mode; ${1:-} substitutes empty for absent or empty argument;
+# help exits 0, invalid mode exits 2; selector validates remaining migration
+# options
+case ${1:-} in
+    development|production) ;;
+    -h|--help)
+        printf '%s\n' 'Usage: restart_joetoo-kwind development|production [migration options]' \
+            'Runs full source tests before stopping the broker. See tools/README.md.'
+        exit 0 ;;
+    *) j_msg "-${err}" -p 'Explicit development or production mode required'; exit 2 ;;
 esac
+# consume mode only; shift leaves remaining migration options in "$@" for the
+# selector's argparse validation
+mode=$1
+shift
 
-j_msg "-${notice}" -p "Running ./tools/joetoo-kwind-install-poc --check"
+# resolve the script location without depending on the caller's cwd;
+# BASH_SOURCE[0] is the executing script path; dirname removes its last
+# component; cd -- protects option-like paths; pwd -P resolves physical
+# location; command substitution captures stdout, failure exits 1
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
 
-./tools/joetoo-kwind-install-poc --check | sed 's|^|    |'
-result=$?
-j_msg "-${notice}" -p -n "Checks done; result:"
-handle_result "$result" "" "" "$notice"
+j_msg "-${notice}" -p "Validating and restarting selected [$mode] user runtime"
 
-separator "${PN}-${BUILD}" "(available methods)"
+# python selector owns native actions, evidence and readiness;
+# initialize saved action status to zero, independently of messaging status
+result=0
 
-# OpenRC service startup may complete before the broker registers its
-# poll up to 100 times, sleeping 50 ms between attempts
-j_msg "-${notice}" -p -n "Waiting for joetoo KWinBridge D-Bus readiness"
-dbus_result=1
-# wait up to five seconds
-for (( attempt=1; attempt<=100; attempt++ )); do
-    if qdbus6 "$jbus" "$jpath" >/dev/null 2>&1; then dbus_result=0; break; fi
-    milli_sleep 50
-done
-right_status "$dbus_result" "$notice" || \
-    j_msg "-${warn}" -p "Broker D-Bus object unavailable after readiness timeout"
+# -B prevents Python bytecode files; quoted "$@" forwards each remaining
+# argument separately without splitting or globbing; || saves the failed process
+# status while allowing the result reporter to run
+python3 -B "$script_dir/joetoo-kwind-select-runtime" --restart "$mode" "$@" || result=$?
+report_maintenance_result "$result" 'Runtime transition result:'
 
-j_msg "-${notice}" -p "Running \"dbus introspection\" with: ${BBon}qdbus6 ${BMon}\$jbus \$jpath${Boff}"
-qdbus6 "$jbus" "$jpath" | sed 's|^|    |'
-result=$?
-j_msg "-${notice}" -p -n "dbus introspection done; result:"
-handle_result "$result" "" "" "$notice"
-
-j_msg "-${notice}" -p -n "Waiting for joetoo KWinCloseNative D-Bus readiness"
-dbus_result=1
-# poll up to 100 times, sleeping 50 ms between attempts
-for (( attempt=1; attempt<=100; attempt++ )); do
-    if qdbus6 "$cbus" "$cpath" >/dev/null 2>&1; then dbus_result=0; break; fi
-    milli_sleep 50
-done
-right_status "$dbus_result" "$notice" || \
-    j_msg "-${warn}" -p "Native KWinCloseNative D-Bus object unavailable after readiness timeout"
-
-j_msg "-${notice}" -p "Running \"dbus introspection\" with: ${BBon}qdbus6 ${BMon}\$cbus \$cpath${Boff}"
-qdbus6 "$cbus" "$cpath" | sed 's|^|    |'
-result=$?
-j_msg "-${notice}" -p -n "dbus introspection done; result:"
-handle_result "$result" "" "" "$notice"
-
-j_msg "-${notice}" -p -n "Returning to [$old_dir]"
-cd "$old_dir" || die "failed to cd $old_dir"
-right_status 0
-
-j_msg "-${notice}" -mp ""
-j_msg "-${notice}" -p "Make these abbreviation assignments to facilitate use of these methods"
-j_msg "-${notice}" -mp "jbus=\"$jbus\";  jpath=\"$jpath\""
-j_msg "-${notice}" -mp "kbus=\"$kbus\";  kpath=\"$kpath\""
-j_msg "-${notice}" -mp "cbus=\"$cbus\";  cpath=\"$cpath\""
-j_msg "-${notice}" -mp "fdbus=\"$fdbus\";  fdpath=\"$fdpath\""
-j_msg "-${notice}" -mp ""
-j_msg "-${notice}" -p "Use these to list all interface/methods for each service"
-j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath"
-j_msg "-${notice}" -mp "qdbus6 \$kbus \$kpath"
-j_msg "-${notice}" -mp "qdbus6 \$cbus \$cpath"
-j_msg "-${notice}" -mp ""
-j_msg "-${notice}" -p "Use these for more focused queries in the joetoo KWinBridge service"
-j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.ListManaged"
-j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.RegistryStatus"
-j_msg "-${notice}" -mp ""
-j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.ListManaged | jq ."
-j_msg "-${notice}" -mp "qdbus6 \$jbus \$jpath \$jbus.RegistryStatus | jq ."
-j_msg "-${notice}" -mp ""
-j_msg "-${notice}" -mp "busctl --user introspect \$jbus \$jpath"
-j_msg "-${notice}" -mp "busctl --user introspect \$kbus \$kpath"
-j_msg "-${notice}" -mp "busctl --user introspect \$cbus \$cpath"
-j_msg "-${notice}" -mp "busctl --user introspect \$fdbus \$fdpath"
+# exit with the reporter return code immediately; $? refers to the preceding
+# function, not the earlier child process
+exit $?

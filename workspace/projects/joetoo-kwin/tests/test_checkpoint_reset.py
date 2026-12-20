@@ -244,6 +244,8 @@ class ResetWorkflowTests(unittest.TestCase):
 
     def test_archive_failure_restarts_preserving_original(self):
         self.archive_dir.mkdir(mode=0o755)
+        # establish the deliberately nonprivate mode regardless of inherited umask
+        self.archive_dir.chmod(0o755)
         self.assertEqual(self.run_reset(2)[-1], 'service:start')
         self.assert_preserved()
 
