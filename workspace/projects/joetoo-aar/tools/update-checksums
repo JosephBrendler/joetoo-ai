@@ -5,11 +5,11 @@
 # regenerate checksums based on the project MANIFEST and upstream-MANIFEST files
 
 set -e -u -o pipefail
+export LC_ALL=C
 
 rehash_project() (
     # run in a subshell; reset the checksums file with an atomic write (mv)
     set -euo pipefail
-    export LC_ALL=C
 
     cd "$HOME/joetoo-ai/workspace/projects/joetoo-aar"
 
@@ -32,7 +32,6 @@ rehash_project() (
 rehash_upstream() (
     # run in a subshell; reset the checksums file with an atomic write (mv)
     set -euo pipefail
-    export LC_ALL=C
 
     cd "$HOME/joetoo-ai/workspace/projects/joetoo-aar"
 

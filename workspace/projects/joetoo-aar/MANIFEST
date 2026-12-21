@@ -1,5 +1,7 @@
 # Reviewed publication inventory; not an installation manifest.
 # Excludes generated patch and all run/delivery fixture directories.
+# Verify evidence/upstream-SHA256SUMS separately. It contains host-specific
+# paths and tools/update-checksums --all regenerates it after project hashes.
 # SHA256SUMS covers every listed file except itself.
 .gitignore
 README.md
@@ -12,6 +14,7 @@ MANIFEST
 aar.sh
 aar.conf.example
 examples/visual.bash
+examples/script_header_joetoo.shellcheck_filtered_stub
 script_header_joetoo.shellcheck_filtered_stub
 tests/stubs.sh
 tests/cases.sh
@@ -37,6 +40,7 @@ docs/j_aar-execution-flow.png
 evidence/step7f-pre-interface-contract-2026-12-19.md
 evidence/step7f-interface-2026-12-19.md
 evidence/step7-closure-2026-12-19.md
+evidence/step8-9-transition-2026-12-20.md
 evidence/SHA256SUMS
 tools/update-checksums
 upstream-MANIFEST

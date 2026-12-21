@@ -1,5 +1,21 @@
 # Qualification by source revision
 
+## Step 8 to Step 9 — 2026-12-20
+
+The [native transition record](evidence/step8-9-transition-2026-12-20.md) identifies
+the tested candidate, header release, local logs and expected failure exits.
+On gmki91, all eight invocations passed against header 1.0.17 with zero
+qualification failures. Both nounset probes passed per shell. The maintainer
+confirmed the ANSI colors in the demonstration and help review. The decoder
+sweep covered 4,096 inputs per invocation, and all 39 consumer cases passed.
+
+For a repeat, unset `TEST_LOCALE` and run `LC_ALL=C sh tests/run.sh`.
+Confirm the runner selects its UTF-8 default and check each expected gate.
+An unavailable interpreter or failed dependency probe can otherwise escape
+the aggregate count. The external decoder sweep is separate from this runner.
+Integration into the authoritative header and installed-package qualification
+remain open. Earlier sections describe the revisions named in them.
+
 ## Step 7 acceptance — 2026-12-19
 
 The [final closure record](evidence/step7-closure-2026-12-19.md) is the
@@ -8,16 +24,14 @@ checkpoint `1531f72`. All four required shell invocations, both nounset
 probes per invocation, ShellCheck, contextual lint and 39 focused
 consumer cases passed. The nine-case native visual review passed.
 Qualification failures: 0. Dash passed producer testing; ksh, mksh and
-yash remain unqualified. The sole post-regression source change is a
+yash were still unqualified at that checkpoint. The sole post-regression source change is a
 comment; exact equivalence and final native lint permit carrying the
 functional results forward. The acceptance is for the standalone
 candidate, not an installed revised shared header.
 
 The maintainer approved all six residual dispositions in the closure
-record. Step 7 administrative closure is complete upon verification
-and signing of the evidence update. Step 8 review/approval/merge is
-next; steps 9 and 10 are reserved. No additional standalone tests are
-required unless relevant executable bytes or dependencies change.
+record. Commit `c80f935` recorded closure and PR #44 merged at `1c35539`.
+The transition record above covers subsequent changes.
 
 ## Step 7E
 
@@ -131,7 +145,7 @@ affected image. Neither the QEMU exercise nor this adaptation has run.
 
 ## Step 7D — historical 1.0.15 procedure
 
-The current 1.0.16 fixture has ten pins and 39 cases; see the final
+The Step 7 version of the 1.0.16 fixture had ten pins and 39 cases. See the final
 closure record above. The following describes the original 42-case run.
 
 Run from the project directory with Python 3.9+, Bash and the reviewed

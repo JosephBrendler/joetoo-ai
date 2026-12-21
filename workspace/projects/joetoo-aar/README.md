@@ -4,7 +4,8 @@ Independent POSIX-shell candidate for eventual `script_header_joetoo`
 integration. PR #44 merged at `1c35539`. The standalone follow-up adds
 `-h` and `--help` to all four public AAR functions and optional decoder
 detail. See [safe techniques](docs/safe-techniques.md) for guarded loops
-and saved results. Native acceptance of these additions is pending.
+and saved results. Native checks passed on gmki91. See the
+[transition evidence](evidence/step8-9-transition-2026-12-20.md).
 Nothing here is installed or accepted as a shared-header API.
 
 Start with [SCOPE](SCOPE.md), [the accepted candidate contract](CONTRACT.md), and
@@ -26,7 +27,7 @@ disposable integration fixtures. It installs nothing. ShellCheck uses its
 POSIX (`sh`) mode with the tracked filtered stub when available.
 See [qualification](QUALIFICATION.md) for the static analysis setup and
 [contracts](CONTRACT.md) for d_do_argv and the upstream CUF dependency.
-Only source aar.sh in a disposable test shell after header 1.0.16
+Only source aar.sh in a disposable test shell after header 1.0.17
 initialization. It overrides the reporting functions, not CUF. The default integration directory is
 `/usr/sbin`. Select an alternative only from a trusted, complete header
 tree. The runner sources shell code from that directory in child shells.
@@ -37,23 +38,46 @@ ash runs passed integration and both nounset probes. The [native 7D record](QUAL
 confirms the expected legacy behavior changes under injected faults.
 [Step 7E evidence](evidence/step7e-native-2026-12-19.md) records the
 terminal checks, maintainer review and corrected regression suite.
-The final native run on gmki91 passed sh, Bash POSIX, BusyBox ash,
+The Step 7E native run on gmki91 passed sh, Bash POSIX, BusyBox ash,
 ShellCheck and focused consumer checks with zero qualification failures.
 See [qualification](QUALIFICATION.md#step-7f-baseline) for the subsequent
 1.0.16 dependency migration and the [nine-case example](examples/visual.bash).
 
 ## Active direction
 
-[PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44) remains draft.
-**Step 7 is accepted.** [Final evidence](evidence/step7-closure-2026-12-19.md)
-records the complete revised-interface native run against header 1.0.16,
-the nine-case visual acceptance, comment-only equivalence, final lint,
-and agreed residual risks. The signed `1531f72` implementation checkpoint
-is preserved unchanged. [HANDOFF](HANDOFF.md) directs administrative
-closure and Step 8 PR review/approval/merge; upstream integration and
-installed qualification remain reserved. The
-[execution-flow diagram](docs/j_aar-execution-flow.png) is a draft reference,
-not yet an authoritative user-manual illustration.
+[Step 7 closure](evidence/step7-closure-2026-12-19.md) records the earlier
+1.0.16 baseline. [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44)
+merged at `1c35539`. The standalone follow-up passed all eight shell runs,
+39 focused consumer cases and all 4,096 mask/detail combinations per shell
+against the reviewed inputs. [HANDOFF](HANDOFF.md) covers the signed
+checkpoint and Step 9 integration. The [execution-flow diagram](docs/j_aar-execution-flow.png)
+remains a draft for the future manual.
+
+## Repeating the checks
+
+Run from the project root. The runner defaults to `C.UTF-8` even when the
+caller uses `LC_ALL=C`. Use `TEST_LOCALE` for a deliberate override and
+`TEST_HEADER_DIR` for a trusted alternate header directory. Verify that the
+expected interpreters and both nounset probes appear in the output.
+
+```bash
+(
+    set -eo pipefail
+    sha256sum --quiet -c evidence/SHA256SUMS
+    sha256sum --quiet -c evidence/upstream-SHA256SUMS
+    python3 -B tests/consumers.py "$HOME/joetoo-upstream"
+    ./examples/visual.bash
+)
+
+# End of commands
+
+```
+
+The visual launcher expects the gmki91 checkout layout and a real terminal.
+After reviewing intentional edits, `./tools/update-checksums --project`
+refreshes the project inventory. The separate `--upstream` option records
+absolute paths under the current home directory. Review those changes
+before accepting a new baseline. The consumer pins remain independent.
 
 ## Development history
 

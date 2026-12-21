@@ -1,8 +1,10 @@
 # Modernize and qualify the POSIX Joetoo announce-act-report function family
 
 The maintainer expanded the 2026-12-15 candidate objective on 2026-12-17
-after native review. Continue on `task/joetoo-aar-development` in draft
-[PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44).
+after native review. [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44)
+merged at `1c35539`. The [transition evidence](evidence/step8-9-transition-2026-12-20.md)
+covers the standalone follow-up on `task/joetoo-aar-upstream-integration`.
+The maintainer controls the next integration and release decisions.
 
 Develop and qualify reusable POSIX reporting in `aar.sh`, including careful
 modernization of `right_status()` and `handle_result()` in a manner that

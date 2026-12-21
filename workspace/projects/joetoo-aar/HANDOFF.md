@@ -1,30 +1,39 @@
-# Joetoo AAR — after PR #44
+# Joetoo AAR — Step 9 handoff
 
-Step 8 complete. The maintainer merged PR #44 at `1c35539` after
-reconciliation with PR #45. [Step 7 evidence](evidence/step7-closure-2026-12-19.md)
-covers the accepted baseline. The frozen archive and graphic remain unchanged.
+**Standalone qualification passed on gmki91, 2026-12-20.** Step 8 ended
+with [PR #44](https://github.com/JosephBrendler/joetoo-ai/pull/44) merged
+at `1c35539` after reconciliation with PR #45. The [transition evidence](evidence/step8-9-transition-2026-12-20.md)
+records the subsequent help, decoder and tooling changes, all eight shell
+runs, 32,768 decoder checks across those runs, 39 consumer cases and
+maintainer confirmation of ANSI colors in both visual exercises.
 
-**Current work** on `task/joetoo-aar-upstream-integration` adds help and
-explicit decoder detail to the standalone candidate. See the [contract](CONTRACT.md),
-[design](ARCHITECTURE.md), [safe techniques](docs/safe-techniques.md)
-and [qualification](QUALIFICATION.md). This change is pending maintainer
-verification, acceptance and publication. Prior qualification does not
-cover the new behavior.
+## Finish the checkpoint
 
-**Native follow-up, 2026-12-20.** The initial help and detail build passed
-standalone tests on eight shells. Seven passed header integration. Yash
-failed the pre-candidate baseline in evidence/run.KAoySJ/yash-baseline.log.
-Inspect that log before assigning cause. The native pipeline stopped before
-extended and consumer checks. Repeat them independently. The revised
-help layout and parallel usage notes are pending native review.
+On `task/joetoo-aar-upstream-integration`, review the combined diff from
+`1ccb40b`. Include the 1.0.17 consumer pin, example stub inventory entry,
+updater locale fix, documentation, new evidence and regenerated project
+checksums in the signed checkpoint. Verify and push it before integration.
+Keep raw run directories local. See [qualification](QUALIFICATION.md).
 
-**Next actor — maintainer.** Review the diff, run native regression with
-the 1.0.16 header, inspect all four help responses and check extended
-diagnostics. Preserve results and publish accepted feedback to joetoo-ai.
-Then establish Step 9 source identities, inspect replacement boundaries
-and requalify after human integration into the authoritative header.
-Step 10 covers packaging and installed qualification. No deployment or
-protected-repository edits are authorized by this handoff.
+## Step 9 — maintainer integration
+
+1. Record the published checkpoint and recheck the candidate and authoritative
+   source identities against the evidence. The tested upstream baseline is
+   `eb473e73` (1.0.17). Its five installed files matched the source.
+2. Map the existing reporters and decoder, public additions, private helpers,
+   globals, initialization order and metadata boundaries. Preserve upstream
+   `CUF` and legacy `d_do`. Review `d_do_argv` separately from `d_do`.
+3. Assemble a disposable merged header. Exercise the integrated definitions
+   directly. Loading standalone `aar.sh` afterward would hide integration faults.
+   Review the pinned consumer slices again before using changed header bytes.
+4. After fixture review, the maintainer incorporates the family into the
+   authoritative header and repeats lint, eight-shell, decoder, consumer,
+   help and terminal checks. Record results before source release via `tarup`.
+
+Step 10 covers the ebuild via `ebup`, installation and installed qualification.
+This record authorizes no upstream writes or deployment. Consult the
+[contract](CONTRACT.md), [architecture](ARCHITECTURE.md) and
+[safe techniques](docs/safe-techniques.md).
 
 Retain [Strategy A](QUALIFICATION.md#7d3-transition-assessment) and
 [D01–D06](QUALIFICATION.md#7d2-findings-triaged). Migrate consumer policy
