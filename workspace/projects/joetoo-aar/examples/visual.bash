@@ -1,17 +1,50 @@
 #!/bin/bash
+# shellcheck source-path=SCRIPTDIR
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
+#
+## make shellcheck resolve source paths relative to this script's dir
 #
 # visual.bash - exercise the Joetoo reporting family in a real terminal
 # run from the joetoo-aar project root with bash --noprofile --norc
 # the two functions below can move together to an ash demonstration
 # once the shared header supplies j_aar. Leave the Bash launcher here
 
-# refuse sourcing before defining functions or changing the caller's state
+# Note: to ensure an isolated clean bash enviroment run prefixed with
+#   env -u BASH_ENV
+
+
+# if this script was sourced rather than executed, return with error message
+# (dont exit, that would crash the calling shell)
 if [[ ${BASH_SOURCE[0]} != "$0" ]]; then
-    printf '%s\n' 'Run visual.bash in a fresh Bash process.' >&2
-    return 2
+    printf '%s\n' "${BASH_SOURCE[0]##*/} script must be executed in a normal bash shell; not sourced" >&2
+    return 1
 fi
+
+PROJECT_DIR=$HOME/joetoo-ai/workspace/projects/joetoo-aar
+
+if [[ $PWD != "$PROJECT_DIR" ]]; then
+    printf '%s\n' "${BASH_SOURCE[0]##*/} script must be run from project root [$PROJECT_DIR]" >&2
+    exit 1
+fi
+
+# verify the local project and the reviewed upstream header dependencies before sourcing them
+sha256sum --quiet -c evidence/SHA256SUMS || exit 2
+sha256sum -c --quiet ./evidence/upstream-SHA256SUMS || exit 2
+
+# initialize the dependencies first so the candidate definitions win
+# when both files supply the same function. Keep the stub for lint only
+JOETOO_ENVIRONMENT_ALREADY_SOURCED='' LOGGING='' DEBUG='' QUIET='' INTERACTIVE=''
+
+JOETOO_HEADER_DIR=$HOME/joetoo-upstream/dev-util/script_header_joetoo
+# shellcheck source=./script_header_joetoo.shellcheck_filtered_stub
+. "$JOETOO_HEADER_DIR/script_header_joetoo" ||
+    { printf '%s\n' "failed to source header" >&2 ; exit  2 ; }
+
+# this script must run from project root, so source relative to there
+# shellcheck source=./aar.sh
+. ./aar.sh ||
+    { printf '%s\n' "failed to source development header ./aar.sh" >&2 ; exit  2 ; }
 
 # BEGIN portable demonstration
 _aar_visual_case() # Check one result before another call replaces it
@@ -74,12 +107,12 @@ demonstrate_aar() # Show nine reporting cases without changing caller settings
             printf '%s\n' 'Payload on its own line' ||
             _daav_errors=$(( _daav_errors + 1 ))
 
-        # preserve the leading space in the header's no_msg sentinel.
-        # Empty strings would select the default descriptive text instead
-        aar_ok_msg="$no_msg" aar_err_msg="$no_msg"
-        _aar_visual_case 0 0 --no-after "$notice" '04 Icon only' true ||
-            _daav_errors=$(( _daav_errors + 1 ))
-        unset aar_ok_msg aar_err_msg
+        # preserve the leading space in the header's no_msg sentinel;
+        # empty strings would select the default descriptive text instead
+        # use override aar_ok_msg and aar_err_msg to not confuse shellcheck
+        aar_ok_msg="$no_msg" aar_err_msg="$no_msg" \
+            _aar_visual_case 0 0 --no-after "$notice" '04 Icon only' true ||
+                _daav_errors=$(( _daav_errors + 1 ))
 
         # request the direct right_status path without the handle_result sentinel
         _aar_visual_case 0 0 --no-after --no-descriptive "$notice" '04b Direct indicator' true ||
@@ -125,29 +158,6 @@ if (( $# )) || [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then
     printf '%s\n' 'Run bash examples/visual.bash in a terminal without arguments.' >&2
     exit 2
 fi
-
-# verify the local project and the reviewed 1.0.16 dependencies before
-# sourcing them. The directory change applies only to the hash check
-sha256sum --quiet -c evidence/SHA256SUMS || exit 2
-JOETOO_HEADER_DIR=$HOME/joetoo-upstream/dev-util/script_header_joetoo
-(
-    cd "$JOETOO_HEADER_DIR" || exit 2
-    sha256sum -c --quiet - <<'PINS'
-ba813059002ea2dc6ee20f8c663a2667e9613a5be964ae5b3b81546b0c6df0df  script_header_joetoo
-cbbff39706c10303f1592bd90d0bb51ca268cc2c814fa3cd3be3178af1faf574  script_header_joetoo_compat
-28cf07f0d70ff492ceb8baaadeae15fbf9183fb3584efd5c6b9a6698e8f49d0b  script_header_joetoo_registries
-705dfdaa8016281f40dc707b8af24a1c644dd24665ad1ef49198892085db0f15  script_header_joetoo_uiassets
-8dd7bb85f3d73382fdf4e541810aa12b32695a1c2cf9b44a04d5b5fa60bc0600  script_header_joetoo_unicode
-PINS
-) || exit 2
-
-# initialize the dependencies first so the candidate definitions win
-# when both files supply the same function. Keep the stub for lint only
-JOETOO_ENVIRONMENT_ALREADY_SOURCED='' LOGGING='' DEBUG='' QUIET='' INTERACTIVE=''
-# shellcheck source=../script_header_joetoo.shellcheck_filtered_stub
-. "$JOETOO_HEADER_DIR/script_header_joetoo" || exit 2
-# shellcheck source=../aar.sh
-. ./aar.sh || exit 2
 
 # stty prints rows first and columns second. Give termwidth the current
 # physical width even when an inherited COLUMNS value is stale

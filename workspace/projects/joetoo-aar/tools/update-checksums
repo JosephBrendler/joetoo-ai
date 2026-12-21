@@ -1,0 +1,62 @@
+#!/bin/bash
+# Copyright 2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# regenerate checksums based on the project MANIFEST and upstream-MANIFEST files
+
+set -e -u -o pipefail
+
+rehash_project() (
+    # run in a subshell; reset the checksums file with an atomic write (mv)
+    set -euo pipefail
+    export LC_ALL=C
+
+    cd "$HOME/joetoo-ai/workspace/projects/joetoo-aar"
+
+    tmp=$(mktemp evidence/SHA256SUMS.XXXXXX)
+    trap 'rm -f -- "$tmp"' EXIT
+
+    awk 'NF && !/^#/ && $0 != "evidence/SHA256SUMS"' MANIFEST |
+        while IFS= read -r file; do
+            sha256sum -- "$file"
+        done > "$tmp"
+
+    sha256sum --quiet -c "$tmp"
+
+    chmod 0644 "$tmp"
+    mv -- "$tmp" evidence/SHA256SUMS
+
+    echo "PASS regenerated project checksums"
+)
+
+rehash_upstream() (
+    # run in a subshell; reset the checksums file with an atomic write (mv)
+    set -euo pipefail
+    export LC_ALL=C
+
+    cd "$HOME/joetoo-ai/workspace/projects/joetoo-aar"
+
+    tmp=$(mktemp evidence/upstream-SHA256SUMS.XXXXXX)
+    trap 'rm -f -- "$tmp"' EXIT
+
+    # upstream-MANIFEST file paths are relative to ${HOME} so supply that prefix
+    awk 'NF && !/^#/ && $0 != "evidence/upstream-SHA256SUMS"' upstream-MANIFEST |
+        while IFS= read -r file; do
+            sha256sum -- "${HOME}/${file}"
+        done > "$tmp"
+
+    sha256sum --quiet -c "$tmp"
+
+    chmod 0644 "$tmp"
+    mv -- "$tmp" evidence/upstream-SHA256SUMS
+
+    echo "PASS regenerated upstream checksums"
+)
+
+case "${1-}" in
+    ''         ) rehash_project ;;
+    --upstream ) rehash_upstream ;;
+    --project  ) rehash_project ;;
+    --all      ) rehash_project; rehash_upstream ;;
+    *          ) printf 'Usage: %s [--upstream|--project|--all]\n' "$0" >&2; exit 2 ;;
+esac

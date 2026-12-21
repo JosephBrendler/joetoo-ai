@@ -526,10 +526,20 @@ two'
         reset_stubs
         rs_ret=32 rs_detail=512 hr_ret=129 hr_detail=256 hr_action_rc=42
         drs_ret=1 drs_detail=2048 aar_ret=42 aar_report_ret=129 aar_detail=768
+        # Give redirected help a nonempty palette and caller-owned scratch.
+        # Neither the terminal escapes nor private formatting state may leak.
+        Boff=RESET BGon=GREEN _func_color=FUNCTION
+        _msg=caller _page=caller _SP=caller
         for TEST_FN in right_status handle_result decode_right_status j_aar; do
             "$TEST_FN" -h > "$TEST_TMP/short" 2> "$TEST_TMP/help-err"
             "$TEST_FN" --help > "$TEST_TMP/long" 2>> "$TEST_TMP/help-err"
             cmp "$TEST_TMP/short" "$TEST_TMP/long"
+            if grep -Eq 'RESET|GREEN|FUNCTION' "$TEST_TMP/short"; then exit 1; fi
+            [ "$_msg/$_page/$_SP" = caller/caller/caller ] || exit 1
+            [ "$Boff/$BGon/$_func_color" = RESET/GREEN/FUNCTION ] || exit 1
+            # Dotted labels share one colon column within each page.
+            awk '/[.][.]:/ { n = index($0, ":"); if (col && col != n) exit 1; col = n }
+                 END { if (!col) exit 1 }' "$TEST_TMP/short" || exit 1
             grep -Fq "usage: $TEST_FN " "$TEST_TMP/short" || exit 1
             for TEST_SECTION in Options Arguments Notes Examples; do
                 grep -Fq "$TEST_SECTION --" "$TEST_TMP/short" || exit 1
@@ -558,6 +568,8 @@ two'
             equal "$drs_ret/$drs_detail/$aar_ret/$aar_report_ret/$aar_detail" 1/2048/42/129/768 help-owner
             equal "$TEST_EVENTS/$TEST_DIAGS" /0 help-no-events
         done
+        Boff='' BGon=''
+        unset _msg _page _SP _func_color
         capture j_aar -h 5 label action_status 0 2>/dev/null
         equal "$TEST_RC/$TEST_EVENTS" 2/ help-no-execution
         capture handle_result 0 -h

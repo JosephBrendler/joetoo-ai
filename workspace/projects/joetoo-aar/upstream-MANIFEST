@@ -1,0 +1,6 @@
+# Note: list paths relative to ${HOME}
+joetoo-upstream/dev-util/script_header_joetoo/script_header_joetoo
+joetoo-upstream/dev-util/script_header_joetoo/script_header_joetoo_compat
+joetoo-upstream/dev-util/script_header_joetoo/script_header_joetoo_registries
+joetoo-upstream/dev-util/script_header_joetoo/script_header_joetoo_uiassets
+joetoo-upstream/dev-util/script_header_joetoo/script_header_joetoo_unicode
