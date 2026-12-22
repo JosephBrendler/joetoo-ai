@@ -1,4 +1,11 @@
-# Joetoo AAR candidate
+# Joetoo AAR integration
+
+The active Step 9 source is the [integrated candidate](integration/README.md).
+The maintainer imported all six files in `b94da41`. Read the
+[baseline and open findings](evidence/step9c-integration-baseline.md) before
+changing the header. Corrective work and full qualification are pending.
+
+## Standalone reference
 
 Independent POSIX-shell candidate for eventual `script_header_joetoo`
 integration. PR #44 merged at `1c35539`. The standalone follow-up adds
@@ -9,12 +16,12 @@ and saved results. Native checks passed on gmki91. See the
 Nothing here is installed or accepted as a shared-header API.
 
 Start with [SCOPE](SCOPE.md), [the accepted candidate contract](CONTRACT.md), and
-[the reference comparison](REFERENCES.md). Source is [aar.sh](aar.sh), with
+[the reference comparison](REFERENCES.md). The standalone reference is [aar.sh](aar.sh), with
 an optional [message configuration template](aar.conf.example).
 [Qualification](QUALIFICATION.md) separates candidate results from inherited
 header defects. [HANDOFF](HANDOFF.md) identifies the next actor.
 
-Run the focused suite from this project directory:
+Run the standalone suite from this project directory:
 
 ```sh
 sh tests/run.sh
@@ -53,7 +60,7 @@ against the reviewed inputs. [HANDOFF](HANDOFF.md) covers the signed
 checkpoint and Step 9 integration. The [execution-flow diagram](docs/j_aar-execution-flow.png)
 remains a draft for the future manual.
 
-## Repeating the checks
+## Repeating the standalone checks
 
 Run from the project root. The runner defaults to `C.UTF-8` even when the
 caller uses `LC_ALL=C`. Use `TEST_LOCALE` for a deliberate override and

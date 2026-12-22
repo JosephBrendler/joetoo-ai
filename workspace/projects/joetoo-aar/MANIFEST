@@ -44,3 +44,13 @@ evidence/step8-9-transition-2026-12-20.md
 evidence/SHA256SUMS
 tools/update-checksums
 upstream-MANIFEST
+# Maintained Step 9 sources and repeatable checks
+integration/README.md
+integration/joetoo_cli_example
+integration/script_header_joetoo
+integration/script_header_joetoo_compat
+integration/script_header_joetoo_registries
+integration/script_header_joetoo_uiassets
+integration/script_header_joetoo_unicode
+tests/integration-candidate.py
+evidence/step9c-integration-baseline.md

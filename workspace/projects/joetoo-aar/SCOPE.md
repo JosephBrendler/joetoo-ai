@@ -6,7 +6,13 @@ merged at `1c35539`. The [transition evidence](evidence/step8-9-transition-2026-
 covers the standalone follow-up on `task/joetoo-aar-upstream-integration`.
 The maintainer controls the next integration and release decisions.
 
-Develop and qualify reusable POSIX reporting in `aar.sh`, including careful
+Step 9C maintains the six [integration files](integration/README.md) in this
+project. Limit edits to integration, compatibility, safety findings and
+repeatable qualification. Keep the standalone files in place until tests,
+examples, checksums and documentation have an agreed replacement. Separate
+module extraction and general CLI modernization remain deferred.
+
+The standalone phase developed reusable POSIX reporting in `aar.sh`, including careful
 modernization of `right_status()` and `handle_result()` in a manner that
 minimizes (but includes) associated backward compatibility implications.
 Keep `decode_right_status()` public. Introduce `j_aar()` and absorb the

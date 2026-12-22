@@ -1,5 +1,40 @@
 # Qualification by source revision
 
+## Step 9C and 9D
+
+The [import ledger](evidence/step9c-integration-baseline.md) separates the
+earlier tests from the six files in version control. Start with the
+[integrated smoke check](integration/README.md). Run the standalone matrix
+separately. Setting TEST_HEADER_DIR alone still permits the standalone
+overlay and cannot prove which implementation passed.
+
+### 9C.4 coverage to add
+
+- Cover action success and failure crossed with delivery success and failure.
+  Assert the action's return, the caller's decision, the mask and detail
+  from that call, and the number of invocations. Include an earlier failed
+  action followed by success. Test standalone errexit in a child process
+  as well as a guarded call. An outer conditional can suppress errexit.
+- Use temporary files, synthetic commands and simulated privileged actions.
+  Cover logging state, config file overrides and high bits, progress write
+  failure, resume, each validation branch and individual rotation failures.
+- Mock device selection, mount, unmount and unlock. Check unset values,
+  prompt fallback, later candidates, aggregate failure and cleanup.
+  Test refusal with an inert sentinel and no path to real device writes.
+
+### 9D acceptance record
+
+Record commit, local changes, exact six hashes, driver versions, selected
+header path, locale and shell versions. Require sh, Bash POSIX, BusyBox ash,
+dash, ksh, mksh, yash and zsh sh-emulation. Check syntax, direct sourcing,
+nounset, wrappers, metadata, cursor and reporting faults. Distinguish
+unavailable or timed-out cases from passes. Run native lint, the complete
+suite, 4,096 decoder combinations per invocation, reviewed consumer cases
+and terminal checks. Identify extracted definitions separately from full
+header runs. Preserve stderr by case and explain intentional diagnostics.
+Retain curated evidence and record the QEMU gate separately. The smoke
+driver implements only the subset described in its README.
+
 ## Step 8 to Step 9 — 2026-12-20
 
 The [native transition record](evidence/step8-9-transition-2026-12-20.md) identifies

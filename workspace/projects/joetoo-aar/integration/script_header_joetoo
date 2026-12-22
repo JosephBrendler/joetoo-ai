@@ -6004,7 +6004,7 @@ format_warning() # (POSIX) issue a warning that the operation will destroy targe
 }
 # @usage format_warning
 # @vars PN _fw_target_device answer (globals)
-# @ret 0: user confirmed; 1: user denied or invalid input
+# @ret 0: user confirmed; 1: user declined or 2: invalid response
 # @deps separator get_msg_len repeat yn_prompt j_msg "-${notice}" j_msg -${err}
 # @req requires _fw_target_device to be set globally or in caller scope
 # @warn this function will return 1 to trigger a die or exit in the caller
@@ -6303,20 +6303,24 @@ _unlock_device() # (POSIX) helper for unlock_luks_devices
 
     j_msg "-${info}" "calling _get_luks_edev_name \"$_ud_device\""
     # use _get_luks_edev_name in script_header_joetoo to id each _ud_device /dev/sdxn with corresponding name edxn
-    _get_luks_edev_name "$_ud_device"
+    _ud_result=0
+    _get_luks_edev_name "$_ud_device" || _ud_result=$?
     j_msg "-${info}" -n "Done with _get_luks_edev_name; result:"
-    handle_result $? "edev: $edev" "failed to determine edev name for device [$_ud_device]" "$info" || :
-    [ -z "$edev" ] && die "error: _get_luks_edev_name did not return a value for device [$_ud_device]"
+    handle_result "$_ud_result" "edev: $edev" "failed to determine edev name for device [$_ud_device]" "$info" || :
+    if [ "#_ud_result" -ne 0 ] || [ -z "$edev" ]; then
+      die "error: _get_luks_edev_name did not return a value for device [$_ud_device]"
+      return 1
+    fi
 
     case "$_ud_method" in
         "prompt")
             j_msg "-${info}" -m "About to run cryptsetup luksOpen ${_ud_device} ${edev} with passphrase provided ..."
+            _ud_result=0
 #           this is no longer a f-ing "indented" heredoc '-' in <<-EOF tells it to ignore leading TABs (not spaces)
 #           cryptsetup luksOpen "${_ud_device}" "${_ud_edev}" <<-EOF  # can only be indented with tab characters
 cryptsetup luksOpen "${_ud_device}" "${edev}" <<EOF
 "$_ulds_pass"
-EOF
-            _ud_result=$?
+EOF || _ud_result=$?
             handle_result "$_ud_result" \
               "Unlocked ${_ud_device} ${edev} with passphrase provided" "mycmd failed. Dropping to a shell ..."  "$info" || :
 
@@ -6332,8 +6336,8 @@ EOF
             # unmount the passdevice when we are done with it
             _ud_keyfile="${crypt_keydev_mountpoint%/}/${crypt_keyfile#/}"  # ensure exactly one slash between mount point and keyfile
             j_msg "-${info}" -m "About to run cryptsetup -d ${_ud_keyfile} -S 1 luksOpen ${_ud_device} ${edev} "
-            cryptsetup -d "${_ud_keyfile}" -S 1 luksOpen "${_ud_device}" "${edev}"
-            _ud_result=$?
+            _ud_result=0
+            cryptsetup -d "${_ud_keyfile}" -S 1 luksOpen "${_ud_device}" "${edev}" || _ud_result=$?
             j_msg "-${info}" -n "unlock result:"
             handle_result "$_ud_result" "" "" "$info" || :
             if [ "$_ud_result" -eq 0 ]; then
@@ -6393,10 +6397,11 @@ _get_luks_keyfile() # (POSIX) find and mount keydev and confirm it has key
   handle_result 0 "${Boff}${Mon}${_glk_crypt_keydev_type}" "" "$debug" || :
 
   # check if there actually is such a device in the system
+  _glk_result=0
   case "$_glk_crypt_keydev_type" in
-    "devicename" ) [ -b "$_glk_crypt_keydev" ] ; _glk_result=$? ;;
-    "UUID"       ) blkid | grep -q "UUID=\"$_glk_crypt_keydev\"" ; _glk_result=$? ;;
-    "LABEL"      ) blkid | grep -q "LABEL=\"$_glk_crypt_keydev\""; _glk_result=$? ;;
+    "devicename" ) [ -b "$_glk_crypt_keydev" ] || _glk_result=$? ;;
+    "UUID"       ) blkid | grep -q "UUID=\"$_glk_crypt_keydev\"" || _glk_result=$? ;;
+    "LABEL"      ) blkid | grep -q "LABEL=\"$_glk_crypt_keydev\"" || _glk_result=$? ;;
   esac
   if [ "$_glk_result" -eq 0 ]; then
     j_msg "-${debug}" "crypt_keydev [$_glk_crypt_keydev] is of type [$_glk_crypt_keydev_type] and exists"
@@ -6413,7 +6418,12 @@ _get_luks_keyfile() # (POSIX) find and mount keydev and confirm it has key
   else
     j_msg "-${debug}" -pm -n " (${BYon}not mounted${Boff})"
     # determine fs_type and path (by retrieving blkid TYPE returned for LABEL, UUID, or PATH (devicename) selectors
-   _glk_blkid_info=$(blkid | grep "$_glk_crypt_keydev")
+   _glk_blkid_info=''; _glk_result=0
+   _glk_blkid_info=$(blkid | grep "$_glk_crypt_keydev") || _glk_result=$?
+   [ "$_glk_result" -eq 0 ] || { printf '\n';
+       j_msg "-${err}" "failed to get _glk_blkid_info with blkid";
+       j_msg "-${debug}" -n -p "trying anyway...";
+     }
 # _glk_keydev_fstype=$(printf '%s\n' "$_glk_blkid_info" | sed -n 's/.*TYPE="\([^"]*\)".*/\1/p')
    # in blkid output fstype is always listed in key="val" format
    #   use that to extract val from 'TYPE="val"' with 2-step parameter expansion
@@ -6445,7 +6455,9 @@ _get_luks_keyfile() # (POSIX) find and mount keydev and confirm it has key
     _glk_msg="${BCon}command: ${Boff}[${Gon}mount -t $_glk_keydev_fstype -o ${_glk_keydev_mount_opts}"
     _glk_msg="${_glk_msg} ${_glk_keydev_path} ${_glk_mnt_fixed}${Boff}]"
     j_msg "-${debug}" -m "${_glk_msg}"
-    mount -t "$_glk_keydev_fstype" -o "${_glk_keydev_mount_opts}" "${_glk_keydev_path}" "${_glk_mnt_fixed}"; _glk_result=$?
+    _glk_result=0
+    mount -t "$_glk_keydev_fstype" \
+          -o "${_glk_keydev_mount_opts}" "${_glk_keydev_path}" "${_glk_mnt_fixed}" || _glk_result=$?
     case "$_glk_result" in
       0 ) handle_result 0 "mounted" "" "$debug" || : ;;
       1 ) handle_result 1 "" "mount failure (device missing, wrong FS, permission, etc)" "$debug" || : ;;
@@ -6517,7 +6529,7 @@ _maybe_select_keying_device() # (POSIX) helper for unlock_luks_devices
         _mskd_result=0
         _get_luks_keyfile "${_mskd_candidate_key_device}" || _mskd_result=$?
         j_msg "-${debug}" -n "Done with _get_luks_keyfile; result:"
-        handle_result "$_mskd_result" "keyfile: $keyfile" "failed with exit code [$_mskd_result]" "$debug" || :
+        handle_result "$_mskd_result" "keyfile: ${keyfile-}" "failed with exit code [$_mskd_result]" "$debug" || :
         case "$_mskd_result" in
           0 ) j_msg "-${debug}" "(debug) exit code [$_mskd_result] means \"success\"" ;;
           1 ) j_msg "-${debug}" "(debug) exit code [$_mskd_result] means \"no device identified in call\"" ;;
@@ -6548,10 +6560,10 @@ _maybe_select_keying_device() # (POSIX) helper for unlock_luks_devices
     #    (b) exhausted the crypt_keydev_list of devices authorized to be used and found none of them
     #        on this system (in which case _mskd_HAS_KEY is still "false")
     if [ "$_mskd_HAS_KEY" ]; then
-        j_msg "-${debug}" "Keystore: [$keyfile] exists"
+        j_msg "-${debug}" "Keystore: [${keyfile-}] exists"
         mskd_ret=0
     else
-        j_msg "-${err}" "${BRon}Keystore: [$keyfile] does not exist${Boff}"
+        j_msg "-${err}" "${BRon}Keystore: [${keyfile-}] does not exist${Boff}"
         mskd_ret=1
     fi
     unset -v _mskd_HAS_KEY _mskd_candidate_key_device _mskd_result _mskd_rc
@@ -6570,7 +6582,7 @@ _maybe_select_keying_device() # (POSIX) helper for unlock_luks_devices
 _get_unlock_method() # (POSIX) helper for unlock_luks_devices
 {   gum_ret=0
     j_msg "-${info}" -n "Checking if crypt_keydev_list was specified ..."
-    if [ ! -z "$crypt_keydev_list" ]; then
+    if [ ! -z "${crypt_keydev_list-}" ]; then
         handle_result 0 "yes" "no" "$info" || :
     else
         # protect against set -e, and set unlock_method, but do not act on reporting failure
@@ -6580,7 +6592,7 @@ _get_unlock_method() # (POSIX) helper for unlock_luks_devices
     fi
 
     j_msg "-${info}" -n "Checking if crypt_keydev_mountpoint was specified ..."
-    if [ ! -z "$crypt_keydev_mountpoint" ]; then
+    if [ ! -z "${crypt_keydev_mountpoint-}" ]; then
         handle_result 0 "yes" "no" "$info" || :
     else
         handle_result 1 "yes" "no" "$info" || :
@@ -6589,7 +6601,7 @@ _get_unlock_method() # (POSIX) helper for unlock_luks_devices
     fi
 
     j_msg "-${info}" -n "Checking if crypt_keyfile was specified ..."
-    if [ ! -z "$crypt_keyfile" ]; then
+    if [ ! -z "${crypt_keyfile-}" ]; then
         handle_result 0 "yes" "no" "$info" || :
     else
         # protect against set -e, and set unlock_method, but do not act on reporting failure
@@ -6605,8 +6617,8 @@ _get_unlock_method() # (POSIX) helper for unlock_luks_devices
     # if a valid keying device was identified and assigned, then assign unlock_method=key
     # otherwise assign unlock_method=prompt
     j_msg "-${info}" -n "Done with _maybe_select_keying_device; result:"
-    handle_result "$_gum_result" "keyfile: $keyfile" "no valid keyfile found" "$info" || :
-    if [ "$_gum_result" -eq 0 ] && [ ! -z "$keyfile" ] ; then
+    handle_result "$_gum_result" "keyfile: ${keyfile-}" "no valid keyfile found" "$info" || :
+    if [ "$_gum_result" -eq 0 ] && [ ! -z "${keyfile-}" ] ; then
         export unlock_method="key"
     else
         export unlock_method="prompt"
@@ -6649,12 +6661,11 @@ unlock_luks_devices() # (POSIX) unlock one or more LUKS devices
 
     # call _unlock_device for each device in the list (passed as argv to this function)
     while [ $# -gt 0 ]; do
-        _ulds_result=0
         _ulds_device="$1"
         j_msg "-${notice}" "Unlocking device: $_ulds_device"
         j_msg "-${debug}" "(debug) unlock_method: $unlock_method"
         j_msg "-${debug}" "(debug) _ulds_device: $_ulds_device"
-        _unlock_device "$unlock_method" "$_ulds_device" ; _ulds_result=$?
+        _ulds_result=0; _unlock_device "$unlock_method" "$_ulds_device" || _ulds_result=$?
         j_msg "-${notice}" -n "Done unlocking device; result:"
         handle_result "$_ulds_result" "" "" || :
         [ "$_ulds_result" -eq 0 ] || ulds_ret=1
@@ -6699,7 +6710,7 @@ app_configure() # (POSIX) initialize, set defaults, load config files, define cm
   separator "$PN" "(configuring)"
   _c_FLAGGED=$FALSE
   # turn off logging until the logFile has been validated
-  _env_LOGGING="$LOGGING"
+  _ac_saved_LOGGING="$LOGGING"
   LOGGING="$FALSE"
   # sets all variables named in varlist to null/$FALSE/No
   if [ ! "$DEBUG" ] && [ "$verbosity" -lt "$info" ] ; then
@@ -6913,7 +6924,7 @@ EOF
   rotate_logfile   || ac_ret=$(( ac_ret | ( 1 << 18 ) ))   # bit 18 = rotate_logfile failure
 
   # config file is sourced and final logFile assignment should be validated (reset LOGGING)
-  LOGGING="$_env_LOGGING"
+  LOGGING="$_ac_saved_LOGGING"
 
   j_msg "-${info}" -m "config_files: [$config_files]"
 
@@ -7002,13 +7013,12 @@ EOF
   fi
 
   unset -v _c_FLAGGED _c_file _c_result _c_handler _c_find_args
-  if [ "$ac_ret" -eq 0 ] ; then
-    set -- 0
-  else
-    set -- "$ac_ret"
-  fi
-  unset -v ac_ret _ac_rc
-  return "$1"
+  unset -v _ac_rc
+
+  # publish the complete 23-bit configuration failure status bitmask in ac_ret;
+  # return a portable success/failure indication to the caller
+  [ "$ac_ret" -eq 0 ] || return 1
+  return 0
 }
 # @usage app_configure
 # @vars PN, BUILD, user, logFile, status_file, config_dir, verbosity, INTERACTIVE
@@ -7208,7 +7218,7 @@ rotate_logfile()
       [ -f '${logFile}.2' ] && mv -f '${logFile}.2' '${logFile}.3'
       [ -f '${logFile}.1' ] && mv -f '${logFile}.1' '${logFile}.2'
       mv -f '$logFile' '${logFile}.1'
-      touch '$logFile'
+      touch '$logFile' &&
       chown '${user}:${user}' '$logFile'
     " >/dev/null 2>&1 || _rl_rc=$?
     handle_result "$_rl_rc" "rotated" "error rotating logFile" "$info" || :
@@ -7218,7 +7228,7 @@ rotate_logfile()
     j_msg "-${info}" -n -m "creating logFile"
     _rl_rc=0
     sudo sh -c "
-      touch '$logFile'
+      touch '$logFile' &&
       chown '${user}:${user}' '$logFile'
     " >/dev/null 2>&1 || _rl_rc=$?
     handle_result "$_rl_rc" "created" "error rotating logFile" "$info" || :
@@ -7295,7 +7305,7 @@ validate_root_file()  # (POSIX) validate existence and readability of a root-own
     handle_result "$_vr_rc" "set perms" "failed to set perms" "$notice" || :
     [ "$_vr_rc" -eq 0 ] || vr_ret=$(( vr_ret | 4 ))
   else
-    handle_result 0 "exists, and root need not modify" '' "$notice"
+    handle_result 0 "exists, and root need not modify" '' "$notice" || :
   fi
 
   set -- "$vr_ret"
@@ -7312,7 +7322,7 @@ validate_logfile()  # validate existence and ownership of logFile
 { _logFile_owner_uid=""; _logFile_group_gid=""
   _user_uid=""; _user_gid=""
   _vl_msg=""
-  _env_LOGGING="$LOGGING"        ### NOTE: turning off logging until logFile is validated ###
+  _vl_saved_LOGGING="$LOGGING"        ### NOTE: turning off logging until logFile is validated ###
   LOGGING="$FALSE"
   j_msg "-${info}" -n -m "looking for logFile [${logFile}]"
   if [ ! -f "${logFile}" ] ; then
@@ -7323,18 +7333,18 @@ validate_logfile()  # validate existence and ownership of logFile
       case "$answer" in
         [yY]*)
           if fix_logfile; then
-            LOGGING="$_env_LOGGING"
-            unset -v _env_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
+            LOGGING="$_vl_saved_LOGGING"
+            unset -v _vl_saved_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
             return 0
           else
-            LOGGING="$_env_LOGGING"
-            unset -v _env_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
+            LOGGING="$_vl_saved_LOGGING"
+            unset -v _vl_saved_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
             return 1
           fi
           ;;
         *)
-          LOGGING="$_env_LOGGING"
-          unset -v _env_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
+          LOGGING="$_vl_saved_LOGGING"
+          unset -v _vl_saved_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
           return 1
           ;;
       esac
@@ -7346,7 +7356,7 @@ validate_logfile()  # validate existence and ownership of logFile
       if [ -w "$logFile" ]; then
           # the file is writable - done here; all good
           handle_result 0 "yes" "no" "$notice" || :
-          LOGGING="$_env_LOGGING"
+          LOGGING="$_vl_saved_LOGGING"
           return 0
       else
           # not writable - figure out what can be done about that
@@ -7377,24 +7387,24 @@ validate_logfile()  # validate existence and ownership of logFile
       case "$answer" in
         [yY]*)
           if fix_logfile; then
-            LOGGING="$_env_LOGGING"
-            unset -v _env_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
+            LOGGING="$_vl_saved_LOGGING"
+            unset -v _vl_saved_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
             return 0
           else
-            LOGGING="$_env_LOGGING"
-            unset -v _env_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
+            LOGGING="$_vl_saved_LOGGING"
+            unset -v _vl_saved_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
             return 1
           fi
           ;;
         *)
-          LOGGING="$_env_LOGGING"
-          unset -v _env_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
+          LOGGING="$_vl_saved_LOGGING"
+          unset -v _vl_saved_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
           return 1
           ;;
       esac
   fi # existence
-  LOGGING="$_env_LOGGING"
-  unset -v _env_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
+  LOGGING="$_vl_saved_LOGGING"
+  unset -v _vl_saved_LOGGING _logFile_owner_uid _logFile_group_gid _user_uid _user_gid _vl_msg
   return 0
 }
 # @usage validate_logfile
@@ -7447,7 +7457,10 @@ validate_file()  # validate or create status file $1 - writable/owned by user
   _vf_dir_to_validate="${_vf_file_to_validate%/*}"   #equivalent to dirname, but w/o subshell function call
   # just in case the file is in the current directory (name passed w/o path)
   [ "$_vf_dir_to_validate" = "$_vf_file_to_validate" ] && _vf_dir_to_validate="."
-  validate_dir "$_vf_dir_to_validate"
+  if ! validate_dir "$_vf_dir_to_validate"; then
+    unset -v _vf_file_to_validate _vf_dir_to_validate _vf_rc
+    return 1
+  fi
   j_msg "-${info}" -m -n "validating file $_vf_file_to_validate"
   if [ -w "${_vf_file_to_validate}" ] ; then
     handle_result $TRUE "valid" "" "$info" || :
@@ -7958,7 +7971,7 @@ run_sequence() # (POSIX) run command sequence; $1=status_file, $2=start, $3=stop
         separator "$PN" "(step [$_rs_step]: $_rs_desc)"
         j_msg "-${notice}" -p -M "$idx_hammer" "${BCon}Executing step [${Mon}$_rs_step${BCon}]: ${BYon}${_rs_clean_cmd}${Boff}"
         # eval expands variables inside the string
-        eval "$_rs_cmd"; _rs_result=$?
+        _rs_result=0; eval "$_rs_cmd" || _rs_result=$?
         ### don't die - let the calling script decide what to do based on return
         ### handle_result $_rs_result || die "failed to execute step [$_rs_step]: $_rs_clean_cmd"
         # display/log result and set bit in _rs_rc status binary bitmask
