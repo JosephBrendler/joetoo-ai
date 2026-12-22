@@ -54,3 +54,6 @@ integration/script_header_joetoo_uiassets
 integration/script_header_joetoo_unicode
 tests/integration-candidate.py
 evidence/step9c-integration-baseline.md
+tests/focused.sh
+docs/reporting-policy.md
+evidence/step9c4-focused.md

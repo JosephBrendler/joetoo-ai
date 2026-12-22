@@ -1,9 +1,19 @@
 # Joetoo AAR integration
 
 The active Step 9 source is the [integrated candidate](integration/README.md).
-The maintainer imported all six files in `b94da41`. Read the
-[baseline and open findings](evidence/step9c-integration-baseline.md) before
-changing the header. Corrective work and full qualification are pending.
+The [final 9C.4 evidence](evidence/step9c4-focused.md#final-native-run-on-gmki91)
+records native lint, 88 focused passes and the ksh warning review.
+Review and sign the checkpoint before
+[9D qualification](QUALIFICATION.md#9d-acceptance-record). See [HANDOFF](HANDOFF.md).
+
+## Where to start
+
+- **Writing a script?** Follow the [access check](docs/reporting-policy.md#start-with-one-access-check)
+  and look up [published results](docs/reporting-policy.md#published-results-by-function).
+- **Changing the header?** Review [result ownership](ARCHITECTURE.md#how-a-call-publishes-results)
+  and the [interface contract](CONTRACT.md#results-and-ownership).
+- **Preparing a release?** Review the [proposed documentation layout](evidence/step9c4-focused.md#publication-review)
+  before selecting files for the shared header.
 
 ## Standalone reference
 

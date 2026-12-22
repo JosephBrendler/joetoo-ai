@@ -8,7 +8,37 @@ earlier tests from the six files in version control. Start with the
 separately. Setting TEST_HEADER_DIR alone still permits the standalone
 overlay and cannot prove which implementation passed.
 
-### 9C.4 coverage to add
+### 9C.4 focused run
+
+Run from the project root after verifying the patch. Bash pipefail retains
+the driver failure if tee succeeds. A complete run prints eight smoke passes
+and 80 case passes. Inspect warnings in the retained log.
+
+```bash
+(
+    set -euo pipefail
+    export LC_ALL=C.UTF-8 GIT_PAGER=cat PAGER=cat
+    sha256sum --quiet -c evidence/SHA256SUMS
+    log=$(mktemp -d evidence/run.9c4.XXXXXX)/focused.log
+    printf 'Evidence %s\n' "$log"
+    {
+        git --no-pager rev-parse HEAD
+        sha256sum integration/script_header_joetoo* integration/joetoo_cli_example
+        sha256sum tests/integration-candidate.py tests/focused.sh
+        python3 -B tests/integration-candidate.py --focused
+    } 2>&1 | tee "$log" | grep -v 'is slower than'
+    [[ $(grep -c '^PASS ' "$log") -eq 88 ]]
+    sha256sum --quiet -c evidence/SHA256SUMS
+)
+
+# End of commands
+
+```
+
+For individual failures append one shell name to --focused. A subset cannot
+close the native gate. See the [record](evidence/step9c4-focused.md) for
+the separation between fixtures and native results. Keep the following
+coverage goals through 9D.
 
 - Cover action success and failure crossed with delivery success and failure.
   Assert the action's return, the caller's decision, the mask and detail
@@ -21,6 +51,26 @@ overlay and cannot prove which implementation passed.
 - Mock device selection, mount, unmount and unlock. Check unset values,
   prompt fallback, later candidates, aggregate failure and cleanup.
   Test refusal with an inert sentinel and no path to real device writes.
+
+### Carrying 9C.4 evidence forward
+
+The [native record](evidence/step9c4-focused.md#native-run-on-gmki91)
+identifies six sources and two test files. Compare their hashes with
+the signed checkpoint. The [guide verification](evidence/step9c4-focused.md#guide-verification-on-gmki91)
+rechecked sh and Bash. It supplies no additional eight-shell run. If an
+executable input changes, record new identities and rerun affected checks.
+Use the [final run](evidence/step9c4-focused.md#final-native-run-on-gmki91)
+for the revised test hashes and warning dispositions. From the project
+root, check the fixture against the integrated definitions.
+
+```sh
+shellcheck -x -P "$PWD/integration" -s sh tests/focused.sh
+validate_scripts -l tests/integration-candidate.py
+```
+
+The Python driver prepares a private HOME and working directory per case.
+Run the driver above for execution. Do not launch the fixture directly.
+Group multiline ksh diagnostics before counting arithmetic advice.
 
 ### 9D acceptance record
 

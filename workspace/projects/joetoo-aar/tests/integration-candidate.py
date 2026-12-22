@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# pylint: disable=invalid-name
 # Copyright 2026 Joseph Brendler
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Run isolated smoke checks on a trusted integrated header. No standalone overlay."""
@@ -95,7 +96,33 @@ def inspect_candidate():
     return result
 
 
-def check_shell(name, files):
+def check_focused(name, folder, env):
+    """Use a new shell and private working directory for each fault."""
+    source = (PROJECT / "tests/focused.sh").read_bytes()
+    record = f"{hashlib.sha256(source).hexdigest()}  tests/focused.sh"
+    if (PROJECT / "evidence/SHA256SUMS").read_text().splitlines().count(record) != 1:
+        raise SystemExit("Check reviewed inventory for tests/focused.sh")
+    for case in ("bare", "guarded", "progress", "confirmation", "discovery", "selection",
+                 "rotation", "validators", "config", "wrappers"):
+        home = folder.parent / case
+        home.mkdir()
+        (home / "fixture-only").touch()
+        shutil.copytree(folder, home / "integration")
+        (home / "probe").write_bytes(source)
+        settings = dict(env, HOME=str(home), JOETOO_HEADER_DIR=str(home / "integration"))
+        result = subprocess.run(SHELLS[name] + ["./probe", case], cwd=home, env=settings,
+                                timeout=30, stdin=subprocess.DEVNULL, capture_output=True,
+                                check=False)
+        code, marker = (37, b"armed") if case == "bare" else (0, f"PASS {case}".encode())
+        # Configuration may emit a single carriage return before its marker.
+        output = result.stdout.removeprefix(b"\r") if case == "config" else result.stdout
+        if result.returncode != code or result.stderr or output != marker + b"\n":
+            raise SystemExit(f"{name} {case} exit={result.returncode} "
+                             f"stdout={result.stdout!r} stderr={result.stderr!r}")
+        print(f"PASS {name} {case} exit={code}", flush=True)
+
+
+def check_shell(name, files, focused):
     """Keep each shell's home, command sequence and progress files private."""
     argv = SHELLS[name]
     if not shutil.which(argv[0]):
@@ -105,8 +132,14 @@ def check_shell(name, files):
         folder.mkdir()
         for filename, data in files.items():
             (folder / filename).write_bytes(data)
-        env = dict(HOME=tmp, PATH="/usr/bin:/bin", LC_ALL="C.UTF-8", TERM="xterm-256color",
-                   JOETOO_HEADER_DIR=str(folder), JOETOO_FORCE_RELOAD="0")
+        env = {
+            "HOME": tmp,
+            "PATH": "/usr/bin:/bin",
+            "LC_ALL": "C.UTF-8",
+            "TERM": "xterm-256color",
+            "JOETOO_HEADER_DIR": str(folder),
+            "JOETOO_FORCE_RELOAD": "0",
+        }
         for label, args in [("syntax " + key, ["-n", str(folder / key)]) for key in files] + [
                 ("smoke", ["-c", PROBE])]:
             result = subprocess.run(argv + args, cwd=tmp, env=env, timeout=30,
@@ -123,18 +156,22 @@ def check_shell(name, files):
                 raise SystemExit(f"{name} {label} exit={result.returncode} "
                                  f"stdout={result.stdout!r} stderr={result.stderr!r}")
         print(f"PASS {name} syntax and integrated smoke", flush=True)
+        if focused:
+            check_focused(name, folder, env)
 
 
 def main():
     """Default to all eight invocations. Missing interpreters are explicit failures."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("shells", nargs="*", help="default: " + " ".join(SHELLS))
-    selected = parser.parse_args().shells or list(SHELLS)
+    parser.add_argument("--focused", action="store_true", help="add isolated 9C.4 cases")
+    options = parser.parse_args()
+    selected = options.shells or list(SHELLS)
     if any(name not in SHELLS for name in selected):
         parser.error("choose from " + " ".join(SHELLS))
     files = inspect_candidate()
     for name in selected:
-        check_shell(name, files)
+        check_shell(name, files, options.focused)
 
 
 if __name__ == "__main__":

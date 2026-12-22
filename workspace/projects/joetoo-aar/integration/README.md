@@ -45,7 +45,7 @@ copies the files to a temporary directory per shell, and parses each file.
 It sources the main header with a fresh environment and an explicit absolute
 `JOETOO_HEADER_DIR`. It checks RGB bytes, simulated refusal, action masks,
 injected reporting failure and progress-file isolation. It never invokes the
-example's main program or wipe, mount or unlock operations. Unexpected stderr,
+example's main program or wipe, mount or unlock operations. Successful ksh syntax warnings are retained for review. Unexpected runtime stderr,
 missing interpreters and missing completion markers fail the check.
 
 For a native CLI demonstration, use an isolated test system. The example can
@@ -54,6 +54,13 @@ read configuration, change file ownership and rotate logs. Set
 `JOETOO_ENVIRONMENT_ALREADY_SOURCED` and set `JOETOO_FORCE_RELOAD=0`
 (Joetoo TRUE). Verify the printed header path before attributing results.
 Running the example from this directory alone still defaults to /usr/sbin.
+
+## Focused checks
+
+Add `--focused` to the driver invocation for Step 9C.4. See the
+[case record](../evidence/step9c4-focused.md) and
+[qualification procedure](../QUALIFICATION.md). The shell probe belongs
+to the driver and requires its temporary fixture.
 
 ## Custody
 

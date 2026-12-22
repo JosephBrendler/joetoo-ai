@@ -1,4 +1,11 @@
-# Reporting family design for PR #44
+# j_aar reporting family architecture
+
+For Step 9, see the [integrated header](integration/script_header_joetoo).
+The [caller guide](docs/reporting-policy.md#start-with-one-access-check)
+traces a single access check from the command through the reporter to
+the application. Its [result tables](docs/reporting-policy.md#published-results-by-function)
+identify the globals owned by each function. The architecture below
+originated in PR #44.
 
 The [candidate](aar.sh) implements the [development contract](CONTRACT.md).
 The earlier interface is preserved in the [historical contract](evidence/step7f-pre-interface-contract-2026-12-19.md). The revised independently
@@ -31,6 +38,35 @@ retain operational decisions. See [source conventions](REFERENCES.md).
 4. The caller saves independent results before the next invocation and
    decides whether to continue, recover, retry or terminate. A stopped
    service remains stopped even when its status message failed.
+
+## How a call publishes results
+
+The synchronous call returns one shell status. Each public function also
+owns a small set of globals. The [caller guide](docs/reporting-policy.md#published-results-by-function)
+defines all 17 fields and shows when to save them. The
+[contract](CONTRACT.md#results-and-ownership) governs their interpretation.
+
+| Owner | Shell status | Other results published by that owner |
+| --- | --- | --- |
+| `j_aar` | `aar_ret` | `aar_action_rc`, `aar_expected_rc`, `aar_announce_rc`, `aar_result_line_rc`, `aar_report_ret`, `aar_report_fault`, `aar_detail` |
+| `handle_result` | `hr_ret` | `hr_action_rc`, `hr_rs_ret`, `hr_text_rc`, `hr_detail` |
+| `right_status` | `rs_ret` | `rs_detail` |
+| `decode_right_status` | `drs_ret` | `drs_detail` |
+
+On an ordinary call, `j_aar` saves the command status before any report
+can replace it. The selected reporter supplies a mask and detail from the
+same invocation. With descriptive output these come from `handle_result`.
+With indicator-only output they come directly from `right_status`. In
+either case the caller can read the same `aar_*` fields. Reading `hr_*`
+after an indicator-only call can expose a previous command's results.
+
+The wrapper checks the reporter's action bit against the saved command
+outcome. A disagreement still counts as a fault when a child corrected
+the bit and recorded detail 1024. Announcement failures are independent.
+For example, a successful action and a failed opening announcement can
+produce `aar_ret=1` with both `aar_action_rc=0` and `aar_report_ret=0`.
+The application can then repair the presentation without repeating the
+action. See the [worked cases](docs/reporting-policy.md#read-the-four-numbers-together).
 
 ## Diagnostic ownership
 
