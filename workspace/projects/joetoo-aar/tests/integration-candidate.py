@@ -111,6 +111,13 @@ def check_shell(name, files):
                 ("smoke", ["-c", PROBE])]:
             result = subprocess.run(argv + args, cwd=tmp, env=env, timeout=30,
                                     stdin=subprocess.DEVNULL, capture_output=True, check=False)
+            # ksh -n emits optimization advice even on successful parses.
+            # Preserve those diagnostics without rejecting valid POSIX code.
+            if name == "ksh" and label.startswith("syntax ") and not result.returncode:
+                if result.stderr:
+                    print(f"ksh {label} warnings", flush=True)
+                    print(result.stderr.decode(errors="replace"), end="", flush=True)
+                continue
             if result.returncode or result.stderr or (
                     label == "smoke" and not result.stdout.endswith(b"PASS integrated smoke\n")):
                 raise SystemExit(f"{name} {label} exit={result.returncode} "
