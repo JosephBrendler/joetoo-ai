@@ -2527,8 +2527,8 @@ smart_wrap_n() # (POSIX) wordwrap string $1 current col, $2 = l_margin, remainde
           else
             # The current word wont fit between smart_wrap_n's margins, so we have to
             # slice it and put remainder back in the stack of words for next loop
-            # use printf with format string '%.*s' (. [precision] for string is lenght) * means take arg1
-            _sw_slice=$(printf '%.*s' "$_sw_slice_len" "$_sw_x_peak")
+            # Use the computed numeric precision because yash rejects star precision.
+            _sw_slice=$(printf "%.${_sw_slice_len}s" "$_sw_x_peak")
             _sw_remainder="${_sw_x_peak#"${_sw_slice}"}"
             shift                                          # remove the big word from the stack
 #            printf '%b' "$_sw_slice"                       # print the slice
@@ -2549,8 +2549,8 @@ smart_wrap_n() # (POSIX) wordwrap string $1 current col, $2 = l_margin, remainde
         # of words to be printed.
           # The current word wont fit between smart_wrap_n's margins, so we have to
           # slice it and put remainder back in the stack of words for next loop
-          # use printf with format string '%.*s' (. [precision] for string is lenght) * means take arg1
-          _sw_slice=$(printf '%.*s' "$_sw_slice_len" "$_sw_x_peak")
+          # Use the computed numeric precision because yash rejects star precision.
+          _sw_slice=$(printf "%.${_sw_slice_len}s" "$_sw_x_peak")
           _sw_remainder="${_sw_x_peak#"${_sw_slice}"}"
           shift                                          # remove the big word from the stack
 #          printf '%b' "$_sw_slice"                       # print the slice
@@ -2572,8 +2572,8 @@ smart_wrap_n() # (POSIX) wordwrap string $1 current col, $2 = l_margin, remainde
         else
           # The current word wont fit between smart_wrap_n's margins, so we have to
           # slice it and put remainder back in the stack of words for next loop
-          # use printf with format string '%.*s' (. [precision] for string is lenght) * means take arg1
-          _sw_slice=$(printf '%.*s' "$_sw_slice_len" "$_sw_x_peak")
+          # Use the computed numeric precision because yash rejects star precision.
+          _sw_slice=$(printf "%.${_sw_slice_len}s" "$_sw_x_peak")
           _sw_remainder="${_sw_x_peak#"${_sw_slice}"}"
           shift                                          # remove the big word from the stack
 #          printf '%b' "$_sw_slice"                       # print the slice

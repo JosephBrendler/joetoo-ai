@@ -2,24 +2,21 @@
 
 ## Current checkpoint
 
-On `task/joetoo-aar-upstream-integration`, the last reported pushed
-revision is `37f7ef2` (9C.3). Work in [integration](integration/README.md).
-The [final 9C.4 run](evidence/step9c4-focused.md#final-native-run-on-gmki91)
-passed contextual ShellCheck, native Python lint and all 88 focused gates.
-The ksh review accounted for all 292 syntax warnings. Keep the POSIX
-arithmetic and the intentional grep anchor. No header edit is needed.
+Step 9C.4 was signed and pushed at `d5c90de` on
+`task/joetoo-aar-upstream-integration`. Work in [integration](integration/README.md).
+The [native 9D run](QUALIFICATION.md#9d-native-diagnostics) exposed a yash
+failure rendering metadata. The proposed change covers three long-word
+slices only. The wider experiment is excluded. Step 9D remains open.
 
 ## Next actions
 
-1. **Sign the 9C.4 checkpoint after review.** Verify both inventories and
-   review the staged diff including the caller guide, focused evidence
-   and shell test. Match all six integrated files and both tests to the
-   final run. Requalify changes to executable inputs. Record the signed
-   revision after pushing.
-2. **9D.** Run [integrated qualification](QUALIFICATION.md#9d-acceptance-record)
-   against that revision on gmki91. Preserve logs locally and record
-   failures, missing tools and unexpected diagnostics separately. Stop on
-   source drift. Keep standalone results separate. See [scope](SCOPE.md).
+1. Verify the narrow candidate against the original Bash pages, exercise
+   long words and retain native results. Keep section ownership and Unicode
+   width work separate. Leave upstream files under maintainer control.
+2. After review and a signed checkpoint, pin the runner to the new revision,
+   inventory and header. Verify extraction ranges. Repeat the 131 records,
+   native lint and interactive visual review on gmki91. Retain raw diagnostics
+   and review each exception before [9D acceptance](QUALIFICATION.md#9d-acceptance-record).
 3. **9E.** Compare with upstream 1.0.17 (`eb473e73`) and review intervening
    changes. Select source and [publication documents](evidence/step9c4-focused.md#publication-review)
    separately. Preserve CUF and legacy d_do. Verify parity, consumers and

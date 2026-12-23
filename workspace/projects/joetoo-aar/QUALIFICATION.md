@@ -533,3 +533,53 @@ The cursor integration test verifies actual bytes and an injected status
 passed in Bash POSIX mode. The arithmetic change at lines 3823 and 3830
 also let dash pass in an isolated header copy. The zsh header parse block
 at line 1304 remains. The native checkpoint above records the subsequent reruns.
+
+## 9D native diagnostics
+
+Maintainer evidence from gmki91 on 2026-12-22, C.UTF-8, Python 3.14.10.
+The clean input was d5c90de8dbbc9d47bd80c10fceb8e3ad47024165.
+The header SHA-256 was
+`88cbb5c2871be8dc95cf5d2bc8bb983a037a1c032242890de87b242a96101389`.
+Contextual ShellCheck passed and validate_scripts 1.0.28 reported
+10.00/10 on tests/integration-candidate.py. The project and upstream
+inventories passed the subsequent read-only check.
+
+### Initial matrix
+
+The local summary is `evidence/run.9d-summary.JoGZPN/qualification.log`.
+In `evidence/run.9d.sd3u6rr1` there were 121 PASS, 9 REVIEW and 1 FAIL.
+Eight suite reviews contained the expected usage pairs (18 per invocation)
+and one literal missing command each. The zsh suite and direct log fault
+also reported the deliberately absent log path. These diagnostics match
+the negative tests. The focused and consumer groups passed. Keep their
+nested checks separate from the 131 records. sh and bash share a binary.
+
+yash 2.61 rejected the star conversion while rendering j_aar. It produced
+11 pages, including a 2090-byte j_aar page versus 2170 in Bash. CUF and
+d_do_argv were absent. In `evidence/run.9d-yash.wacf8foo`, replacing
+star precision at the three smart_wrap_n slices produced temporary header
+`a370adaa1bea42ad07adfce31835d09cf43abe8187dd6246203d0d2e7af240c0`.
+Bash and yash exited zero with empty stderr. All 13 pages matched the
+initial Bash pages byte for byte. The proposed header updates only three
+comments beyond that experiment.
+
+### Wider probe excluded
+
+In `evidence/run.9d-printf.f2gpofg7` the ten-site experiment
+`3add9b5642d75230d5ca72e40bfcb8c97f81a194f48914cf4f18c617d16ee075`
+passed 29 of 32 checks. All eight invocations passed metadata, boxes
+and ASCII wrapping. Width results require separate investigation.
+
+- ksh and mksh stopped at the first accented sample with character
+  constant diagnostics. Original width runs also failed. The ksh trace
+  points at the first-byte conversion, upstream of the modified slices.
+- yash timed out after the accented sample. The probe skipped the original
+  on timeout, so regression status is unknown. Compare original and candidate
+  under separate per-sample time limits before assigning a cause.
+- zsh passed its own baseline comparison but differed from Bash.
+
+Separate follow-up belongs with the header package. Record the proposed
+section and subsection tags in its ISSUE_tracker. Keep the existing banner
+in the reference pages until toc and summarize_header handle ownership.
+No Unicode retuning, heading migration, upstream edit, visual acceptance
+or release approval follows from this run.

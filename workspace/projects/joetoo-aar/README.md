@@ -3,8 +3,8 @@
 The active Step 9 source is the [integrated candidate](integration/README.md).
 The [final 9C.4 evidence](evidence/step9c4-focused.md#final-native-run-on-gmki91)
 records native lint, 88 focused passes and the ksh warning review.
-Review and sign the checkpoint before
-[9D qualification](QUALIFICATION.md#9d-acceptance-record). See [HANDOFF](HANDOFF.md).
+Step 9D remains open. See the [native results and wrapping correction](QUALIFICATION.md#9d-native-diagnostics)
+and [next steps](HANDOFF.md).
 
 ## Where to start
 
