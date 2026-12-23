@@ -91,7 +91,7 @@ met expectations, all 104 metadata pages matched, native lint passed
 and the maintainer confirmed visual behavior. Nine intentional stderr
 records were reviewed. Step 9D closed at `99d8cb1`. This acceptance applies to the earlier
 source identity. Upstream reconciliation, release checks and QEMU
-remain outstanding; the 9E.2 emit correction requires requalification.
+remain outstanding; the 9E correction was subsequently requalified (see below).
 
 ## Step 8 to Step 9 — 2026-12-20
 
@@ -597,9 +597,12 @@ or release approval follows from this run.
 
 The [9E.2 record](evidence/step9e2-emit-correction.md) documents the
 maintainer's correction to the inherited message engine and preliminary
-checks. The header is now `2c0c362a00875f8eefd24446140fcc35ccf206cf32a1286119d5224237c28cc7`.
-Do not carry forward 9D runtime acceptance by source identity: the engine
-has changed. The preliminary checkpoint is not permission to transfer.
+checks. The supplemental screen-pipeline correction followed at
+`f17e9d7`, with inventory synchronized at `d9c7fe5`. The
+[9E.5 native record](evidence/step9e5-native-2026-12-23.md) records
+requalification rather than carrying forward the 9D result by assumption.
+The accepted integrated header SHA-256 is
+`381479d6c70f310d8ff275a058244e11996e1773e21e6876a41edb529e352d39`.
 
 ### 9E.3 direct emission qualification
 
@@ -640,8 +643,17 @@ pins before asserting consumer coverage.
 
 ### 9E.5–9E.6 acceptance and transfer
 
-Record native evidence and the exact accepted source identities.
-Only then select the curated upstream source and publication documents,
+**Native qualification passed on 2026-12-23 at `d9c7fe5`.**
+The [9E.5 record](evidence/step9e5-native-2026-12-23.md) documents
+368 direct, 144 real propagation and 131 regression records, all
+meeting expectations. The 121 REVIEW dispositions are explained
+(including deliberate faults and inherited limits), with zero FAIL.
+All 88 focused gates and 104 metadata pages matched; contextual
+ShellCheck, native Python lint and maintainer visual review passed.
+Preserve the exact qualified executable inputs through the evidence-only
+checkpoint. No new upstream transfer is implied.
+
+At 9E.6 select the curated upstream source and publication documents,
 preserving intervening maintainer changes. Verify source parity,
 consumers and terminal appearance after the transfer. SHJ-001 may be
 resolved only after real emission and caller propagation are established.

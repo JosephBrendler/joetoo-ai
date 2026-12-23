@@ -70,12 +70,15 @@ It resolves the initial yash metadata failure and records the terminal
 review. Preserve that evidence at its original source identity.
 
 The maintainer's [9E.2 correction](../evidence/step9e2-emit-correction.md)
-changes only the inherited emit function and its metadata. The current
-integrated header identity is
-`2c0c362a00875f8eefd24446140fcc35ccf206cf32a1286119d5224237c28cc7`.
-The native syntax and inventory checks are preliminary; the
-[9E gates](../QUALIFICATION.md#9e-emit-correction) require direct
-emission tests and full AAR regression before upstream transfer.
+and supplemental screen-pipeline correction change only inherited emit
+and its metadata. The [9E.5 native record](../evidence/step9e5-native-2026-12-23.md)
+qualifies the integrated header at `d9c7fe5`, SHA-256
+`381479d6c70f310d8ff275a058244e11996e1773e21e6876a41edb529e352d39`.
+Direct emission, real AAR propagation, integrated regression, lint and
+terminal checks passed on the eight native shell invocations (terminal
+appearance reviewed separately). This qualifies the candidate, not a
+transferred or installed upstream package. Reconcile and verify transfer
+at 9E.6 before packaging.
 
 ## Custody
 

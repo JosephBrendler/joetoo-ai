@@ -2,41 +2,36 @@
 
 ## Current checkpoint
 
-Step 9D closed at `99d8cb1` on
-`task/joetoo-aar-upstream-integration`. Its [native record](evidence/step9d-native-2026-12-22.md)
-covers the earlier header (`062e72c`), not the newly corrected source.
-During 9E upstream reconciliation, review of SHJ-001 exposed loss of
-reporting failures inside the inherited `emit()` engine. The maintainer
-corrected the integrated header; see [9E.2 evidence](evidence/step9e2-emit-correction.md).
-Syntax checks, source review and both checksum inventories passed.
-The correction is preliminary, not native runtime acceptance.
-The current header SHA-256 is
-`2c0c362a00875f8eefd24446140fcc35ccf206cf32a1286119d5224237c28cc7`.
+Step 9E.3–9E.4 native qualification passed on gmki91 at
+`d9c7fe5049746aecf42ccc475b5a5c1180c839d2` on
+`task/joetoo-aar-upstream-integration`. The [9E.5 native record](evidence/step9e5-native-2026-12-23.md)
+records 643 top-level results (522 PASS, 121 explained REVIEW, zero FAIL),
+104 matching metadata pages, 88 focused gates, native lint and the
+maintainer's terminal acceptance. The current header SHA-256 is
+`381479d6c70f310d8ff275a058244e11996e1773e21e6876a41edb529e352d39`.
+The earlier [9D record](evidence/step9d-native-2026-12-22.md) and
+[preliminary 9E.2 record](evidence/step9e2-emit-correction.md) remain
+historical at their original source identities.
 
 ## Next actions
 
-1. **9E.2 checkpoint (maintainer).** Review the evidence-only patch
-   alongside the existing header changes, verify both inventories,
-   and sign and push the checkpoint. No upstream changes.
-2. **9E.3.** Exercise the actual corrected `emit()` across the eight
-   native invocations: permitted/suppressed destinations, log bytes,
-   single and combined faults, classifier and pipeline errors, and
-   bare/guarded errexit. Retain raw output locally. See the
-   [qualification gates](QUALIFICATION.md#9e-emit-correction).
-3. **9E.4.** Qualify real AAR propagation, reviewing `hr_text_rc`,
-   masks, detail and action status. Repeat the 9D integrated matrix,
-   lint, metadata and terminal checks with refreshed pins and extraction
-   ranges; review consumer pins and any changed diagnostics.
-4. **9E.5–9E.6.** Record acceptance, then reconcile the six source
-   files and separate [publication documents](evidence/step9c4-focused.md#publication-review)
-   against the current upstream 1.0.17 baseline and intervening
-   maintainer changes. Preserve CUF and legacy d_do. Transfer only
-   reviewed files; verify parity and consumers before tarup.
-   The maintainer owns upstream changes.
-5. **Step 10.** Prepare the ebuild via ebup and qualify the installation.
+1. **9E.5 checkpoint (maintainer).** Review and apply the evidence-only
+   patch; verify both inventories, unchanged sources/tests and expected
+   documentation paths; sign and push. No upstream change.
+2. **9E.6 curated transfer (maintainer).** Reconcile all six qualified
+   source files and the separate [publication documents](evidence/step9c4-focused.md#publication-review)
+   against the upstream 1.0.17 baseline and intervening maintainer edits.
+   Preserve CUF, legacy d_do, upstream config/stub changes and unrelated
+   package cleanup. Review the draft graphic before publication.
+   Resolve SHJ-001 in the upstream tracker only after the corresponding
+   corrected source is transferred and verified. Verify byte parity,
+   consumers and visual behavior before tarup. The maintainer owns all
+   upstream changes.
+3. **Step 10.** Prepare the ebuild via ebup and qualify installation.
    Require QEMU-backed initramfs checks before affected production use.
-   Section tags, wider Unicode work and general j_msg error propagation
-   remain separate maintenance items unless a concrete blocker emerges.
+   Keep structural metadata tags, wider Unicode work, the mksh external
+   printf limit, and general j_msg error propagation as separate
+   maintenance matters unless a concrete blocker emerges.
 
 ## Earlier evidence and boundaries
 

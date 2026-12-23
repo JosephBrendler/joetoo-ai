@@ -6,9 +6,13 @@ records native lint, 88 focused passes and the ksh warning review.
 The [9D native record](evidence/step9d-native-2026-12-22.md) reports
 122 PASS, nine explained REVIEW records and zero failures at `062e72c`.
 Metadata parity and terminal qualification passed; that checkpoint is closed.
-Step 9E is now at the preliminary [emit correction](evidence/step9e2-emit-correction.md)
-checkpoint. The new header has not yet passed the runtime matrix.
-See [qualification](QUALIFICATION.md#9e-emit-correction) and [next steps](HANDOFF.md).
+The supplemental [9E.5 native record](evidence/step9e5-native-2026-12-23.md)
+qualifies the corrected integrated header at `d9c7fe5`: 643 records met
+expectations (522 PASS, 121 explained REVIEW, zero FAIL), 104 metadata
+pages, 88 focused gates, native lint and terminal appearance passed.
+The evidence checkpoint precedes curated upstream transfer, not release
+or installation acceptance. See [qualification](QUALIFICATION.md#9e-emit-correction)
+and [next steps](HANDOFF.md).
 
 ## Where to start
 

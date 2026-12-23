@@ -77,8 +77,12 @@ classification, filtering or write failure. Multiple bits can coexist.
 Zero denotes successful emission or intentional suppression.
 The subshell isolates scratch variables and shell-option changes;
 its return status is the explicit result, not a published global.
-The inherited log pipeline now enables pipefail only when reporting
-policy authorizes logging. Its supported shell set must be qualified.
+The corrected engine enables pipefail before screen and log pipelines.
+For screen streams, printf produces the output and cat writes to the
+selected destination. This avoids observed ksh builtin printf failure
+contaminating subsequent output; log pipelines retain their cat/tr sinks
+and guarded trailing newline. Shell-option changes remain confined to
+the subshell. All eight native invocations passed the direct checks.
 
 Do not OR the raw engine result directly into an AAR report byte:
 the bits belong to different contracts. `handle_result()` captures
@@ -88,7 +92,8 @@ a recoverable text failure. The action outcome remains independent.
 The `j_aar()` wrapper owns the caller-facing aggregate and the
 separate action and reporting results described above. The
 [preliminary correction record](evidence/step9e2-emit-correction.md)
-distinguishes the new engine contract from tested caller propagation.
+documents the new engine contract; the [9E.5 native record](evidence/step9e5-native-2026-12-23.md)
+establishes real caller propagation and bounds the inherited limitations.
 General `j_msg()` aggregation across multiple emits and helper failures
 is separate follow-up work; no comprehensive error-propagation claim
 is made for it.
