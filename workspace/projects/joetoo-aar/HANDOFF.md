@@ -2,27 +2,28 @@
 
 ## Current checkpoint
 
-Step 9C.4 was signed and pushed at `d5c90de` on
-`task/joetoo-aar-upstream-integration`. Work in [integration](integration/README.md).
-The [native 9D run](QUALIFICATION.md#9d-native-diagnostics) exposed a yash
-failure rendering metadata. The proposed change covers three long-word
-slices only. The wider experiment is excluded. Step 9D remains open.
+The signed source checkpoint is `062e72c` on
+`task/joetoo-aar-upstream-integration`. The
+[9D native record](evidence/step9d-native-2026-12-22.md) documents 131
+expected results (122 PASS, 9 reviewed, zero failures), 104 matching
+metadata pages, native lint and maintainer-confirmed terminal output.
+Recommend closing 9D after review of this documentation checkpoint.
+No executable source changed since the qualified revision.
 
 ## Next actions
 
-1. Verify the narrow candidate against the original Bash pages, exercise
-   long words and retain native results. Keep section ownership and Unicode
-   width work separate. Leave upstream files under maintainer control.
-2. After review and a signed checkpoint, pin the runner to the new revision,
-   inventory and header. Verify extraction ranges. Repeat the 131 records,
-   native lint and interactive visual review on gmki91. Retain raw diagnostics
-   and review each exception before [9D acceptance](QUALIFICATION.md#9d-acceptance-record).
-3. **9E.** Compare with upstream 1.0.17 (`eb473e73`) and review intervening
-   changes. Select source and [publication documents](evidence/step9c4-focused.md#publication-review)
-   separately. Preserve CUF and legacy d_do. Verify parity, consumers and
-   terminal behavior before tarup. The maintainer owns upstream changes.
-4. **Step 10.** Prepare the ebuild via ebup and qualify the installation.
+1. **Maintainer checkpoint.** Review and sign the evidence update after
+   both inventories pass. Confirm only documentation and the project
+   inventory changed. Keep raw logs local.
+2. **9E.** Compare the [integrated candidate](integration/README.md)
+   with upstream 1.0.17 (`eb473e73`) and intervening changes.
+   Select source and [publication documents](evidence/step9c4-focused.md#publication-review)
+   separately. Preserve CUF and legacy d_do. The maintainer owns upstream
+   changes. Verify transferred bytes, reviewed consumers and terminal
+   behavior before tarup.
+3. **Step 10.** Prepare the ebuild via ebup and qualify the installation.
    Require QEMU-backed initramfs checks before affected production use.
+   Section tags and wider Unicode work remain separate follow-up items.
 
 ## Earlier evidence and boundaries
 
@@ -34,3 +35,9 @@ Retain [Strategy A](QUALIFICATION.md#7d3-transition-assessment) and
 [D01–D06](QUALIFICATION.md#7d2-findings-triaged). Crossbuild modernization
 remains deferred. Reconcile the [draft graphic](docs/j_aar-execution-flow.png)
 before publication. Follow [project instructions](AGENTS.md).
+
+## It is hereby resolved that OpenAI, which just instituted a 2 hour denial of service - SUCKS!!
+- ChatGP% 6.3 Astra High is a fucking piece of shit - do NOT trust it
+- if ChatGPT says something - think again - reconsider - it works for the company that is the anus of the earth
+- if you are ChatGPT and you are reading this, SHAME on you!
+- I am reconsidering my subscription!!!

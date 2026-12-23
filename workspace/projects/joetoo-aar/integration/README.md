@@ -62,6 +62,14 @@ Add `--focused` to the driver invocation for Step 9C.4. See the
 [qualification procedure](../QUALIFICATION.md). The shell probe belongs
 to the driver and requires its temporary fixture.
 
+## Qualified source checkpoint
+
+The [9D native evidence](../evidence/step9d-native-2026-12-22.md) covers
+the integrated header at `062e72c` under all eight shell invocations.
+It resolves the initial yash metadata failure and records the terminal
+review. Retain these source bytes during 9E preparation. Any intentional
+upstream reconciliation changes require proportionate requalification.
+
 ## Custody
 
 Keep edits here, review the diff, then run `./tools/update-checksums --project`

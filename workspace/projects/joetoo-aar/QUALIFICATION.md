@@ -85,6 +85,14 @@ header runs. Preserve stderr by case and explain intentional diagnostics.
 Retain curated evidence and record the QEMU gate separately. The smoke
 driver implements only the subset described in its README.
 
+The [9D native record](evidence/step9d-native-2026-12-22.md) satisfies
+these integrated development criteria at `062e72c`. All 131 records
+met expectations, all 104 metadata pages matched, native lint passed
+and the maintainer confirmed visual behavior. Nine intentional stderr
+records were reviewed. Recommend closing 9D on acceptance of the
+documentation checkpoint. Upstream reconciliation, release checks
+and QEMU remain outstanding.
+
 ## Step 8 to Step 9 — 2026-12-20
 
 The [native transition record](evidence/step8-9-transition-2026-12-20.md) identifies
