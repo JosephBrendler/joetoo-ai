@@ -3579,23 +3579,31 @@ emit() # (POSIX) consolidated message engine; subshell isolates scratch variable
   # modify printf format for newline, if needed
   if [ "$_NEWLINE" -eq 1 ]; then out_fmt="$fmt\n"; else out_fmt="$fmt"; fi
 
+  # Enable pipefail so failures at any stage of an output pipeline
+  # are reflected in its exit status.
+  #
+  # use printf as a pipeline producer and cat or tr as the
+  # destination writer; this avoids observed ksh builtin printf
+  # behavior in which a failed destination write can contaminate
+  # subsequent output to another stream
+  #
+  # shell option changes remain confined to the emit() (...) subshell
+  set -o pipefail
+
   # emit to stdout (if _STDOUT is enabled)
   if [ "$_PRINT_OK" ] && [ "$_STDOUT" -eq 1 ]; then
-    printf "$out_fmt" "$out" || emit_ret=$(( emit_ret | 1 << 1 ))   # set bit 1 (val 2) for stdout write error
+    printf "$out_fmt" "$out" | cat || emit_ret=$(( emit_ret | 1 << 1 ))   # set bit 1 (val 2) for stdout write error
   fi
 
   # emit to stderr (if _STDERR is enabled)
   if [ "$_PRINT_OK" ] && [ "$_STDERR" -eq 1 ]; then
-    printf "$out_fmt" "$out" >&2 || emit_ret=$(( emit_ret | 1 << 2 ))   # set bit 2 (val 4) for stderr write error
+    printf "$out_fmt" "$out" | cat >&2 || emit_ret=$(( emit_ret | 1 << 2 ))   # set bit 2 (val 4) for stderr write error
   fi
 
   # log to file (if _LOG) - note: I moved strip_ansi() and _translate_escapes into
   #   the filter pipeline now built as SED_LOG_FILTER by _precook_UI_assets (so if a newline is needed
   #   it must be added after SED_LOG_FILTER does its job
   if [ "$_LOG_OK" ]; then
-    # output streams below involve pipeline, so set -o pipefail ensures any part of pipeline failure is caught
-    set -o pipefail
-
     # tier 3 log filtering optimization (ASCII-only short-circuit)
     # [^ -~] is the character class for bytes not between <space> and <tilda> (0x20 - 0x7E)
     #   i.e. it defines the class of byte chars outside the printable ASCII range
@@ -3674,6 +3682,7 @@ EOF
 # @note  the return status represents reporting health, not action outcome
 # @note  multiple failure bits may be set simultaneously
 # @deps  timestamp(), get_severity(), SED_LOG_FILTER
+# @cont  printf, cat, grep, sed, tr; shell support for pipefail
 # @rule  PRINT and LOG decisions are made independently:
 # @rule    _PRINT_OK defaults to $TRUE; suppressed by _SILENCE or verbosity rules
 # @rule    _LOG_OK defaults to $TRUE; suppressed by missing LOG bit or loglevel rules
