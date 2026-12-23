@@ -2,28 +2,41 @@
 
 ## Current checkpoint
 
-The signed source checkpoint is `062e72c` on
-`task/joetoo-aar-upstream-integration`. The
-[9D native record](evidence/step9d-native-2026-12-22.md) documents 131
-expected results (122 PASS, 9 reviewed, zero failures), 104 matching
-metadata pages, native lint and maintainer-confirmed terminal output.
-Recommend closing 9D after review of this documentation checkpoint.
-No executable source changed since the qualified revision.
+Step 9D closed at `99d8cb1` on
+`task/joetoo-aar-upstream-integration`. Its [native record](evidence/step9d-native-2026-12-22.md)
+covers the earlier header (`062e72c`), not the newly corrected source.
+During 9E upstream reconciliation, review of SHJ-001 exposed loss of
+reporting failures inside the inherited `emit()` engine. The maintainer
+corrected the integrated header; see [9E.2 evidence](evidence/step9e2-emit-correction.md).
+Syntax checks, source review and both checksum inventories passed.
+The correction is preliminary, not native runtime acceptance.
+The current header SHA-256 is
+`2c0c362a00875f8eefd24446140fcc35ccf206cf32a1286119d5224237c28cc7`.
 
 ## Next actions
 
-1. **Maintainer checkpoint.** Review and sign the evidence update after
-   both inventories pass. Confirm only documentation and the project
-   inventory changed. Keep raw logs local.
-2. **9E.** Compare the [integrated candidate](integration/README.md)
-   with upstream 1.0.17 (`eb473e73`) and intervening changes.
-   Select source and [publication documents](evidence/step9c4-focused.md#publication-review)
-   separately. Preserve CUF and legacy d_do. The maintainer owns upstream
-   changes. Verify transferred bytes, reviewed consumers and terminal
-   behavior before tarup.
-3. **Step 10.** Prepare the ebuild via ebup and qualify the installation.
+1. **9E.2 checkpoint (maintainer).** Review the evidence-only patch
+   alongside the existing header changes, verify both inventories,
+   and sign and push the checkpoint. No upstream changes.
+2. **9E.3.** Exercise the actual corrected `emit()` across the eight
+   native invocations: permitted/suppressed destinations, log bytes,
+   single and combined faults, classifier and pipeline errors, and
+   bare/guarded errexit. Retain raw output locally. See the
+   [qualification gates](QUALIFICATION.md#9e-emit-correction).
+3. **9E.4.** Qualify real AAR propagation, reviewing `hr_text_rc`,
+   masks, detail and action status. Repeat the 9D integrated matrix,
+   lint, metadata and terminal checks with refreshed pins and extraction
+   ranges; review consumer pins and any changed diagnostics.
+4. **9E.5–9E.6.** Record acceptance, then reconcile the six source
+   files and separate [publication documents](evidence/step9c4-focused.md#publication-review)
+   against the current upstream 1.0.17 baseline and intervening
+   maintainer changes. Preserve CUF and legacy d_do. Transfer only
+   reviewed files; verify parity and consumers before tarup.
+   The maintainer owns upstream changes.
+5. **Step 10.** Prepare the ebuild via ebup and qualify the installation.
    Require QEMU-backed initramfs checks before affected production use.
-   Section tags and wider Unicode work remain separate follow-up items.
+   Section tags, wider Unicode work and general j_msg error propagation
+   remain separate maintenance items unless a concrete blocker emerges.
 
 ## Earlier evidence and boundaries
 

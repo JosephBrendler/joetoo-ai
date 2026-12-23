@@ -3398,8 +3398,9 @@ show_config() # (POSIX) show config with get_longest and display_vars
 # @note -----[ Section 6.a.: Logging/Messaging Engine/Protocol ]--------------------------------------------------------------
 
 
-emit() # (POSIX) consolidated msg engine in subshell isolates positional parameters
-( emit_ret=0; mask=$1; shift  # first positiona parameter is the bitmask
+emit() # (POSIX) consolidated message engine; subshell isolates scratch variable state
+( emit_ret=0; mask=$1; shift  # first positional parameter is the bitmask
+  _emit_filter_rc=0   #.......# to determine if lines require filtering
   _PRINT_OK="$TRUE"; _LOG_OK="$TRUE"  # default actions
   # extract boolean flags using bitwise shift, AND to read the nth most
   #  significant bit. this is the value extracted from the bit location(s)
@@ -3448,14 +3449,15 @@ emit() # (POSIX) consolidated msg engine in subshell isolates positional paramet
   # early exit if _LOG is requested but logFile is not writable
   # replacing this (it is a recursion trap)!!! -->
   #  if [ "$_LOG" -eq 1 ] && [ ! -w "$logFile" ]; then j_msg "-${err}"  "Error: logFile is not writable"; exit 1 ; fi
-  if [ "$_LOG" -eq 1 ] && [ ! -w "$logFile" ]; then
+  #    also, [ "$_LOG_OK" ] represents logging actions have been authorized, by applying policy
+  if [ "$_LOG_OK" ] && [ ! -w "$logFile" ]; then
      # change of mission: abort what j_msg requested, and print an error message instead
      _LOG=0; _TIMESTAMP=0; _LOG_OK="$FALSE"; _PRINT_OK="$TRUE"
      _PREFIX=1; _PREFIX_BOLD=1; _PREMOJI=1; _NEWLINE=1;
      _SEVERITY="${err}"; _PREFIX_COLOR=0
      # emit already shifted out the bitmask, leaving only message - so replace that
      set -- "Error: logFile is not writable"
-     emit_ret=1
+     emit_ret=1   # set bit 0 (bitwise OR not required for first assignment)
   fi
 
   # non-zero bold/color value means prefix, yes
@@ -3579,56 +3581,98 @@ emit() # (POSIX) consolidated msg engine in subshell isolates positional paramet
 
   # emit to stdout (if _STDOUT is enabled)
   if [ "$_PRINT_OK" ] && [ "$_STDOUT" -eq 1 ]; then
-    printf "$out_fmt" "$out"
+    printf "$out_fmt" "$out" || emit_ret=$(( emit_ret | 1 << 1 ))   # set bit 1 (val 2) for stdout write error
   fi
 
   # emit to stderr (if _STDERR is enabled)
   if [ "$_PRINT_OK" ] && [ "$_STDERR" -eq 1 ]; then
-    printf "$out_fmt" "$out" >&2
+    printf "$out_fmt" "$out" >&2 || emit_ret=$(( emit_ret | 1 << 2 ))   # set bit 2 (val 4) for stderr write error
   fi
 
   # log to file (if _LOG) - note: I moved strip_ansi() and _translate_escapes into
   #   the filter pipeline now built as SED_LOG_FILTER by _precook_UI_assets (so if a newline is needed
   #   it must be added after SED_LOG_FILTER does its job
   if [ "$_LOG_OK" ]; then
+    # output streams below involve pipeline, so set -o pipefail ensures any part of pipeline failure is caught
+    set -o pipefail
+
     # tier 3 log filtering optimization (ASCII-only short-circuit)
-    # case statement with *[! -~]* did not but *"[! -~]"* did, until I applied LC_ALL=C, then they both broke
+    # [^ -~] is the character class for bytes not between <space> and <tilda> (0x20 - 0x7E)
+    #   i.e. it defines the class of byte chars outside the printable ASCII range
+    # case statement with *[! -~]* did not work for me, but *"[! -~]"* did, until I applied LC_ALL=C, then they both broke
     #   *[^ -~]* also did not work, so I converted to this exit status check on grep -q for that pattern, which does work
+    # CAUTION though, grep -q stops reading when it finds first match; so for a sufficiently large message,
+    #   the preceding printf in 'printf $var | grep -q' can still be writing when grep closes its input,
+    #   and this can cause a broken pipe, making the pipeline return failure even though grep successfully
+    #   identified non-printable characters
+    # So, to retain the ability to identify non-ascii chars (lines requiring filtering) use a here-doc
+    #   rather than a pipeline
     # use LC_ALL=C so "[! -~]" sees the raw byte array of output and can interpret bytes
-    if printf '%s' "${msg}" | LC_ALL=C grep -q '[^ -~]'; then
-        # need filtering because there is at least one non-ascii character present in the msg
+    # so change ///  if printf '%s' "${msg}" | LC_ALL=C grep -q '[^ -~]'; then /// to --
+    LC_ALL=C grep -q '[^ -~]' <<EOF || _emit_filter_rc=$?
+$msg
+EOF
+    # grep -q exit status:
+    # 0: any line is selected (matching non-ascii char found) (filtering required);
+    # 1: no matching character is found (filtering not required);
+    # >1: classification failure
+    case "$_emit_filter_rc" in
+      0)   # need filtering because there is at least one non-ascii character present in the msg
         # to use sed-in-a-pipeline for log filtering, we need to be careful with line-endings
         if [ "$_NEWLINE" -eq 1 ]; then
           # standard line - simple pipe to stream edit in SED_LOG_FILTER
-          # then append a newline with the grouping | { cat; printf '\n'; } (cat i/o followed by printf)
+          # then append a newline with the grouping | { cat && printf '\n'; }
+          # (cat i/o followed by printf; && to propagate any cat failure)
           # use LC_ALL=C so the filter sees the raw byte array of output and can interpret bytes
-          LC_ALL=C printf '%s' "${log_prefix}${log_prefix:+ }${msg}" | \
-            LC_ALL=C sed "$SED_LOG_FILTER" | { cat; printf '\n'; } >> "$logFile"
+          { LC_ALL=C printf '%s' "${log_prefix}${log_prefix:+ }${msg}" |
+            LC_ALL=C sed "$SED_LOG_FILTER" |
+            { cat && printf '\n'; } >> "$logFile" || emit_ret=$(( emit_ret | 1 << 3 ))
+          }   # set bit 3 (val 8) for logFile write error
         else
-          # partial line - also remove newline, i.e. delete $(printf '\n'), the literal byte 0x0A
+          # partial line - $msg can contain embedded \n char; so remove the literal byte 0x0A with tr -d '\n'
           # use LC_ALL=C so the filter sees the raw byte array of output and can interpret bytes
-          LC_ALL=C printf '%s' "${log_prefix}${log_prefix:+ }${msg}" | \
-            LC_ALL=C sed "$SED_LOG_FILTER" | tr -d "$(printf '\n')" >> "$logFile"
+          { LC_ALL=C printf '%s' "${log_prefix}${log_prefix:+ }${msg}" |
+            LC_ALL=C sed "$SED_LOG_FILTER" |
+            tr -d '\n' >> "$logFile" || emit_ret=$(( emit_ret | 1 << 3 ))
+          }   # set bit 3 (val 8) for logFile write error
         fi  # NEWLINE?
-    else
+        ;;
+      1)   # no non-ascii chars in this line; no need to filter
         if [ "$_NEWLINE" -eq 1 ]; then
-          # standard line - all printable append a newline with the grouping | { cat; printf '\n'; } (cat i/o followed by printf)
-          printf '%s' "${log_prefix}${log_prefix:+ }${msg}" | { cat; printf '\n'; } >> "$logFile"
+          # standard line - all printable append a newline with the grouping | { cat && printf '\n'; }
+          # (cat i/o followed by printf; && to propagate any cat failure)
+          { printf '%s' "${log_prefix}${log_prefix:+ }${msg}" |
+            { cat && printf '\n'; } >> "$logFile" || emit_ret=$(( emit_ret | 1 << 3 ))
+          }   # set bit 3 (val 8) for logFile write error
         else
-          # partial line - also remove newline, i.e. delete $(printf '\n'), the literal byte 0x0A
-          printf '%s' "${log_prefix}${log_prefix:+ }${msg}" | tr -d "$(printf '\n')" >> "$logFile"
+          # partial line - $msg can contain embedded \n char; so remove the literal byte 0x0A with tr -d '\n'
+          { printf '%s' "${log_prefix}${log_prefix:+ }${msg}" |
+            tr -d '\n' >> "$logFile" || emit_ret=$(( emit_ret | 1 << 3 ))
+          }   # set bit 3 (val 8) for logFile write error
         fi  # NEWLINE?
-    fi  # contains non-prinable?
+        ;;
+      *)  # classification failed; do not proceed with logging
+        emit_ret=$(( emit_ret | (1 << 3) ))
+        ;;
+    esac  # contains non-prinable?
   fi  # _LOG_OK ?
 
-  # emit body is a subshell, so not doing unset -v (all will be discarded on exit)
+  # emit body is a subshell; scratch variables and shell option changes are discarded when the subshell exits
+  # so unset -v and set +o pipefail are not required, but return of exit status IS required
+  return "$emit_ret"
 )
 # @usage emit <bitmask> "message text"
 # @args  $1: bitmask selecting stdout/stderr/log, prefix, severity, policy bits
 # @args  $*: message string (all remaining args)
 # @vars  logFile, verbosity, loglevel, INTERACTIVE; bitmask constants STDOUT..SEVERITY_OFFSET
-# @ret   prints and/or logs formatted message; honors severity and policy bits
-# @ret   always returns 0 on successful print or suppression (design contract)
+# @ret   0 on successful emission or intentional suppression
+# @cont  otherwise returns an accumulated reporting-failure bitmask:
+# @cont    bit 0 (1): requested and authorized logFile is not writable
+# @cont    bit 1 (2): stdout emission failure
+# @cont    bit 2 (4): stderr emission failure
+# @cont    bit 3 (8): logfile classification, filtering or write failure
+# @note  the return status represents reporting health, not action outcome
+# @note  multiple failure bits may be set simultaneously
 # @deps  timestamp(), get_severity(), SED_LOG_FILTER
 # @rule  PRINT and LOG decisions are made independently:
 # @rule    _PRINT_OK defaults to $TRUE; suppressed by _SILENCE or verbosity rules

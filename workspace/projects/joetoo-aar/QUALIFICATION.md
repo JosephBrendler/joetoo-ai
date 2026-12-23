@@ -89,9 +89,9 @@ The [9D native record](evidence/step9d-native-2026-12-22.md) satisfies
 these integrated development criteria at `062e72c`. All 131 records
 met expectations, all 104 metadata pages matched, native lint passed
 and the maintainer confirmed visual behavior. Nine intentional stderr
-records were reviewed. Recommend closing 9D on acceptance of the
-documentation checkpoint. Upstream reconciliation, release checks
-and QEMU remain outstanding.
+records were reviewed. Step 9D closed at `99d8cb1`. This acceptance applies to the earlier
+source identity. Upstream reconciliation, release checks and QEMU
+remain outstanding; the 9E.2 emit correction requires requalification.
 
 ## Step 8 to Step 9 — 2026-12-20
 
@@ -591,3 +591,59 @@ section and subsection tags in its ISSUE_tracker. Keep the existing banner
 in the reference pages until toc and summarize_header handle ownership.
 No Unicode retuning, heading migration, upstream edit, visual acceptance
 or release approval follows from this run.
+
+
+## 9E emit correction
+
+The [9E.2 record](evidence/step9e2-emit-correction.md) documents the
+maintainer's correction to the inherited message engine and preliminary
+checks. The header is now `2c0c362a00875f8eefd24446140fcc35ccf206cf32a1286119d5224237c28cc7`.
+Do not carry forward 9D runtime acceptance by source identity: the engine
+has changed. The preliminary checkpoint is not permission to transfer.
+
+### 9E.3 direct emission qualification
+
+Use the actual integrated header and assets in disposable fixtures;
+verify the pinned source, shell versions and test environment. Exercise
+the eight native invocations in the 9D matrix. Check successful and
+intentionally suppressed screen and log output, including severity gates
+with an unavailable log, normal and partial lines, ASCII and filtered
+messages, embedded LF, long input and combined destination masks.
+Inject independently observable stdout, stderr, authorized unwritable
+log, log append, classifier and intermediate pipeline faults.
+Check the exact return masks 0, 1, 2, 4, 8 and applicable combinations.
+Verify the intended output bytes and independent destination attempts;
+use /dev/full or controlled disposable sinks, not production logs.
+Test bare and guarded calls under errexit, nounset where applicable,
+and preservation of the caller's pipefail option and variables.
+Verify actual platform support for pipefail; eight native invocations
+passed the preliminary capability probe, not every older shell version.
+Retain intended stderr as evidence, not as unexplained test noise.
+
+### 9E.4 AAR propagation and regression
+
+Exercise real `emit()` through `handle_result()` and `j_aar()`, with
+successful and failed actions, healthy and faulty reporting, and
+combined failures. Assert the raw text status, indicator status,
+report mask and detail, aggregate status and unchanged action outcome;
+verify omission and intentional suppression are not faults. Keep
+the diagnostic route nonrecursive. Review any impact on j_msg callers
+without expanding this work into a general messaging refactor.
+
+Refresh the 9D runner's revision, source/inventory pins, extraction
+ranges and metadata expectations deliberately. Repeat all 131 records,
+88 focused gates, 104 metadata pages, reviewed consumer checks, native
+lint and terminal review. Any changed output or diagnostic requires
+disposition; old reference bytes are evidence for comparison, not
+a reason to suppress a genuine new failure. Reconcile upstream source
+pins before asserting consumer coverage.
+
+### 9E.5–9E.6 acceptance and transfer
+
+Record native evidence and the exact accepted source identities.
+Only then select the curated upstream source and publication documents,
+preserving intervening maintainer changes. Verify source parity,
+consumers and terminal appearance after the transfer. SHJ-001 may be
+resolved only after real emission and caller propagation are established.
+Defer unrelated SHJ-002/003 work and general j_msg reporting follow-up.
+Packaging, installation and the QEMU boot gate remain Step 10.

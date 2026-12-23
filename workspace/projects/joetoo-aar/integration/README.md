@@ -67,8 +67,15 @@ to the driver and requires its temporary fixture.
 The [9D native evidence](../evidence/step9d-native-2026-12-22.md) covers
 the integrated header at `062e72c` under all eight shell invocations.
 It resolves the initial yash metadata failure and records the terminal
-review. Retain these source bytes during 9E preparation. Any intentional
-upstream reconciliation changes require proportionate requalification.
+review. Preserve that evidence at its original source identity.
+
+The maintainer's [9E.2 correction](../evidence/step9e2-emit-correction.md)
+changes only the inherited emit function and its metadata. The current
+integrated header identity is
+`2c0c362a00875f8eefd24446140fcc35ccf206cf32a1286119d5224237c28cc7`.
+The native syntax and inventory checks are preliminary; the
+[9E gates](../QUALIFICATION.md#9e-emit-correction) require direct
+emission tests and full AAR regression before upstream transfer.
 
 ## Custody
 

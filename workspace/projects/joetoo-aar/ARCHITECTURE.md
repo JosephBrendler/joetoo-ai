@@ -68,6 +68,31 @@ produce `aar_ret=1` with both `aar_action_rc=0` and `aar_report_ret=0`.
 The application can then repair the presentation without repeating the
 action. See the [worked cases](docs/reporting-policy.md#read-the-four-numbers-together).
 
+## Emission reporting health
+
+The integrated Step 9E.2 `emit()` engine returns an independent
+four-bit reporting-health mask: 1 for an authorized unwritable log,
+2 for stdout failure, 4 for stderr failure and 8 for logfile
+classification, filtering or write failure. Multiple bits can coexist.
+Zero denotes successful emission or intentional suppression.
+The subshell isolates scratch variables and shell-option changes;
+its return status is the explicit result, not a published global.
+The inherited log pipeline now enables pipefail only when reporting
+policy authorizes logging. Its supported shell set must be qualified.
+
+Do not OR the raw engine result directly into an AAR report byte:
+the bits belong to different contracts. `handle_result()` captures
+descriptive emission status in `hr_text_rc`, maps nonzero to primary
+bit 7 (128) and detail bit 8 (256), and attempts the indicator after
+a recoverable text failure. The action outcome remains independent.
+The `j_aar()` wrapper owns the caller-facing aggregate and the
+separate action and reporting results described above. The
+[preliminary correction record](evidence/step9e2-emit-correction.md)
+distinguishes the new engine contract from tested caller propagation.
+General `j_msg()` aggregation across multiple emits and helper failures
+is separate follow-up work; no comprehensive error-propagation claim
+is made for it.
+
 ## Diagnostic ownership
 
 Default to no diagnostics. The optional --diagnose switch adds best-effort

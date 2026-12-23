@@ -5,8 +5,10 @@ The [final 9C.4 evidence](evidence/step9c4-focused.md#final-native-run-on-gmki91
 records native lint, 88 focused passes and the ksh warning review.
 The [9D native record](evidence/step9d-native-2026-12-22.md) reports
 122 PASS, nine explained REVIEW records and zero failures at `062e72c`.
-Metadata parity and terminal qualification passed. The evidence checkpoint
-is ready for maintainer acceptance before [9E upstream reconciliation](HANDOFF.md).
+Metadata parity and terminal qualification passed; that checkpoint is closed.
+Step 9E is now at the preliminary [emit correction](evidence/step9e2-emit-correction.md)
+checkpoint. The new header has not yet passed the runtime matrix.
+See [qualification](QUALIFICATION.md#9e-emit-correction) and [next steps](HANDOFF.md).
 
 ## Where to start
 
