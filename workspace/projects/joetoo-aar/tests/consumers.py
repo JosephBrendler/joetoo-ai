@@ -15,7 +15,8 @@ import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
 
-# Whole-file pins keep line numbers tied to the reviewed upstream 3bddd385.
+# Whole-file pins protect line ranges reviewed against upstream eb473e73.
+# Keep these independent of locally regenerated header checksums.
 # Review the fragments again before changing any pin or line range.
 SOURCES = {
     "jb-mksys": (
@@ -44,7 +45,7 @@ SOURCES = {
     ),
     "header": (
         "dev-util/script_header_joetoo/script_header_joetoo",
-        "ba813059002ea2dc6ee20f8c663a2667e9613a5be964ae5b3b81546b0c6df0df",
+        "ca28cd6be750e64b2abbf7f869c435b653b24547993822401bd8db5650d83743",
     ),
     "cb": (
         "dev-sbc/crossbuild-tools/mkenv-files/common/usr/sbin/script_header_joetoo",
@@ -225,7 +226,7 @@ printf() {
     esac
 }
 """
-    # 1.0.16 owns the repaired CUF. The old 1.0.15 behavior remains
+    # Header 1.0.17 retains the CUF repair from 1.0.16. Earlier behavior remains
     # recorded in the Step 7D evidence, not as a current expectation.
     function = "".join(src["header"][1336:1348])
     check("published CUF", function + write + "CUF 12", 42)

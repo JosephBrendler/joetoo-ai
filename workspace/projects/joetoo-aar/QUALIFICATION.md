@@ -1,5 +1,114 @@
 # Qualification by source revision
 
+## Step 9C and 9D
+
+The [import ledger](evidence/step9c-integration-baseline.md) separates the
+earlier tests from the six files in version control. Start with the
+[integrated smoke check](integration/README.md). Run the standalone matrix
+separately. Setting TEST_HEADER_DIR alone still permits the standalone
+overlay and cannot prove which implementation passed.
+
+### 9C.4 focused run
+
+Run from the project root after verifying the patch. Bash pipefail retains
+the driver failure if tee succeeds. A complete run prints eight smoke passes
+and 80 case passes. Inspect warnings in the retained log.
+
+```bash
+(
+    set -euo pipefail
+    export LC_ALL=C.UTF-8 GIT_PAGER=cat PAGER=cat
+    sha256sum --quiet -c evidence/SHA256SUMS
+    log=$(mktemp -d evidence/run.9c4.XXXXXX)/focused.log
+    printf 'Evidence %s\n' "$log"
+    {
+        git --no-pager rev-parse HEAD
+        sha256sum integration/script_header_joetoo* integration/joetoo_cli_example
+        sha256sum tests/integration-candidate.py tests/focused.sh
+        python3 -B tests/integration-candidate.py --focused
+    } 2>&1 | tee "$log" | grep -v 'is slower than'
+    [[ $(grep -c '^PASS ' "$log") -eq 88 ]]
+    sha256sum --quiet -c evidence/SHA256SUMS
+)
+
+# End of commands
+
+```
+
+For individual failures append one shell name to --focused. A subset cannot
+close the native gate. See the [record](evidence/step9c4-focused.md) for
+the separation between fixtures and native results. Keep the following
+coverage goals through 9D.
+
+- Cover action success and failure crossed with delivery success and failure.
+  Assert the action's return, the caller's decision, the mask and detail
+  from that call, and the number of invocations. Include an earlier failed
+  action followed by success. Test standalone errexit in a child process
+  as well as a guarded call. An outer conditional can suppress errexit.
+- Use temporary files, synthetic commands and simulated privileged actions.
+  Cover logging state, config file overrides and high bits, progress write
+  failure, resume, each validation branch and individual rotation failures.
+- Mock device selection, mount, unmount and unlock. Check unset values,
+  prompt fallback, later candidates, aggregate failure and cleanup.
+  Test refusal with an inert sentinel and no path to real device writes.
+
+### Carrying 9C.4 evidence forward
+
+The [native record](evidence/step9c4-focused.md#native-run-on-gmki91)
+identifies six sources and two test files. Compare their hashes with
+the signed checkpoint. The [guide verification](evidence/step9c4-focused.md#guide-verification-on-gmki91)
+rechecked sh and Bash. It supplies no additional eight-shell run. If an
+executable input changes, record new identities and rerun affected checks.
+Use the [final run](evidence/step9c4-focused.md#final-native-run-on-gmki91)
+for the revised test hashes and warning dispositions. From the project
+root, check the fixture against the integrated definitions.
+
+```sh
+shellcheck -x -P "$PWD/integration" -s sh tests/focused.sh
+validate_scripts -l tests/integration-candidate.py
+```
+
+The Python driver prepares a private HOME and working directory per case.
+Run the driver above for execution. Do not launch the fixture directly.
+Group multiline ksh diagnostics before counting arithmetic advice.
+
+### 9D acceptance record
+
+Record commit, local changes, exact six hashes, driver versions, selected
+header path, locale and shell versions. Require sh, Bash POSIX, BusyBox ash,
+dash, ksh, mksh, yash and zsh sh-emulation. Check syntax, direct sourcing,
+nounset, wrappers, metadata, cursor and reporting faults. Distinguish
+unavailable or timed-out cases from passes. Run native lint, the complete
+suite, 4,096 decoder combinations per invocation, reviewed consumer cases
+and terminal checks. Identify extracted definitions separately from full
+header runs. Preserve stderr by case and explain intentional diagnostics.
+Retain curated evidence and record the QEMU gate separately. The smoke
+driver implements only the subset described in its README.
+
+The [9D native record](evidence/step9d-native-2026-12-22.md) satisfies
+these integrated development criteria at `062e72c`. All 131 records
+met expectations, all 104 metadata pages matched, native lint passed
+and the maintainer confirmed visual behavior. Nine intentional stderr
+records were reviewed. Step 9D closed at `99d8cb1`. This acceptance applies to the earlier
+source identity. Upstream reconciliation, release checks and QEMU
+remain outstanding; the 9E correction was subsequently requalified (see below).
+
+## Step 8 to Step 9 — 2026-12-20
+
+The [native transition record](evidence/step8-9-transition-2026-12-20.md) identifies
+the tested candidate, header release, local logs and expected failure exits.
+On gmki91, all eight invocations passed against header 1.0.17 with zero
+qualification failures. Both nounset probes passed per shell. The maintainer
+confirmed the ANSI colors in the demonstration and help review. The decoder
+sweep covered 4,096 inputs per invocation, and all 39 consumer cases passed.
+
+For a repeat, unset `TEST_LOCALE` and run `LC_ALL=C sh tests/run.sh`.
+Confirm the runner selects its UTF-8 default and check each expected gate.
+An unavailable interpreter or failed dependency probe can otherwise escape
+the aggregate count. The external decoder sweep is separate from this runner.
+Integration into the authoritative header and installed-package qualification
+remain open. Earlier sections describe the revisions named in them.
+
 ## Step 7 acceptance — 2026-12-19
 
 The [final closure record](evidence/step7-closure-2026-12-19.md) is the
@@ -8,16 +117,14 @@ checkpoint `1531f72`. All four required shell invocations, both nounset
 probes per invocation, ShellCheck, contextual lint and 39 focused
 consumer cases passed. The nine-case native visual review passed.
 Qualification failures: 0. Dash passed producer testing; ksh, mksh and
-yash remain unqualified. The sole post-regression source change is a
+yash were still unqualified at that checkpoint. The sole post-regression source change is a
 comment; exact equivalence and final native lint permit carrying the
 functional results forward. The acceptance is for the standalone
 candidate, not an installed revised shared header.
 
 The maintainer approved all six residual dispositions in the closure
-record. Step 7 administrative closure is complete upon verification
-and signing of the evidence update. Step 8 review/approval/merge is
-next; steps 9 and 10 are reserved. No additional standalone tests are
-required unless relevant executable bytes or dependencies change.
+record. Commit `c80f935` recorded closure and PR #44 merged at `1c35539`.
+The transition record above covers subsequent changes.
 
 ## Step 7E
 
@@ -131,7 +238,7 @@ affected image. Neither the QEMU exercise nor this adaptation has run.
 
 ## Step 7D — historical 1.0.15 procedure
 
-The current 1.0.16 fixture has ten pins and 39 cases; see the final
+The Step 7 version of the 1.0.16 fixture had ten pins and 39 cases. See the final
 closure record above. The following describes the original 42-case run.
 
 Run from the project directory with Python 3.9+, Bash and the reviewed
@@ -434,3 +541,121 @@ The cursor integration test verifies actual bytes and an injected status
 passed in Bash POSIX mode. The arithmetic change at lines 3823 and 3830
 also let dash pass in an isolated header copy. The zsh header parse block
 at line 1304 remains. The native checkpoint above records the subsequent reruns.
+
+## 9D native diagnostics
+
+Maintainer evidence from gmki91 on 2026-12-22, C.UTF-8, Python 3.14.10.
+The clean input was d5c90de8dbbc9d47bd80c10fceb8e3ad47024165.
+The header SHA-256 was
+`88cbb5c2871be8dc95cf5d2bc8bb983a037a1c032242890de87b242a96101389`.
+Contextual ShellCheck passed and validate_scripts 1.0.28 reported
+10.00/10 on tests/integration-candidate.py. The project and upstream
+inventories passed the subsequent read-only check.
+
+### Initial matrix
+
+The local summary is `evidence/run.9d-summary.JoGZPN/qualification.log`.
+In `evidence/run.9d.sd3u6rr1` there were 121 PASS, 9 REVIEW and 1 FAIL.
+Eight suite reviews contained the expected usage pairs (18 per invocation)
+and one literal missing command each. The zsh suite and direct log fault
+also reported the deliberately absent log path. These diagnostics match
+the negative tests. The focused and consumer groups passed. Keep their
+nested checks separate from the 131 records. sh and bash share a binary.
+
+yash 2.61 rejected the star conversion while rendering j_aar. It produced
+11 pages, including a 2090-byte j_aar page versus 2170 in Bash. CUF and
+d_do_argv were absent. In `evidence/run.9d-yash.wacf8foo`, replacing
+star precision at the three smart_wrap_n slices produced temporary header
+`a370adaa1bea42ad07adfce31835d09cf43abe8187dd6246203d0d2e7af240c0`.
+Bash and yash exited zero with empty stderr. All 13 pages matched the
+initial Bash pages byte for byte. The proposed header updates only three
+comments beyond that experiment.
+
+### Wider probe excluded
+
+In `evidence/run.9d-printf.f2gpofg7` the ten-site experiment
+`3add9b5642d75230d5ca72e40bfcb8c97f81a194f48914cf4f18c617d16ee075`
+passed 29 of 32 checks. All eight invocations passed metadata, boxes
+and ASCII wrapping. Width results require separate investigation.
+
+- ksh and mksh stopped at the first accented sample with character
+  constant diagnostics. Original width runs also failed. The ksh trace
+  points at the first-byte conversion, upstream of the modified slices.
+- yash timed out after the accented sample. The probe skipped the original
+  on timeout, so regression status is unknown. Compare original and candidate
+  under separate per-sample time limits before assigning a cause.
+- zsh passed its own baseline comparison but differed from Bash.
+
+Separate follow-up belongs with the header package. Record the proposed
+section and subsection tags in its ISSUE_tracker. Keep the existing banner
+in the reference pages until toc and summarize_header handle ownership.
+No Unicode retuning, heading migration, upstream edit, visual acceptance
+or release approval follows from this run.
+
+
+## 9E emit correction
+
+The [9E.2 record](evidence/step9e2-emit-correction.md) documents the
+maintainer's correction to the inherited message engine and preliminary
+checks. The supplemental screen-pipeline correction followed at
+`f17e9d7`, with inventory synchronized at `d9c7fe5`. The
+[9E.5 native record](evidence/step9e5-native-2026-12-23.md) records
+requalification rather than carrying forward the 9D result by assumption.
+The accepted integrated header SHA-256 is
+`381479d6c70f310d8ff275a058244e11996e1773e21e6876a41edb529e352d39`.
+
+### 9E.3 direct emission qualification
+
+Use the actual integrated header and assets in disposable fixtures;
+verify the pinned source, shell versions and test environment. Exercise
+the eight native invocations in the 9D matrix. Check successful and
+intentionally suppressed screen and log output, including severity gates
+with an unavailable log, normal and partial lines, ASCII and filtered
+messages, embedded LF, long input and combined destination masks.
+Inject independently observable stdout, stderr, authorized unwritable
+log, log append, classifier and intermediate pipeline faults.
+Check the exact return masks 0, 1, 2, 4, 8 and applicable combinations.
+Verify the intended output bytes and independent destination attempts;
+use /dev/full or controlled disposable sinks, not production logs.
+Test bare and guarded calls under errexit, nounset where applicable,
+and preservation of the caller's pipefail option and variables.
+Verify actual platform support for pipefail; eight native invocations
+passed the preliminary capability probe, not every older shell version.
+Retain intended stderr as evidence, not as unexplained test noise.
+
+### 9E.4 AAR propagation and regression
+
+Exercise real `emit()` through `handle_result()` and `j_aar()`, with
+successful and failed actions, healthy and faulty reporting, and
+combined failures. Assert the raw text status, indicator status,
+report mask and detail, aggregate status and unchanged action outcome;
+verify omission and intentional suppression are not faults. Keep
+the diagnostic route nonrecursive. Review any impact on j_msg callers
+without expanding this work into a general messaging refactor.
+
+Refresh the 9D runner's revision, source/inventory pins, extraction
+ranges and metadata expectations deliberately. Repeat all 131 records,
+88 focused gates, 104 metadata pages, reviewed consumer checks, native
+lint and terminal review. Any changed output or diagnostic requires
+disposition; old reference bytes are evidence for comparison, not
+a reason to suppress a genuine new failure. Reconcile upstream source
+pins before asserting consumer coverage.
+
+### 9E.5–9E.6 acceptance and transfer
+
+**Native qualification passed on 2026-12-23 at `d9c7fe5`.**
+The [9E.5 record](evidence/step9e5-native-2026-12-23.md) documents
+368 direct, 144 real propagation and 131 regression records, all
+meeting expectations. The 121 REVIEW dispositions are explained
+(including deliberate faults and inherited limits), with zero FAIL.
+All 88 focused gates and 104 metadata pages matched; contextual
+ShellCheck, native Python lint and maintainer visual review passed.
+Preserve the exact qualified executable inputs through the evidence-only
+checkpoint. No new upstream transfer is implied.
+
+At 9E.6 select the curated upstream source and publication documents,
+preserving intervening maintainer changes. Verify source parity,
+consumers and terminal appearance after the transfer. SHJ-001 may be
+resolved only after real emission and caller propagation are established.
+Defer unrelated SHJ-002/003 work and general j_msg reporting follow-up.
+Packaging, installation and the QEMU boot gate remain Step 10.

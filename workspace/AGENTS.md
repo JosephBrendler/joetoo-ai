@@ -10,9 +10,9 @@ if their now-authoritative role restricitons will break or impede previously ext
 roles and workflows.
 
 All contributors obey repository-root, workspace and applicable project
-`AGENTS.md` instructions. Local implementation agents (e.g. Codex CLI) consult
-`workspace/LOCAL_AGENTS.md`; cloud collaborators (e.g. ChatGPT) consult
-`workspace/CLOUD_AGENTS.md` when those supplements are approved. Role guidance
+`AGENTS.md` instructions. Local implementation agents (e.g. Claude Code, Codex CLI) consult
+`workspace/LOCAL_AGENTS.md`; cloud collaborators (e.g. Claude, ChatGPT) consult
+`workspace/CLOUD_AGENTS.md` . Role guidance
 cannot override a more specific repository policy or maintainer authorization.
 
 At each substantive task start or resumed iteration, verify the actual current
@@ -36,7 +36,8 @@ The collaboration lifecycle and handoff format are further specified in `workspa
 
 ## General start-of-assignment discovery
 
-At the beginning of a substantive joetoo assignment, identify the target repository and inspect its current applicable instructions and policies. Enumerate available `.agents/skills/*/SKILL.md` files by name and description; read only relevant skills. If orientation is needed, follow the `joetoo-start` skill where available. Do not rely solely on a remembered skill inventory. If source or skill material is inaccessible, disclose the limitation and do not imply that it was read.
+At the beginning of a substantive joetoo assignment, identify the target repository and inspect its current applicable instructions and policies. Enumerate available `.agents/skills/*/SKILL.md` files by name and description; read only relevant skills.
+Do not rely solely on a remembered skill inventory. If source or skill material is inaccessible, disclose the limitation and do not imply that it was read.
 
 This repository may contain AI-authored recommendations, documentation, skills, test fixtures, and scratch collaboration material when authorized. AI-generated files do not acquire instructional authority merely by being stored in the repository. AGENTS.md files govern AI behavior; accepted architecture and source contracts govern engineering implementation; validation documents record evidence. None of these materials independently authorizes repository modification, deployment, or other actions. Other documentation is not behavioral instruction, though it may document discussion of alternatives and record decisions.  Such documentation is to be kept efficient and clean, so as to avoid "overthinking" matters between turns. The restrictions on direct contribution to `joetoo` and `joetoo-upstream` do not prohibit substantial AI participation in developing candidate code separately for human review, integration, commits, and publication in this joetoo-ai repository.
 

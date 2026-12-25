@@ -43,11 +43,342 @@ isbyte_val() # (POSIX) accept canonical decimal shell statuses without arithmeti
 # @usage isbyte_val STATUS
 # @ret 0 for canonical 0..255, otherwise 1
 
+_aar_help() # (POSIX) Display one public function's help without reporting an action
+(
+    # this help-only subshell keeps _page, _msg, and the palette variables private,
+    #   including on write failure; the parent retains its header colors and results
+
+    # guard: reject empty or extra arguments
+    [ "$#" -eq 1 ] || return 2
+
+    _page="$1"   # which help page to print
+
+    _msg=''   # scratch var for assembling long lines for help pages
+
+    # keep presentation state in this call
+    #
+    # this function uses one input positional parameter -
+    #   $1 = select which help page to render
+    # this function then reassigns positional parameters to assemble all
+    #   lines of each help page in a quoting-protected fashion, so it can
+    #   then render the help page with a single printf call
+
+    # the following assignments additionally abbreviate formatting --
+    #   so these pages can be rendered with joetoo styling without use
+    #   of j_msg and logging (causing recursive reporting error processing)
+    _SP='*'   # section prefix (for major sections)
+    if [ "${UNICODE_CAPABLE-}" ] && [ ! "${UNICODE_DISABLE-}" ]; then
+        _SP="${bin_sparkles:-*}"
+    fi
+
+    _HC="${BYon-}"          # heading color (for major sections)
+    _FC="${BMon-}"          # flag color and bit number
+    _IC="${Gon-}"           # item prefix color (for minor sub-sections)
+    _PC="${Con-}"           # pad/leader/colon/bit-value color
+    _BPC="${BGon-}"         # bolded prefix color (for section)
+    _G="${BGon-}"           # success color
+    _R="${BRon-}"           # failure color
+    _BC="${BBon-}"          # bracket color
+
+    # use these to assgn because shellcheck_stub_filter does not get underscore-prefixed
+    # variables (interpreted as local), so assign directly here
+    _oc="${BMon-}"          # option color
+    _fc="${BGon-}"          # function color
+    _dc="${Mon-}"           # data color
+    _qc="${BYon-}"          # quote color
+    _cc="${BBon-}"          # command color
+
+    _off="${Boff-}"         # no color (reset)
+
+    # use the header palette on a color terminal; for plain output clear
+    # only this subshell's copies, including the colors used in examples;
+    if [ ! -t 1 ] || [ "${TERM:-dumb}" = dumb ] || [ "${NO_COLOR-}" ]; then
+        _HC='' _FC='' _IC='' _PC='' _BPC='' _G='' _R='' _BC=''
+        _oc='' _fc='' _dc='' _qc='' _cc=''
+        _off=''
+    fi
+
+    # color the ascii item (minor) sub-section prefix
+    _IP="${_IC}*${_off}"
+
+    # if the section prefix is ascii, color it separately (bolded)
+    if [ "$_SP" = '*' ]; then _SP="${_BPC}*${_off}"; fi
+
+    # Keep example operands literal so reading help never expands a
+    # caller's variables. The first set replaces PAGE with the usage line.
+    case "$_page" in
+        right_status)
+            _msg=" ${_SP} ${_R}usage${_off}: ${_HC}right_status [OPTIONS] STATUS [LEVEL]${_off}"
+            set -- "$_msg"
+
+            set -- "$@" "     Finish an open line with the action's right-margin indicator"
+            set -- "$@" " ${_SP} ${_HC}Options --${_off}"
+
+            _msg=" ${_IP}   ${_FC}--diagnose|--no-diagnose${_off}"
+            _msg="${_msg} ${_PC}...:${_off} Explain reporting faults (default off)"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}-h|--help${_off} ${_PC}..................:${_off}"
+            _msg="${_msg} Show help alone; keep prior results"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Arguments --${_off}"
+
+            _msg=" ${_IP}   ${_FC}STATUS${_off} ${_PC}.....................:${_off}"
+            _msg="${_msg} Action exit status, decimal 0..255"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}LEVEL${_off} ${_PC}......................:${_off}"
+            _msg="${_msg} Severity 0..7 (default notice)"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Notes --${_off}"
+            set -- "$@" "     Save the action status yourself; right_status returns rs_ret"
+            set -- "$@" "     Bit 0 means action failure; higher bits signal reporting faults"
+            set -- "$@" "     UNICODE_DISABLE=\$TRUE or UNICODE_CAPABLE unset or \$FALSE"
+
+            _msg="         selects ANSI-colored ASCII ${_BC}[ ${_G}Ok ${_BC}]${_off}"
+            _msg="${_msg} or ${_BC}[ ${_R}!! ${_BC}]${_off} without a fault"
+            set -- "$@" "$_msg"
+
+            set -- "$@" "     A missing glyph auto-selects ASCII and sets bitmask bit 3 (8)"
+            set -- "$@" " ${_SP} ${_HC}Examples --${_off}"
+            set -- "$@" "     ${_fc}right_status${_off} ${_dc}0${_off}"
+
+            _msg="     ${_fc}right_status${_off}"
+            _msg="${_msg} ${_oc}--diagnose${_off}"
+            _msg="${_msg} ${_qc}\"\$action_rc\"${_off}"
+            _msg="${_msg} ${_qc}\"\$notice\"${_off}"
+            set -- "$@" "$_msg"
+            ;;
+
+        handle_result)
+            _msg=" ${_SP} ${_R}usage${_off}: ${_HC}handle_result [OPTIONS] STATUS [OK [FAIL [LEVEL]]]${_off}"
+            set -- "$_msg"
+
+            set -- "$@" "     Describe the outcome and call right_status to finish the line"
+
+            set -- "$@" " ${_SP} ${_HC}Options --${_off}"
+
+            _msg=" ${_IP}   ${_FC}--diagnose|--no-diagnose${_off} ${_PC}...:${_off}"
+            _msg="${_msg} Explain reporting faults (default off)"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}-h|--help${_off} ${_PC}..................:${_off}"
+            _msg="${_msg} Show help alone; keep prior results"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Arguments --${_off}"
+
+            _msg=" ${_IP}   ${_FC}STATUS${_off} ${_PC}.....................:${_off}"
+            _msg="${_msg} Action exit status, decimal 0..255"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}OK / FAIL${_off} ${_PC}..................:${_off}"
+            _msg="${_msg} Empty values select default messages"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}\$no_msg${_off} ${_PC}....................:${_off}"
+            _msg="${_msg} Use in either slot to omit that text"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}LEVEL${_off} ${_PC}......................:${_off}"
+            _msg="${_msg} Severity 0..7 (default notice)"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Notes --${_off}"
+            _msg="     handle_result default OK / FAIL are"
+            _msg="${_msg} (${_G}success!${_off}) / (${_R}error!${_off})"
+            set -- "$@" "$_msg"
+            set -- "$@" "     hr_action_rc saves the valid action status; handle_result returns hr_ret"
+            set -- "$@" "     Bit 0 means action failure; higher bits signal reporting faults"
+
+            set -- "$@" " ${_SP} ${_HC}Examples --${_off}"
+
+            _msg="     ${_fc}handle_result${_off}"
+            _msg="${_msg} ${_qc}\"\$action_rc\"${_off}"
+            _msg="${_msg} ${_qc}\"found\"${_off}"
+            _msg="${_msg} ${_qc}\"missing\"${_off}"
+            _msg="${_msg} ${_qc}\"\$notice\"${_off}"
+            set -- "$@" "$_msg"
+            ;;
+
+        decode_right_status)
+            _msg=" ${_SP} ${_R}usage${_off}: ${_HC}decode_right_status [MASK [--detail DETAIL]]${_off}"
+            set -- "$_msg"
+
+            set -- "$@" "     Explain only the supplied bits"
+
+            set -- "$@" " ${_SP} ${_HC}Options --${_off}"
+
+            _msg=" ${_IP}   ${_FC}--detail DETAIL${_off} ${_PC}............:${_off}"
+            _msg="${_msg} Sum of detail flags from the same call"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}-h|--help${_off} ${_PC}..................:${_off}"
+            _msg="${_msg} Show help alone; keep prior results"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Arguments --${_off}"
+
+            _msg=" ${_IP}   ${_FC}MASK${_off} ${_PC}.......................:${_off}"
+            _msg="${_msg} Decimal 0..255 (omitted or empty means 0)"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Mask bits --${_off}"
+            set -- "$@" "     bit   val   meaning"
+            set -- "$@" "     ${_FC}  0${_off} ${_PC}(   1)${_off}  action failed"
+            set -- "$@" "     ${_FC}  1${_off} ${_PC}(   2)${_off}  no indicator"
+            set -- "$@" "     ${_FC}  2${_off} ${_PC}(   4)${_off}  invalid action status"
+            set -- "$@" "     ${_FC}  3${_off} ${_PC}(   8)${_off}  Unicode fallback"
+            set -- "$@" "     ${_FC}  4${_off} ${_PC}(  16)${_off}  log failure"
+            set -- "$@" "     ${_FC}  5${_off} ${_PC}(  32)${_off}  width or cursor failure"
+            set -- "$@" "     ${_FC}  6${_off} ${_PC}(  64)${_off}  invalid severity"
+            set -- "$@" "     ${_FC}  7${_off} ${_PC}( 128)${_off}  result emission failed"
+
+            set -- "$@" " ${_SP} ${_HC}Detail bits --${_off}"
+            set -- "$@" "     bit   val   meaning"
+            set -- "$@" "     ${_FC}  8${_off} ${_PC}( 256)${_off}  descriptive text delivery failed"
+            set -- "$@" "     ${_FC}  9${_off} ${_PC}( 512)${_off}  indicator delivery failed"
+            set -- "$@" "     ${_FC} 10${_off} ${_PC}(1024)${_off}  action bit mismatch"
+            set -- "$@" "     ${_FC} 11${_off} ${_PC}(2048)${_off}  earlier diagnostic delivery failed"
+
+            set -- "$@" " ${_SP} ${_HC}Notes --${_off}"
+            set -- "$@" "     Returns MASK unchanged unless invalid input (then returns 1)"
+            set -- "$@" "     Guard under set -e by immediately consuming exit status with if-then"
+            set -- "$@" "         or || for follow-on error handling; use || : to ignore"
+            set -- "$@" "     drs_detail records delivery failure for this explanation only"
+
+            set -- "$@" " ${_SP} ${_HC}Examples --${_off}"
+
+            _msg="     ${_fc}decode_right_status${_off}"
+            _msg="${_msg} ${_qc}\"\$aar_report_ret\"${_off}"
+            _msg="${_msg} ${_oc}--detail${_off}"
+            _msg="${_msg} ${_qc}\"\$aar_detail\"${_off} || :"
+            set -- "$@" "$_msg"
+
+            _msg="     ${_fc}decode_right_status${_off}"
+            _msg="${_msg} ${_dc}129${_off}"
+            _msg="${_msg} ${_oc}--detail${_off}"
+            _msg="${_msg} ${_dc}768${_off} || :"
+            set -- "$@" "$_msg"
+            ;;
+
+        j_aar)
+            _msg=" ${_SP} ${_R}usage${_off}: ${_HC}j_aar [OPTIONS] LEVEL LABEL COMMAND [ARGS...]${_off}"
+            set -- "$_msg"
+
+            set -- "$@" "     Announce, run the literal command once and report its outcome"
+
+            set -- "$@" " ${_SP} ${_HC}Options --${_off}"
+
+            _msg=" ${_IP}   ${_FC}--before|--no-before${_off} ${_PC}............:${_off}"
+            _msg="${_msg} Opening announcement (default on)"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}--after|--no-after${_off} ${_PC}..............:${_off}"
+            _msg="${_msg} Result line (default on)"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}--descriptive|--no-descriptive${_off} ${_PC}..:${_off}"
+            _msg="${_msg} handle_result (default) or right_status"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}--diagnose|--no-diagnose${_off} ${_PC}........:${_off}"
+            _msg="${_msg} Explain reporting faults (default off)"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}-h|--help${_off} ${_PC}.......................:${_off}"
+            _msg="${_msg} Show help alone; keep prior results"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Arguments --${_off}"
+
+            _msg=" ${_IP}   ${_FC}LEVEL${_off} ${_PC}...........................:${_off}"
+            _msg="${_msg} Severity 0..7"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}LABEL${_off} ${_PC}...........................:${_off}"
+            _msg="${_msg} Caller-supplied announcement text"
+            set -- "$@" "$_msg"
+
+            _msg=" ${_IP}   ${_FC}COMMAND [ARGS...]${_off} ${_PC}...............:${_off}"
+            _msg="${_msg} Command and its literal arguments"
+            set -- "$@" "$_msg"
+
+            set -- "$@" " ${_SP} ${_HC}Notes --${_off}"
+            set -- "$@" "     Keep at least one announcement; conflicting options are invalid"
+            set -- "$@" "     Use --no-after for quiet actions; command output is still visible"
+            set -- "$@" "     Returns the failed action's status, else 1 for a primary reporting"
+            set -- "$@" "         or announcement failure, else 0"
+            set -- "$@" "     Misuse returns 2 with empty aar_action_rc"
+            set -- "$@" "     Guard under set -e; decode aar_report_ret with aar_detail, never aar_ret"
+
+            set -- "$@" " ${_SP} ${_HC}Examples --${_off}"
+
+            _msg="     ${_fc}j_aar${_off}"
+            _msg="${_msg} ${_dc}5${_off}"
+            _msg="${_msg} ${_qc}\"List files\"${_off}"
+            _msg="${_msg} ${_cc}ls${_off}"
+            _msg="${_msg} ${_oc}-l${_off}"
+            set -- "$@" "$_msg"
+
+            _msg="     ${_fc}j_aar${_off}"
+            _msg="${_msg} ${_oc}--no-after --no-descriptive${_off}"
+            _msg="${_msg} ${_dc}5${_off}"
+            _msg="${_msg} ${_qc}\"Check access\"${_off}"
+            _msg="${_msg} ${_cc}test${_off}"
+            _msg="${_msg} ${_oc}-r${_off} README.md"
+            set -- "$@" "$_msg"
+
+            _msg="     ${_fc}j_aar${_off}"
+            _msg="${_msg} ${_oc}--no-before --diagnose${_off}"
+            _msg="${_msg} ${_dc}5${_off}"
+            _msg="${_msg} ${_qc}\"List files\"${_off}"
+            _msg="${_msg} ${_cc}ls${_off}"
+            _msg="${_msg} ${_oc}-l${_off}"
+            set -- "$@" "$_msg"
+
+            _msg="     file=${_qc}\"/usr/bin/pylint\"${_off}"
+            set -- "$@" "$_msg"
+
+            _msg="     aar_ok_msg=${_qc}\"found\"${_off}"
+            _msg="${_msg} ${_fc}j_aar${_off}"
+            _msg="${_msg} ${_oc}--no-after${_off}"
+            _msg="${_msg} ${_qc}\"\$notice\"${_off} \\"
+            set -- "$@" "$_msg"
+
+            _msg="         ${_qc}\"looking for [\$file]\"${_off}"
+            _msg="${_msg} ${_cc}[${_off}"
+            _msg="${_msg} ${_oc}-f${_off}"
+            _msg="${_msg} ${_qc}\"\$file\"${_off}"
+            _msg="${_msg} ${_cc}]${_off}"
+            set -- "$@" "$_msg"
+            ;;
+        *) return 2 ;;
+    esac
+
+    # Leave printf last so its write status reaches the caller unchanged.
+    printf '%s\n' "$@"
+)
+# @usage _aar_help FUNCTION
+# @ret Status of printf for a known page, otherwise 2
+# @deps printf
+# @vars Header glyph, ANSI and example theme colors, TERM and NO_COLOR
+
 decode_right_status() # (POSIX) Explain a rs bitmask while preserving its numeric value
 {
+    # only a standalone help request bypasses ordinary processing;
+    # preserve the previous operation and return the help write status
+    case $#:${1-} in
+        1:-h|1:--help)
+            _aar_help decode_right_status
+            return "$?" ;;
+    esac
+
     # if an external caller (like j_msg) calls back into this decoder, stop here;
     # only the outermost call may clear the guard and publish the final result;
-    # outermost caller will find _drs_ACTIVE unset and ${_drs_ACTIVE-} sets it $FALSE
+    # when unset, ${_drs_ACTIVE-} expands to empty, the value of FALSE
     if [ "${_drs_ACTIVE-}" ]; then return 1; fi
     _drs_ACTIVE=$TRUE
 
@@ -62,32 +393,40 @@ decode_right_status() # (POSIX) Explain a rs bitmask while preserving its numeri
     # initialize localized variables (a defensive measure used because all posx variables are global)
     _drs_bit=''; _drs_text=''; _drs_level=''
 
-    # this function accepts only one input positional parameter -
-    #   $1 = reporting bitmask returned by right_status or handle_result
+    # $1 is the primary mask; optional $2 and $3 supply --detail and
+    # the saved flags from the same operation; omitted or empty mask means 0
+    # allow exactly the 16 combinations of bits 8..11, including zero;
+    # matching decimal strings before arithmetic excludes expressions,
+    # leading zeroes, overlapping low bits and unknown high bits
+    case $#:${2-}:${3-} in
+        0::|1::) set -- "${1:-0}" 0 ;;
+        3:--detail:*)
+            case $3 in
+                0|256|512|768|1024|1280|1536|1792|2048|2304|2560|2816|3072|3328|3584|3840)
+                    set -- "${1:-0}" "$3" ;;
+                *) set -- invalid 0 ;;
+            esac ;;
+        *) set -- invalid 0 ;;
+    esac
 
-    # this function assigns two positional parameters to retain callback-safe values for -
-    #   $1 - the value that will ultimately be returned by the function
-    #   $2 - additional diagnostic info that will ultimately be globally shared in drs_detail
-
-    # an omitted or empty mask means zero - interpreted by ${1:-0}
-    # reject extra operands even if the first one looks valid
-    if [ "$#" -gt 1 ] || ! isbyte_val "${1:-0}"; then
-        # re-set positional parameters to store the rejection status in $1 and delivery detail in $2
-        # note that $2 is initialized 0, but a failed error message changes only $2 to 2048 (bit 11)
+    if ! isbyte_val "$1"; then
+        # a failed explanation changes delivery detail only
         set -- 1 0
-        j_msg "-${err}" -p -- 'decode_right_status requires a decimal mask 0..255' || set -- 1 2048
+        j_msg "-${err}" -p -- 'Expected decode_right_status [MASK [--detail DETAIL]]; see -h' ||
+            set -- 1 2048
     else
-        # re-set positional parameters to store the new status in $1 and diagnositc detail in $2;
-        # this for loop examines each of 8 binary bits 0-7 in the current status $1
-        #   with the bitwise AND comparison $(( $1 & _drs_bit )), and calls j_msg to
-        #   emit the associated error message;
-        # for example status $1 = 129, the loop visits j_msg for _drs_bit 1 and 128;
-        # each call to j_msg (if j_msg fails) can overwrite the shared diagnostic detail results,
-        # but cannot change these two slots;
-        set -- "${1:-0}" 0
-        for _drs_bit in 1 2 4 8 16 32 64 128; do
-            # skip clear bits
-            [ "$(( $1 & _drs_bit ))" -ne 0 ] || continue
+        # save callback-safe values in this invocation's numbered slots:
+        #   $1 = original byte to return, even when only high flags are set
+        #   $2 = failures writing this explanation, initially clear
+        #   $3 = combined input; OR preserves the non-overlapping bit positions
+        set -- "$1" 0 "$(( $1 | $2 ))"
+        for _drs_bit in 1 2 4 8 16 32 64 128 256 512 1024 2048; do
+            # this loop examines bits 0..11 in the combined input $3;
+            # bitwise AND with the current power of two selects just one
+            # flag; skip clear bits and ask j_msg to explain each set bit;
+            # for example, mask 129 with detail 256 visits 1, 128 and 256;
+            # nested calls can overwrite globals but cannot change these slots
+            [ "$(( $3 & _drs_bit ))" -ne 0 ] || continue
             # an action failure alone is a notice severity message (reset in case stmt)
             # while a reporting fault calls for an error severity message
             _drs_level="$err"
@@ -100,27 +439,32 @@ decode_right_status() # (POSIX) Explain a rs bitmask while preserving its numeri
                 32) _drs_text='terminal width or positioning failed' ;;
                 64) _drs_text='invalid severity' ;;
                 128) _drs_text='result emission failed' ;;
+                256) _drs_text='descriptive text delivery failed' ;;
+                512) _drs_text='indicator delivery failed' ;;
+                1024) _drs_text='Reporting action bit disagreed with the saved action status' ;;
+                2048) _drs_text='earlier diagnostic delivery failed' ;;
             esac
-            # if j_msg fails, keep $1 and set bit 11 of $2, to remember that at least one message failed;
-            # a later successful write must not clear $2
-            # pedantic: set -- "$1" 2048 will suffice here because no other operation in the function
-            #    assigns $2, but val=$(( val | 1 << 11 )) is the textbook operation to set only bit 11
-            #    and not modify any other bit in val; used here, that form would be
-            #       set -- "$1" $(( ${2:-0} | ( 1 << 11 ) ))
-            #    or set -- "$1" $(( ${2:-0} | 2048 ))
-            j_msg "-${_drs_level}" -m -- "report mask $_drs_bit: $_drs_text" || set -- "$1" 2048
+            # latch a write failure in $2 without losing the remaining
+            # input bits in $3; later successful writes cannot clear it;
+            # assigning 2048 is sufficient because only bit 11 is used in $2;
+            # if more delivery flags are added, preserve them with bitwise OR:
+            #   set -- "$1" "$(( $2 | (1 << 11) ))" "$3"
+            j_msg "-${_drs_level}" -m -- "report mask $_drs_bit: $_drs_text" ||
+                set -- "$1" 2048 "$3"
         done
     fi
 
     # unset localized scratch variables
     unset _drs_bit _drs_text _drs_level
 
-    # publish both slots after the final callback, then release the guard
+    # publish the first two slots after the final callback, then release the guard
     drs_ret="$1"; drs_detail="$2"
     unset _drs_ACTIVE
     return "$drs_ret"
 }
-# @usage decode_right_status [MASK]
+# @usage decode_right_status [MASK [--detail DETAIL]]
+# @opts --detail supplies bits 8..11 by value from the same operation
+# @opts -h or --help alone prints help and preserves operational results
 # @ret Valid mask unchanged. Empty or omitted means 0
 # @cont Invalid input or reentry returns 1
 # @vars drs_ret (returned mask), drs_detail (2048 on delivery failure), TRUE, notice, err
@@ -130,7 +474,7 @@ decode_right_status() # (POSIX) Explain a rs bitmask while preserving its numeri
 _aar_diagnose() # (POSIX) helper to dispatch secondary diagnostics once for the outer operation
 {
     # this function accepts four input positional parameters
-    #   $1 = MASK - exit statu of surveilled command
+    #   $1 = MASK - reporting mask, distinct from the action exit status
     #   $2 = DETAIL - additional status info beyond what MASK can carry in from an 8 bit posix exit status
     #   $3 = ANNOUNCE_RC - exit status of j_msg announcement in AAR form
     #   $4 = RESULT_LINE_RC - exit status from result announcement in Announce Act AnnounceResult Report form
@@ -154,13 +498,11 @@ _aar_diagnose() # (POSIX) helper to dispatch secondary diagnostics once for the 
     # detail ($2) bit 10 (binary value 1024) represents "inconsistent action bit"
     # requires attention when a corrected $1 action bit (bit 0) leaves $1 = just 0 or 1
     if [ "$1" -gt 1 ] || [ "$(( $2 & 1024 ))" -ne 0 ]; then
-        # call to decode status $1, but first alert if bit 10 of $2 was already set by earlier caller
-        if [ "$(( $2 & 1024 ))" -ne 0 ]; then
-            j_msg "-$err" -p -- 'Reporting action bit disagreed with the saved action status' || _ad_rc=1
-        fi
+        # let the decoder explain the mismatch once, along with delivery
+        # detail; a failure of this diagnostic pass cannot diagnose itself
         # the decoder returns the mask even on successful delivery
         # || : accepts that expected nonzero status under set -e
-        decode_right_status "$1" || :
+        decode_right_status "$1" --detail "$2" || :
         # read its separate diagnostic detail delivery result before calling anything else
         if [ "$drs_detail" -ne 0 ]; then _ad_rc=1; fi
     fi
@@ -285,6 +627,14 @@ _rs_position() # (POSIX) helper to apply the header's screen policy before movin
 
 right_status() # (POSIX) output action status near right margin; retrun action, reporting faults
 {
+    # only a standalone help request bypasses ordinary processing;
+    # preserve the previous operation and return the help write status
+    case $#:${1-} in
+        1:-h|1:--help)
+            _aar_help right_status
+            return "$?" ;;
+    esac
+
     # this function uses up to three input positional parameters -
     #   $1 = MODE (--no-diagnose or --diagnose)(defaults to --no-diagnose)
     #   $2 = STATUS
@@ -394,6 +744,7 @@ right_status() # (POSIX) output action status near right margin; retrun action, 
     return "$rs_ret"
 }
 # @usage right_status [--no-diagnose|--diagnose] STATUS [LEVEL]
+# @opts -h or --help alone prints help and preserves operational results
 # @args Canonical 0..255 status, severity 0..7 (default notice)
 # @ret rs_ret combines the flags below. Zero means all flags are clear
 # @cont  bit 0 (1) action
@@ -477,6 +828,14 @@ _hr_emit() # (POSIX) helper to emit text without prefix, timestamp or newline
 
 handle_result() # (POSIX) print surveilled outcome; call right_status with result
 {
+    # only a standalone help request bypasses ordinary processing;
+    # preserve the previous operation and return the help write status
+    case $#:${1-} in
+        1:-h|1:--help)
+            _aar_help handle_result
+            return "$?" ;;
+    esac
+
     # this function uses up to five input positional parameters -
     #   $1 = MODE (--no-diagnose or --diagnose)(defaults to --no-diagnose)
     #   $2 = STATUS
@@ -615,6 +974,7 @@ handle_result() # (POSIX) print surveilled outcome; call right_status with resul
     return "$hr_ret"
 }
 # @usage handle_result [--no-diagnose|--diagnose] STATUS [OK [FAIL [LEVEL]]]
+# @opts -h or --help alone prints help and preserves operational results
 # @args Empty text selects defaults. Quote "$no_msg" to skip text only
 # @ret hr_ret preserves the action bit and combines right_status faults with
 # @append bit 7 (128) for text failure; zero means all flags are clear
@@ -745,6 +1105,14 @@ _aar_finish() # (POSIX) j_aar helper to report completed action, publish outcome
 
 j_aar() # (POSIX) Announce, execute exactly once and report result of surveilled action
 {
+    # only a standalone help request bypasses ordinary processing;
+    # preserve the previous operation and return the help write status
+    case $#:${1-} in
+        1:-h|1:--help)
+            _aar_help j_aar
+            return "$?" ;;
+    esac
+
     # clear the preceding call's results
     aar_ret=0 aar_report_ret=0 aar_detail=0
     aar_action_rc='' aar_announce_rc='' aar_result_line_rc=''
@@ -929,6 +1297,7 @@ j_aar() # (POSIX) Announce, execute exactly once and report result of surveilled
 }
 # @usage j_aar [--diagnose|--no-diagnose] [--before|--no-before] [--after|--no-after]
 # @append [--descriptive|--no-descriptive] LEVEL LABEL COMMAND [ARGS...]
+# @opts -h or --help alone prints help and preserves operational results
 # @args LEVEL 0..7, one label and literal command argv
 # @opts Default --no-diagnose --before --after --descriptive. Use --no-after for quiet actions
 # @ret Action failure first, otherwise 1 for primary reporting failure or 0

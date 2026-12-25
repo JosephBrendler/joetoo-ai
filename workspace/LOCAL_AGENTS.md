@@ -1,4 +1,4 @@
-# Supplemental role specification — Local implementation agents (including Codex CLI)
+# Supplemental role specification — Local implementation agents (including Codex CLI, Claude Code, Gemini CLI, Antigravity CLI, etc.)
 
 ## Purpose and authority
 

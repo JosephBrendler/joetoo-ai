@@ -1,5 +1,7 @@
 # Reviewed publication inventory; not an installation manifest.
 # Excludes generated patch and all run/delivery fixture directories.
+# Verify evidence/upstream-SHA256SUMS separately. It contains host-specific
+# paths and tools/update-checksums --all regenerates it after project hashes.
 # SHA256SUMS covers every listed file except itself.
 .gitignore
 README.md
@@ -12,6 +14,7 @@ MANIFEST
 aar.sh
 aar.conf.example
 examples/visual.bash
+examples/script_header_joetoo.shellcheck_filtered_stub
 script_header_joetoo.shellcheck_filtered_stub
 tests/stubs.sh
 tests/cases.sh
@@ -32,8 +35,28 @@ evidence/family-candidate-2026-12-17.md
 evidence/step7d-consumers-2026-12-17.md
 evidence/step7e-native-2026-12-19.md
 evidence/step7f-baseline-2026-12-19.md
+docs/safe-techniques.md
 docs/j_aar-execution-flow.png
 evidence/step7f-pre-interface-contract-2026-12-19.md
 evidence/step7f-interface-2026-12-19.md
 evidence/step7-closure-2026-12-19.md
+evidence/step8-9-transition-2026-12-20.md
 evidence/SHA256SUMS
+tools/update-checksums
+upstream-MANIFEST
+# Maintained Step 9 sources and repeatable checks
+integration/README.md
+integration/joetoo_cli_example
+integration/script_header_joetoo
+integration/script_header_joetoo_compat
+integration/script_header_joetoo_registries
+integration/script_header_joetoo_uiassets
+integration/script_header_joetoo_unicode
+tests/integration-candidate.py
+evidence/step9c-integration-baseline.md
+tests/focused.sh
+docs/reporting-policy.md
+evidence/step9c4-focused.md
+evidence/step9d-native-2026-12-22.md
+evidence/step9e2-emit-correction.md
+evidence/step9e5-native-2026-12-23.md

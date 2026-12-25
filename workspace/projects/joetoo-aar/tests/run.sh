@@ -4,6 +4,7 @@
 # Run from any cwd. Each invocation gets its own project-contained evidence
 # directory; retaining it makes failures and successful checks reviewable.
 set -eu
+export LC_ALL="${TEST_LOCALE:-C.UTF-8}"
 TEST_PROJECT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 TEST_TMP=$(mktemp -d "$TEST_PROJECT/evidence/run.XXXXXX")
 export TEST_PROJECT TEST_TMP

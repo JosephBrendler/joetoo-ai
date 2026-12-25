@@ -19,7 +19,7 @@ reset_stubs() # Reset independent delivery injections and observation state
     UNICODE_CAPABLE='' UNICODE_DISABLE='' bin_check_mark_button='' bin_cross_mark=''
     TEST_EVENTS='' TEST_TEXT='' TEST_SYMBOL='' TEST_MOVE='' TEST_MASK=''
     TEST_TEXT_RC=0 TEST_SYMBOL_RC=0 TEST_DIAG_RC=0 TEST_WIDTH=80 TEST_CUF_RC=0
-    TEST_ANN_FAIL=0 TEST_LINE_FAIL=0 TEST_DIAGS=0 TEST_NEST=''
+    TEST_ANN_FAIL=0 TEST_LINE_FAIL=0 TEST_DIAG_TEXT='' TEST_DIAGS=0 TEST_NEST=''
     # The calling test suite reads these two observation variables.
     # shellcheck disable=SC2034
     TEST_ANN_LABEL='' TEST_RESULT_LABEL=''
@@ -88,6 +88,7 @@ j_msg() # Classify stages by their switches rather than by invocation count
                 return "$TEST_ANN_FAIL"
             fi ;;
     esac
+    TEST_DIAG_TEXT="$TEST_DIAG_TEXT|$4"
     TEST_DIAGS=$(( TEST_DIAGS + 1 ))
     if [ "$TEST_NEST" ]; then
         TEST_NEST=''
