@@ -1,0 +1,41 @@
+#!/bin/bash
+# source crossbuild-tools - specific usage-module which should be built in the same format
+# this file must contain legitimate bash assignments and commands
+# it will be sourced by the using script via the sourcing of script_header_joetoo_extended usage() function
+# Note: options i, n, s, r, v, q are already used by the default cmdline processor
+message "  -c | --create....: clean, create, populate a target/board crossbuild environment"
+message "  -d | --destroy...: just clean target/board environment"
+message "  -b | --board <BOARD>.....: specify BOARD (selects crossbuild TARGET / mkdev source)"
+message "  -t | --target <TARGET>...: specify crossbuild TARGET / mkdev source"
+message "  -o | --outputdevice <OUTPUTDEVICE>..: specify DEVICE to be formatted and flashed"
+echo
+message "${BMon}notes:${Boff}"
+message "  ${BYon}(1) exactly one <BOARD> may be specified.  ${LBon}Examples:${Boff}"
+joetoo-sbc-list | sed 's|^|      |'
+echo
+message "  ${BYon}(2) exactly one <TARGET> will be selected automatically. Examples:${Boff}"
+message "      aarch64-unknown-linux-gnu"
+message "      armv6j-unknown-linux-gnueabihf"
+message "      armv7a-unknown-linux-gnueabihf"
+echo
+message "${BMon}find additionl information at /etc/crossbuild-tools/README"
+if [[ "${PN}" == "cb-mkdev" ]] ; then
+    echo
+    message "${BYon}(3) <OUTPUTDEVICE> must be a valid block device${Boff}"
+    message " ${LBon}(1) crossbuild TARGET, BOARD, function as de facto SOURCES for cb-mkdev, ${Boff}"
+    message " ${LBon}    and are expected to be set up prior to running cb-flash-device${Boff}"
+    message " ${LBon}(2) OUTPUTDEVICE functions as a defacto output target for cb-mkdev, and${Boff}"
+    message " ${LBon}    cb-flash-device will expect it to formatted, (if luks, unlocked) and${Boff}"
+    message " ${LBon}    ready to be mounted for flashing${Boff}"
+    message " ${LBon}(3) OUTPUTDEVICE's bootloader (grub menu, config.txt, joetooEnv.txt, etc)${Boff}"
+    message " ${LBon}    and /etc/fstab will need to be updated after the image is flashed to${Boff}"
+    message " ${LBon}    this new block device${Boff}"
+    echo
+    E_message "${BRon}*** Warning ***${BYon} this process will destroy all data on OUTPUTDEVICE${Boff}"
+    echo
+    message "Note: these candidate devices are present in your system but not mounted"
+    echo
+    list_unused_disks
+    echo
+    E_message "${BRon}*** Warning ***${BYon} this process will destroy all data on OUTPUTDEVICE${Boff}"
+fi

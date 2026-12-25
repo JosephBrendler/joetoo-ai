@@ -15,8 +15,8 @@ evidence.
 
 | Step | Result | Upstream release | Status |
 | --- | --- | --- | --- |
-| **1.0** | Project directory and baseline documents | None | In review |
-| **1.1** | Upstream source imported; both current packages work again | `joetoobuild-tools` 0.0.27, `crossbuild-tools` 0.14.20 | Not opened |
+| **1.0** | Project directory and baseline documents | None | Complete |
+| **1.1** | Upstream source imported; both current packages work again | `joetoobuild-tools` 0.0.27, `crossbuild-tools` 0.14.20 | Open: 1.1a |
 | **1.2** | Comparison of every duplicated function, and the library interface | None | Not opened |
 | **1.3** | One merged source tree using one shared library | None | Not opened |
 | **1.4** | Board file format, checker and 21 SBC board files | None | Not opened |

@@ -1,0 +1,78 @@
+#!/bin/bash
+#
+# populate-update   (c) joe.brendler  2025-2072
+# copy appropriate template files into target deployable cross-built image filesystem
+#
+
+source /usr/sbin/script_header_joetoo
+source /usr/sbin/script_header_joetoo_unicode
+message_n "sourcing BUILD ..."
+source /etc/crossbuild-tools/BUILD ; right_status $?
+message_n "sourcing BPN ..."
+source /etc/crossbuild-tools/BPN ; right_status $?
+source /usr/sbin/script_header_joetoo_extended
+
+VERBOSE=$TRUE
+# set default verbosity only if it is not already set
+[ -z $verbosity ] && verbosity=3
+
+PN=$(basename $0)
+
+# Note:  after deployment by the ebuild, you may put your own custom content in this dir ...
+# (since it may contain sensitive info and crypto keys, don't put that stuff into the public package/ebuild)
+SOURCE_DIR="/etc/crossbuild-tools/mkupd-files"
+CUSTOM_SOURCE_DIR="/etc/crossbuild-tools/custom_content/mkupd-files"
+
+message_n "sourcing cb-common-functions ..."
+source /usr/sbin/cb-common-functions ; right_status $?
+TARGET=""
+
+usage() {
+    message "${BRon}usage: ${BGon}${PN} <BOARD>${Boff}"
+    smaller_script_common_usage_message
+    exit
+}
+
+#-----[ main script ]---------------------------------------------
+checkroot
+separator ${PN} $(hostname)
+[ $# -ne 1 ] && usage
+BOARD=$1
+validate_target ${BOARD} || die "Failed to validate_target [${BOARD}]"
+
+old_dir="$(pwd)"
+cd /usr/${TARGET}
+message "now working in crossbuild target directory: [${Mon}$(pwd)${Boff}]"
+
+#install files from board-unique sources
+install_files_from_source "${SOURCE_DIR%/}/${BOARD}/" || \
+    E_message "failed while installing files from ${SOURCE_DIR%/}/${BOARD}/"
+
+#install files from common sources
+install_files_from_source "${SOURCE_DIR%/}/common/" || \
+    E_message "failed while installing files from ${SOURCE_DIR%/}/common/"
+
+#install files from custom sources
+[ -d ${CUSTOM_SOURCE_DIR} ] && \
+warning="${BYon}Caution: There appears to be custom content at${Boff}\n"
+warning+="   ${Mon}${CUSTOM_SOURCE_DIR}${Boff}\n"
+warning+="   ${Ron}Installation of that content will potentially overwrite${Boff}\n"
+warning+="   similarly named files provided by the baseline image.\n"
+warning+="   We do not check for (or protect you from) unintended collisions."
+message "${warning}"
+confirm_continue_or_exit
+install_files_from_source "${CUSTOM_SOURCE_DIR%/}/" || \
+    E_message "failed while installing files from ${CUSTOM_SOURCE_DIR%/}/"
+
+# make scripts executable in chroot (joetoo-meta should have deployed them with emerge-world)
+DESTINATION="/usr/${TARGET}/usr/sbin"
+for x in "script_header_joetoo*" "finalize-chroot*" "install_my_local_ca_certificates"; do
+    message_n "setting permissions on ${DESTINATION}/$x ..."
+    eval "chmod +x ${DESTINATION}/$x" || die "failed to chmod +x ${DESTINATION}/$x"
+    right_status $TRUE
+done
+
+echo
+cd $old_dir
+message "now working in previous directory: [${Mon}$(pwd)${Boff}]"
+exit 0

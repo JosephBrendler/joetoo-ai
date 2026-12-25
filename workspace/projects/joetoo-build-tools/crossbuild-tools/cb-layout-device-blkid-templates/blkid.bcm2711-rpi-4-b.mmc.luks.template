@@ -1,0 +1,2 @@
+/dev/mmcblk0p1: SEC_TYPE="msdos" LABEL_FATBOOT="boot_fs" LABEL="boot_fs" UUID="5552-208F" BLOCK_SIZE="512" TYPE="vfat" PARTUUID="35d924b7-babf-4ba7-a248-cbe19db19d89"
+/dev/mmcblk0p2: UUID="93392f6d-e476-431c-b018-8a00389ce95e" TYPE="crypto_LUKS" PARTUUID="a89bd480-889e-42d6-867c-5808ef021e3f"

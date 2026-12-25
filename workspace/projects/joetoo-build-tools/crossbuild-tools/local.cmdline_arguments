@@ -1,0 +1,48 @@
+#!/bin/bash
+# crossbuild-tools - specific commandline argument module (to extend process_argument)
+# ** will be sourced by using script **
+# set result=0 for success with no operand
+# set result=6 for success with operand
+# set result = 1  for error
+# ( MUST end  " * )  process_compound_arg $1 ;; " )
+
+# Note: options i, n, s, r, v, q are already used by the default cmdline processor
+#
+case $1 in
+    "-"[cC] | "--create"    )
+      # create
+      export CREATE=${TRUE};
+      result=$?
+      stopping_step=$(linear_search 'cb-setup ${BOARD}' "${command_sequence[@]}")
+      d_message "${BYon}setting CREATE: $(status_color ${CREATE})$(TrueFalse ${CREATE})${Boff}" 2
+      ;;
+    "-"[dD] | "--destroy"    )
+      # destroy
+      export DESTROY=${TRUE};
+      result=$?
+      stopping_step=0 ;
+      d_message "${BYon}setting DESTROY: $(status_color ${DESTROY})$(TrueFalse ${DESTROY})${Boff}" 2
+      ;;
+    "-"[tT] | "--target"         )
+      # specify TARGET (next arg in $@ set)
+      export TARGET=$2
+      result=6
+      d_message "${BYon}set TARGET = ${TARGET}" 2
+      ;;
+    "-"[bB] | "--board"         )
+      # specify BOARD (next arg in $@ set)
+      export BOARD=$2
+      result=6
+      d_message "${BYon}set BOARD = ${BOARD}" 2
+      ;;
+    "-"[oO] | "--outputdevice"         )
+      # specify output device to be flashed (next arg in $@ set)
+      export OUTPUTDEVICE=$2
+      result=6
+      d_message "${BYon}set OUTPUTDEVICE = ${OUTPUTDEVICE}" 2
+      ;;
+    * )  # note: "numeric" args like -4 should fall through to the default
+      process_compound_arg $1
+      result=$?
+      ;;
+esac

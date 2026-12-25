@@ -1,0 +1,1027 @@
+#!/bin/bash
+# joetoo-system-install   (c) joe brendler 2025-2055
+# based on the author's work in the dev-sbc/crossbuild-tools::joetoo package
+# but tuned for use installing a new or rebuilt system on hardware running a liveCD/liveUSB
+# so unlike cb-mkenv (which sets up repos and selects a profile), those steps must
+# be handled after chroot (as per gentoo handbook install sequence)
+
+#set -euo pipefail   # todo...
+
+TRUE=0; FALSE=''
+JOETOO_FORCE_RELOAD=$FALSE
+
+newroot_mountpoint="/mnt/gentoo"
+JOETOO_HEADER_DIR="${newroot_mountpoint%/}/joetoobuild-tools"
+
+# This script needs you to provide this header and its _compat and _unicode helpers
+#   in the /usr/sbin/ directory of your build system (likely a livecd, wherein your newroot_mountpoint=/mnt/gentoo)
+# This script itself will install these in the target system -- in ${newroot_mountpoint%/}/usr/sbin/
+#   as part of install_files (mkenv) phase, so the finalize-chroot-sys script can find them after chroot
+# IMPORTANT: to get this working, copy all three to the livecd's /usr/sbin/ --
+#   script_header_joetoo
+#   script_header_joetoo_compat
+#   script_header_joetoo_unicode
+# IMPORTANT: also copy script_header_joetoo_extended to /usr/sbin to enable its run_array() functionality
+# to /usr/sbin (where the script expects the header, and where the header expects its helpers to be)
+
+# maybe-activate-swap() - moved to jb-common-functions
+
+#-----[ pre-requisite function ]------------------------------------------------------------------------------------
+
+install_script_headers() {
+    # script headers are needed in the livecd and target filesystems PATH
+    local target="${1%/}"   # normalize w/o trailing /
+    # guard - refuse to proceed if target dir (or link to dir) does not exist
+    # (should be present on livecd and on target system after stage3 is extracted)
+    echo "checking if target dir [$target] exists"
+    [ -d "$target" ] || return 1
+    # cover all four headers in comments above
+    local -a headers=(
+        "script_header_joetoo"
+        "script_header_joetoo_compat"
+        "script_header_joetoo_unicode"
+        "script_header_joetoo_extended"
+    )
+    local header_url="https://raw.githubusercontent.com/JosephBrendler/myUtilities/master/dev-util/script_header_joetoo"
+    local dest perms
+    # iterate in nested for loops each suffix for each tartet
+    for header in "${headers[@]}"; do
+        dest="${target}/${header}"
+        # skip this header (continue) if it is already downloaded and sourceable in this target and has proper syntax
+        echo -n "Is $header already installed w proper syntax?"
+        if [[ "$header" == "script_header_joetoo" ]] ; then
+            # check script_header_joetoo for POSIX syntax compliance
+            if [ -r "${dest}" ] && sh -n "${dest}" ; then
+                echo " (yes; ok to continue)"
+                continue
+            else
+                echo " (no: will install)"
+            fi
+        else
+            # check other headers for bash syntax
+            if [ -r "${dest}" ] && bash -n "${dest}" ; then
+                echo " (yes; ok to continue)"
+                continue
+            else
+                echo " (no: will install)"
+            fi
+        fi
+        # no form of download to temp file and do safe write works with cp -f, mv, nor install
+        # (livecd overlayfs + tmpfs layers complains about all with "cannot remove"  and "stale file handle" errors
+        # (so download directly and verify)
+        # wget flags for one line progress bar and output to file:
+        #   --progress=bar:force - when the output is not a TTY, the progress bar always falls back to "dot"
+        #   --show-progress - force wget to display the progress bar in any verbosity
+        #   -O - output to file'  --timeout and --tries limitted to prevent hangs
+        echo "downloading ${header} ->  ${dest}"
+        wget -q --progress=bar:force --show-progress --timeout=20 --tries=3 \
+            "${header_url}/${header}" \
+            -O "${dest}" || return 2
+        # confirm the download apears valid
+        echo -n "validating shell syntax in $dest"
+        if [[ "$header" == "script_header_joetoo" ]] ; then
+            # check script_header_joetoo for POSIX syntax compliance
+            if sh -n "$dest"; then echo " (ok)"; else echo " (fail)"; return 3; fi
+        else
+            # check script_header_joetoo for Bash syntax compliance
+            if bash -n "$dest"; then echo " (ok)"; else echo " (fail)"; return 3; fi
+        fi
+        # ensure proper permissions are set (644 is good for sourced files; dont need x)
+        echo -n "checking permissions on $dest"
+        perms=$(stat -c '%a' "$dest" 2>/dev/null)
+        if [[ "$perms" == "644" ]] ; then
+            echo " (ok: $perms)"
+        else
+            echo -n "(wrong: $perms; resetting)"
+            if chmod 644 "$dest"; then echo " (ok)"; else echo " (fail)"; return 4; fi
+        fi
+        done
+}
+
+report_script_header_install_results() {
+    local result="$1"
+    case $result in
+        0) echo "install_script_headers completed successfully" ;;
+        1) echo "install_script_headers failed because target dir does not exist" ;;
+        2) echo "install_script_headers failed to wget header for target as shown" ;;
+        3) echo "install_script_headers failed to validate syntax of downloaded header as shown" ;;
+        4) echo "install_script_headers failed to set permissions on header in target as shown" ;;
+        *) echo "install_script_headers failed for unknown reason [$result]" ;;
+    esac
+    # propagate the script header function exit status
+    return "$result"
+}
+
+# Note: legacy version wrote to /usr/sbin and stuggled with overlayfs issues
+#   put ${JOETOO_HEADER_DIR} in the PATH instead, and install there
+install_script_headers "${JOETOO_HEADER_DIR}"; result=$?
+report_script_header_install_results $result || { echo "install_script_headers failure"; exit 1 ; }
+echo -n "updating PATH"
+if export PATH="${PATH}:${JOETOO_HEADER_DIR}"; then
+    echo " (ok)"
+    printf '%s\n' "$(echo "$PATH" | tr ':' ' ')" | sed 's|^|   |'
+else
+    echo " (fail)"
+fi
+
+# script_header_joetoo will expect script_header_joetoo_unicode and script_header_joetoo_compat
+# to be at /usr/sbin, so put them there
+#echo -n "prepositioning unicode header script_header_joetoo_unicode at /usr/sbin"
+#cat "${JOETOO_HEADER_DIR%/}/script_header_joetoo_unicode" > /usr/sbin/script_header_joetoo_unicode
+#if [ $? -eq 0 ]; then
+#    echo " (ok)"
+#else
+#    echo " (fail)"
+#    echo "Warning: sourcing script_header_joetoo will throw error nonfatal)"
+#fi
+#echo -n "prepositioning compatibility header script_header_joetoo_compat at /usr/sbin"
+#cat "${JOETOO_HEADER_DIR%/}/script_header_joetoo_compat" > /usr/sbin/script_header_joetoo_compat
+#if [ $? -eq 0 ]; then
+#    echo " (ok)"
+#else
+#    echo " (fail)"
+#    echo "Warning: sourcing script_header_joetoo will throw error nonfatal)"
+#fi
+echo -n "sourcing ${JOETOO_HEADER_DIR%/}/script_header_joetoo "
+# shellcheck source=/usr/sbin/script_header_joetoo
+source "${JOETOO_HEADER_DIR%/}/script_header_joetoo"
+if command -v j_msg &>/dev/null; then
+    handle_result 0 '' '' "${notice}"
+else
+    echo "error: failed to source script_header_joetoo; cannot continue"
+    exit 1
+fi
+echo -n "sourcing ${JOETOO_HEADER_DIR%/}/script_header_joetoo_extended "
+# shellcheck source=/usr/sbin/script_header_joetoo_extended
+source "${JOETOO_HEADER_DIR%/}/script_header_joetoo_extended"
+if command -v run_array &>/dev/null; then
+    handle_result 0 '' '' "${notice}"
+else
+    echo "error: failed to source script_header_joetoo_extended; cannot continue"
+    exit 1
+fi
+echo -n "sourcing ${JOETOO_HEADER_DIR%/}/jb-common-functions "
+# shellcheck source=/usr/sbin/jb-common-functions
+source "${JOETOO_HEADER_DIR%/}/jb-common-functions"
+if command -v maybe-activate-swap &>/dev/null; then
+    handle_result 0 '' '' "${notice}"
+else
+    echo "error: failed to source script_header_joetoo_extended; cannot continue"
+    exit 1
+fi
+
+#-----[ variables ]------------------------------------------------------------------------------------
+INTERACTIVE=$TRUE  # force this true
+[ -z "$verbosity" ] && verbosity=5
+# shellcheck disable=SC2034
+verbosity_str=$(get_severity "$verbosity")
+
+mkenv_files="${JOETOO_HEADER_DIR%/}/content_for_mkenv_generic_amd64"
+mkimg_files="${JOETOO_HEADER_DIR%/}/content_for_mkimg_retro"
+
+PN=${0##*/}
+IMAGE_CONFIG_FILE="/root/.cb-config"   # relative to ${newroot_mountpoint%/}/
+
+## set these static here for $PN; they would be set by validate_target() in crossbuild-tools
+## (this info will be saved in /root/.cb-config on the new system)
+export cb_BOARD=generic_amd64
+export cb_CTARGET=x86_64-pc-linux-gnu
+export cb_TARGET_ARCH=amd64
+export cb_QEMU_ARCH=x86_64
+#export cb_STAGE3_SELECTOR="stage3-amd64-openrc-[0-9]"   # go with hardened below and change to hardened desktop in joetoo profile
+#export cb_default_profile="default/linux/amd64/23.0"
+export cb_LLVM_TARGET="X86-64"
+target_url=""
+stage3_tarball=""
+# amd64 hardened openrc link looks like this
+# https://...amd64/autobuilds/current-stage3-amd64-hardened-openrc/
+#export cb_STAGE3_SELECTOR=stage3-amd64-openrc-[0-9]
+export cb_STAGE3_SELECTOR='stage3-amd64-hardened-openrc-[0-9]'
+#profile_number=48
+#profile_number=21     # hardened ## /// no - they change the numbers
+export cb_default_profile="default/linux/amd64/23.0/hardened"
+
+status_file="${newroot_mountpoint%/}/${PN}-status"
+# make sure it is writable
+if [ ! -w "$status_file" ]; then
+  rm -f "$status_file"
+  touch "$status_file"
+  chmod 644 "$status_file"
+fi
+
+varlist="bool.INTERACTIVE boot.DEBUG bool.RESUME verbosity verbosity_str"
+varlist+=" cb_TARGET_ARCH cb_STAGE3_SELECTOR cb_default_profile newroot_mountpoint JOETOO_HEADER_DIR"
+varlist+=" mkenv_files mkimg_files status_file starting_step stopping_step"
+
+command_sequence=(
+'set-date-time'
+'wget-stage3'
+'verify-stage3-hashes'
+'verify_stage3_signature'
+'untar-stage3'
+"install_files_from_source ${mkenv_files}"
+"install_files_from_source ${mkimg_files}"
+'install_script_headers_newroot'
+'install_bash_aliases_joetoo'
+'copy_tools_to_newroot'
+'copy-resolve-conf'
+'make-repo-dirs'
+'maybe-activate-swap'
+'populate_repo gentoo'
+'populate_repo joetoo'
+'save_config'
+'prepare-to-finalize-chroot'
+'jb-chroot-sys'
+)
+
+msg1_sequence=(
+'set date and time'
+'wget stage3'
+'verify stage3 hashes'
+'verify_stage3_signature'
+'untar stage3'
+"install ${mkenv_files} files"
+"install ${mkimg_files} files"
+'install script headers in_newroot'
+'install bash_aliases for joetoo'
+'copy tools to newroot'
+'copy resolve.conf'
+'make repo directories'
+'maybe activate swap device or file'
+'populate local copy of gentoo repository'
+'populate local copy of joetoo repository'
+'save config to .cb-conifg'
+'prepare to finalize chroot'
+'chroot into new system'
+)
+
+# set globals required by script_header_joetoo_extended run_array function
+starting_step=0
+stopping_step=$(( ${#command_sequence[@]} - 1 ))
+# set global num_cmds required by script_header_joetoo process argument helpers _pc_action_resume and _number
+num_cmds="${#command_sequence[@]}"
+
+#-----[ functions ]------------------------------------------------------------------------------------
+
+my_usage() {
+  j_msg "-${debug}" -p "in ${FUNCNAME[0]}"
+  local msg="${BRon}usage${Boff}: ${_func_color}$PN${Boff} [options]"
+  j_msg "-${notice}" -p "$msg"
+
+  msg="${BYon}Options --${Boff}"
+  j_msg "-${notice}" -p "$msg"
+  msg="${BMon}  -I|--interactive${Boff}${Con} .....: show config and confirm before executing command${Boff} (default)"
+  j_msg "-${notice}" -m "$msg"
+  msg="${BMon}  -N|--noninteractive${Boff}${Con} ..: execute immediately${Boff}"
+  j_msg "-${notice}" -m "$msg"
+  msg="${BMon}  -v|--louder${Boff}${Con} ..........: Increase verbosity (may repeat)${Boff}"
+  j_msg "-${notice}" -m "$msg"
+  msg="${BMon}  -q|--quieter${Boff}${Con} .........: Fecrease verbosity (may repeat)${Boff}"
+  j_msg "-${notice}" -m "$msg"
+  msg="${BMon}  -Q|--quiet${Boff}${Con} ...........: Silence most output (script_header_joetoo quiet mode)${Boff}"
+  j_msg "-${notice}" -m "$msg"
+  msg="${BMon}  -D|--debug${Boff}${Con} ...........: Enable debug output${Boff}"
+  j_msg "-${notice}" -m "$msg"
+  msg="${BMon}  -h|--help${Boff}${Con} ............: print this message${Boff}"
+  j_msg "-${notice}" -m "$msg"
+  # enumerate command sequence
+  msg="${BYon}Command Sequence --${Boff}"
+  j_msg "-${notice}" -p "$msg"
+  for ((i=0; i<${#command_sequence[@]}; i++)); do
+      msg="     ${BBon}[${BMon}${i}${BBon}]${Boff}${Con} ${msg1_sequence[$i]}${Boff}"
+      j_msg "-${notice}" -mp "$msg"
+  done
+}
+
+print_next_steps() {
+    separator "${PN}" "(${FUNCNAME[0]})"
+    local msg="" outfile="${newroot_mountpoint%/}/_joetoo-system-install_next_steps"
+
+    local -a messages=(
+        "${BCon}(${BMon}1${BCon})${Boff} edit .bashrc, make.conf"
+        "${BCon}(${BMon}2${BCon})${Boff} run jb-chroot-sys [or manually run chroot-prep ; cat chroot-commands (copy/paste)]"
+        "${BCon}(${BMon}3${BCon})${Boff} this should auto-run finalize-chroot-sys script on first root login"
+        "${BCon}(${BMon}4${BCon})${Boff} after finalize-chroot-sys script finishes, run chown -R root:root /root"
+        "    and chown -R \${user}:\${user} /home/\${user}"
+        "${BCon}(${BMon}5${BCon})${Boff} if not already complete, emerge @system; emerge @world"
+        "${BCon}(${BMon}6${BCon})${Boff} *** build kernel, initramfs, and update /etc/fstab and bootloader --"
+        "    ${BMon}Hint:${Boff} blkid | grep \${filter} >> /etc/fstab ; nano /etc/fstab"
+        "    bootloader files could include --"
+        "        /boot/cmdline.txt, /boot/config.txt (raspi)"
+        "        /boot/joetooEnv.txt (rockchip)"
+        "        /etc/default/grub (amd64)"
+        "${BCon}(${BMon}7${BCon})${Boff} validate apache ssl, vpn keys, etc. reboot ..."
+    )
+    msg="${BYon}Next Steps should include the following --${Boff}"
+    # first tee write resets outfole; subsequent tee writes append
+    j_msg "-${notice}" -p "$msg" | tee "$outfile"
+    for msg in "${messages[@]}"; do
+        j_msg "-${notice}" -mp "    $msg" | tee -a "$outfile"
+    done
+    j_msg "-${notice}" -mp ""
+    msg="${BYon}Note${Boff}: to reprint these next_steps instructions, run --"
+    j_msg "-${notice}" -p "$msg" | tee -a "$outfile"
+    msg="    ${BBon}cat ${BMon}${outfile}${Boff}"
+    j_msg "-${notice}" -mp "$msg" | tee -a "$outfile"
+    j_msg "-${notice}" -mp ""
+    return 0
+}
+
+prepare-to-finalize-chroot() {
+    separator "${PN}" "(${FUNCNAME[0]})"
+    local finalize_chroot_joetoo_file="${JOETOO_HEADER_DIR%/}/finalize-chroot-sys"
+    local finalize_chroot_joetoo_common_functions_file="${JOETOO_HEADER_DIR%/}/jb-common-functions"
+    local finalize_chroot_joetoo_destination="${newroot_mountpoint%/}/usr/sbin/"
+    # install /usr/sbin/finalize-chroot (should have been installed install_files (mkenv) above
+    j_msg "-${notice}" -p "validating availability of /usr/sbin/finalize-chroot-sys ..."
+    if [[ ! -x "${finalize_chroot_joetoo_destination%/}/finalize-chroot-sys" ]] ; then
+        j_msg "-${err}" "executable ${finalize_chroot_joetoo_destination%/}/finalize-chroot-sys not found - copying"
+        j_msg "-${notice}" -p -n "looking for \$finalize_chroot_joetoo_file [$finalize_chroot_joetoo_file]"
+        [[ -f "$finalize_chroot_joetoo_file" ]]
+        handle_result $? "found it" "not found" "$notice" || return 1
+        j_msg "-${notice}" -p -n "copying \$finalize_chroot_joetoo_file to destination [$finalize_chroot_joetoo_destination]"
+        cp -a "$finalize_chroot_joetoo_file" "${finalize_chroot_joetoo_destination%/}/"
+        handle_result $? "" "" "$notice" || return 1
+        j_msg "-${notice}" -p -n "setting permissions"
+        # set permissions by appending basenamed sourcefile to dest dir/
+        chmod +x "${finalize_chroot_joetoo_destination%/}/${finalize_chroot_joetoo_file##*/}"
+        handle_result $? "" "" "$notice" || return 1
+    else
+        j_msg "-${notice}" -p "${BGon}Confirmed${Boff}"
+    fi
+    d_do 'ls -al "${finalize_chroot_joetoo_destination%/}/${finalize_chroot_joetoo_file##*/}"' "$info"
+
+    # install /usr/sbin/jb-common-functions (should have been installed install_files (mkenv) above
+    j_msg "-${notice}" -p "validating availability of /usr/sbin/jb-common-functions ..."
+    if [[ ! -f "${finalize_chroot_joetoo_destination%/}/jb-common-functions" ]] ; then
+        j_msg "-${err}" "library ${finalize_chroot_joetoo_destination%/}/jb-common-functions not found - copying"
+        j_msg "-${notice}" -p -n "looking for \$finalize_chroot_joetoo_common_functions_file [$finalize_chroot_joetoo_common_functions_file]"
+        [[ -f "$finalize_chroot_joetoo_common_functions_file" ]]
+        handle_result $? "found it" "not found" "$notice" || return 1
+        j_msg "-${notice}" -p -n "copying \$finalize_chroot_joetoo_common_functions_file to destination [$finalize_chroot_joetoo_destination]"
+        cp -a "$finalize_chroot_joetoo_common_functions_file" "${finalize_chroot_joetoo_destination%/}/"
+        handle_result $? "" "" "$notice" || return 1
+        j_msg "-${notice}" -p -n "setting permissions"
+        # set permissions by appending basenamed sourcefile to dest dir/
+        chmod +x "${finalize_chroot_joetoo_destination%/}/${finalize_chroot_joetoo_common_functions_file##*/}"
+        handle_result $? "" "" "$notice" || return 1
+    else
+        j_msg "-${notice}" -p "${BGon}Confirmed${Boff}"
+    fi
+    d_do 'ls -al "${finalize_chroot_joetoo_destination%/}/${finalize_chroot_joetoo_common_functions_file##*/}"' "$info"
+
+    # mod /root/.bashrc (likely installed already by content_for_mkenv_generic_amd64)
+    #  to run /usr/sbin/finalize-chroot if /root/firstlogin exists
+    #  so check and only append lines not already posted
+    local -a lines=(
+        '/usr/sbin/install_my_local_ca_certificates'
+        'rerunmsg="first-run chroot configuration not requested by presense of marker"'
+        'if cat /root/firstlogin 2>/dev/null ; then /usr/sbin/finalize-chroot-sys; else j_msg -5 "$rerunmsg"; fi'
+        'j_msg "-${warn}" -p "edit /root/.bashrc after first boot of new system, to modify prompt, etc."'
+        'export PS1="(chroot) ${PS1}"'
+    )
+    for line in "${lines[@]}"; do
+        j_msg "-${notice}" -p -n "checking for line [${line:0:10} ...]"
+        if grep -q "^${line}" "${newroot_mountpoint%/}/root/.bashrc" 2>/dev/null; then
+            j_msg "-${notice}" -mp " (${BGon}confirmed${Boff})"
+        else
+            j_msg "-${notice}" -mp " (${BYon}appending${Boff})"
+            echo "${line}" >> "${newroot_mountpoint%/}/root/.bashrc"
+        fi
+    done
+
+    # create /root/firstlogin
+    j_msg "-${notice}" -p -n "creating firstrunmarker /root/firstlogin"
+    echo "true" > "${newroot_mountpoint%/}/root/firstlogin"
+    handle_result $? "" "" "$notice" || return 1
+    return 0
+}
+
+save_config() {
+    # this function resides in cb-populate-env script in crossbuild-tools (helper to cb-mkenv)
+    FLAGGED=$FALSE
+    # first write creates/overwrites file; others append; prevent double // by trim trailing (%) and leading (#) /
+    j_msg "-${notice}" -p -n "saving cb_BOARD to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/} ..."
+    echo "export cb_BOARD=${cb_BOARD}" > "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/}"
+    right_status $? "$notice" || FLAGGED=$TRUE
+
+    j_msg "-${notice}" -p -n "saving cb_CTARGET to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/} ..."
+    echo "export cb_TARGET=${cb_CTARGET}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/}"
+    right_status $? "$notice" || FLAGGED=$TRUE
+
+    j_msg "-${notice}" -p -n "saving cb_TARGET_ARCH to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/} ..."
+    echo "export cb_TARGET_ARCH=${cb_TARGET_ARCH}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/}"
+    right_status $? "$notice" || FLAGGED=$TRUE
+
+    j_msg "-${notice}" -p -n "saving cb_QEMU_ARCH to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/} ..."
+    echo "export cb_QEMU_ARCH=${cb_QEMU_ARCH}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/}"
+    right_status $? "$notice" || FLAGGED=$TRUE
+
+    j_msg "-${notice}" -p -n "saving cb_STAGE3_SELECTOR to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/} ..."
+    echo "export cb_STAGE3_SELECTOR=${cb_STAGE3_SELECTOR}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/}"
+    right_status $? "$notice" || FLAGGED=$TRUE
+
+    j_msg "-${notice}" -p -n "saving cb_default_profile to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/} ..."
+    echo "export cb_default_profile=${cb_default_profile}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/}"
+    right_status $? "$notice" || FLAGGED=$TRUE
+
+    j_msg "-${notice}" -p -n "saving cb_LLVM_TARGET to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/} ..."
+    echo "export cb_LLVM_TARGET=${cb_LLVM_TARGET}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE#/}"
+    right_status $? "$notice" || FLAGGED=$TRUE
+
+    [ $FLAGGED ] && return 1
+    return 0
+}
+
+# removed sync-repo in this non-crossbuilding scenario.  Run it in chroot
+populate_repo() {
+    local result=0
+    # (re)populate a sync-type = git repository in the ${newroot_mountpoint}
+    # remove it if it already exists and recreate
+    local REPO="$1"
+    local git_target="${newroot_mountpoint%/}/var/db/repos/${REPO}"
+    local -a git_cmd=( git  clone )
+    local sync_uri=""
+
+    j_msg "-${debug}" -p "REPO: [$REPO]"
+    j_msg "-${notice}" -p -n "checking for pre-existing repo"
+    [[ ! -d "${newroot_mountpoint%/}/var/db/repos/${REPO}" ]]
+    handle_result $? "will create" "will remove and re-create" "$notice"
+    local propagated_result=$?
+    if [ ! $propagated_result -eq 0 ]; then
+        j_msg "-${notice}" -p -n "sanitizing previous content"
+        rm -rf "${newroot_mountpoint%/}/var/db/repos/${REPO}"
+        handle_result $? "removed" "" "$notice" || die "failed to remove pre-existing repo [$REPO]"
+    fi
+    j_msg "-${notice}" -p -n "creating directory for repository [$REPO]"
+    mkdir -p "${newroot_mountpoint%/}/var/db/repos/${REPO}"
+    handle_result $? "created" "" "$notice" || die "failed to mkdir -p ${newroot_mountpoint%/}/var/db/repos/${REPO}"
+    case "$REPO" in
+        gentoo) sync_uri="https://github.com/gentoo-mirror/gentoo.git" ;;
+        joetoo) sync_uri="https://github.com/JosephBrendler/joetoo.git" ;;
+        *     ) die "invalid REPO in ${FUNCNAME[0]}" ;;
+    esac
+
+    # for resource constrained systems, the following optimizations are very important
+    git_cmd+=( --depth 1 )          # limit depth to just the most recent commit
+    git_cmd+=( --single-branch )    # get only default branch (ignore e.g. experimental or development)
+    git_cmd+=( --config pack.windowMemory=100m )     # limit memory used by delta compression
+    git_cmd+=( --config pack.packSizeLimit=100m )
+    git_cmd+=( --config core.bigFileThreshold=100m ) # dont bother wasting RAM compressing if this big - write to disk
+
+    # for powerful systems, use -j for some parallelism
+#    git_cmd+=( -j "$(nproc)" )
+
+    # complete the command; use --progress to force progress output (goes to stderr). redirect on actual cmdline, to stdout
+    git_cmd+=( --progress "${sync_uri}" "${git_target}" )
+
+    # execute command to clone repository
+    j_msg "-${notice}" -p "cloning repository [$REPO]"
+    if [ $DEBUG ] || [[ "$verbosity" -gt "$info" ]]; then
+        "${git_cmd[@]}" 2>&1
+    else
+        # tr CR LF to just CR to compress output to just one line (ugly - dont do this)
+        "${git_cmd[@]}" 2>&1
+    fi; result=$?
+    echo
+    j_msg "-${notice}" -p "done cloning repository [$REPO]; result"
+    handle_result $result '' '' "$notice" || return 1
+    return 0
+}
+
+make-repo-dirs() {
+    separator "${PN}" "(${FUNCNAME[0]})"
+    for x in gentoo joetoo crossdev; do
+        j_msg "-${notice}" -p -n "examining repo [$x]"
+        if [ ! -d "${newroot_mountpoint%/}/var/db/repos/${x}" ] ; then
+            j_msg "-${notice}" -mp -n " (${BRon}missing${Boff}) creating"
+            mkdir -p "${newroot_mountpoint%/}/var/db/repos/${x}"
+            handle_result $? '' '' "$notice" || return 1
+        else
+            j_msg "-${notice}" -mp -n " (${BGon}exists${Boff})"
+            handle_result 0 '' '' "$notice"
+        fi
+    done
+    return 0
+}
+
+copy-resolve-conf() {
+    separator "${PN}" "(${FUNCNAME[0]})"
+    # to-do make this a choice - static or dynamic; for now set up for dynamic
+    j_msg "-${notice}" -p "copying /etc/resolve.conf to newroot_mountpoint ..."
+    j_msg "-${notice}" -p -n "creating ${newroot_mountpoint%/}/run/resolvconf ..."
+    mkdir -p "${newroot_mountpoint%/}/run/resolvconf"
+    handle_result $? '' '' "$notice" || return 1
+    j_msg "-${notice}" -p -n "copying to /run/resolvconf/resolv.conf ..."
+    cp -a /etc/resolv.conf "${newroot_mountpoint%/}/run/resolvconf/"
+    handle_result $? '' '' "$notice" || return 1
+    j_msg "-${notice}" -p -n "linking /etc/resolv.conf ..."
+    ln -sf ../run/resolvconf/resolv.conf "${newroot_mountpoint%/}/etc/resolv.conf"
+    handle_result $? '' '' "$notice" || return 1
+    d_do 'ls -al ${newroot_mountpoint%/}/etc/resolv.conf | sed "s|^|    |"' "$info"
+    return 0
+}
+
+copy_tools_to_newroot() {
+    # copy joetoobuild-tools core utilities to newroot_mountpoint
+    local -a utils=(
+        mount-the-rest.template
+        umount-chroot
+        umount-busy-chroot-commands
+        chroot-commands
+        chroot-prep
+    )
+    local joetoobuild_dir="${JOETOO_HEADER_DIR}"
+    local FLAGGED=$FALSE
+
+    for util in "${utils[@]}"; do
+        j_msg "-${notice}" -p -n "copying [$util] to [$newroot_mountpoint]"
+        cp "${joetoobuild_dir%/}/${util}" "${newroot_mountpoint%/}/"
+        handle_result $? '' '' "$notice" || FLAGGED=$TRUE
+    done
+    [ $FLAGGED ] && return 1
+    return 0
+}
+
+install_bash_aliases_joetoo() {
+    # install other file(s) needed for things like aliases for joetoo systems
+    # (download to PATH targets like install_script_headers)
+    # ** possible todo - have this function retrieve finalize-chroot-common-functions from crossbuild-tools **
+    local -a targets=(
+        "/usr/sbin"
+        "${newroot_mountpoint%/}/usr/sbin"
+        "${JOETOO_HEADER_DIR}"
+    )
+    # cover all four headers in comments above
+    local -a files=(
+        "bashrc_aliases_include_joe_brendler"
+    )
+    local file_url="https://raw.githubusercontent.com/JosephBrendler/myUtilities/master/dev-util/joetoolkit/joetoolkit"
+    local dest
+    # iterate in nested for loops each suffix for each tartet
+    for target in "${targets[@]}"; do
+        for file in "${filess[@]}"; do
+            # create target directory if needed (should only be needed for newroot_mountpoint target)
+            # CAREFUL - dont create split-usr layout by accident on merged-usr system
+            # so do not mkdir for targets - let stage3 extraction take cara of that
+###            mkdir -p "${target}" || return 1
+            # skip this header (continue) if it is already downloaded and executable in this target and has proper syntax
+            [ -x "${target}/${file}" ] && sh -n "${target}/${file}" && continue
+            # download directly and verify
+            dest="${target}/${file}"
+            # wget flags for one line progress bar and output to file:
+            #   --progress=bar:force - when the output is not a TTY, the progress bar always falls back to "dot"
+            #   --show-progress - force wget to display the progress bar in any verbosity
+            #   -O - output to file'  --timeout and --tries limitted to prevent hangs
+            j_msg "-${notice}" -p "downloading ${file} ->  ${dest}"
+            wget -q --progress=bar:force --show-progress --timeout=20 --tries=3 \
+                "${file_url}/${file}" \
+                -O "${dest}" || return 2
+            # confirm the download apears valid
+            sh -n "$dest"   || return 3   # check bashrc_aliases_include_joe_brendler for POSIX syntax compliance
+            # set permission on file file (executable)
+            chmod 644 "${dest}" || return 4
+        done
+    done
+}
+
+install_script_headers_newroot() {
+    local result=0
+    install_script_headers "${newroot_mountpoint%/}/usr/sbin"; result=$?
+    report_script_header_install_results $result
+    return $result
+}
+
+rsync_verbosity_flags() {
+    loudness="$verbosity"
+    [ "$DEBUG" ] && loudness=7
+    [ "$QUIET" ] && loudness=0
+    # set and return via stdout the appropriate info flags for rsync
+    case "$loudness" in
+        [0-4]) printf '%s\n' "--info=none" ;;  #................. # emerg, alert, crit, err, warn (errors only)
+        5) printf '%s\n' "--info=progress2" ;; #................. # notice
+        6) printf '%s\n' "--info=progress1,stats1" ;; #.......... # info
+        7) printf '%s\n' "-vv --info=progress1,stats2,flist2" ;;  # debug
+        *) printf '%s\n' "--info=progress2" ;; #................. # fall-through catch-all
+    esac
+}
+
+install_files_from_source() {
+    separator "${PN}" "(install_files_from_source)"
+    local result=0
+    # SOURCE = (in this context) staged data already collected to enable
+    #           joetoo system image generation for this platform)
+    # strip any trailing / for assurance to safely append / in rsync command
+    SOURCE="${1%/}"
+    DESTROOT="${newroot_mountpoint%/}"
+    j_msg "-${notice}" -p "SOURCE: $SOURCE"
+    # use rsync to copy the entire source tree into the destination root, preserving structure
+    # flags: -a: archive; -H: hardlinks; -A: acls; -X: xattrs
+    #   for --info=  progress2 is signle line running %; 0 is silent; 1 is individual files
+    j_msg "-${notice}" -p "populating destination [$DESTROOT] with content from source [$SOURCE] ..."
+    rsync -aHAXK $(rsync_verbosity_flags) --numeric-ids --exclude='lost+found' "$SOURCE/" "$DESTROOT/"
+    j_msg "-${notice}" -p -n "Done populating; result:"
+    handle_result $result '' "error; rsync exited with status [$result]" "$notice" || return 1
+    return 0
+}
+
+untar-stage3() {
+    separator "${PN}" "(${FUNCNAME[0]})"
+    local result=0 total=0 extracted=0 initial=0 now=0
+    j_msg "-${notice}" -p "extracting stage3 from tar.xz archive ..."
+    if [ $DEBUG ] || [ "$verbosity" -ge "$info" ]; then
+        # use this noisy "show every filename" version of extraction
+        tar xpvf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner -C "${newroot_mountpoint%/}/"
+    else
+        # determine the initial size of the tree (for comparison as extraction is executed)
+        initial=$(du -sb "$newroot_mountpoint" | awk '{print $1}')
+        # background the extraction task, and monitor its progress "manually"
+        # use xz to get the uncopressed total size of the archive (dont quote the * - need it to wildcard)
+        total=$(xz --robot --list "${newroot_mountpoint%/}"/stage3-*.tar.xz | awk '/totals/ {print $5}')
+        # background a quieter (no -v) form of extraction and note the process id
+        tar xpf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner -C "${newroot_mountpoint%/}/" & pid=$!
+        # poll to measure the size of the extracted destination tree
+        while kill -0 "$pid" 2>/dev/null; do
+            now=$(du -sb "$newroot_mountpoint" | awk '{print $1}')
+            extracted=$(( now - initial ))
+            progress_inline "$extracted" "$total"
+            sleep 1
+        done
+        # loop exits before last update can occur, so do it manually
+        progress_inline "$total" "$total"
+    fi
+    wait "$pid"
+    result=$?
+    j_msg "-${notice}" -p -n "Done extracting stage3 from tar.xz archive. Result:"
+    handle_result $result '' ''  "$notice" || return 1
+    return 0
+}
+
+verify_stage3_signature() {
+    local gpg_home="" gpg_out=""
+    local -a results
+    local result
+    # check/set this in case steps were skipped or script was resumed at this step
+    if [ -z "$stage3_tarball" ] ; then
+        get_stage3_tarball_filename || die "failed to get_stage3_tarball_filename"
+    fi
+
+    # set up a temporary gpg keyring directory
+    gpg_home=$(mktemp -d)
+    trap 'rm -rf "$gpg_home"' RETURN
+
+    j_msg "-${notice}" -p "using wget | gpg --import to download Gentoo release keys (please wait) ..."
+    # -q is quiet, -O outputs to a file as named by the download source but -O- outputs to stdout (piped)
+    # | gpg --homedir "$gpg_home" --import imports that content directly to the gpg_home temp dir
+    wget -qO- \
+        https://qa-reports.gentoo.org/output/service-keys.gpg \
+        | gpg -q --homedir "$gpg_home" --import 2>/dev/null
+    # capture the result codes from the pipeline
+    results=("${PIPESTATUS[@]}")
+    j_msg "-${debug}" -p "gpg output: [$gpg_out]"
+    j_msg "-${debug}" -p "pipline results[@]: [${results[*]}]"
+
+    j_msg "-${notice}" -m -n "wget status:"
+    handle_result ${results[0]} "" "wget failed" "$notice" || return 1
+    j_msg "-${notice}" -m -n "gpg import status:"
+    handle_result ${results[1]} "keys loaded at [$gpg_home]" "gpg import failed" "$notice" || return 2
+
+    j_msg "-${debug}" -p "stage3_tarball: $stage3_tarball"
+    j_msg "-${debug}" -p "gpg_home: $gpg_home"
+    j_msg "-${debug}" -p "pwd: $(pwd)"
+
+    j_msg "-${notice}" -p "Verifying gentoo release signature on stage3 tarball (please wait) ..."
+    gpg_out=$(gpg -q --homedir "$gpg_home" --verify "${stage3_tarball}.asc" "${stage3_tarball}" 2>/dev/null)
+    result=$?
+    j_msg "-${debug}" -p "gpg output: [$gpg_out]"
+    j_msg "-${notice}" -m -n "Done; result:"
+    handle_result $result "Verified!" "Failed!" "$notice" || return 3
+
+    return 0
+}
+
+verify-stage3-hashes() {
+    separator "${PN}" "(${FUNCNAME[0]})"
+    local FLAGGED=$FALSE
+    local result=0 selector=""
+    local SHA512_DIGEST="" SHA512_HASH="" BLAKE2B_DIGEST="" BLAKE2B_HASH=""
+
+    get_stage3_tarball_filename || die "failed to get_stage3_tarball_filename"
+
+    j_msg "-${notice}" -p "calculating sha512 and blake2b hash with openssl (please wait) ..."
+    selector='SHA512'
+    SHA512_DIGEST="$(grep -A1 "${selector}" "${stage3_tarball}.DIGESTS" | \
+        grep -v "CONTENTS\|${selector}\|--" | awk '{print $1}' )"
+    SHA512_HASH="$(openssl dgst -r -sha512 stage3-*.tar.xz | awk '{print $1}')"
+
+    selector='BLAKE2B'
+    BLAKE2B_DIGEST="$(grep -A1 "${selector}" "${stage3_tarball}.DIGESTS" | \
+                  grep -v "CONTENTS\|${selector}\|--" | awk '{print $1}')"
+    BLAKE2B_HASH="$(openssl dgst -r -blake2b512 stage3-*.tar.xz | awk '{print $1}')"
+    j_msg "-${info}" -m "SHA512_DIGEST..: ${SHA512_DIGEST}"
+    j_msg "-${info}" -m "SHA512_HASH....: ${SHA512_HASH}"
+    j_msg "-${info}" -m "BLAKE2B_DIGEST.: ${BLAKE2B_DIGEST}"
+    j_msg "-${info}" -m "BLAKE2B_HASH...: ${BLAKE2B_HASH}"
+
+    j_msg "-${notice}" -p -n "checking openssl sha512 hash ..."
+    [[ "${SHA512_DIGEST}" == "${SHA512_HASH}" ]]
+    handle_result $? "match" "mis-match" "$notice" || FLAGGED=$TRUE
+
+    j_msg "-${notice}" -p -n "checking openssl blake2b hash ..."
+    [[ "${BLAKE2B_DIGEST}" == "${BLAKE2B_HASH}" ]]
+    handle_result $? "match" "mis-match" "$notice" || FLAGGED=$TRUE
+    [ $FLAGGED ] && return 1
+    return 0
+}
+get_stage3_tarball_filename() {
+    j_msg "-${notice}" -p "getting name of stage3 tarball ..."
+    # use find to identify the new tarball and set the *** global *** stage3_tarball ***
+    # find with printf %T to timestamp %f filename only, then sort reverse numeric
+    # cut to drop the timestamp after sorted, filter for pattern, and take the top one
+    stage3_tarball=$(
+        find . -maxdepth 1 -type f -printf '%T@ %f\n' \
+            | sort -nr \
+            | cut -d' ' -f2- \
+            | grep -E "^${cb_STAGE3_SELECTOR}.*\.tar\.xz$" \
+            | head -n1
+    ) ; result=$?
+    j_msg "-${notice}" -p -n "filename: "
+    handle_result $result "$stage3_tarball" '' "$notice" || return 1
+    return 0
+}
+
+wget-stage3() {
+    local FLAGGED=$FALSE result=0
+    separator "${PN}" "(${FUNCNAME[0]})"
+    # use curl to get the html from the #stages section of the gentoo downloads page
+    # it has format: href="https://distfiles.gentoo.org/releases/amd64/autobuilds/20260531T160106Z/stage3-amd64-hardened-openrc-20260531T160106Z.tar.xz"
+    # Note: there should be a tar.xz archive and tar.xz.asc pgp signature file
+    j_msg "-${notice}" -p -n "using curl to get html string for target_url ..."
+    local html_str="$(
+        curl -s "https://www.gentoo.org/downloads/${cb_TARGET_ARCH}/#stages" | \
+        awk '{print $2}' | grep "${cb_STAGE3_SELECTOR}" | grep -v "tar.xz.asc" | head -n1
+    )"
+    handle_result $? '' '' "$notice" || die "failed to curl html string"
+    # set global target_url by stripping the 'href=\"' from prefix of html_str, leaving the target url, and strip the trailing '\"'
+    j_msg "-${notice}" -p -n "extracting target_url from html string ..."
+    target_url="${html_str#href=\"}" && target_url="${target_url%\"}"
+    handle_result $? '' '' "$notice" || die "failed to extract target_url from html string"
+    j_msg "-${debug}" -p "${BWon}(debug)${Boff} target_url: [${target_url}]"
+
+    # download the stage3 tarball
+    # wget flags:
+    #   --progress=bar:force - when the output is not a TTY, the progress bar always falls back to "dot"
+    #   --show-progress - force wget to display the progress bar in any verbosity
+    j_msg "-${notice}" -p "downloading stage3 in newroot_mountpoint: [${BMon}$(pwd)${Boff}] ..."
+    if [ "$DEBUG" ] || [ "$verbosity" -ge "$info" ] ; then
+        j_msg "-${notice}" -p "running wget ${target_url} ..."
+        wget --progress=bar:force --show-progress "${target_url}"; result=$?
+    else
+        j_msg "-${notice}" -p "running wget to download stage3 tarball from target_url (please wait) ..."
+        wget -q --progress=bar:force --show-progress "${target_url}"; result=$?
+    fi
+    j_msg "-${notice}" -p -n "done downloading stage3 tarball; result:"
+    handle_result $result '' '' "$notice" || FLAGGED=$TRUE
+    # now download the corresponding .DIGESTS (hashes) and .asc (pgp signature) files
+    if [ "$DEBUG" ] || [ "$verbosity" -ge "$info" ] ; then
+        j_msg "-${notice}" -p "running wget ${target_url}.DIGESTS ..."
+        wget --progress=bar:force --show-progress "${target_url}.DIGESTS"; result=$?
+    else
+        j_msg "-${notice}" -p "running wget to download .DIGESTS file from target_url ..."
+        wget -q --progress=bar:force --show-progress "${target_url}.DIGESTS"; result=$?
+    fi
+    j_msg "-${notice}" -p -n "done downloading .DIGESTS file; result:"
+    handle_result $result '' '' "$notice" || FLAGGED=$TRUE
+    if [ "$DEBUG" ] || [ "$verbosity" -ge "$info" ] ; then
+        j_msg "-${notice}" -p "running wget ${target_url}.asc ..."
+        wget --progress=bar:force --show-progress "${target_url}.asc"; result=$?
+    else
+        j_msg "-${notice}" -p "running wget to download pgp signature file from target_url ..."
+        wget -q --progress=bar:force --show-progress "${target_url}.asc"; result=$?
+    fi
+    j_msg "-${notice}" -p -n "done downloading pgp signature file; result:"
+    handle_result $result '' '' "$notice" || FLAGGED=$TRUE
+    [ $FLAGGED ] && return 1
+    return 0
+}
+
+check-date-time() {
+    # if no input was provided, show and check the current time
+    if [ -z "$1" ]; then
+        j_msg "-${notice}" -p "${BWon}Check current UTC system date/time shown below${Boff}"
+        j_msg "-${notice}" -mp -n "${BCon}"; date -u | sed 's|^|    |' ; j_msg "-${notice}" -mp "${Boff}"
+    else
+        j_msg "-${notice}" -p "${BWon}Check proposed UTC system date/time shown below${Boff}"
+        j_msg "-${notice}" -mp -n "${BCon}"; date -u -d "$1" | sed 's|^|    |' ; j_msg "-${notice}" -mp "${Boff}"
+    fi
+    j_msg "-${notice}" -p "${BWon}(${BMon}Hint:${Boff} verify with ${BGon}date -u${BWon})${Boff} on another system"
+    answer="" # global
+    yn_prompt "${BWon}Is this correct? ${Boff}"
+    case "$answer" in
+        y) return 0 ;;
+        n) return 1 ;;
+    esac
+}
+
+set-date-time() {
+    local input="" msg="" placeholder=""
+    local APPROVED=$FALSE
+    # first ask user if the *current time is already valid
+    if check-date-time; then APPROVED=$TRUE; fi
+    while [ ! $APPROVED ]; do
+        msg="    ${BWon}Enter a valid date/time; (format: '${BCon}YYYY-MM-DD HH:MM:SS [AM|PM] [TZ]${BWon}'):${Boff} "
+        j_msg -u -mp -n "$msg"
+        # generate a valid placeholder based on the current machine's current time
+        placeholder="$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+
+        # -e enables arrow keys, -i pre-fills the line with editable placeholder
+        read -e -i "$placeholder" -r input
+
+        # quick guard against malformed input
+        if [ ${#input} -lt 8 ]; then
+            j_msg "-${err}" -m "${BRon}Error${Boff}Input [$input] is too short (malformed)${Boff}"
+            continue  # skip validation and loop to get new input
+        fi
+        # more thorough input validation
+        if ! date -d "$input" +"%Y-%m-%d %H:%M:%S" &>/dev/null; then
+            j_msg "-${err}" -m "${BRon}Error${Boff}Improperly formatted input [$input]${Boff}"
+            continue  # skip validation and loop to get new input
+        fi
+        # force the input to start with exactly 4 digits followed by a dash (e.g., 2026-)
+        # yes, I know it is a Y3K bug... sorry; given 974 years to fix it, I prefer it to ^[0-9]{4}
+        if [[ ! "$input" =~ ^2[0-9]{3}- ]]; then
+            j_msg "-${err}" -m "${BRon}Error${Boff} Year must be exactly 4 digits (e.g., YYYY-MM-DD)${Boff}"
+            continue
+        fi
+        if check-date-time "$input"; then APPROVED=$TRUE; fi
+    done
+    # if there is input; then having passed validation and user-acceptance, set the time; else accept current time
+    if [ -n "$input" ]; then
+        j_msg "-${notice}" -p -n "Setting datetime ..."
+        date -s "$input" &>/dev/null
+        handle_result $? "$(date -u +'%Y-%m-%d %H:%M:%S UTC')" '' "$notice" || die "failed to set date"
+    fi
+}
+
+# to_do: migrate this to script_header_joetoo_extended
+# (it should enable bash array/run_array scripts to continue using the POSIX process_cmdline functions
+#  because it should override the definition of this function in script_header_joetoo by being loaded AFTER)
+_get_entry() # (BASH) get human readable description for command sequence step number
+{ ge_ret=0; if ! isint "$1"; then j_msg -${err} "error: zero args; _get_desc requires $1 step number"; return 1; fi
+  _ge_raw_cmd="${command_sequence[${1}]}"  # the actual command
+  _ge_desc="${msg1_sequence[${1}]}"  # human readable description
+  _ge_clean_cmd=$(printf -- '%b' "$_pa_cmd" | strip_ansi | _translate_escapes)
+#  j_msg -${debug} "_ge_entry: $_ge_entry"
+#  j_msg -${debug} "_ge_desc: $_ge_desc"
+  case $2 in
+    1 ) printf '%s' "$_ge_desc" ;;
+    2 ) printf '%s' "$_ge_clean_cmd" ;;
+    3 ) printf '%s' "$_ge_raw_cmd" ;;
+    * ) j_msg -${err} "invalid format [$2]"; ge_ret=1
+  esac
+  unset -v _ge_entry _ge_desc _ge_raw_cmd _ge_clean_cmd
+  return $ge_ret
+}
+# @usage _get_entry <step_number> <format_type>
+# @args $1 (int) the 0-indexed step number to retrieve from the command sequence
+# @args $2 (int) format type: 1=description, 2=cleaned command, 3=raw command
+# @vars cmd_seq_file (global) path to the temporary command sequence file
+# @vars US (global) Unit Separator character used as the delimiter
+# @vars ret (global) initialized to 0 for exit status tracking
+# @deps isint, j_msg -${err}, sed, printf, strip_ansi, _translate_escapes
+# @rule extracts specific lines from the command sequence file and parses by $US delimiter
+# @ret 0 on success (prints requested string to stdout); 1 on invalid arguments
+# @note uses _ge_ prefix for local variables; unsets all before returning
+# @note format 2 uses strip_ansi and _translate_escapes for log-safe output
+
+parse_commandline() {
+  j_msg "-${debug}" -p "in ${FUNCNAME[0]}"
+  local args=()
+  local msg
+  local _pc_arg=""
+  # early-exit guard max cmdline is - jping <tgtlst> -c d -p 1 -P -j 2 -W 1 -t 1 -f
+  if [ $# -gt 3 ] ; then j_msg "-${err}" "too many [$#] args [$*]"; my_usage; exit 1; fi
+  # guard - early return no action if no args
+  if [ $# -eq 0 ] ; then j_msg "-${info}" "zero [$#] args [$*] (ok)"; return 0; fi
+  # guard - null arg $1 is invalid
+  if [ -z "$1" ] ; then j_msg "-${err}" "\$1 is null [$1]"; my_usage; exit 1; fi
+
+  # pre-define a dynamic macro for adjusting verbosity (used by script_header_joetoo's _pc_action_verbosity
+  # usage example: _pc_operator="+"; eval "$_pc_adjust_verbosity"
+  _pc_adjust_verbosity="verbosity=\$(( verbosity \${_pc_operator} 1 ))"
+
+  j_msg "-${debug}" -p "${BYon}top of ${FUNCNAME[0]}; cmdline${Boff}: [$*]"
+  j_msg "-${debug}" -p "\$#: [$#]"
+  j_msg "-${debug}" -p "\$1: [$1]"
+  # parse command line (validate any $2 arg requested by $1 before assigning
+  # ($2 must exist, which is not the case if $1 was the last arg,
+  #  and $2 must not be an option - must not start with '-' )
+  while [ $# -gt 0 ] ; do
+    j_msg "-${debug}" -p "top of while loop: \$1: [$1]"
+    if [[ "$1" == "--" ]]; then
+        # '--' indicates "end of options; all else is arguments"
+        args+=("$@"); break;
+    fi
+    # strip first char(s) if leading - or --, and process the rest
+    # (recursively if needed for compound art in * case below)
+    _pc_arg="$1"
+    if [ "${_pc_arg:0:1}" = "-" ] ; then
+       _pc_arg="${_pc_arg#?}"   # strip shortest match for ? (any single char) from prefix
+       j_msg "-${debug}" -p "stripped - so new _pc_arg: $_pc_arg"
+    fi
+    if [ "${_pc_arg:0:1}" = "-" ] ; then
+       _pc_arg="${_pc_arg#?}"   # strip shortest match for ? (any single char) from prefix
+       j_msg "-${debug}" -p "stripped another - so new _pc_arg: $_pc_arg"
+    fi
+    j_msg "-${debug}" -p "${BYon}parsing parameter${Boff}: [$_pc_arg] of ${BYon}existing cmdline${Boff} [$*]"
+    case "$_pc_arg" in
+      r|resume )   # .............................. # resume script at saved next step
+            j_msg -${debug} "pa -[rR]): [running _pc_action_resume], shifting 2";
+            _pc_action_resume;     # use bash equiv ov script_header_joetoo's _pc_action_resume helper
+            shift
+        ;;
+      *[0-9]*)
+            j_msg -${debug} "pa 0-9)  with $_pc_arg";
+            if isint "$_pc_arg"; then
+                _pc_action_number "$_pc_arg";  # use bash equiv of script_header_joetoo _pc_action_number helper
+            else
+                j_msg -${err} "invalid cmdline arg [$_pc_arg] in pa case -*[0-9]* (ignoring)" ;
+            fi
+        ;;
+      I|interactive )  # .......................... # number of parallel jobs
+        INTERACTIVE="$TRUE"
+        j_msg "-${debug}" -p "${BYon}set${Boff} INTERACTIVE: [$(TrueFalse "$INTERACTIVE")], shifting 1"
+        ;;
+
+      N|noninteractive )  # ....................... # number of parallel jobs
+        INTERACTIVE="$FALSE"
+        j_msg "-${debug}" -p "${BYon}set${Boff} INTERACTIVE: [$(TrueFalse "$INTERACTIVE")], shifting 1"
+        ;;
+
+      Q|quiet)  # ................................. # (silence) using using script_header_joetoo _pc_action_quiet
+        _pc_action_quiet
+        j_msg -${debug} -p "(pc)(Q) ran _pc_action_quiet; shifting 1"
+        ;;
+
+      D|debug)  # ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,, # (debug)
+        export DEBUG=$TRUE; j_msg -${debug} -p "(pc)(D) set DEBUG=\$TRUE; shifting 1" ;;
+
+      v|louder)  # ................................ # (increase verbosity) using script_header_joetoo _pc_action>
+        _pc_operator="+"; _pc_action_verbosity
+        j_msg -${debug} -p "(pc)(v) ran _pc_action_verbosity (op: +); shifting 1"
+        ;;
+
+      q|quieter)  # ............................... # (decrease verbosity) using script_header_joetoo _pc_action>
+        _pc_operator="-"; _pc_action_verbosity
+        j_msg -${debug} -p "(pc)(q) ran _pc_action_verbosity (op: -); shifting 1"
+        ;;
+
+      h|help     ) my_usage; exit 1 ;;
+
+      *             )  # ............................. # fall-through (either arg, compound flags, or bad flag)
+        j_msg -${debug} -p "(pc)(*) _pc_arg not recognized, falling through to * case"
+        # if there is only 1 char in $1, it must have recursed and failed to match above (return 1: failed)
+        if [ ${#_pc_arg} -eq 1 ] ; then j_msg "-${err}" "failed to match _pc_char_flag [$_pc_char_flag]"; return 1; fi
+        # process as potential compound flag (e.g. originally -Nvv)
+        local _pc_flags="$_pc_arg" _pc_char_flag="" result=0
+        while [ ${#_pc_flags} -gt 0 ]; do
+          # strip first character and process it recursively
+          _pc_char_flag="${_pc_flags:0:1}"
+          j_msg -${debug} -p "current _pc_flags: [$_pc_flags]; about to recurse to examine _pc_char_flag [$_pc_char_flag]"
+          parse_commandline "$_pc_char_flag"
+          result=$?
+          j_msg "-${debug}" -p -n "done checking single char [$_pc_char_flag]; result:"
+          handle_result $result "[$_pc_char_flag] is ok" "[$_pc_char_flag] is not valid" || return 1
+          _pc_flags="${_pc_flags#?}"
+        done
+        ;;
+    esac
+    shift
+  done
+  j_msg "-${debug}" -p "remaining argument(s): [${args[*]}]"
+}
+
+#-----[ main script ]------------------------------------------------------------------------------------
+checkroot
+separator "$(hostname)" "${PN}"
+
+j_msg "-${debug}" -p "DEBUG: $(TrueFalse $DEBUG)"
+j_msg "-${debug}" -p "verbosity: $verbosity"
+
+parse_commandline "$@" || die "failed to parse_commandline"
+
+show_config || die "failed to show_config"
+
+old_dir="$(pwd)"
+j_msg "-${notice}" -p -n "moving from ${old_dir} to newroot_mountpoint: [${newroot_mountpoint}] ..."
+cd "${newroot_mountpoint}" ; right_status $? "$notice"
+
+run_array "$status_file" "$starting_step" "$stopping_step" || die "failed to complete command sequence with run_array"
+
+j_msg "-${notice}" -p -n "moving from $(pwd) back to ${old_dir} ..."
+cd "${old_dir}" ; right_status $? "$notice"
+
+exit 0
+
+#debug_marker
+

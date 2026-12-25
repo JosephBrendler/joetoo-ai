@@ -16,10 +16,10 @@ board and moves repeated ebuild code into eclasses.
 | Item | State |
 | --- | --- |
 | Direction: repair first, then merge | Accepted by the maintainer, 2026-12-24 |
-| Current step | 1.0, project creation |
-| Next step | 1.1, not yet opened |
-| Next actor | Maintainer: review these documents and open step 1.1 |
-| Upstream source in this directory | None. Step 1.1 imports it. |
+| Current step | 1.1a, import the upstream baseline |
+| Next step | 1.1b, repair `jb-mksys` |
+| Next actor | See the [step 1.1 handoff](task_step1.1/HANDOFF.md) |
+| Upstream source in this directory | `joetoobuild-tools/` and `crossbuild-tools/`, imported from `a17b932`. See the [import record](task_step1.1/IMPORT.md). |
 
 Upstream was reviewed at `joetoo-upstream` `a17b932` and `joetoo` `184f987`.
 The review read source only. Nothing was run.

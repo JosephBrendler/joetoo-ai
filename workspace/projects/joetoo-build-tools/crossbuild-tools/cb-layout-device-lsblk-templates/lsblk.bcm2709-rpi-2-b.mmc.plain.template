@@ -1,0 +1,4 @@
+NAME       SIZE TYPE MOUNTPOINTS
+mmcblk0   14.5G disk 
+mmcblk0p1  500M part /boot
+mmcblk0p2   14G part /

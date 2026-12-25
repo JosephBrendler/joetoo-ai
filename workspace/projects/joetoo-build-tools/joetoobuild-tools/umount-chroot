@@ -1,0 +1,19 @@
+exit
+cd
+# umount possibly-nested mounts
+for d in dev proc sys run; do
+   umount -R /mnt/gentoo/${d}
+done
+# umount/detach loop devices
+umount -l /mnt/gentoo/dev{/shm,/pts,}
+# final recursive umount
+umount -R /mnt/gentoo
+
+### if you get "device busy" try --
+#   fuser -vm /mnt/gentoo/dev
+# for whichever device reports busy
+# then clear legitimate problems (like other terminal still cd to ...)
+# or kill stalled process e.g.
+#   killall -9 keyboxd gpg-agent dirmngr scdaemon ...
+#
+# see also umount-busy-chroot-commands

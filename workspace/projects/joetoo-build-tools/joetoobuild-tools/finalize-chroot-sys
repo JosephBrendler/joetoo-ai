@@ -1,0 +1,1546 @@
+#!/bin/bash
+#
+# finalize-chroot-sys    joe brendler 12 June 2025
+#
+# NOTEs:
+# can be run separately by user at any time when in proper context
+# should be run automatically by /root/.bashrc if file ${firstrunmarker} exists
+# this program is similar to but NOT the same as counterparts written for running inside a qemu-chroot
+#
+# if all goes well, remove the ${firstrunmarker} file
+#   so .bashrc won't try to run it again
+#
+JOETOO_HEADER_DIR="/usr/sbin"
+
+firstrunmarker=/root/firstlogin
+[ ! -e "${firstrunmarker}" ] && exit 0
+
+[[ -r "${JOETOO_HEADER_DIR%/}/script_header_joetoo" ]] || \
+    { echo "script_header_joetoo not found in JOETOO_HEADER_DIR [$JOETOO_HEADER_DIR]" ; exit 1 ; }
+
+echo -n "Sourcing script_header_joetoo"
+# shellcheck source=/usr/sbin/script_header_joetoo
+source "${JOETOO_HEADER_DIR%/}/script_header_joetoo"
+if command -v j_msg &>/dev/null; then
+    handle_result 0 '' '' "${notice}"
+else
+    echo "error: failed to source script_header_joetoo; cannot continue"
+    exit 1
+fi
+
+#-----[ variables ]---------------------------------------------------------------------
+
+j_msg "-${info}" -p -n "assigning PN = ${0##*/} ..."
+PN="${0##*/}"
+right_status $TRUE "$info" || die "failed to assign PN"
+
+j_msg "-${info}" -p -n "sourcing BUILD ..."
+source /etc/joetoobuild-tools/BUILD
+right_status $TRUE "$info"  || die "failed to source BUILD"
+
+j_msg "-${info}" -p -n "sourcing BPN ..."
+source /etc/joetoobuild-tools/BPN
+right_status $TRUE "$info"  || die "failed to source BPN"
+
+j_msg "-${info}" -p -n "assigning default INTERACTIVE = |$TRUE ..."
+export INTERACTIVE=$TRUE
+right_status $TRUE "$info"  || die "failed to assign INTERACTIVE"
+
+echo -n "Sourcing script_header_joetoo_extended"
+# shellcheck source=/usr/sbin/script_header_joetoo_extended
+source "${JOETOO_HEADER_DIR%/}/script_header_joetoo_extended"
+if command -v run_array &>/dev/null; then
+    handle_result 0 '' '' "${notice}"
+else
+    echo "error: failed to source script_header_joetoo_extended; cannot continue"
+    exit 1
+fi
+
+echo -n "Sourcing jb-common-functions"
+# shellcheck source=/dev/null
+source "${JOETOO_HEADER_DIR%/}/jb-common-functions"
+if command -v maybe-activate-swap &>/dev/null; then
+    handle_result 0 '' '' "${notice}"
+else
+    echo "error: failed to source jb-common-functions; cannot continue"
+    exit 1
+fi
+
+# set default verbosity only if it is not already set
+[ -z "$verbosity" ] && verbosity="$notice"
+PN=${0##*/}
+
+COMPLETE=$TRUE  # (tentatively; any step below can change this)
+FLAGGED=$FALSE
+result=0
+timezone=America/New_York
+emerge_features=""           # initialize below
+emerge_opts=""
+emerge_trail_opts=""
+EDITOR="nano"
+
+## set these static here for $PN; they would be set by validate_target() in crossbuild-tools
+## (this info will be saved in /root/.cb-config on the new system)
+export cb_BOARD=generic_amd64
+export cb_CTARGET=x86_64-pc-linux-gnu
+export cb_TARGET_ARCH=amd64
+export cb_QEMU_ARCH=x86_64
+#export cb_STAGE3_SELECTOR="stage3-amd64-openrc-[0-9]"   # go with hardened below and change to hardened desktop in joetoo profile
+#export cb_default_profile="default/linux/amd64/23.0"
+export cb_LLVM_TARGET="X86-64"
+#target_url=""
+#stage3_tarball=""
+# amd64 hardened openrc link looks like this
+# https://...amd64/autobuilds/current-stage3-amd64-hardened-openrc/
+#export cb_STAGE3_SELECTOR=stage3-amd64-openrc-[0-9]
+export cb_STAGE3_SELECTOR='stage3-amd64-hardened-openrc-[0-9]'
+#profile_number=48
+#profile_number=21     # hardened ## /// no - they change the numbers
+export cb_default_profile="default/linux/amd64/23.0/hardened"
+
+varlist="PN BPN BUILD cb_BOARD cb_CTARGET"
+varlist+=" starting_step stopping_step num_cmds status_file"
+varlist+=" bool.RESUME bool.INTERACTIVE"
+varlist+=" bool.COMPLETE bool.FLAGGED"
+varlist+=" verbosity timezone"
+varlist+=" lv.chroot_emerge emerge_features emerge_opts emerge_trail_opts EDITOR"
+
+command_sequence=(
+'validate-prerequisites'
+'set-date-time'
+'run-locale-gen'
+'check-reload-config'
+'set-password root'
+'set-timezone'
+'set-hostname'
+'remove-kernelsources-mountpoint'
+'prep-eix-db-dir'
+'sync-repo gentoo'
+'sync-repo joetoo'
+'eselect-news list'
+'eselect-news read new'
+'eselect-profile'
+'add-user'
+'fix-inittab'
+'write-fstab'
+'make-mountpoints'
+'setup-binpkg-sign-verify'
+'edit-91joetoo_platform'
+'emerge-platform-meta'
+'run-dispatch-conf'
+'get-run-resolve-march-native-and-cpuid2cpuflags'
+'edit-make-conf'
+'edit-package-use-platform'
+'edit-package-use-common'
+'edit-package-accept-keywords'
+'emerge-common-meta'
+'run-dispatch-conf'
+'edit-80joetoo_common'
+'emerge-world'
+'run-dispatch-conf'
+'add-default-runlevel-services'
+'setup-clock'
+'install-grub'
+'display-next-steps'
+)
+
+msg1_sequence=(
+'validate prerequisites'
+'set date and time'
+'run locale-gen'
+'check and reload config'
+'set root password'
+'set timezone'
+'set hostname'
+'remove kernel sources mountpoint'
+'prepare eix database directory'
+'sync repo gentoo'
+'sync repo joetoo'
+'list news articles'
+'read new news articles'
+'eselect profile'
+'add user'
+'fix inittab'
+'write fstab'
+'make mountpoints'
+'setup-binpkg-sign-verify'
+'edit package.use/91joetoo_platform'
+'emerge platform-meta'
+'run dispatch-conf'
+'get and run resolve-march-native and cpuid2cpuflags'
+'edit make.conf'
+'edit package.use (platform)'
+'edit package.use (common)'
+'edit package.accept_keywords'
+'emerge common-meta'
+'run dispatch-conf'
+'edit 80joetoo_common'
+'chroot_emerge world'
+'run dispatch-conf'
+'add default runlevel services'
+'set up clock'
+'install grub'
+'display next steps'
+'complete'
+)
+
+#-----[ functions ]---------------------------------------------------------------------
+
+# to_do: migrate this to script_header_joetoo_extended
+# (it should enable bash array/run_array scripts to continue using the POSIX process_cmdline functions
+#  because it should override the definition of this function in script_header_joetoo by being loaded AFTER)
+usage() # (BASH) explain default usage; redo for command_sequence array use (NOT extensible with local usage module)
+{
+  local N="${num_cmds}"
+  local _u_step=0 _u_entry="" _u_desc=""
+
+  separator "${PN}-${BUILD}" "(usage)"
+  j_msg -${err} "${BRon}Usage: ${BGon}${PN} [-[options]] ${Boff}"
+  j_msg -${notice} -m "${BYon}valid commandline options --${Boff}"
+  j_msg -${notice} -m "${BMon}  -h | --help${Boff}${Con} ...............:${Boff} print this usage message"
+  j_msg -${notice} -m "${BMon}  -I | --interactive${Boff}${Con} ........:${Boff} run supervised; confirm execution of each step"
+  j_msg -${notice} -m "${BMon}  -N | --noninteractive${Boff}${Con} .....:${Boff} run un-supervised; automatically do each step"
+  j_msg -${notice} -m "${BMon}  -s | --status${Boff}${Con} .............:${Boff} return status (next step, step_number)"
+  j_msg -${notice} -m "${BMon}  -r | --resume${Boff}${Con} .............:${Boff} resume at next step in status_file"
+  j_msg -${notice} -m "${BMon}  -l | --logging${Boff}${Con} ............:${Boff} turn on logging to logFile"
+  j_msg -${notice} -m "${BMon}  -v | --verbose${Boff}${Con} ............:${Boff} increase verbosity"
+  j_msg -${notice} -m "${BMon}  -q | --quiet${Boff}${Con} ..............:${Boff} decrease verbosity"
+  j_msg -${notice} -m "${BMon}  -V | --VERBOSE | --DEBUG${Boff}${Con} ..:${Boff} force DEBUG output, ignoring verbosity, unless silenced"
+  j_msg -${notice} -m "${BMon}  -Q | --QUIET | --SILENCE${Boff}${Con} ..:${Boff} set QUIET (silent) output, ignoring verbosity and DEBUG"
+  j_msg -${notice} -m "${BMon}  -[1-${N}]${Boff}${Con}..................:${Boff} save N to status file and resume at step N"
+  j_msg -${notice} -m "  ${BYon}*${Boff} Single-character options may be combined."
+  j_msg -${notice} -m "    e.g. ${BGon}${PN} --verbose -nqr8${Boff} would resume non-interactively"
+  j_msg -${notice} -m "    (automatic, unsupervised) at step 8 with normal verbosity"
+  j_msg -${notice} -m "${BYon}Caveat:${Boff}"
+  j_msg -${notice} -m "${BMon}   -I${Boff}${Con}. (interactive/supervised) is on by default${Boff}"
+  j_msg -${notice} -m "${BMon}   -r${Boff}${Con}. (resume) sets starting_step to # in [ $status_file ]${Boff}"
+  j_msg -${notice} -m "${BMon}   -[1-${N}]${Boff}${Con}. sets starting_step (default 1 otherwise)${Boff}"
+  # source user-script specific usage-module which should be built in the same format
+  j_msg -${notice} -m "${BMon}additional ${app_customization_root} - commandline options:${Boff}"
+
+  if [ ${#command_sequence[@]} -gt 0 ] ; then
+    j_msg -${notice} -M "$idx_hammer_and_wrench" "${BYon}${PN} workflow sequence (steps):${Boff}"
+    for ((_u_step=0; _u_step<${#command_sequence[@]}; _u_step++ )); do
+      _u_entry="${command_sequence[${_u_step}]}"   # extract the specific line corresponding to the current step counter
+      _u_desc="${msg1_sequence[${_u_step}]}"       # human readable description
+      j_msg -${notice} -M "$idx_wrench"  "${BBon}[${Boff}${Yon}${_u_step}${BBon}]${Boff} ${Con}${_u_desc}${Boff}"
+    done
+  fi
+  leave "normal exit from usage"
+}
+# @usage usage
+# @vars PN, BUILD, num_cmds, status_file, app_customization_root, cmd_seq_file, US
+# @deps separator, j_msg -${err}, j_msg -${notice}, die, sed, seq, printf
+# @rule displays standard options, sources local.usage if present, and prints workflow
+# @ret calls die, resulting in exit 1 (non-zero) from script
+# @note uses _u_ prefix for internal loop variables; unsets before termination
+
+# to_do: migrate this to script_header_joetoo_extended
+# (it should enable bash array/run_array scripts to continue using the POSIX process_cmdline functions
+#  because it should override the definition of this function in script_header_joetoo by being loaded AFTER)
+_get_entry() # (BASH) get human readable description for command sequence step number
+{ ge_ret=0; if ! isint "$1"; then j_msg -${err} "error: zero args; _get_desc requires $1 step number"; return 1; fi
+  _ge_raw_cmd="${command_sequence[${1}]}"  # the actual command
+  _ge_desc="${msg1_sequence[${1}]}"  # human readable description
+  _ge_clean_cmd=$(printf -- '%b' "$_pa_cmd" | strip_ansi | _translate_escapes)
+#  j_msg -${debug} "_ge_entry: $_ge_entry"
+#  j_msg -${debug} "_ge_desc: $_ge_desc"
+  case $2 in
+    1 ) printf '%s' "$_ge_desc" ;;
+    2 ) printf '%s' "$_ge_clean_cmd" ;;
+    3 ) printf '%s' "$_ge_raw_cmd" ;;
+    * ) j_msg -${err} "invalid format [$2]"; ge_ret=1
+  esac
+  unset -v _ge_entry _ge_desc _ge_raw_cmd _ge_clean_cmd
+  return $ge_ret
+}
+# @usage _get_entry <step_number> <format_type>
+# @args $1 (int) the 0-indexed step number to retrieve from the command sequence
+# @args $2 (int) format type: 1=description, 2=cleaned command, 3=raw command
+# @vars cmd_seq_file (global) path to the temporary command sequence file
+# @vars US (global) Unit Separator character used as the delimiter
+# @vars ret (global) initialized to 0 for exit status tracking
+# @deps isint, j_msg -${err}, sed, printf, strip_ansi, _translate_escapes
+# @rule extracts specific lines from the command sequence file and parses by $US delimiter
+# @ret 0 on success (prints requested string to stdout); 1 on invalid arguments
+# @note uses _ge_ prefix for local variables; unsets all before returning
+# @note format 2 uses strip_ansi and _translate_escapes for log-safe output
+
+
+initialize_variables() {
+    j_msg "-${notice}" -p "initializing ..."
+
+    # newer versions of initialize_vars protect standard joetoo variables like verbosity and INTERACTIVE
+    initialize_vars "${varlist}"
+
+    # set default values
+    FLAGGED=$FALSE
+    j_msg "-${info}" -p -n "sourcing BUILD ..."
+    source /etc/joetoobuild-tools/BUILD
+    right_status $? "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "sourcing BPN ..."
+    source /etc/joetoobuild-tools/BPN
+    right_status $? "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "initializing default starting_step = 0"
+    export starting_step=0
+    right_status $? "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "initializing default stopping_step = $(( ${#command_sequence[@]} - 1 ))"
+    export stopping_step=$(( ${#command_sequence[@]} - 1 ))
+    right_status $? "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "initializing num_cmds ${#command_sequence[@]}"
+    export num_cmds="${#command_sequence[@]}"
+    right_status $? "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "initializing default status_file = /root/bin/finalizechrootjoetoo_status"
+    export status_file="/root/bin/finalizechrootjoetoo_status"
+    right_status $? "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "setting PN = ${0##*/}"
+    PN=${0##*/}
+    right_status $? "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "setting timezone"
+    timezone=America/New_York
+    handle_result $? "$timezone" "" "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "setting emerge_features"
+    emerge_features="buildpkg"
+    handle_result $? "$timezone" "" "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "setting emerge_opts"
+    if [ $INTERACTIVE ] ; then emerge_opts="-uavDNg"; else emerge_opts="-uvDNg"; fi
+    handle_result $? "$emerge_opts" "" "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "setting emerge_trail_opts"
+    emerge_trail_opts="--keep-going --verbose-conflicts --with-bdeps=y"
+    handle_result $? "$emerge_opts" "" "$info" || FLAGGED=$TRUE
+
+    j_msg "-${info}" -p -n "setting EDITOR"
+    EDITOR="nano"
+    handle_result $? "$EDITOR" "" "$info" || FLAGGED=$TRUE
+
+    if [[ $FLAGGED ]] ; then
+        j_msg "-${err}" "failed clean exit; note red flags above"
+        return 1
+    else
+        j_msg "-${notice}" -p "initialization complete"
+        return 0
+    fi
+}
+
+get-target() {
+    # determine what qemu-chroot environment (target) I'm running inisde of (flag, fatal if failure)
+    j_msg "-${notice}" -p -n "determining cb_CTARGET ..."
+    apparent_TARGET=$(portageq envvar CHOST)
+    right_status $? "$notice" || die "failed to assign apparent_TARGET"
+    j_msg "-${notice}" -p "apparent_TARGET: $apparent_TARGET"
+    return 0
+}
+
+get-check-config() {
+    # source /root/.cb-config and validate cb_CTARGET (fatal if failure)
+    # also assign cb_BOARD, etc. I am ... (non-fatal if failure)
+    # validation moved to validate_CHOST(); consider these tentative assignments
+    j_msg "-${notice}" -p -n "sourcing /root/.cb-config"
+    if [ -e /root/.cb-config ] ; then
+        # shellcheck source=/dev/null
+        source /root/.cb-config || die "failed to source /root/.cb-config"
+        j_msg "-${notice}" -mp -n " (${BGon}ok${Boff})"
+        right_status 0 "${notice}"
+    else
+        j_msg "-${notice}" -mp -n " (${BRon}not found${Boff})"
+        right_status 1 "${notice}"
+        j_msg "-${err}" "/root/.cb-config not found"
+        return 1
+    fi
+
+# no more indirect variables - now just source the refactored variable names
+    # use indirect variable assignment to load data from name-spaced
+    # variables with values stored in /root/.cb-config
+    # (e.g. cb_BOARD has val for BOARD)
+    # necessary because cb-config is sourced by /root/.bashrc to enable
+    # chroot-update automation AND (e.g.) the cb_TARGET_ARCH variable name used here
+    # is also used for implicit functionality by MANY ebuilds.
+    # (run grep -iR cb_TARGET_ARCH /var/db/repos/gentoo/ to see this)
+    configvarlist="cb_BOARD cb_CTARGET cb_QEMU_ARCH cb_LLVM_TARGET"
+    configvarlist+="cb_TARGET_ARCH"
+    configvarlist+=" cb_STAGE3_SELECTOR cb_default_profile"
+#    for x in ${configvarlist}; do varname="cb_${x}" ; eval $x=${!varname}; done
+# replace unsafe eval method
+#    j_msg "-${notice}" -p -n "performing indirect variable assigments"
+#    for x in ${configvarlist}; do
+#        varname="cb_${x}"
+#        # Use printf -v for safe, indirect assignment
+#        # This assigns the value of ${!varname} to the variable named by $x
+#        printf -v "$x" "%s" "${!varname}" || die "failed indirect variable assignment for $x"
+#        j_msg "-${notice}" -mp -n " ."
+#    done
+#    right_status 0 "${notice}"
+
+    # determine CHOST
+    cb_CHOST="$(portageq envvar CHOST)"
+
+    j_msg "-${notice}" -p "${BYon}tentatively assigned these globals${Boff} --"
+    j_msg "-${notice}" -p "  ${BCon}cb_BOARD ............: ${Mon}${cb_BOARD}${Boff}"
+    j_msg "-${notice}" -p "  ${BCon}cb_CTARGET ..........: ${Mon}${cb_CTARGET}${Boff}"
+    j_msg "-${notice}" -p "  ${BCon}cb_CHOST ............: ${Mon}${cb_CHOST}${Boff}"
+    j_msg "-${notice}" -p "  ${BCon}cb_TARGET_ARCH ......: ${Mon}${cb_TARGET_ARCH}${Boff}"
+    j_msg "-${notice}" -p "  ${BCon}cb_QEMU_ARCH ........: ${Mon}${cb_QEMU_ARCH}${Boff}"
+    j_msg "-${notice}" -p "  ${BCon}cb_STAGE3_SELECTOR ..: ${Mon}${cb_STAGE3_SELECTOR}${Boff}"
+    j_msg "-${notice}" -p "  ${BCon}cb_default_profile ..: ${Mon}${cb_default_profile}${Boff}"
+    j_msg "-${notice}" -p "  ${BCon}cb_LLVM_TARGET ......: ${Mon}${cb_LLVM_TARGET}${Boff}"
+    j_msg "-${notice}" -mp ""
+
+    return 0
+}
+
+build-chroot_emerge-command() {
+    # in a chroot, the emerge command is a native operation (no special environment modification)
+    export chroot_emerge="emerge"
+}
+
+emerge-me() {
+    # guard - reject invalid arg (payload required)
+    if [ $# -lt 1 ] || [ $# -gt 2 ] ; then
+        j_msg "-${err}" "one arg (payload) required by ${FUNCNAME[0]}"
+        return 1
+    fi
+    local payload="$1"          # quote here to assemble, but not below, to split into args
+    local extra_opts="${2:-}"   # default null
+    # use an array to construct the emerge command - dont quote cmd, payload, opts - need to split
+    # shellcheck disable=SC2206
+    local -a emerge_command=( ${chroot_emerge} ${emerge_opts} ${extra_opts} ${payload} ${emerge_trail_opts} )
+    j_msg "-${notice}" -p "emerging payload with command [${emerge_command[*]}] ..."
+    FEATURES="${emerge_features}" "${emerge_command[@]}" ; result=$?
+    j_msg "-${notice}" -p -n "Done emerging $payload; result:"
+    handle_result $? "" "" "$notice" || return 1
+    return 0
+
+}
+
+get-git-and-eselect-repository() {
+    # emerge dev-vcs/git and eselect-repository so sync-type = git will work for sync-repo
+    # Note: use FEATURES="-buildpkg -getbinpkg" because neither binpkg signing nor verification
+    # is set up yet
+    local result=0
+    local real_features="$emerge_features"  #save global features
+    emerge_features="-buildpkg -getbinpkg"  # set temp_features in global variable
+
+    # if they are not already installed, emerge git and eselect-repoasitory
+    local my_payload=""
+    if ! command -v git &>/dev/null; then
+        j_msg "-${notice}" -p "dev-vcs/git is not installed; adding to payload"
+        my_payload="dev-vcs/git"
+    fi
+    if ! eselect repository list &>/dev/null; then
+        j_msg "-${notice}" -p "app-eselect/eselect-repository is not installed; adding to payload"
+        # add space only if there is already some payload value
+        my_payload+="${my_payload:+ }app-eselect/eselect-repository"
+    fi
+    # format: emerge-me "quoted payload" "quoted extra args"
+    if [ ! -z "$my_payload" ]; then
+        j_msg "-${notice}" -p "emerging [$my_payload] as a pre-requisite"
+        emerge-me "$my_payload" "-1"; result=$?
+    fi
+
+    # restore global features
+    emerge_features="$real_features"
+
+    return 0
+}
+
+validate-prerequisites() {
+    # Validate prerequisite expectations -
+    ### we should be running inside a chroot
+    j_msg "-${notice}" -p -n "Verifying we are inside a chroot ..."
+    # Get device and inode numbers for the current root (/)
+    current_root_dev_inode=$(stat -c "%d:%i" /)
+    # Get device and inode numbers for the root of the init process (/proc/1/root)
+    init_root_dev_inode=$(stat -c "%d:%i" /proc/1/root/.)
+    # of these do not differ, assume we are NOT in a chroot
+    [[ "${current_root_dev_inode}" == "${init_root_dev_inode}" ]] && die "looks like we are NOT in a chroot"
+    right_status 0 "$notice"
+
+    ### make.conf should be built for chroot/liveOS rather than crossbuilding
+    # but for initial steps, stock stage3 make.conf is ok - fix up after emerging
+    # joetoo-platform-meta
+#    j_msg "-${notice}" -p -n "Verifying make.conf is built for chroot/liveOS ..."
+#    validate_make_conf || die "failed to validate_make_conf"
+#    right_status 0 "$notice"
+    return 0
+}
+
+check-date-time() {
+    # if no input was provided, show and check the current time
+    if [ -z "$1" ]; then
+        j_msg "-${notice}" -p "${BWon}Check current UTC system date/time shown below${Boff}"
+        j_msg "-${notice}" -mp -n "${BCon}"; date -u | sed 's|^|    |' ; j_msg "-${notice}" -mp "${Boff}"
+    else
+        j_msg "-${notice}" -p "${BWon}Check proposed UTC system date/time shown below${Boff}"
+        j_msg "-${notice}" -mp -n "${BCon}"; date -u -d "$1" | sed 's|^|    |' ; j_msg "-${notice}" -mp "${Boff}"
+    fi
+    j_msg "-${notice}" -p "${BWon}(${BMon}Hint:${Boff} verify with ${BGon}date -u${BWon})${Boff} on another system"
+    answer="" # global
+    yn_prompt "${BWon}Is this correct? ${Boff}"
+    case "$answer" in
+        y) return 0 ;;
+        n) return 1 ;;
+    esac
+}
+
+set-date-time() {
+    local input="" msg="" placeholder=""
+    local APPROVED=$FALSE
+    # first ask user if the *current time is already valid
+    if check-date-time; then APPROVED=$TRUE; fi
+    while [ ! $APPROVED ]; do
+        msg="    ${BWon}Enter a valid date/time; (format: '${BCon}YYYY-MM-DD HH:MM:SS [AM|PM] [TZ]${BWon}'):${Boff} "
+        j_msg -u -mp -n "$msg"
+        # generate a valid placeholder based on the current machine's current time
+        placeholder="$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+
+        # -e enables arrow keys, -i pre-fills the line with editable placeholder
+        read -e -i "$placeholder" -r input
+
+        # quick guard against malformed input
+        if [ ${#input} -lt 8 ]; then
+            j_msg "-${err}" -m "${BRon}Error${Boff}Input [$input] is too short (malformed)${Boff}"
+            continue  # skip validation and loop to get new input
+        fi
+        # more thorough input validation
+        if ! date -d "$input" +"%Y-%m-%d %H:%M:%S" &>/dev/null; then
+            j_msg "-${err}" -m "${BRon}Error${Boff}Improperly formatted input [$input]${Boff}"
+            continue  # skip validation and loop to get new input
+        fi
+        # force the input to start with exactly 4 digits followed by a dash (e.g., 2026-)
+        # yes, I know it is a Y3K bug... sorry; given 974 years to fix it, I prefer it to ^[0-9]{4}
+        if [[ ! "$input" =~ ^2[0-9]{3}- ]]; then
+            j_msg "-${err}" -m "${BRon}Error${Boff} Year must be exactly 4 digits (e.g., YYYY-MM-DD)${Boff}"
+            continue
+        fi
+        if check-date-time "$input"; then APPROVED=$TRUE; fi
+    done
+    # if there is input; then having passed validation and user-acceptance, set the time; else accept current time
+    if [ -n "$input" ]; then
+        j_msg "-${notice}" -p -n "Setting datetime ..."
+        date -s "$input" &>/dev/null
+        handle_result $? "$(date -u +'%Y-%m-%d %H:%M:%S UTC')" '' "$notice" || die "failed to set date"
+    fi
+}
+
+validate_make_conf() {
+    source /etc/portage/make.conf
+    j_msg "-${debug}" -p "ROOT: ${ROOT}"
+#    [[ "${ROOT}" == "/" ]] && j_msg "-${debug}" -p "ROOT [${ROOT}] == \"/\""
+    case "${ROOT}" in
+        "/"      ) j_msg "-${notice}" -p -n " (${BGon}Ok${Boff})" ; return 0 ;;
+        "/usr/"* ) j_msg "-${notice}" -p " (${BRon}for crossbuilding${Boff})" ; return 1 ;;
+        *        ) j_msg "-${notice}" -p " (${BRon}invalid ROOT [${ROOT}]${Boff})" ;  return 1 ;;
+    esac
+}
+
+run-locale-gen() {
+    local result=0
+    # /etc/locale.gen and /etc/env.d/02locale were updated by populate-target script
+    j_msg "-${notice}" -p "running locale-gen ..."
+    if [ "$verbosity" -gt 5 ] ; then
+        # be more informative
+        locale-gen; result=$?
+    else
+        # be quieter
+        locale-gen 2>/dev/null; result=$?
+    fi
+    right_status $result "$notice" || COMPLETE=$FALSE
+    return $result
+}
+
+check-reload-config() {
+    local result=0
+    # check/reload config
+    j_msg "-${notice}" -p "checking/reloading config ..."
+    gcc-config -l && \
+    ldconfig -v && \
+    ROOT=/ env-update && \
+    source /etc/profile ; result=$?
+    right_status $result "$notice" || COMPLETE=$FALSE
+    return $result
+}
+
+set-password() {
+    local result=0
+    # set passwd for user $1
+    [ $# -ne 1 ] && j_msg "-${err}" "invalid argument for set-password()" && return 1
+    user="$1"
+    j_msg "-${notice}" -p "please set the password for user [${user}] on this image"
+    passwd "${user}" ; result=$?
+    handle_result $result "success" "failed to set passwd for user [${user}]" "$notice" || FLAGGED=$TRUE
+    return $result
+}
+
+set-timezone() {
+    local result=0
+    #  set timezone
+    j_msg "-${notice}" -p -n "setting local timezone (America/New_York) for joetoo ..."
+    ln -sf "../usr/share/zoneinfo/${timezone}" /etc/localtime && \
+    handle_result $result "success" "fail" "$notice" || FLAGGED=$TRUE
+    return $result
+}
+
+set-hostname() {
+    local result=0
+    #  set hostname
+    response=""
+    j_msg "-${notice}" -p "${BYon}Please identify the hostname for this system${Boff}"
+    j_msg "-${notice}" -p "${BMon}Note:${Boff} If you are providing apache ssl or openvpn keys"
+    j_msg "-${notice}" -p "via the /etc/joetoobuild-tools/mkimg-files/ structure of this build,"
+    j_msg "-${notice}" -p "then they must correspond to this hostname"
+    j_msg "-${notice}" -mp ""
+    while [[ ! "${response}" == [yYsS] ]] ; do
+        j_msg "-${notice}" -p -n "${BGon}*${Boff} set hostname for this image: "
+        read -r candidate
+        j_msg "-${notice}" -p "you responded [ ${candidate} ]"
+        new_prompt "is this correct?"
+    done
+    if [[ "${response}" == [yY] ]] ; then
+        j_msg "-${notice}" -p -n "setting hostname: ${candidate}"
+        echo "${candidate}" > /etc/hostname
+        # shellcheck disable=SC2320
+        handle_result $? "success" "fail" "$notice" || FLAGGED=$TRUE
+    else
+        j_msg "-${err}" "candidate hostname provided, then rejected"
+        j_msg "-${notice}" -p "please make a note to manually run the following command when you have time --"
+        j_msg "-${notice}" -p "    ${BBon}echo ${BYon}<hostname> ${BGon}> ${Boff}/etc/hostname"
+        return 2
+    fi
+    return $result
+}
+
+remove-kernelsources-mountpoint() {
+    local result=0
+    j_msg "-${notice}" -p -n "maybe removing kernel sources mountpoint"
+    if [ -d /usr/src/linux ] ; then
+        rm -r /usr/src/linux ; result=$?
+        handle_result $result "success" "fail" "$notice" || FLAGGED=$TRUE
+    else
+        handle_result 0 "un-necessary" "" "$notice"
+    fi
+    return $result
+}
+
+prep-eix-db-dir() {
+    local result=0
+    SOFARSOGOOD=$TRUE
+    # prepare the directory that will hold the eix database
+    j_msg "-${notice}" -p "preparing the eix database directory ..."
+    j_msg "-${notice}" -p -n "looking for /var/cache/eix"
+    if [ -d /var/cache/eix ] ; then
+        handle_result 0 "found" "" "$notice"
+    else
+        j_msg "-${notice}" -p -n " (creating)"
+        mkdir -p /var/cache/eix/ ; result=$?
+        handle_result $result "success" "fail" "$notice" || SOFARSOGOOD=$FALSE
+    fi
+    j_msg "-${notice}" -p -n "setting permissions for /var/cache/eix"
+    chown portage:portage /var/cache/eix ; result=$?
+    handle_result $result "success" "fail" "$notice" || SOFARSOGOOD=$FALSE
+    if [[ ! $SOFARSOGOOD ]] ; then
+        FLAGGED=$TRUE
+        return 1
+    fi
+    return 0
+}
+
+sync-repo() {
+    # use emerge to sync this repository
+    local result=0
+    local REPO="$1"
+    local -a emerge_command=( "${chroot_emerge}" -av --sync "$REPO" )
+    # if the eix database directory does not exist, create it and give portage permission to use it
+    if [ ! -d /var/cache/eix ] ; then
+        j_msg "-${notice}" -p -n "eix database directory does not exist; creating ..."
+        mkdir -p /var/cache/eix
+        handle_result $? '' '' "$notice" || die "failed to mkdir -p /var/cache/eix"
+        j_msg "-${notice}" -p -n "setting permissions on eix database directory ..."
+        chown -R portage:portage /var/cache/eix
+        handle_result $? '' '' "$notice" || die "failed to chown -R portage:portage /var/cache/eix"
+    else
+        j_msg "-${notice}" -p "eix database /var/cache/eix already exists"
+        j_msg "-${notice}" -p -n "setting permissions on eix database directory ..."
+        chown -R portage:portage /var/cache/eix ; right_status $?
+    fi
+    # just notify which case we have - empty or existing repo
+    if [[ -z $(find "/var/db/repos/${REPO}/" -mindepth 1) ]] ; then
+        j_msg "-${err}" "Repository ${REPO} is empty"
+    else
+        j_msg "-${notice}" -p "Repository ${REPO} exists"
+    fi
+    # run ${chroot_emerge} --sync (explicitly rather than with alias) for this repo
+    j_msg "-${notice}" -p "synchronizing portage tree with ${chroot_emerge} -av --sync ${REPO} ..."
+    j_msg "-${debug}" -p "chroot_emerge = ${chroot_emerge}"
+
+    "${emerge_command[@]}" ; result=$?
+    j_msg "-${notice}" -p -n "Done syncing repo [$REPO]; result:"
+    handle_result $result "" "failed: exit status [$result]" || return 1
+    return 0
+}
+
+eselect-news() {
+    local arg1="${1:-}"
+    local arg2="{2:-}"
+    local -a command=( eselect news )
+    local result=0 en_ret=0
+
+    # guard and select case
+    case "$arg1" in
+        "list")
+            command+=( list );
+            "${command[@]}"; result=$?
+            case "$result" in
+                0) return 0 ;;
+                1) j_msg "-${info}" -m "messages await reading";
+                   return 0 ;;
+                *) j_msg "-${warn}" "unknown return code in eselect news list";
+                   return $result ;;
+            esac
+            ;;
+        "read")
+            command+=( read new );
+            "${command[@]}"; result=$?
+            case "$result" in
+                0) return 0 ;;
+                1) j_msg "-${info}" -m "more messages await reading";
+                   return 0 ;;
+                *) j_msg "-${warn}" "unknown return code in eselect news read new";
+                   return $result ;;
+            esac
+            ;;
+        *)
+            die "invalid case in $(FUNCNAME[0])" ;;
+    esac
+}
+
+
+add-user() {
+    local result=0 au_result=0
+    # populate-user -- cb-populate-image should have loaded whatever structure
+    #    was found in /etc/joetoobuild-tools/mkimg-files ...
+    #    including .bashrc, .ssh/keys...
+    #    as long as user populated that structure after emerging joetoobuild-tools
+    response=""
+    while [[ ! "${response}" == [yYsS] ]] ; do
+        j_msg "-${notice}" -mp ""
+        j_msg "-${notice}" -p -n "${BGon}*${Boff} set username for routine daily user: "
+        read -r candidate
+        j_msg "-${notice}" -p "you responded [ ${candidate} ]"
+        new_prompt "is this correct?"
+    done
+    if [[ "${response}" == [yY] ]] ; then
+        j_msg "-${notice}" -p -n "setting up user ${candidate}"
+        useradd -m -G wheel,console,audio,cdrom,video,cdrw,usb,users,portage -s /bin/bash "${candidate}"
+        result=$?
+        handle_result $result "" "" "$notice" || { FLAGGED=$TRUE; au_result=1 ; }
+    else
+        j_msg "-${err}" "candidate username provided, then rejected"
+        j_msg "-${notice}" -p "please make a note to manually run the following command when you have time --"
+        j_msg "-${notice}" -p "    useradd ${BMon}-m -G${Boff} wheel,console,audio,cdrom,video,cdrw,usb,users,portage ${BMon}-s${Boff} /bin/bash ${BRon}\${username}${Boff}"
+        au_result=$(( au_result | 2 ))
+    fi
+
+    if [ "$au_result" -eq 0 ] ; then
+        # set password for this user
+        set-password "${candidate}" ; result=$?
+        j_msg "-${notice}" -p -n "Done setting password; result:"
+        handle_result $result "" "" "$notice" || { FLAGGED=$TRUE; au_result=$(( au_result | 4 )); }
+    fi
+    return $au_result
+}
+
+get-max-profile-number() {
+    # Extract the highest profile number directly using environment variables and a single awk command
+    local result
+    # use awk to read the result of eselect profile list and store the highest profile number
+    #   /\[[0-9]+\]/: Filters lines to only look for the profile brackets
+    #   gsub(/[\[\]]/, "", $1): substitutes null to strip both [ and ] chars from the first column
+    #   add 0 to force numeric evaluation, then keep the bigger number
+    result=$(
+        ARCH="${cb_TARGET_ARCH}"
+#        PORTAGE_CONFIGROOT="${newroot_mountpoint%/}//"  # no - in chroot this is /
+        PORTAGE_CONFIGROOT="/" eselect profile list | \
+            awk '
+                /\[[0-9]+\]/ {
+                    gsub(/[\[\]]/, "", $1);
+                    val = $1 + 0; # Force numeric evaluation
+                    if (val > max) max = val
+                }
+                END {print max}
+            '
+    )
+    echo "$result"
+    return "$result"
+}
+
+profile_number_prompt()  {
+    # leave one blank line after previous output and save left margin cursor position
+    ps="$1"; echo; echo; CUU; SCP;
+#    get-max-profile-number bcm2709-rpi-2-b >/dev/null ; max_num=$?
+    get-max-profile-number "${cb_BOARD}" >/dev/null ; max_num=$?
+    j_msg "-${notice}" -p -n "$ps [0-${max_num}]: " && read -r profile_number;
+    isnumber "$profile_number" ; result=$?
+    while [ $result -ne 0 ] || [ "$profile_number" -lt 0 ] || [ "$profile_number" -gt "${max_num}" ] ; do
+        RCP; EL;  # restore cursor position and erase the line
+        # (re)print the prompt and allowed profile number range
+        j_msg "-${notice}" -p -n "$ps [0-${max_num}]: " && read -r profile_number;
+        isnumber "$profile_number" ; result=$?
+    done
+}
+
+eselect-profile() {
+    separator "${PN}" "(${FUNCNAME[0]})"
+    j_msg "-${notice}" -p "setting default profile ..."
+#    PORTAGE_CONFIGROOT="${newroot_mountpoint}" eselect profile set "${cb_default_profile}"
+    PORTAGE_CONFIGROOT="/" eselect profile set "${cb_default_profile}"
+#    PORTAGE_CONFIGROOT="${newroot_mountpoint}" eselect profile list | grep '\*'
+    PORTAGE_CONFIGROOT="/" eselect profile list | grep '\*'
+    j_msg "-${notice}" -p "INTERACTIVE: $(status_color "$INTERACTIVE")$(TrueFalse "$INTERACTIVE")${Boff}"
+    if [[ $INTERACTIVE ]] ; then
+        j_msg "-${notice}" -p "${BMon}Carefully examine selected profile ${BYon}(e.g. merged|split-usr|hardened|desktop)${Boff}"
+        msg="${BYon}Would you like to select a different profile?\n"
+        msg+="${BWon}( y: yes select new | s: no; continue with default | n: no; exit )${Boff}"
+        response="" ; yns_prompt "${msg}"
+    else
+        response="s"  # keep default profile and continue
+    fi
+    case ${response:0:1} in
+        [yY] )
+            j_msg "-${notice}" -p "${BMon}Available profiles --${Boff}"
+#            PORTAGE_CONFIGROOT="${newroot_mountpoint}" eselect profile list
+            PORTAGE_CONFIGROOT="/" eselect profile list
+            profile_number_prompt "${BYon}Select profile: ${Boff}"
+#            PORTAGE_CONFIGROOT="${newroot_mountpoint}" eselect profile set "${profile_number}"
+#            PORTAGE_CONFIGROOT="${newroot_mountpoint}" eselect profile list
+            PORTAGE_CONFIGROOT="/" eselect profile set "${profile_number}"
+            PORTAGE_CONFIGROOT="/" eselect profile list
+            ;;
+        [nN] ) j_msg "-${err}" "exiting as instructed"; return 0;;
+        [sS] ) j_msg "-${err}" "skipping; profile remains ${profile_number}" ;;
+        * ) j_msg "-${err}" "invalid response [ ${response} ]"; exit 1 ;;
+    esac
+    return 0
+}
+
+fix-inittab() {
+    local result=0 fi_result=0
+    j_msg "-${notice}" -p -n "fixing /etc/inittab s0..."
+    sed -i 's|^s0:|#s0:|' /etc/inittab ; result=$?
+    handle_result $result "" "" "$notice" || { FLAGGED=$TRUE; fi_result=1 ; }
+
+    j_msg "-${notice}" -p -n "fixing /etc/inittab f0..."
+    sed -i 's|^f0:|#f0:|' /etc/inittab ; result=$?
+    handle_result $result "" "" "$notice" || { FLAGGED=$TRUE; fi_result=$(( fi_result | 2 )) ; }
+    return 0
+}
+
+write-fstab() {
+    local result=0 temp_str=""
+    # get root_dev (-P produces assignable var/val pairs; grep mountpoint ensures output TARGET matches mountpoint)
+    j_msg "-${notice}" -p -n "determining root_dev ..."
+    local root_mountpoint="/" SOURCE="" TARGET=""
+    # use read with process substitution to get the SOURCE volume for root_mountpoint
+    read -r SOURCE TARGET < <(findmnt -no SOURCE,TARGET --target "${root_mountpoint}")
+    [ ! -z "$SOURCE" ] && root_dev="${SOURCE}"
+    handle_result $? "$root_dev" "" "$notice" || die "failed to assign root_dev"
+    # get boot_dev (-P produces assignable var/val pairs; grep mountpoint ensures output TARGET matches mountpoint)
+
+    j_msg "-${notice}" -p -n "determining boot_dev ..."
+    local boot_mountpoint="/boot"
+    SOURCE=""; TARGET=""
+    read -r SOURCE TARGET < <(findmnt -no SOURCE,TARGET --target "${boot_mountpoint}")
+    [ ! -z "$SOURCE" ] && boot_dev="${SOURCE}"
+    handle_result $? "$boot_dev" "" "$notice" || die "failed to assign boot_dev"
+
+    # get blkid data for root_dev
+    j_msg "-${notice}" -p -n "getting blkid data for root_dev"
+    # use blkid directly on the device and parse the key=value pairs safely
+    while IFS='=' read -r key value; do
+        case "$key" in
+            TYPE)     root_fstype="$value" ;;
+            UUID)     root_uuid="$value" ;;
+            PARTUUID) root_partuuid="$value" ;;
+        esac
+    done < <(blkid -o export "${root_dev}")
+    handle_result $? "" "" "$notice" || die "failed to get blkid data for root_dev"
+    j_msg "-${notice}" -p "    fstype: ...: [${root_fstype}]"
+    j_msg "-${notice}" -p "    uuid: .....: [${root_uuid}]"
+    j_msg "-${notice}" -p "    partuuid ..: [${root_partuuid}]"
+    # set fstab opts and dump-pass strings for root
+    root_opts="noatime"
+    root_dp="0 1"
+
+    # get blkid data for boot_dev
+    while IFS='=' read -r key value; do
+        case "$key" in
+            TYPE)     boot_fstype="$value" ;;
+            UUID)     boot_uuid="$value" ;;
+            PARTUUID) boot_partuuid="$value" ;;
+        esac
+    done < <(blkid -o export "${boot_dev}")
+    handle_result $? "" "" "$notice" || die "failed to get blkid data for boot_dev"
+    j_msg "-${notice}" -p "    fstype: ...: [${boot_fstype}]"
+    j_msg "-${notice}" -p "    uuid: .....: [${boot_uuid}]"
+    j_msg "-${notice}" -p "    partuuid ..: [${boot_partuuid}]"
+    # set fstab opts and dump-pass strings for boot
+    boot_opts="noatime,noauto,nodev,nosuid,noexec"
+    boot_dp="1 2"
+
+    # write (append) fstab line for /boot
+    # (for img or upd chroots, PARTUUIDs will have to be changed wen image is written to new media, e.g. sd card)
+    if [ ! -z "${boot_dev}" ] ; then
+        # prefer PARTUUID if available
+        if [ ! -z "$boot_partuuid" ] ; then
+            temp_str="PARTUUID=${boot_partuuid}"
+        elif [ ! -z "$boot_uuid" ] ; then
+            temp_str="PARTUUID=${boot_uuid}"
+        else
+            die "no valid boot device id found for fstab construction"
+        fi
+        j_msg "-${notice}" -p -n "writing (appending) fstab line for /boot ..."
+        printf '%s\t%s\t\t%s\t\t%s\t\t%s' "${temp_str}" "${boot_mountpoint}" "${boot_fstype}" "${boot_opts}" "${boot_dp}" >> /etc/fstab
+        handle_result $? "" "" "$notice" || { FLAGGED=$TRUE ; j_msg "-${err}" "failed to write boot line of fstab" ; }
+    fi
+
+    # write (append) fstab line for /
+    # (for img or upd chroots, PARTUUIDs will have to be changed wen image is written to new media, e.g. sd card)
+    if [ ! -z "${root_dev}" ] ; then
+        # prefer PARTUUID if available
+        if [ ! -z "$root_partuuid" ] ; then
+            temp_str="PARTUUID=${root_partuuid}"
+        elif [ ! -z "$root_uuid" ] ; then
+            temp_str="PARTUUID=${root_uuid}"
+        else
+            die "no valid root device id found for fstab construction"
+        fi
+        j_msg "-${notice}" -p -n "writing (appending) fstab line for / ..."
+        printf '%s\t%s\t\t%s\t\t%s\t\t%s' "${temp_str}" "${root_mountpoint}" "${root_fstype}" "${root_opts}" "${root_dp}" >> /etc/fstab
+        handle_result $? "" "" "$notice" || { FLAGGED=$TRUE ; j_msg "-${err}" "failed to write root line of fstab" ; }
+    fi
+
+    # write (append) a placeholder fstab line for swap
+    j_msg "-${notice}" -p -n "writing (appending) fstab placeholder line for /var/cache/swap/swap1 ..."
+    printf '%s\t%s\t\t%s\t\t%s\t\t%s' "/var/cache/swap/swap1" "none" "swap" "sw" "0 0" >> /etc/fstab
+    handle_result $? "" "" "$notice" || { FLAGGED=$TRUE ; j_msg "-${err}" "failed to write swap line of fstab" ; }
+    # shellcheck disable=SC2086
+    [ $FLAGGED ] && return 1
+    return 0
+}
+
+make-mountpoints() {
+    #make standard joetoo mountpoints in /mnt/
+    for x in card stick thumb image gentoo from to key temp ; do
+        j_msg "-${notice}" -p -n "mountpoint ${x}"
+        if [ ! -d "/mnt/${x}" ] ; then
+            j_msg "-${notice}" -p -n " (making)"
+            mkdir -p "/mnt/${x}" ; right_status $? "$notice"
+        else
+            j_msg "-${notice}" -p -n " (exists)" ; right_status 0 "$notice"
+        fi
+    done
+}
+
+setup-binpkg-sign-verify() {
+    local result=0 old_dir=""
+## OR FROM the other side... ON e.g. coraldev6401...
+#sudo -u joe scp gmki91:/home/joe/joetoo_root* /home/joe/
+#cd; mv /home/joe/joetoo_root_binpkg_signing_keys.tbz2 ./
+    j_msg "-${notice}" -p -n "Checking for joetoo_root_binpkg_signing_keys.tbz2 ..."
+    [[ -f "/root/joetoo_root_binpkg_signing_keys.tbz2" ]]
+    handle_result $? "found" "not found" "$notice" || \
+        { j_msg "-${err}" "hint: scp from build host to root@<ipaddr>:/mnt/gentoo/root/"; exit 1 ; }
+
+    old_dir="$(pwd)"
+    j_msg "-${notice}" -p -n "Moving to /root/"
+    # shellcheck disable=SC2164
+    cd /root 2>/dev/null
+    handle_result $? "" "" "$notice" || die "failed to move to /root"
+    # un-tar the ** private key ** and README for /root/
+    j_msg "-${notice}" -p "Extracting binpkg signing keys"
+    tar -xvjpf joetoo_root_binpkg_signing_keys.tbz2
+    j_msg "-${notice}" -p -n "Done extracting binpkg signing keys; result:"
+    handle_result $? "" "" "$notice" || die "failed to extract binpkg signing keys"
+
+    # import private and public keys for package creation signing
+    j_msg "-${notice}" -p "Importing keys to binpkg signing keyring"
+    gpg --homedir /root/.gnupg --import /root/README_gnupg_joetoo_binpkg_signing/joetoo-binpkg-sign-private.asc && \
+    gpg --homedir /root/.gnupg --import /root/README_gnupg_joetoo_binpkg_signing/joetoo-binpkg-sign-public.asc
+    j_msg "-${notice}" -p "Done importing keys; result:"
+    handle_result $? "" "" "$notice" || die "failed to import binpkg signing keys"
+
+    # reset binpkg verification keyring
+    j_msg "-${notice}" -p "Setting up binpkg verification with getuto"
+    rm -rf /etc/portage/gnupg && getuto
+    j_msg "-${notice}" -p "Done setting up binpkg verification; result:"
+    handle_result $? "" "" "$notice" || die "failed to set up binpkg verification with getuto"
+
+    # import public key for binpkg verification
+    j_msg "-${notice}" -p "Importing joetoo binpkg public key for verification"
+    gpg --homedir /etc/portage/gnupg --import /root/README_gnupg_joetoo_binpkg_signing/joetoo-binpkg-sign-public.asc
+    j_msg "-${notice}" -p "Done importing joetoo binpkg public key; result:"
+    handle_result $? "" "" "$notice" || die "failed to import joetoo binpkg public key for verification"
+
+    # assign ultimate trust non-interactively to bypass prompts
+    j_msg "-${notice}" -p "Assigning verification trust for joetoo binpkg public key"
+    printf "trust\n5\ny\n" | gpg --homedir /etc/portage/gnupg --command-fd 0 --edit-key 292986C3A20A8EF6
+    j_msg "-${notice}" -p "Done assigning trust; result:"
+    handle_result $? "" "" "$notice" || die "failed to import joetoo binpkg public key for verification"
+## or manually edit, type trust, 5 (ultimate), y (yes, really), quit
+#gpg --homedir /etc/portage/gnupg --edit-key 292986C3A20A8EF6
+## now verify - list keys and look for "ultimate"
+
+    j_msg "-${notice}" -p "Review trust level in last key below to confirm"
+    gpg --homedir /etc/portage/gnupg --list-keys
+
+    # set up passphrase caching with long duration timeout (for long emerge jobs)
+    j_msg "-${notice}" -p -n "Setting up passphrase caching"
+    echo "allow-preset-passphrase" >> /root/.gnupg/gpg-agent.conf && \
+    echo "default-cache-ttl 604800" >> /root/.gnupg/gpg-agent.conf && \
+    echo "max-cache-ttl 604800" >> /root/.gnupg/gpg-agent.conf
+    # shellcheck disable=SC2320
+    handle_result $? "" "" "$notice" || die "failed to set up passphrase caching"
+    # Note: gentoo's recommended 34560000 is 400 days, but 7 days is probably way more than adequate: 604800
+
+    # Note: counting on joetoo-platform-meta to have delivered make.conf with required settings:
+    #FEATURES="${FEATURES} binpkg-signing"         # sign binpkgs
+    #BINPKG_GPG_SIGNING_GPG_HOME="/root/.gnupg"    # root signing keyring
+    #BINPKG_GPG_SIGNING_KEY="0x292986C3A20A8EF6"   # root signing keyid
+    ## allow sandboxed portage to communicate with GnuPG daemons and sockets
+    ## (explicitly listing root's possible XDG_RUNTIME_DIR paths [now configured
+    ##  in ~/.bash_profile], to avoid empty variable)
+    #SANDBOX_WRITE="/root/.gnupg:/run/user/0:/dev/shm/user/0-runtime"
+
+    # then do this before running signing operation
+    gpg-connect-agent reloadagent /bye
+    # use signing key to activate pinentry prompt to cache the passphrase
+    echo "dummy" | gpg --homedir=/root/.gnupg --clearsign > /dev/null#
+
+    ### If absolutely stuck - may need to remove passphrase to allow portage to sign the new binpkg while inside sandbox!!
+    #gpg --edit-key 0x292986C3A20A8EF6
+    ## enter passphrase to unlock
+    #passwd
+    #       ### tab to leave passphrase boxes empty and select OK
+    #       ### then say yes to warning and choose "security is not needed"
+    #save
+
+    j_msg "-${notice}" -p -n "moving back to $old_dir"
+    # shellcheck disable=SC2164
+    cd "$old_dir"
+    handle_result $? "" "" "$notice" || die "failed to cd to old_dir [$old_dir]"
+
+    j_msg "-${notice}" -mp ""
+    j_msg "-${notice}" -p "${BYon}binpkg signing tools (available in dev-util/joetoolkit) and tips --${Boff}"
+    j_msg "-${notice}" -m "${Con}use ${BGon}remove_mislabeled_xpak_binpkgs${Boff}"
+    j_msg "-${notice}" -m "${Con}use ${BGon}clear_gnupg_locks.sh${Boff}"
+    j_msg "-${notice}" -m "${Con}run unlock script steps manually if /root/.gnupg/public-keys.d/ lock files persist${Boff}"
+    j_msg "-${notice}" -m "${Con}binpkg creation may be unstable with sys-apps/portage prior to ver 3.0.79-r1${Boff}"
+    j_msg "-${notice}" -m "${Con}if binpkg creation fails repeatedly even with locks cleared; reboot and retry${Boff}"
+
+}
+
+edit-91joetoo_platform() {
+    local configfile="/etc/portage/package.use/91joetoo_amd64"
+    if [ -f "${configfile}" ]; then
+        nano "${configfile}"
+    else
+        j_msg "-${err}" "required configfile [${configfile}] not found"
+        j_msg "-${notice}" -p "${BYon}Hint:${Boff} scp from build host to root@<ipaddr>:/mnt/gentoo/etc/portage/package.use/"
+        return 1
+    fi
+    return $?
+}
+
+emerge-platform-meta() {
+    local result=0
+    # format: emerge-me "quoted payload" "quoted extra args"
+    emerge-me "joetoo-platform-meta" ""
+    return $?
+}
+
+emerge-common-meta() {
+    local result=0
+    # format: emerge-me "quoted payload" "quoted extra args"
+    emerge-me "joetoo-common-meta" ""
+    return $?
+}
+
+edit-80joetoo_common() {
+    nano /etc/portage/package.use/80joetoo_common
+    return $?
+}
+
+emerge-world() {
+    local result=0
+    # format: emerge-me "quoted payload" "quoted extra args"
+    emerge-me "@world" ""
+    return $?
+}
+
+# shellcheck disable=SC2329
+run-dispatch-conf() {
+    j_msg "-${notice}" -p "about to run dispatch-conf"
+    ROOT=/ dispatch-conf
+    handle_result $? "" "" "$notice"
+    return $?
+}
+
+add-default-runlevel-services() {
+    local -a list=()
+    # add all services to default runlevel (should have merged with world)
+    SOFARSOGOOD=$TRUE
+    # add prerequisite networking links in /etc/init.d
+    j_msg "-${notice}" -p "Adding prerequisite network interface links in /etc/init.d ..."
+    list=( eth0 wlan0 )
+    for x in "${list[@]}" ; do
+        j_msg "-${notice}" -p -n "interface ${x}"
+        if [ ! -L "/etc/init.d/net.${x}" ] ; then
+            j_msg "-${notice}" -p -n " (linking)"
+            ln -s /etc/init.d/net.lo "/etc/init.d/net.${x}"
+            handle_result $? "" "" "$notice" || SOFARSOGOOD=$FALSE
+        else
+            handle_result 0 "already linked" "" "$notice"
+        fi
+    done
+    # add links for services in default runlevel
+    j_msg "-${notice}" -p "Adding services to the default runlevel ..."
+    list=( apache2 chronyd cronie dbus ddns distccd gpm mysql net.eth0 net.wlan0 php-fpm rsyncd sshd sysklogd )
+    for x in "${list[@]}" ; do
+        j_msg "-${notice}" -p -n "examining ${x}"
+        if [ ! -L "/etc/runlevels/default/${x}" ] ; then
+            j_msg "-${notice}" -p -n " (linking)"
+            ln -s "/etc/init.d/${x}" "/etc/runlevels/default/${x}"
+            handle_result $? "" "" "$notice" || SOFARSOGOOD=$FALSE
+        else
+            handle_result 0 "already linked" "" "$notice" || SOFARSOGOOD=$FALSE
+        fi
+    done
+    if [[ ! $SOFARSOGOOD ]] ; then
+        j_msg "-${err}" "add-default-runlevel-services ${BRon}completed with errors${Boff}"
+        FLAGGED=$TRUE
+        return 1
+    else
+        j_msg "-${notice}" -p "add-default-runlevel-services ${BGon}succeeded${Boff}"
+        return 0
+    fi
+}
+
+setup-clock() {
+    # determine what is presently set up, query user to fix
+    currentclock=$(find /etc/runlevels/boot/ -iname "*clock" -exec basename {} \;)
+    case "${currentclock}" in
+        [sh]"wclock" )
+            j_msg "-${notice}" -p "boot runlevel current clock: ${currentclock}" ;
+            case "${currentclock:0:1}" in
+                "h" ) otherclock="swclock" ;;
+                "s" ) otherclock="hwclock" ;;
+                * ) j_msg "-${err}" "invalid currentclock" ; return 1 ;;
+            esac
+            response="" ;
+            msg="would you like to change to ${otherclock} ?\n"
+            msg+="  y = yes; change | [s|n] = no; keep"
+            new_prompt "${msg}"
+            case "${response:0:1}" in
+                [yY] )
+                    j_msg "-${notice}" -p -n "removing current boot runlevel clock service ..." ;
+                    rm "/etc/runlevels/boot/${currentclock}"
+                    right_status $? "$notice" || FLAGGED=$TRUE
+                    j_msg "-${notice}" -p -n "adding new boot runlevel clock service [${otherclock}] ..."
+                    ln -s "/etc/init.d/${otherclock}" "/etc/runlevels/boot/${otherclock}"
+                    right_status $? "$notice" || FLAGGED=$TRUE
+                    currentclock="${otherclock}"
+                    ;;
+                [nNsS] ) ;;
+                * ) j_msg "-${err}" "invalid response" ; return 1 ;;
+            esac
+            ;;
+        * ) j_msg "-${err}" "invalid clock for boot runlevel: [{currentclock}]" ; return 1 ;;
+    esac
+    case "${currentclock:0:1}" in
+        # write the temporary system clock time directly down into the hardware CMOS
+        h) if ! hwclock --systohc ; then
+               j_msg "-${err}" -m "failed to set rtc with hwclock --systohc";
+               FLAGGED=$TRUE;
+           fi ;;
+        # ensure the shutdowntime file exists for use by swclock
+        s) if ! mkdir -p /var/lib/misc && touch /var/lib/misc/openrc-shutdowntime ; then
+               j_msg "-${err}" -m "failed to create /var/lib/misc/openrc-shutdowntime or its directory";
+               FLAGGED=$TRUE;
+           fi ;;
+    esac
+    # shellcheck disable=SC2086
+    [ $FLAGGED ] && return 1
+    return 0
+}
+
+install-grub() {
+    local result=0
+    local efi_part="" boot_part="" efi_dir="" boot_disk=""
+    local -a esp
+    local esp_guid_part_type_str="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+    local GRUB_EFI=$FALSE GRUB_BIOS=$FALSE
+    local ig_arch="$cb_QEMU_ARCH"  # probably x86_64 for finalize-chroot-sys
+    # first determine if there is one efi system partition mounted, to install to
+    readarray -t esp < <(findmnt -rn -t vfat -o SOURCE,TARGET  | grep efi | awk '{print $1}')
+    [ ${#esp[@]} -gt 1 ] && die "multiple efi partitions; pick, install grub manually, and resume at next step"
+    # possible to-do: offer selection let user pick instead
+    [ ${#esp[@]} -eq 1 ] && efi_part="${esp[0]}"
+    # verify or branch to possible bios boot
+    if [ -n "$efi_part" ] ; then
+        # likely efi - verify
+        if [[ "$(lsblk -no PARTTYPE "$efi_part")" == "$esp_guid_part_type_str" ]] ; then
+            efi_dir=$(findmnt -rn -t vfat -o TARGET,SOURCE  | grep efi | awk '{print $1}')
+            if [ -d "$efi_dir" ] ; then
+                GRUB_EFI=$TRUE
+            else
+                die "failed to identify efi directory for grub-install"
+            fi
+        else
+            die "failed to identify efi partition for grub-install"
+        fi
+    else
+        # NOT efi - verify for legacy bios boot
+        boot_part=$(findmnt -rn -o SOURCE /boot)
+        if [ -n "$boot_part" ] ; then
+            boot_disk=/dev/$(lsblk -no PKNAME "$boot_part")
+            if [ -b "$boot_disk" ]; then
+                GRUB_BIOS=$TRUE
+            else
+                die "failed to identify boot disk for grub-install"
+            fi
+        else
+            die "failed to identify boot partition for grub-install"
+        fi
+    fi
+    # now install grub accordingly (above should make GRUB_EFI and GRUB_BIOS orthogonal
+    if [ $GRUB_EFI ] ; then
+        # (copied from joetoolkit's grub_install_both_ways)
+        # insall iaw news grub2 article - recommends install both with and w/o --removable
+        # syntax here taken from https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Bootloader
+        j_msg "-${notice}" -p "Installing grub for efi system ..."
+        grub-install --efi-directory="${efi_dir}" --target="${ig_arch}-efi" && \
+        grub-install --efi-directory="${efi_dir}" --target="${ig_arch}-efi" --removable
+        result=$?
+        j_msg "-${notice}" -p "Done installing grub; result:"
+        handle_result $result "" "" "$notice" || die "failed to install grub for efi system"
+    elif [ $GRUB_BIOS ] ; then
+        j_msg "-${notice}" -p "Installing grub for bios boot ..."
+        grub-install "$boot_disk"; result=$?
+        j_msg "-${notice}" -p "Done installing grub for bios boot; result:"
+        handle_result $result "" "" "$notice" || die "failed to install grub for bios boot"
+    fi
+
+    j_msg "-${notice}" -p "Setting permissions on grub files ..."
+    chmod +x /etc/grub.d/10_linux && \
+    chmod +x /etc/grub.d/20_linux_xen; result=$?
+    j_msg "-${notice}" -p "Done setting permissions on grub files; result:"
+    handle_result $result "" "" || FLAGGED=$TRUE
+    j_msg "-${notice}" -p "Running grub-mkconfig ..."
+    grub-mkconfig -o /boot/grub/grub.cfg
+    j_msg "-${notice}" -p "Done running grub-mkconfig; result:"
+    handle_result $result "" "" || FLAGGED=$TRUE
+    # shellcheck disable=SC2086
+    [ $FLAGGED ] && return 1
+    return 0
+}
+
+
+display-next-steps() {
+    local next_step_file="/etc/joetoobuild-tools/README_next_steps"
+    mkdir -p "${next_step_file%/*}"   # dirname
+    touch "${next_step_file}"
+    local -a next_steps=()
+    local msg="" FLAGGED=$FALSE
+    next_steps=(
+        'mkdir -p /etc/portage/savedconfig/sys-kernel'
+        'ebuild /var/db/repos/gentoo/sys-kernel/gentoo-kernel/gentoo-kernel-<version>.ebuild configure'
+        'cd /var/tmp/portage/sys-kernel/gentoo-kernel-<version>/work/modprep'
+        'mv .config .config.gentoo; cp <good-config> .config'
+        'make menuconfig'
+        "${BMon}cp .config /etc/portage/savedconfig/sys-kernel/gentoo-kernel-<version> ${Boff}"
+        'emerge -av gentoo-kernel'
+        'verify gentoo-kernel was built with the right config'
+        'cd /usr/src/mkinitramfs'
+        'nano /etc/mkinitramfs/init.conf'
+        'nano /etc/mkinitramfs/mkinitramfs.conf'
+        './mkinitramfs'
+        'blkid | grep -E "mapper|mmc|nvme" >> /etc/fstab'
+        'nano /etc/fstab'
+        'verify /boot/ has both kernel and initramfs'
+        'grub-mkconfig -o /boot/grub/grub.cfg'
+        'reboot'
+    )
+    # tee the list of things yet-to-do to a file so it can be
+    # re-read at any time
+    {
+        j_msg "-${notice}" -p "${BYon}Next Steps should probably include --${Boff}"
+        for ((i=0; i<${#next_steps[@]}; i++)); do
+            j_msg "-${notice}" -mp "    ${BBon}(${BMon}${i}${BBon})${Boff} ${Gon}${next_steps[$i]}${Boff}"
+            [ $? -eq 0 ] || FLAGGED=$TRUE
+        done
+    } | tee "${next_step_file}"
+    msg="${BYon}Note: ${BWon}Review these steps at any time, with -> ${BBon}cat ${BMon}${next_step_file}${Boff}"
+    j_msg "-${notice}" -p "$msg" | tee -a "${next_step_file}"
+    [ $? -eq 0 ] || FLAGGED=$TRUE
+    [ $FLAGGED ] && return 1
+    return 0
+}
+
+#-----[ to do: move these to updated jb/cb-common-functions ]-------------------------------------------------------------------
+remove-default-draft-make-conf() {
+    # remove draft (chroot version of) make.conf so we can use the crossbuild version
+#    local target_dir="/usr/armv7a-unknown-linux-gnueabihf/etc/portage/"
+    local target_dir="/etc/portage/"
+    local pattern='._cfg*make.conf'
+
+    j_msg "-${notice}" -p -n "maybe removing draft ${pattern}"
+    if [ ! -z "$(find "${target_dir}" -type f -name "${pattern}" 2>/dev/null)" ] ; then
+        j_msg "-${notice}" -mp -n " (${BRon}found${Boff})"
+        find "${target_dir}" -type f -name "${pattern}" -delete || \
+            die "failed to delete ${pattern}"
+        j_msg "-${notice}" -mp -n " (${BGon}removed${Boff})"
+    else
+        j_msg "-${notice}" -mp -n " (${BGon}not found${Boff})"
+    fi
+    right_status $TRUE
+    return 0
+}
+
+get-run-resolve-march-native-and-cpuid2cpuflags() {
+    # emerge resolve-march-native and cpuid2cpuflags if not installed
+    local result=0
+    local my_payload=""
+    local INSTALLED=$TRUE # assuming they may already be installed
+    local output=""
+    local _temp_file="" _target_file=""
+    if ! command -v resolve-march-native &>/dev/null; then
+        j_msg "-${notice}" -p "resolve-march-native is not installed; adding to payload"
+        my_payload="app-misc/resolve-march-native"
+    fi
+    if ! command -v cpuid2cpuflags &>/dev/null; then
+        j_msg "-${notice}" -p "cpuid2cpuflags is not installed; adding to payload"
+        # add space only if there is already some payload value
+        my_payload+="${my_payload:+ }app-portage/cpuid2cpuflags"
+    fi
+    # format: emerge-me "quoted payload" "quoted extra args"
+    if [ ! -z "$my_payload" ]; then
+        j_msg "-${notice}" -p "emerging [$my_payload] as non-world-selected"
+        emerge-me "$my_payload" "-1" ; result=$?
+        j_msg "-${notice}" -p -n "Done emerging [$my_payload]; result:"
+        handle_result $result "" "" || INSTALLED=$FALSE
+    fi
+    # if these commands are installed, then offer to use them
+    if [ $INSTALLED ] ; then
+        # compute resolve-march-native output and offer to prepend
+        if command -v resolve-march-native &>/dev/null; then
+            output=$(resolve-march-native)
+        else
+            die "resolve-march-native requested, but it is not installed"
+        fi
+        j_msg "-${notice}" -p "resolve-march-native returned --"
+        j_msg "-${notice}" -m "[$output]"
+        response=""
+        yns_prompt "${BYon}Prepend to make.conf? ${BWon}(y:yes; s:skip this step; n:abort and exit) "
+        case "${response:0:1}" in
+            [sS]) : ;;  # do nothing; just skip
+            [nN]) die "Aborting as instructed" ;;
+            [yY])
+                _target_file="/etc/portage/make.conf"
+                mkdir -p "${_target_file%/*}"             # make sure the directory exists
+                # build prepend content in tempfile (remove with atomic write)
+                _temp_file=$(mktemp /etc/portage/make.conf.XXXXXX)
+                # assemble content with command grouping and then replace target file with atomic write
+                {
+                    printf '##COMMON_FLAGS staged by joetoo using resolve-march-native\n'
+                    printf 'COMMON_FLAGS="%s"\n\n' "-O2 -pipe ${output}"
+                    # preserve existing content; do not strip active COMMON_FLAGS, offer new one
+                    # (use || true to prevent set -e failure if cat cannot find $_target_file)
+                    cat "$_target_file" 2>/dev/null || true
+                } > "$_temp_file"
+                # set permissions and do atomic write to target file
+                chmod 0644 "$_temp_file" && mv "$_temp_file" "$_target_file"; result=$?
+                j_msg "Done; result:"
+                handle_result $result '' '' "$notice" || die "failed to chmod or mv [$_target_file]"
+                ;;
+            *   ) die "Invalid prepend make.conf case in ${FUNCNAME[0]}" ;;
+        esac
+
+        # compute cpuid2cpuflags output and offer to append
+        if command -v cpuid2cpuflags &>/dev/null; then
+            output=$(cpuid2cpuflags)
+        else
+            die "cpuid2cpuflags requested, but it is not installed"
+        fi
+        j_msg "-${notice}" -p "cpuid2cpuflags returned --"
+        j_msg "-${notice}" -m "[$output]"
+        response=""
+        yns_prompt "${BYon}Append to package.use/00cpu-flags? ${BWon}(y:yes; s:skip this step; n:abort and exit) "
+        case "${response:0:1}" in
+            [sS]) : ;;  # do nothing; just skip
+            [nN]) die "Aborting as instructed" ;;
+            [yY])
+                _target_file="/etc/portage/package.use/00cpu-flags"
+                mkdir -p "${_target_file%/*}"             # make sure the directory exists
+                # build append content in tempfile (remove with atomic write)
+                _temp_file=$(mktemp /etc/portage/package.use/00cpu-flags.XXXXXX)
+                # assemble content with command grouping and then replace target file with atomic write
+                {
+                    # preserve existing content but strip old/active CPU_FLAGS entries
+                    # (use || true to prevent set -e failure if grep matches nothing, which is ok)
+                    grep -v "^${W0}\*/\* CPU_FLAGS_X86=" "$_target_file" 2>/dev/null || true
+                    # append a comment and the new line if there is one
+                    printf '##cpu-flags staged by joetoo using cpuid2cpuflags\n'
+                    [ -n "$output" ] && printf '*/* %s\n' "$output"
+                } > "$_temp_file"
+                # set permissions and do atomic write to target file
+                chmod 0644 "$_temp_file" && mv "$_temp_file" "$_target_file"; result=$?
+                j_msg "Done; result:"
+                handle_result $result '' '' "$notice" || die "failed to chmod or mv [$_target_file]"
+                ;;
+            *   ) die "Invalid prepend make.conf case in ${FUNCNAME[0]}" ;;
+        esac
+    else
+        j_msg "failed to emerge and use resolve-march-native and/or cpuid2cpuflags"
+        return 1
+    fi
+    return 0
+}
+
+run-dispatch-conf() {
+    # run dispatch-conf to activate newly installed configs
+    ROOT="/usr/${TARGET}/" dispatch-conf
+    return $?
+}
+
+edit-make-conf() {
+    local configfile
+    # use system editor to edit config file
+#    ${EDITOR} /usr/${TARGET}/etc/portage/make.conf
+    configfile="/etc/portage/make.conf"
+    "${EDITOR}" "${configfile}"
+    return $?
+}
+
+edit-package-use-platform() {
+    local configfile
+    # use system editor to edit config file (it's numbered, so use find to id it)
+#    configfile=$(find /usr/${TARGET}/etc/portage/package.use/ -iname "*joetoo_${BOARD}")
+    configfile="$(find /etc/portage/package.use/ -iname "*joetoo_amd64")"
+    "${EDITOR}" "${configfile}"
+    return $?
+}
+
+edit-package-use-common() {
+    local configfile
+    # use system editor to edit config file (it's numbered, so use find to id it)
+#    configfile=$(find /usr/${TARGET}/etc/portage/package.use/ -iname "*joetoo_common")
+    configfile="$(find /etc/portage/package.use/ -iname "*joetoo_common")"
+    "${EDITOR}" "${configfile}"
+    return $?
+}
+
+edit-package-accept-keywords() {
+    local configfile
+    # use system editor to edit config file (it's numbered, so use find to id it)
+#    local configfile=$(find /usr/${TARGET}/etc/portage/package.accept_keywords/ -iname "*joetoo")
+    configfile="$(find /etc/portage/package.accept_keywords/ -iname "*joetoo")"
+    "${EDITOR}" "${configfile}"
+    return $?
+}
+
+validate-resolv-conf() {
+    local result=0
+    # to-do make this a choice - static or dynamic; for now set up for dynamic
+    j_msg "-${notice}" -p -n "maybe creating /run/resolvconf ..."
+    mkdir -p "/run/resolvconf"
+    handle_result $? '' '' "$notice" || return 1
+    j_msg "-${notice}" -p -n "maybe copying content to /run/resolvconf/resolv.conf ..."
+    if [ -f "/run/resolvconf/resolv.conf" ]; then
+        handle_result 0 "exists" "" "$notice"
+    else
+        handle_result 1 "" "creating" "$notice"
+        cat << 'EOF' > /run/resolvconf/resolv.conf
+# Generated by joetoobuild-tools based on what resolvconf would do
+search brendler
+domain brendler
+nameserver 192.168.62.17
+nameserver fd62:6262:6262::17
+EOF
+        result=$?
+        j_msg "-${notice}" -p -n "done copying content; result:"
+        handle_result $result "" "" "$notice" || result=1
+    fi
+    return $result
+}
+
+#-----[ main script ]-------------------------------------------------------------------
+checkroot
+separator "$(hostname)" "${PN}-${BUILD} (starting)"
+
+initialize_variables     # set defaults
+
+# maybe activate swap
+j_msg "-${notice}" -p "running maybe-activate-swap ..."
+maybe-activate-swap; result=$?
+j_msg "-${notice}" -p -n "Done running maybe-activate-swap; result:"
+handle_result $result '' '' "$notice" || die "failed to maybe-activate-swap"
+
+j_msg "-${debug}" -p "cmdline: $*"
+j_msg "-${debug}" -p "processing cmdline args: $*"
+
+j_msg "-${notice}" -p "processing cmdline ..."
+process_cmdline "${@}"  || die "failed to process_cmdline"
+
+# call script_header_joetoo validate_root_file function to ensure status_file exists
+validate_root_file "${status_file}"
+
+# get-target will need to run "portageq envvar CHOST" which needs a the
+# chroots own repo to be syncd first, and that needs chroot_emerge variable defined
+build-chroot_emerge-command || die "failed to build-chroot_emerge-command"
+
+# validate resolv.conf
+validate-resolv-conf || die "failed to validate-resolv-conf"
+
+# get dev-vcs/git and eselect-repository so sync-type = git will work for next step
+get-git-and-eselect-repository || die "failed to get-git-and-eselect-repository"
+
+sync-repo gentoo || die "failed to sync-repo gentoo"
+
+# check CTARGET - CBUILD - CHOST configuration
+get-target || die "failed to get-target"
+
+# reload /root/.cb-config to check cb_BOARD against CTARGET
+get-check-config || die "failed to get-check-config"
+
+show_config || die "failed to show_config"
+
+
+run_array "$status_file" "$starting_step" "$stopping_step" || die "failed to complete command sequence with run_array"
+
+# maybe, when run_sequence is done, set up another command_sequence for sbcs, with
+# 'install-boot-firmware' and
+# 'install-sbc-boot-config'
+# I saved the functions above, for now
+
+j_msg "-${notice}" -p -n "removing ${firstrunmarker} ..."
+rm ${firstrunmarker}
+right_status $? "$notice" || COMPLETE=$FALSE
+
+[[ $FLAGGED ]] && COMPLETE=$FALSE
+
+if [[ $COMPLETE ]] ; then
+    j_msg "-${notice}" -p "chroot firstlogin configuration completed successfully"
+else
+    j_msg "-${err}" "chroot firstlogin configuration completed with errors; check red flags in output above"
+fi
+j_msg "-${notice}" -mp ""
+separator "${PN}-${BUILD}" "(complete)"

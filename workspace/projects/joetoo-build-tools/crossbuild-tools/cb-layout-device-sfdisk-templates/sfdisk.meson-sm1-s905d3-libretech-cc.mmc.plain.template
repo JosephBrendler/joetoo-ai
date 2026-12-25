@@ -1,0 +1,12 @@
+label: gpt
+#label-id: 31AF9367-81CE-4116-9671-FF0C6FE27432
+device: /dev/mmcblk1
+unit: sectors
+first-lba: 2048
+#last-lba: 125173726
+sector-size: 512
+
+#/dev/mmcblk1p1 : start=        8192, size=      524288, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=D9BB53F1-B49B-4BA9-B244-0C53E0DF6DF0, name="efi"
+/dev/mmcblk1p1  :  start= 8192,  size= 524288,  type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B,  name="efi",
+#/dev/mmcblk1p2 : start=      532480, size=   124641247, type=B921B045-1DF0-41C3-AF44-4C6F280D3FAE, uuid=9EDD9CF9-D059-47A4-A3EE-13550D82EFB8, name="root_fs"
+/dev/mmcblk1p2  :  start= 532480, size= ,  type=B921B045-1DF0-41C3-AF44-4C6F280D3FAE,  name="root_fs",

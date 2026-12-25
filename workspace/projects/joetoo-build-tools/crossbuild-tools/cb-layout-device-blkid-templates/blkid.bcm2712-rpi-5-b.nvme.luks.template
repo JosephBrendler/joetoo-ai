@@ -1,0 +1,2 @@
+/dev/nvme0n1p1: LABEL_FATBOOT="boot_fs" LABEL="boot_fs" UUID="1E32-4C9F" BLOCK_SIZE="512" TYPE="vfat" PARTUUID="8a8d3178-b5ec-49fd-874f-19b1cdd12341"
+/dev/nvme0n1p2: UUID="b0922e2d-fa51-4e43-9af5-cbfa97739814" TYPE="crypto_LUKS" PARTUUID="61263794-bb51-4cc4-8197-14a104b2ce68"

@@ -1,0 +1,26 @@
+#!/bin/bash
+# crossbuild-tools - specific commandline argument module (to extend process_compound_arguments)
+# ** will be sourced by using script **
+# ( MUST end with "* ) E_message "${E_BAD_ARGS}" && usage ;;" )
+# Note: options i, n, s, r, v, q are already used by the default cmdline processor
+#
+case ${myargs:0:1} in
+    [cC] )
+        # create
+        export CREATE=${TRUE};
+        export stopping_step=$(linear_search 'cb-setup ${BOARD}' "${command_sequence[@]}")
+        d_message "${BYon}setting CREATE: $(status_color ${CREATE})$(TrueFalse ${CREATE})${Boff}" 2
+        ;;
+    [dD] )
+        # destroy
+        export DESTROY=${TRUE};
+        export stopping_step=0 ;
+        d_message "${BYon}setting DESTROY: $(status_color ${DESTROY})$(TrueFalse ${DESTROY})${Boff}" 2
+        ;;
+    [oO] )
+        # specify output device to be flashed (next arg in $@ set)
+        export OUTPUTDEVICE=$2
+        d_message "${BYon}set OUTPUTDEVICE = ${OUTPUTDEVICE}" 2
+        ;;
+     *   ) E_message "${E_BAD_ARGS}" && usage ;;
+esac

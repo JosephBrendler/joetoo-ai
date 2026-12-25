@@ -1,0 +1,4 @@
+# This file defines which locales to incorporate into the glibc locale archive.
+# See the locale.gen(5) and locale-gen(8) man pages for more details.
+
+en_US.UTF-8       UTF-8  # American English (United States)

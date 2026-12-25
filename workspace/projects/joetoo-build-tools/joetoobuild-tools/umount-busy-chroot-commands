@@ -1,0 +1,29 @@
+# if after exiting chroot, umount-chroot fails (more specifically,
+# if after chroot; cd; umount -R /mng/gentoo fails with "busy" message
+fuser -vm /mnt/gentoo/
+# and examine output to identify left over processes that don't belong to the liveCD session
+
+# of if the "busy" error message is more specific ...
+# (as may be the case like here, in a late chroot where root was doing binpkg signing)
+fuser -vm /mnt/gentoo/dev/
+                     USER        PID ACCESS COMMAND
+/mnt/gentoo/dev:     root     kernel mount /mnt/gentoo
+                     ...
+                     root       3954 F.... syslogd
+                     ...
+                     root      833274 F.... gpg-agent
+                     root      833276 F.... scdaemon
+                     root      833282 F.... keyboxd
+# identify processes that appear to be left over from the chroot rather 
+#   for gpg related processes, try gpgconf first
+# gpgconf --kill all
+#   if they wont die, try kill, then kill -9, with killall for efficiency --
+# killall -9 keyboxd gpg-agent scdaemon
+#
+# to-do: fill in data for these --
+#
+#   if mounted from a debian/armbian/raspbian host rather than liveCD
+#   ...
+#
+#   if mounted on a build-host running crossbuild-tools rather than joetoobuild-tools
+#   ...

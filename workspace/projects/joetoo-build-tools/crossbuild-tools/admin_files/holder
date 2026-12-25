@@ -1,0 +1,246 @@
+#!/bin/bash
+
+# print case/esac brakets for all boards in joetoo-sbc-list
+longest=$(for x in $(joetoo-sbc-list | awk '{print $1}'); do echo ${#x}; done | sort -u | tail -n1)
+for x in $(joetoo-sbc-list | awk '{print $1}'); do echo "        \"$x\" $(repeat " " $((${longest}-${#x})) ) )  ;;"; done
+
+# e.g. set up case/esac brackets for setting swap_size for all boards
+for x in $(joetoo-sbc-list | awk '{print $1}'); do echo "        \"$x\" $(repeat " " $((${longest}-${#x})) ) ) swap_size=\"8G\" ;; # 8G RAM"; done
+
+# replace 8xspace with tab
+sed -i 's|        |\t|g' joetoo-platform-meta-0.0.1.ebuild
+
+# get tupple1
+portageq envvar CHOST
+
+# get amd64 model
+pattern="[iN][0-9][^ ]*"
+model=$(lscpu -e="MODELNAME" | grep -v 'MODELNAME' | head -n1 | grep -o -E "\b${pattern}\b")
+echo ${model}
+
+# get arm (sbc) model
+model=$(cat /proc/device-tree/model | tr -d '\0'); echo ${model}
+
+# find files that don't have the new board yet
+newboard="rk3588-radxa-rock-5b+";
+for x in $(find ./ -type f) ; do
+  [ ! -z "$(grep -i 'bcm2708' $x)" ] && [ -z "$(grep -i ${newboard} $x)" ] &&  \
+  echo "$x has bcm2708 but NOT ${newboard}";
+done
+
+# generate all new make.conf files
+for ENV in crossbuild chroot; do
+    for SYSTEM in headless desktop; do
+        for board in $( echo $(joetoo-sbc-list | awk '{print $1}') $(echo "generic-aarch64 generic-armv7a generic-armv6j generic-amd64")); do
+            echo; echo "E: $ENV S: $SYSTEM board: $board";
+            sudo ./cb-assemble-make-conf $board;
+        done
+for ENV in crossbuild chroot; do    done
+done
+
+# exclude './admin_files/holder' but
+# update usage() in these
+small_scripts=(
+'./cb-assemble-make-conf'
+'./cb-buildtarget-qemu'
+'./cb-chroot-env'
+'./cb-chroot-img'
+'./cb-chroot-upd'
+'./cb-cleanup'
+'./cb-collect-basic'
+'./cb-collect-sensitive'
+'./cb-flash-device'
+'./cb-layout-device'
+'./cb-mktemplateimage'
+'./cb-mount'
+'./cb-populate-env'
+'./cb-populate-img'
+'./cb-populate-upd'
+'./cb-quickpkg-toolchain'
+'./cb-setup'
+'./cb-umount'
+)
+#==> replace "    source /etc/${BPN}/local.usage"
+#==> with "smaller_script_common_usage_message"
+
+for script in ${small_scripts[@]}; do 
+sed -i 's|source /etc/${BPN}/local.usage|smaller_script_common_usage_message|' $script; 
+done
+
+# to edit all package.use files
+for x in $( echo $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[') $(echo "generic-aarch64 generic-armv7a generic-armv6j generic-amd64")); do 
+   sed -i 's|^>=sys-devel/gcc|#sys-devel/gcc|' mkenv-files/$x/etc/portage/package.use/joetoo ; 
+done
+
+# make a whole batch of new make.conf files
+for x in $( echo $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[') $(echo "generic-aarch64 generic-armv7a generic-armv6j generic-amd64")); do 
+  sudo ./cb-assemble-make-conf $x; 
+done
+
+# to deploy all those new make.conf files
+for x in $( echo $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[') $(echo "generic-aarch64 generic-armv7a generic-armv6j generic-amd64")); do 
+  target="mkenv-files/${x}/etc/portage/make.conf" ; 
+  z=$(dirname ${target}); 
+  [ ! -d ${z} ] && mkdir -p ${z}; 
+  cp make-conf-files/make.conf.${x} ${target}; 
+done
+
+for x in $(find ./ -iname '15_G*' -printf '%f\n'); 
+do new=$(echo $x | sed "s|^15|16|"); 
+echo; echo "x: $x  new: $new"; 
+mv -v $x $new; 
+done
+
+
+while read board; do echo; echo ${board}; 
+LINE="$(grep '^COMMON_FLAGS=' /home/joe/myUtilities/dev-sbc/crossbuild-tools/mkenv-files/${board}/etc/portage/make.conf)"; 
+echo $LINE > 2_COMMON_FLAGS_${board} ; 
+done <<< $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[')
+
+while read board; do echo; echo ${board}; 
+LINE="$(grep '^MAKEOPTS=' /home/joe/myUtilities/dev-sbc/crossbuild-tools/mkenv-files/${board}/etc/portage/make.conf)"; 
+echo $LINE | sed 's|33|17|' > 3_MAKEOPTS_${board}; 
+done <<< $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[')
+
+
+rm Manifest 
+sed -i 's|if ! "${model}" == "domU" ;|if [[ ! "${model}" == "domU" ]] ;|' *.ebuild
+pkgdev manifest -f
+big-git-rm-add-list-handler
+git commit -m "bugfix template ebuild"
+git push origin master
+
+
+
+#   fsl-imx8mq-phanbell ........: Tailor for TinkerEdgeT/CoralDev (armv8/64)
+#   meson-gxl-s905x-libretech-cc-v2 ...: Tailor for SweetPotato (armv8/64)
+
+
+#      -meson-gxl-s905x-libretech-cc-v2 -fsl-imx8mq-phanbell
+
+
+# no stable nextcloud available for arm64
+www-apps/nextcloud ~arm64
+
+usage() {
+    message "${BRon}usage: ${BGon}${PN} <BOARD>${Boff}"
+    source /etc/${BPN}/local.usage
+    exit
+}
+
+source /usr/sbin/script_header_joetoo
+message_n "sourcing BUILD ..."
+source /etc/crossbuild-tools/BUILD ; right_status $?
+message_n "sourcing BPN ..."
+source /etc/crossbuild-tools/BPN ; right_status $?
+source /usr/sbin/script_header_joetoo_extended
+
+while read board; do echo $board; done <<< $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[')
+
+while read board; do
+  echo; echo $board; 
+  cp -av ${board}/etc/portage/make.conf ${board}/etc/portage/make.conf.crossbuild ;
+done <<< $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[')
+
+# basic common approach - 
+# initialize variables (local function)
+# validate_status_file  (script_header_joetoo_extended)
+# process_cmdline (script_header_joetoo_extended)
+# validate_target which must follow process_cmdline (cb-common-functions)
+# display_configuration so we can see what's what if insane (script_header_joetoo_extended)
+# sanity_check (cb-common-functions)
+# run_sequence (script_header_joetoo_extended)
+
+
+rm Manifest 
+sed -i 's|if ! "${model}" == "domU" ;|if [[ ! "${model}" == "domU" ]] ;|' *.ebuild
+pkgdev manifest -f
+big-git-rm-add-list-handler
+git commit -m "bugfix template ebuild"
+git push origin master
+
+
+
+#   fsl-imx8mq-phanbell ........: Tailor for TinkerEdgeT/CoralDev (armv8/64)
+#   meson-gxl-s905x-libretech-cc-v2 ...: Tailor for SweetPotato (armv8/64)
+
+
+#      -meson-gxl-s905x-libretech-cc-v2 -fsl-imx8mq-phanbell
+
+
+# no stable nextcloud available for arm64
+www-apps/nextcloud ~arm64
+
+usage() {
+    message "${BRon}usage: ${BGon}${PN} <BOARD>${Boff}"
+    source /etc/${BPN}/local.usage
+    exit
+}
+
+source /usr/sbin/script_header_joetoo
+message_n "sourcing BUILD ..."
+source /etc/crossbuild-tools/BUILD ; right_status $?
+message_n "sourcing BPN ..."
+source /etc/crossbuild-tools/BPN ; right_status $?
+source /usr/sbin/script_header_joetoo_extended
+
+while read board; do echo $board; done <<< $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[')
+
+while read board; do
+  echo; echo $board; 
+  cp -av ${board}/etc/portage/make.conf ${board}/etc/portage/make.conf.crossbuild ;
+done <<< $(joetoo-sbc-list | awk '{print $1}' | grep -v '\[')
+
+# basic common approach - 
+# initialize variables (local function)
+# validate_status_file  (script_header_joetoo_extended)
+# process_cmdline (script_header_joetoo_extended)
+# validate_target which must follow process_cmdline (cb-common-functions)
+# display_configuration so we can see what's what if insane (script_header_joetoo_extended)
+# sanity_check (cb-common-functions)
+# run_sequence (script_header_joetoo_extended)
+
+
+
+
+prep-newroot-for-flash() {
+# examine OUTPUTDEVICE expected to be o(if luks, pen and) ready for mounting
+    message_n "is newroot mounted?"
+    if [[ -z "$(mount | grep ${newroot_mountpoint})" ]] ; then
+        echo -en " no, mounting"
+        # if there's a luks device, mount its "-root" lv on newroot_mountpoint
+        if [[ ! -z "$(blkid ${OUTPUTDEVICE}* | grep -i luks)" ]] ; then
+            # use lsblk data to look up the lvm volume used for rootfs (e.g. vg_raspicm56402-root)
+            root_lv=$(lsblk -l ${OUTPUTDEVICE} | grep lvm | grep root | awk '{print $1}')
+            echo -en " ${root_lv}"
+            mount /dev/mapper/${root_lv} ${newroot_mountpoint} && right_status $? || \
+                die "failed to mount /dev/mapper/${root_lv}"
+        # otherwise, if there's a LABEL=root_fs device, mount it on newroot_mountpoint
+        elif [[ ! -z "$(blkid ${OUTPUTDEVICE}* | grep -i root_fs)" ]] ;  then
+            # use blkid data to idendify root_fs device (e.g. /dev/sdb)
+            root_dev=$(blkid ${OUTPUTDEVICE}* | grep boot_fs | cut -d' ' -f1 | sed 's|\:$||')
+            echo -en " ${root_dev}"
+            mount ${root_dev} ${newroot_mountpoint} && right_status $? || \
+                die "failed to mount /dev/mapper/${root_lv}"
+        else
+            die "no root luks or regular block device found"
+        fi
+        # if we get here, it should be successfully mounted
+        right_status $TRUE
+    else
+        echo -en " ${BGon}yes${Boff}"
+    fi
+    # whether already mounted or just mounted, go to newroot_mountpoint
+    #   and if there is a mount-the-rest script, run it
+
+old_dir=$(pwd)
+message_n "moving from $(pwd) to ${newroot_mountpoint} ..."
+cd ${newroot_mountpoint} && right_status $? || die "failed to cd ${newroot_mountpoint}"
+message "now working in $(pwd)"
+message_n "looking for mount-the-rest script"
+
+}
+
+flash-device() {
+    d_message "in flash-device" 3
+}

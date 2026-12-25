@@ -1,0 +1,10 @@
+label: gpt
+#label-id: 6D17FD78-0352-45B2-8E1F-5E4856399B8E
+device: /dev/mmcblk1
+unit: sectors
+first-lba: 2048
+#last-lba: 121634782
+sector-size: 512
+
+#/dev/mmcblk1p1 : start=       32768, size=   120356864, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=A4E9E85B-377E-4F2B-B3C8-C84EAA5D5FD2
+/dev/mmcblk1p1  :  start= 32768, size= ,  type=0FC63DAF-8483-4772-8E79-3D69D8477DE4

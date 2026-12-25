@@ -1,0 +1,2 @@
+/dev/sda2: UUID="60a25659-b9ea-43a5-ab4f-c6070bd6ac5a" TYPE="crypto_LUKS" PARTUUID="c4e00fd4-0cbe-46af-903f-fbf803b6137a"
+/dev/sda1: LABEL_FATBOOT="boot_fs" LABEL="boot_fs" UUID="7432-0384" BLOCK_SIZE="512" TYPE="vfat" PARTUUID="8e29226f-fb7c-477e-8328-0d664b111ab4"
