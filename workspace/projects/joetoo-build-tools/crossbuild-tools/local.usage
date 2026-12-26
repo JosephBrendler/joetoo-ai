@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # source crossbuild-tools - specific usage-module which should be built in the same format
 # this file must contain legitimate bash assignments and commands
 # it will be sourced by the using script via the sourcing of script_header_joetoo_extended usage() function

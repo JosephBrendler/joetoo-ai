@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2014-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # bashrc_aliases_include_joe_brendler
 # source this in your .bashrc file, where it says "Put your fun stuff here."
 

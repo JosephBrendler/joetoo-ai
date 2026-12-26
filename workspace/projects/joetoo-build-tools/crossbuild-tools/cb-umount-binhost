@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # cb-umount-binhost   (c) joe.brendler  2025-2072
 # un-mount a crossbuild environment binhost image file from its associated MOUNTPOINT

@@ -1,3 +1,5 @@
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 for part in ${partition_list[@]} ; do
   # use -p to mkdir b/c mountpoint could be deep (e.g. /boot/efi rather than /efi)
   eval "pmp=\${${part}_mountpoint}"

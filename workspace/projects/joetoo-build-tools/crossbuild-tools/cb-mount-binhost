@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # cb-mount-binhost   (c) joe.brendler  2025-2072
 # mount a stockpiled crossbuild environment image file (*.env) for use as a binary package server

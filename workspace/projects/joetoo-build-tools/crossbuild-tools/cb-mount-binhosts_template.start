@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # the purpose of this .start script is to facilitate the use of
 # stockpiled crossbuilt images for use as binary package hosts

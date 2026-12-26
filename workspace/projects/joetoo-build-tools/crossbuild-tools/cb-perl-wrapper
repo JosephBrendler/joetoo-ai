@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # expects $TARGET to be set in the environment
 # Filter out host cross-compiler specific flags that leak from host Perl
 # do not error-trap with die() here; it isn't available (do that in calling script)

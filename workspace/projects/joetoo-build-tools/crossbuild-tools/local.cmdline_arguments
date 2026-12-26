@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # crossbuild-tools - specific commandline argument module (to extend process_argument)
 # ** will be sourced by using script **
 # set result=0 for success with no operand

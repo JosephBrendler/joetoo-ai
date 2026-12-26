@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # fix a raw sfdisk layout to make it usable as a template for other devices
 
 # source headers

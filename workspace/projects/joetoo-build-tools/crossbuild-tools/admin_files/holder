@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # print case/esac brakets for all boards in joetoo-sbc-list
 longest=$(for x in $(joetoo-sbc-list | awk '{print $1}'); do echo ${#x}; done | sort -u | tail -n1)

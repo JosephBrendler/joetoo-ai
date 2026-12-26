@@ -1,3 +1,5 @@
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 [ ! -d /mnt/gentoo/run ] && mkdir /mnt/gentoo/run
 mount --types proc proc /mnt/gentoo/proc
 mount --rbind /sys /mnt/gentoo/sys

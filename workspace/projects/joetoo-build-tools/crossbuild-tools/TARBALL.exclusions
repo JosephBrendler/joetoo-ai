@@ -1,0 +1,10 @@
+# list of package-relative pathnames for development content that should NOT be distributed as sources
+# development scratch files and superseded raw data
+./testing
+./cb-layout-device-sfdisk-raw-input-files
+# personal test configuration
+./cb-layout-device-configs/cb-layout-device_nvme.luks.georgetesting.conf
+# joetoo standard policy - always exclude these development subdirectories if they exist
+./archive
+./tools
+./tests

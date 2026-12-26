@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # finalize-chroot-common-functions        (c)  joe brendler 2025-9976
 # functions consolidated from finalize-chroot-env -img and -upd
 #

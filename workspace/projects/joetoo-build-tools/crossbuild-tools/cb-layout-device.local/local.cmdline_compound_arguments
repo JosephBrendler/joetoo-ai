@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # crossbuild-tools - specific commandline argument module (to extend process_compound_arguments)
 # ** will be sourced by using script **
 # ( MUST end with "* ) E_message "${E_BAD_ARGS}" && usage ;;" )

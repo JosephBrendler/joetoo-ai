@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 # updated 9/13/2025 - switched from copying *.crt to * (to get e.g. .pem files as well)
 [[ ! -e /usr/local/share/ca-certificates ]] && mkdir -p /usr/local/share/ca-certificates/
 [[ -d /usr/local/sbin/server_certs ]] && cp -av /usr/local/sbin/server_certs/* /usr/local/share/ca-certificates/

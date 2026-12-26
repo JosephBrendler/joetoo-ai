@@ -1,3 +1,5 @@
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 for lv in $(lvs -o lv_name $root_vg --noheadings | grep -v 'root\|swap\|extra')
 do
   [ ! -d ${mountpoint%/}/${lv} ] && echo "mkdir ${mountpoint%/}/${lv}..." && mkdir ${mountpoint%/}/${lv}

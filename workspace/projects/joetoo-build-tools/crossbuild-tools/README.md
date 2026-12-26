@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2026 Joseph Brendler -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 This package contains scripts and files needed to create and populate a
 (cross)build target filesystem for any single-board-computer (sbc) or
 generic amd64 platform supported by joetoo.

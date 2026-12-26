@@ -1,6 +1,6 @@
 #!/bin/bash
-# Copyright (c) 2026 Joseph Brendler
-# SPDX-License-Identifier: MIT
+# Copyright 2025-2026 Joseph Brendler
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # cb-compat-functions - keep the cb-* and finalize-chroot-* scripts working with
 # the current script_header_joetoo while they are modernized one at a time
