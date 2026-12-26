@@ -1,6 +1,7 @@
 #!/bin/bash
 
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 source /usr/sbin/script_header_joetoo_unicode
 
 package_dir="/home/joe/myUtilities/dev-sbc/crossbuild-tools"

@@ -15,6 +15,7 @@
 firstrunmarker=/root/firstimglogin
 
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 message_n "sourcing script_header_joetoo_unicode "
 source /usr/sbin/script_header_joetoo_unicode || die "failed to source /usr/sbin/script_header_joetoo_unicode"
 bremoji "$face_beam"
@@ -33,7 +34,7 @@ source /usr/sbin/script_header_joetoo_extended
 
 VERBOSE=$TRUE
 #verbosity=2
-verbosity=3
+verbosity=5
 PN=$(basename $0)
 
 COMPLETE=$TRUE  # (tentatively; any step below can change this)
@@ -128,8 +129,8 @@ initialize_variables-img() {
     export INTERACTIVE=$TRUE && d_right_status $? 2 || ( d_right_status $? 2 && FLAGGED=$TRUE )
     d_message_n "setting default VERBOSE true" 2
     export VERBOSE=$TRUE && d_right_status $? 2 || ( d_right_status $? 2 && FLAGGED=$TRUE )
-    d_message_n "setting default verbosity = 3" 2
-    export verbosity=3 && d_right_status $? 2 || ( d_right_status $? 2 && FLAGGED=$TRUE )
+    d_message_n "setting default verbosity = 5" 2
+    export verbosity=5 && d_right_status $? 2 || ( d_right_status $? 2 && FLAGGED=$TRUE )
     if [[ $FLAGGED ]] ; then
         E_message "failed clean exit; note red flags above"
         return 1

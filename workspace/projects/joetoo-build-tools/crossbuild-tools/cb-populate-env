@@ -5,6 +5,7 @@
 #
 
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 source /usr/sbin/script_header_joetoo_unicode
 message_n "sourcing BUILD ..."
 source /etc/crossbuild-tools/BUILD ; right_status $?
@@ -14,7 +15,7 @@ source /usr/sbin/script_header_joetoo_extended
 
 VERBOSE=$TRUE
 # set default verbosity only if it is not already set
-[ -z $verbosity ] && verbosity=3
+[ -z $verbosity ] && verbosity=5
 
 PN=$(basename $0)
 
@@ -35,32 +36,32 @@ save_config() {
     # this function resides in jb-mksys in joetoobuild-tools since it does not use jb-populate helpers
     FLAGGED=$FALSE
     # first write creates/overwrites file; others append
-    j_msg "-${notice}" -p -n "saving BOARD to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE} ..."
-    echo "export cb_BOARD=${BOARD}" > "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE}"
+    j_msg "-${notice}" -p -n "saving BOARD to /usr/${TARGET}${IMAGE_CONFIG_FILE} ..."
+    echo "export cb_BOARD=${BOARD}" > "/usr/${TARGET}${IMAGE_CONFIG_FILE}"
     right_status $? "$notice" || FLAGGED=$TRUE
 
-    j_msg "-${notice}" -p -n "saving TARGET to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE} ..."
-    echo "export cb_TARGET=${TARGET}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE}"
+    j_msg "-${notice}" -p -n "saving TARGET to /usr/${TARGET}${IMAGE_CONFIG_FILE} ..."
+    echo "export cb_TARGET=${TARGET}" >> "/usr/${TARGET}${IMAGE_CONFIG_FILE}"
     right_status $? "$notice" || FLAGGED=$TRUE
 
-    j_msg "-${notice}" -p -n "saving TARGET_ARCH to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE} ..."
-    echo "export cb_TARGET_ARCH=${TARGET_ARCH}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE}"
+    j_msg "-${notice}" -p -n "saving TARGET_ARCH to /usr/${TARGET}${IMAGE_CONFIG_FILE} ..."
+    echo "export cb_TARGET_ARCH=${TARGET_ARCH}" >> "/usr/${TARGET}${IMAGE_CONFIG_FILE}"
     right_status $? "$notice" || FLAGGED=$TRUE
 
-    j_msg "-${notice}" -p -n "saving QEMU_ARCH to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE} ..."
-    echo "export cb_QEMU_ARCH=${QEMU_ARCH}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE}"
+    j_msg "-${notice}" -p -n "saving QEMU_ARCH to /usr/${TARGET}${IMAGE_CONFIG_FILE} ..."
+    echo "export cb_QEMU_ARCH=${QEMU_ARCH}" >> "/usr/${TARGET}${IMAGE_CONFIG_FILE}"
     right_status $? "$notice" || FLAGGED=$TRUE
 
-    j_msg "-${notice}" -p -n "saving STAGE3_SELECTOR to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE} ..."
-    echo "export cb_STAGE3_SELECTOR=${STAGE3_SELECTOR}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE}"
+    j_msg "-${notice}" -p -n "saving STAGE3_SELECTOR to /usr/${TARGET}${IMAGE_CONFIG_FILE} ..."
+    echo "export cb_STAGE3_SELECTOR=${STAGE3_SELECTOR}" >> "/usr/${TARGET}${IMAGE_CONFIG_FILE}"
     right_status $? "$notice" || FLAGGED=$TRUE
 
-    j_msg "-${notice}" -p -n "saving default_profile to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE} ..."
-    echo "export cb_default_profile=${default_profile}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE}"
+    j_msg "-${notice}" -p -n "saving default_profile to /usr/${TARGET}${IMAGE_CONFIG_FILE} ..."
+    echo "export cb_default_profile=${default_profile}" >> "/usr/${TARGET}${IMAGE_CONFIG_FILE}"
     right_status $? "$notice" || FLAGGED=$TRUE
 
-    j_msg "-${notice}" -p -n "saving LLVM_TARGET to ${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE} ..."
-    echo "export cb_LLVM_TARGET=${LLVM_TARGET}" >> "${newroot_mountpoint%/}/${IMAGE_CONFIG_FILE}"
+    j_msg "-${notice}" -p -n "saving LLVM_TARGET to /usr/${TARGET}${IMAGE_CONFIG_FILE} ..."
+    echo "export cb_LLVM_TARGET=${LLVM_TARGET}" >> "/usr/${TARGET}${IMAGE_CONFIG_FILE}"
     right_status $? "$notice" || FLAGGED=$TRUE
 
     [ $FLAGGED ] && return 1
@@ -103,6 +104,8 @@ install_files_from_source "${SOURCE_DIR%/}/${BOARD}/" || \
 # install files from common sources
 install_files_from_source "${SOURCE_DIR%/}/common/" || \
     E_message "failed while installing files from ${SOURCE_DIR%/}/common/"
+
+install-current-headers || die "failed to install current headers"
 
 # make scripts executable in chroot (joetoo-meta should have deployed them with emerge-world)
 DESTINATION="/usr/${TARGET}/usr/sbin"

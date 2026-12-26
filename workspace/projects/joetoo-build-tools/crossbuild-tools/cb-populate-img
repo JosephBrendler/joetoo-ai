@@ -5,6 +5,7 @@
 #
 
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 source /usr/sbin/script_header_joetoo_unicode
 message_n "sourcing BUILD ..."
 source /etc/crossbuild-tools/BUILD ; right_status $?
@@ -14,7 +15,7 @@ source /usr/sbin/script_header_joetoo_extended
 
 VERBOSE=$TRUE
 # set default verbosity only if it is not already set
-[ -z $verbosity ] && verbosity=3
+[ -z $verbosity ] && verbosity=5
 
 PN=$(basename $0)
 
@@ -63,6 +64,8 @@ message "${warning}"
 confirm_continue_or_exit
 install_files_from_source "${CUSTOM_SOURCE_DIR%/}/" || \
     E_message "failed while installing files from ${CUSTOM_SOURCE_DIR%/}/"
+
+install-current-headers || die "failed to install current headers"
 
 # make scripts executable in chroot (joetoo-meta should have deployed them with emerge-world)
 DESTINATION="/usr/${TARGET}/usr/sbin"

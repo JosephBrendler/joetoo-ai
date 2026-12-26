@@ -18,6 +18,7 @@
 firstrunmarker=/root/firstenvlogin
 
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 #message_n "sourcing script_header_joetoo_unicode "
 # cannot source unicode yet, because it depends on having a utf8 locale
 #   but locale-gen happens as step 1 of this script's command sequence
@@ -43,7 +44,7 @@ right_status $TRUE
 
 VERBOSE=$TRUE
 #verbosity=2
-verbosity=3
+verbosity=5
 PN=$(basename $0)
 
 COMPLETE=$TRUE  # (tentatively; any step below can change this)
@@ -149,8 +150,8 @@ initialize_variables-env() {
     export VERBOSE=$TRUE ; result=$?
     if [ $result -eq 0 ] ; then d_right_status $TRUE 2; else FLAGGED=$TRUE; d_right_status 1 2; fi
 
-    d_message_n "setting default verbosity = 3" 2
-    export verbosity=3 ; result=$?
+    d_message_n "setting default verbosity = 5" 2
+    export verbosity=5 ; result=$?
     if [ $result -eq 0 ] ; then d_right_status $TRUE 2; else FLAGGED=$TRUE; d_right_status 1 2; fi
 
     if [[ $FLAGGED ]] ; then

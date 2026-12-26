@@ -4,10 +4,11 @@
 # mount a crossbuild image file on its associated TARGET
 #
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 source /usr/sbin/script_header_joetoo_unicode
 VERBOSE=$TRUE
 # set default verbosity only if it is not already set
-[ -z $verbosity ] && verbosity=3
+[ -z $verbosity ] && verbosity=5
 
 d_message_n "sourcing BUILD ..." 3
 source /etc/crossbuild-tools/BUILD ; d_right_status $? 3
@@ -190,9 +191,9 @@ show-mounts() {
             eval $(echo ${mounts_found[$i]} | awk '{print "src="$1"; tgt="$2"; fstype="$3"; opts="$4}')
             d_message "src: $src   tgt: $tgt   fstype: $fstype   opts: $opts" 5
             # check mount options for ro/rw (read-only/read-write)
-            if scan_for_mount_option "${mount_options}" "ro" ; then
+            if scan_for_mount_option "${opts}" "ro" ; then
                 ro_rw="(${BGon}ro${Boff})"
-            elif scan_for_mount_option "${mount_options}" "rw" ; then
+            elif scan_for_mount_option "${opts}" "rw" ; then
                 ro_rw="(${BRon}rw${Boff})"
             else
                 ro_rw="(${BYon}no ro/rw${Boff})"

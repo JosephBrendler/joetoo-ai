@@ -641,6 +641,19 @@ TARGET-emerge-world() {
     return 0
 }
 
+install-current-headers() {
+    # copy this host's headers into the new system, so they match each other and
+    # the cb- tools; finalize-chroot-* scripts need them inside the chroot
+    local x
+    [ -d "/usr/${TARGET}/usr/sbin" ] || { E_message "no directory /usr/${TARGET}/usr/sbin" ; return 1 ; }
+    for x in /usr/sbin/script_header_joetoo* /usr/sbin/cb-compat-functions ; do
+        case "$x" in *_stub ) continue ;; esac
+        message_n "installing ${x##*/} ..."
+        cp "$x" "/usr/${TARGET}/usr/sbin/" ; right_status $? || return 1
+    done
+    return 0
+}
+
 validate-chroot-mountpoint-dirlist() {
     d_message "now in ${FUNCNAME[0]}" 3
     # used by cb-chroot-env, cb-chroot-img, and cb-chroot-upd

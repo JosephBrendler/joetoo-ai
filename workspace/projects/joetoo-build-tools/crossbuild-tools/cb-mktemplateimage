@@ -5,6 +5,7 @@
 #
 
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 message_n "sourcing BUILD ..."
 source /etc/crossbuild-tools/BUILD ; right_status $?
 message_n "sourcing BPN ..."
@@ -13,7 +14,7 @@ source /usr/sbin/script_header_joetoo_extended
 
 VERBOSE=$TRUE
 # set default verbosity only if it is not already set
-[ -z $verbosity ] && verbosity=3
+[ -z $verbosity ] && verbosity=5
 
 PN=$(basename $0)
 

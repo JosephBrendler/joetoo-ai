@@ -10,6 +10,7 @@
     #    the image file is ready to be transferred to a real block device, finalized, and deployed
 
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 source /usr/sbin/script_header_joetoo_unicode
 message_n "sourcing BUILD ..."
 source /etc/crossbuild-tools/BUILD ; right_status $?
@@ -21,7 +22,7 @@ source /usr/sbin/script_header_joetoo_extended
 
 VERBOSE=$TRUE
 # set default verbosity only if it is not already set
-[ -z $verbosity ] && verbosity=3
+[ -z $verbosity ] && verbosity=5
 
 PN=$(basename $0)
 
@@ -246,7 +247,7 @@ eselect-layout() {
             eselect cb-layout-device set ${layout_number}
             eselect cb-layout-device list
             ;;
-        [nN] ) E_message "exiting as instructed"; return 0;;
+        [nN] ) E_message "exiting as instructed"; exit 1 ;;
         [sS] ) E_message "skipping; layout remains ${layout_number}" ;;
         * ) E_message "invalid response [ ${response} ]"; exit 1 ;;
     esac
@@ -280,7 +281,7 @@ separator ${PN} $(hostname)
 arglist="$@"
 [ $# -eq 0 ] && E_message "null command line arguments" && usage
 [ $# -eq 1 ] && [[ "$1" != "-"*"s"* ]] && [[ "$1" != "--status" ]] && E_message "invalid argument(s) [$arglist]" && usage
-[ $# -lt 4 ] && E_message "invalid argument(s) [$arglist]" && usagearglist="$@"
+[ $# -lt 4 ] && E_message "invalid argument(s) [$arglist]" && usage
 
 # basic common approach -
 # initialize variables (local function)

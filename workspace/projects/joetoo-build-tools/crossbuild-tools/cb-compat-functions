@@ -1,0 +1,511 @@
+#!/bin/bash
+# Copyright (c) 2026 Joseph Brendler
+# SPDX-License-Identifier: MIT
+#
+# cb-compat-functions - keep the cb-* and finalize-chroot-* scripts working with
+# the current script_header_joetoo while they are modernized one at a time
+#
+# These scripts were written for functions that script_header_joetoo and
+# script_header_joetoo_extended have since removed or changed. This file restores
+# those functions, for these scripts only.
+#
+# Source it immediately after script_header_joetoo. It is not a command.
+# To retire it: convert the scripts to j_msg, run_array and the shared
+# process_cmdline, then delete this file and the lines that source it.
+
+#-----[ messages ]----------------------------------------------------------
+# These scripts number detail from 1 (most important) to 6 (debugging).
+# The current header uses severities: notice=5, info=6, debug=7.
+
+_cb_severity() # translate old detail level $1 to a current severity
+{
+    case "$1" in
+        [0-3] ) printf '%s' "$notice" ;;
+        4     ) printf '%s' "$info" ;;
+        [5-9] ) printf '%s' "$debug" ;;
+        *     ) printf '%s' "$err" ;;   # no level given; show it
+    esac
+}
+
+message()     { j_msg "-${notice}" -p "$*" ; }
+message_n()   { j_msg "-${notice}" -p -n "$*" ; }
+E_message()   { j_msg "-${err}" -p "$*" >&2 ; }
+
+# The d_ functions take the detail level as their last argument. They write to
+# stderr, because some functions that call them have their stdout captured.
+d_message()      { j_msg "-$(_cb_severity "${*: -1}")" -p "${*:1:$#-1}" >&2 ; }
+d_message_n()    { j_msg "-$(_cb_severity "${*: -1}")" -p -n "${*:1:$#-1}" >&2 ; }
+dE_message()     { d_message "$@" ; }
+d_right_status() { right_status "$1" "$(_cb_severity "${2:-1}")" >&2 ; }
+
+d_do() # run a command if its detail level (last argument) is being shown
+{
+    [ "$verbosity" -ge "$(_cb_severity "${*: -1}")" ] || return 0
+    # one string may hold a whole command line; separate arguments are run as given
+    if [ $# -eq 2 ] ; then eval "$1" ; else "${@:1:$#-1}" ; fi
+}
+
+d_echo() # echo if the detail level (last argument) is being shown
+{
+    [ "$verbosity" -ge "$(_cb_severity "${*: -1}")" ] || return 0
+    echo -e "${*:1:$#-1}" >&2
+}
+
+# list_unused_disks in script_header_joetoo_extended 1.1.0 still calls this
+non-stty-right_status() { right_status "$@" ; }
+
+cb-update-verbosity() # raise an old-scale verbosity so ordinary messages still show
+{ [ "${verbosity:-0}" -ge "$notice" ] || verbosity=$notice ; }
+
+#-----[ command line, status file and command sequence ]--------------------
+# Steps are numbered from 0. The status file holds the step that is running,
+# so --resume tries a failed step again.
+
+usage()                # explain default usage; mod with local "usage module"
+{
+  N=$(( ${#command_sequence[@]} -1 ))
+  separator "${PN}-${BUILD}" "(usage)"
+  E_message "${BRon}Usage: ${BGon}${PN} [-[options]] ${Boff}"
+  message "${BYon}valid commandline options --${Boff}"
+  message "  -i | --interactive......: run supervised; confirm execution of each step"
+  message "  -n | --noninteractive...: run un-supervised; automatically do each step"
+  message "  -s | --status....: return status (next step, step_number)"
+  message "  -r | --resume....: resume at next step in statusfile"
+  message "  -v | --verbose...: increase verbosity"
+  message "  -q | --quiet.....: decrease verbosity"
+  message "  -[0-${N}]..........: save N to status file and resume at step N"
+  message "  ${BYon}*${Boff} Single-character options may be combined."
+  message "    e.g. ${BGon}${PN} --verbose -nqr8${Boff} would resume non-interactively"
+  message "    (automatic, unsupervised) at step 8 with normal verbosity"
+  message "${BMon}Caveat:${Boff}"
+  message "   -i (interactive/supervised) is on by default"
+  message "   -r (resume) sets starting_step to # in [ $cmdseq_statusfile ]"
+  message "   -[0-${N}] sets starting_step (default 0 otherwise)"
+  # source user-script specific usage-module which should be built in the same format
+  message "${BMon}additional ${BPN} - commandline options:${Boff}"
+  [ -f /etc/${BPN}/local.usage ] && source /etc/${BPN}/local.usage
+  echo
+  message "${BYon}${PN} workflow sequence (steps):${Boff}"
+  for ((s=0; s<${#msg1_sequence[@]}; s++))
+  do
+    echo -e "    ${LBon}${s}: ${msg1_sequence[$s]}${Boff}"
+  done
+  E_message "exiting process [$$]" && exit 1
+}
+
+process_cmdline()      # process command line arguments
+{
+  arglist="$@"
+
+  last=""
+  d_message "processing command line with [ ${arglist} ]" 2
+  d_message "my PID: $$" 5
+  # shift each argument into position $1 and examine it
+  #   process the argument or processit with its own arguments
+  while [ ! -z "$1" ]
+  do
+    d_message "arg1 = [ $1 ]" 3
+    # if arg begins with a single dash, process it alone
+    if [ "${1:0:1}" == "-" ] && [ "${1:1:1}" != "-" ] ; then
+      d_message "processing [ $1 ] alone as single-dash argument" 3
+      process_argument $1 $2   # incl $2 in case $1 uses an operand
+      result=$?
+####      [[ "${1}" =~ ^(-t|-b|-o)$ ]] && shift  # extra shift to clear target, board, or outputdevice
+      [[ "${result}" -eq 6 ]] && shift  # extra shift to clear operand
+      shift  # normal shift to next argument
+    # if arg begins with a double dash, process it alone
+    elif [ "${1:0:2}" == "--" ] ; then
+      d_message "processing [ $1 ] alone as double-dash argument" 3
+      process_argument $1 $2   # incl $2 in case $1 uses an operand
+      result=$?
+####      [[ "$1" == "--target" ]] && shift  # extra shift to clear target
+      [[ "${result}" -eq 6 ]] && shift  # extra shift to clear operand
+      shift  # normal shift to next argument
+    else
+      d_message "does not start with - or --" 3
+      usage; E_message "exiting process [$$]" && exit
+    fi
+  done
+  d_message "done with process_command_line" 2
+  return 0
+}
+
+process_argument()     # process one argument (considering the next a potential operand)
+{
+  # return 0 if success and processed no operand
+  # return 6 if success and processed an operand $2
+  # return 1 if error
+  d_message "about to process [ $* ]" 2
+  d_message "1: [ $1 ], 2: [ $2 ]" 2
+  d_message "my PID: $$" 5
+  # process command line argument (must be one of the following)
+  [ ! -z "$1" ] && case "$1" in
+    "-"[sS] | "--status"         )
+      # display status
+      d_message "${BYon}reading status file: [ ${BWon}${cmdseq_statusfile}${BYon}  ]${Boff}" 2
+      read starting_step < ${cmdseq_statusfile};
+      result=$?
+      if [ $starting_step -eq 0 ] ; then
+          msg="${BWon}Status: $starting_step ;"
+      else
+          msg="${BWon}Status: Step $(($starting_step - 1)) complete ;"
+      fi
+      msg+=" next step would be [ ${BMon}$starting_step${BWon} ]"
+      msg+=" --[ ${BGon}${command_sequence[${starting_step}]}${BWon} ]${Boff}"
+      message "${msg}"
+      E_message "exiting process [$$]" && exit;
+      ;;
+    "-"[rR] | "--resume"         )
+      # resume at stored step unless that is overridden by a new start # (below)
+      d_message "${BYon}reading status file: [ ${BWon}${cmdseq_statusfile}${BYon}  ]${Boff}" 2
+      export RESUME=${TRUE}
+      read starting_step < ${cmdseq_statusfile};
+      result=$?
+      msg="${BWon}Resuming at step [ ${BMon}$starting_step${BWon} ]"
+      msg+=" --[ ${BGon}${msg1_sequence[${starting_step}]}${BWon} ]--${Boff}"
+      d_message "${msg}" 2
+      ;;
+    -*[0-9]*  )
+        # currently there are double-digit steps; if the next char is also numeric, append it
+        myarg=${1:1} # drop the leading "-"
+        export RESUME=${TRUE}
+        if isint "${myarg}" && [ ${myarg} -ge 0 ] && \
+          [ ${myarg} -lt ${#command_sequence[@]} ] ; then
+            export starting_step=${myarg};
+            result=$?
+            msg="${BYon}Saving next step ${BWon}${starting_step}${BYon}"
+            msg+=" to status file [${Boff}${cmdseq_statusfile}${BYon}]${Boff}"
+            d_message "${msg}" 2
+            echo ${starting_step} > ${cmdseq_statusfile};
+            msg="${BWon}Resuming at step [ ${BMon}${starting_step}${BWon} ]"
+            msg+=" --[ ${BGon}${msg1_sequence[${starting_step}]}${BWon} ]--${Boff}"
+            d_message "${msg}" 2
+        else
+            # it may be a combination of numbers and letters - hand off to process_compound_arg
+            process_compound_arg $1
+            result=$?
+        fi
+        ;;
+    "-"[iI] | "--interactive"    )
+      # interactive
+      export INTERACTIVE=${TRUE};
+      result=$?
+      d_message "${BYon}setting INTERACTIVE: $(status_color ${INTERACTIVE})$(TrueFalse ${INTERACTIVE})${Boff}" 2
+      ;;
+    "-"[nN] | "--noninteractive" )
+      # non-interactive
+      export INTERACTIVE=${FALSE}
+      result=$?
+      d_message "${BYon}setting INTERACTIVE: $(status_color ${INTERACTIVE})$(TrueFalse ${INTERACTIVE})${Boff}" 2
+      ;;
+    "-"[qQ] | "--quiet"          )
+      # decrease verbosity
+      if [[ ${verbosity} -gt 0 ]] ; then
+          let verbosity--
+          result=$?
+      elif [[ ${verbosity} -eq 0 ]] ; then
+          export VERBOSE=${FALSE}
+          result=$?
+          d_message "${BYon}decreased verbosity: ${verbosity}${Boff}" 2
+      else
+          # error
+          result=1
+          dE_message "${BWon}error: negative verbosity: ${verbosity}${Boff}" 2
+      fi
+      ;;
+    "-"[vV] | "--verbose"        )
+      # increase verbosity
+      export VERBOSE=${TRUE}
+      if [[ ${verbosity} -lt 7 ]] ; then
+          let verbosity++
+          result=$?
+          d_message "${BYon}increased verbosity: ${verbosity}${Boff}" 2
+      fi
+      ;;       # note: "numeric" args like -4 should fall through to this default
+    *                            )
+      # run local arg module if it exists (must end with "* ) process_compound_arg $1 ;;")
+      if [ -f /etc/${BPN}/local.cmdline_arguments ] ; then
+          source /etc/${BPN}/local.cmdline_arguments
+          # each should set result as shown above, and if needed USED_OPERAND
+      else
+          process_compound_arg $1
+          result=$?
+      fi
+      ;;
+  esac
+  d_message "done with process_argument" 3
+  return $result
+}
+
+process_compound_arg()    # process a compount argument
+{
+    d_message "about to process compound [ $* ]" 2
+    d_message "my PID: $$" 5
+    # must begin with a single dash
+    [ ! "${1:0:1}" == "-" ] && E_message "${E_BAD_ARGS}" && usage && E_message "exiting process [$$]" && exit 1
+    # must not begin with two dashes (would have been picked in process_argument)
+    [ "${1:0:2}" == "--" ] && E_message "${E_BAD_ARGS}" && usage && E_message "exiting process [$$]" && exit 1
+    # strip leading dash(es)
+    myargs=${1##-}
+    # handle remaining characters in sequence
+    while [ -n "${myargs}" ]
+    do
+        #handle one character at at time, from the left
+        case ${myargs:0:1} in
+            [sS] )
+                # display status
+                d_message "${BYon}reading status file: [ ${BWon}${cmdseq_statusfile}${BYon}  ]${Boff}" 2
+                read starting_step < ${cmdseq_statusfile};
+                if [ $starting_step -eq 0 ] ; then
+                    msg="${BWon}Status: $starting_step ;"
+                else
+                    msg="${BWon}Status: Step $(($starting_step - 1)) complete ;"
+                fi
+                msg+=" next step would be [ ${BMon}$starting_step${BWon} ]"
+                msg+=" [ ${BGon}${command_sequence[${starting_step}]} ${BWon}]${Boff}"
+                d_message "${msg}" 2
+                E_message "exiting process [$$]" && exit;
+                ;;
+            [rR] )
+                # resume at stored step unless that is overridden by a new start # (below)
+                d_message "${BYon}reading status file: [ ${BWon}${cmdseq_statusfile}${BYon}  ]${Boff}" 2
+                export RESUME=${TRUE}
+                read starting_step < ${cmdseq_statusfile};
+                msg="${BWon}Resuming at step [ ${BMon}$starting_step${BWon} ]"
+                msg+=" --[ ${BGon}${msg1_sequence[${starting_step}]}${BWon} ]--${Boff}"
+                d_message "${msg}" 2
+                ;;
+            [0-9] )
+                # since there may be double-digit steps, then if the next char is also numeric, append it and "shift"
+                export RESUME=${TRUE}
+                starting_step="${myargs:0:1}";
+                if [[ "${myargs:1:1}" == [0-9] ]] ; then
+                    export starting_step="${myargs:0:2}";
+                    myargs=${myargs:1}
+                fi
+                if [ $starting_step -ge ${#command_sequence[@]} ] ; then
+                    E_message "invalid starting_step [${starting_step}]"
+                    usage
+                else
+                    msg="${BYon}Saving next step ${BWon}${starting_step}${BYon}"
+                    msg+=" to status file [${Boff}${cmdseq_statusfile}${BYon}]${Boff}"
+                    d_message "${msg}" 2
+                    echo ${starting_step} > ${cmdseq_statusfile};
+                    msg="${BWon}Resuming at step [ ${BMon}${starting_step}${BWon} ]"
+                    msg+=" --[ ${BGon}${msg1_sequence[${starting_step}]}${BWon} ]--${Boff}"
+                    d_message "${msg}" 2
+                fi
+                ;;
+            [iI] )
+                # interactive
+                export INTERACTIVE=${TRUE};
+                d_message "${BYon}setting INTERACTIVE: $(status_color ${INTERACTIVE})$(TrueFalse ${INTERACTIVE})${Boff}" 2
+                ;;
+            [nN] )
+                # non-interactive
+                export INTERACTIVE=${FALSE}
+                d_message "${BYon}setting INTERACTIVE: $(status_color ${INTERACTIVE})$(TrueFalse ${INTERACTIVE})${Boff}" 2
+                ;;
+            [qQ] )
+                # decrease verbosity
+                [[ ${verbosity} -gt 0 ]] && let verbosity--
+                [[ ${verbosity} -eq 0 ]] && export VERBOSE=${FALSE}
+                d_message "${BYon}decreased verbosity: ${verbosity}${Boff}" 2
+                ;;
+            [vV] )
+                # increase verbosity
+                [[ ${verbosity} -lt 7 ]] && let verbosity++
+                export VERBOSE=${TRUE}
+                d_message "${BYon}increased verbosity: ${verbosity}${Boff}" 2
+                ;;       # note: "numeric" args like -4 should fall through to this default
+            *   )
+                # run local arg module if it exists (must end with "* ) E_message "${E_BAD_ARGS}" && usage ;;")
+                if [ -f /etc/${BPN}/local.cmdline_compound_arguments ] ;then
+                    source /etc/${BPN}/local.cmdline_compound_arguments
+                else
+                    E_message "${E_BAD_ARGS}"
+                    usage
+                fi
+                ;;
+        esac
+        #strip first char from myargs (i.e. "shift" one character)
+        myargs=${myargs:1}
+    done
+    d_message "done with process_compount_arg" 3
+    return 0
+}
+
+linear_search()        # find $2 in array $1, return index
+{
+    # pass arguments like this usage: # linear_search 'cb-setup ${BOARD}' "${command_sequence[@]}"
+    needle="$1" ; shift ; haystack=("$@") ;
+#    echo "needle: ${needle}" ; echo "haystack length: ${#haystack[@]}"
+    for ((i=0; i<${#haystack[@]}; i++ )) ; do
+        [[ "${haystack[$i]}" == "${needle}" ]] && echo $i && return $i
+    done
+}
+
+validate_status_file()  # validate or create command sequence status file $1
+{
+    [ $# -ne 1 ] && E_message "Error: must specify status_file" && return 1
+    cmdseq_statusfile=$1
+    d_message "cmdseq_statusfile: [ ${cmdseq_statusfile} ]" 3
+    status_dir=$(dirname ${cmdseq_statusfile})
+    d_message "status_dir: [ ${status_dir} ]" 3
+    message_n "validating status_dir [${status_dir}] ..."
+    if [ ! -d ${status_dir} ] ; then
+        echo -en " (creating) ..."
+        mkdir -p ${status_dir} && right_status $? || ( right_status $? && return 1 )
+    else
+        echo -en " (valid)" ; right_status $TRUE
+    fi
+    message_n "validating cmdseq_statusfile [${cmdseq_statusfile}] ..."
+    if [ ! -f ${cmdseq_statusfile} ] ; then
+        echo -en " (creating) ..."
+#        touch ${cmdseq_statusfile} && right_status $? || ( right_status $? && return 1 )
+        echo "0" > ${cmdseq_statusfile} && right_status $? || ( right_status $? && return 1 )
+    else
+        echo -en " (valid)" ; right_status $TRUE
+    fi
+    # final validation
+    message_n "re-verifying cmdseq_statusfile [${cmdseq_statusfile}] ..."
+    [ -f ${cmdseq_statusfile} ] && result=$TRUE || result=1
+    right_status $result
+    return $result
+}
+
+display_configuration() # use get_longest and display_vars to display ${varlist}
+{
+    # will pick up PN, BUILD, varlist from the environment of whatever script
+    # sources script_header_joetoo_extended
+    separator "${PN}-${BUILD}" "(configuration)"
+    longest=$(get_longest ${varlist})
+    display_vars ${longest} ${varlist}
+    return 0
+}
+
+run_sequence()         # run start to stop steps in ${command_sequeyce[@]} and output status to $1
+{
+    # run the sequence of commands stored in the command_sequence array
+    # for each step, store updated status in a status file provided as arg $1
+    [ $# -ne 1 ] && E_message "run_sequence requires exactly one argument (cmdseq_statusfile) " && E_message "exiting process [$$]" && exit 1
+    cmdseq_statusfile=$1 ; echo ; separator "${PN}-${BUILD}" "(running command sequence)" ; echo
+    d_message "starting_step: [ ${starting_step} ]" 3
+    d_message "stopping_step: [ ${stopping_step} ]" 3
+    for ((step=${starting_step}; step<=${stopping_step}; step++))
+    do
+        separator "${PN}-${BUILD}" "(${step}: ${command_sequence[${step}]})"
+        d_message "Writing step [ $step ] to cmdseq_statusfile ( $cmdseq_statusfile )" 2
+        echo $step > ${cmdseq_statusfile}
+        if [[ ${INTERACTIVE} ]] ; then
+            msg="INTERACTIVE: $(status_color $INTERACTIVE)$(TrueFalse $INTERACTIVE)${Boff}"
+            msg+=" ; will prompt to ${step}: (${msg1_sequence[${step}]})"
+            d_message "${msg}" 2
+            response=""
+            # confirm user is ready/wants to run the next command
+            new_prompt "${BMon}Are you ready to ${BGon}${msg1_sequence[${step}]}${BMon}?${Boff}"
+        else  # automatically execute other steps for non-interactive
+            msg="INTERACTIVE: $(status_color $INTERACTIVE)$(TrueFalse $INTERACTIVE)${Boff}"
+            msg+=" ; will automatically ${step}: (${msg1_sequence[${step}]})"
+            d_message "${msg}" 2
+            message "${BMon}Beginning ${BGon}${command_sequence[${step}]}${BMon} as instructed ...${Boff}"
+            response="y"
+       fi  ## interactive
+       case $response in
+           [Yy] )  # execute this command and continue
+               d_message "${LBon}About to run ${BYon}${command_sequence[${step}]}${LBon} ...${Boff}" 1 ; \
+               eval ${command_sequence[${step}]} ; result=$?
+               if [ $result -eq 0 ] ; then
+                   d_message "${BYon}Note:${Boff} ${command_sequence[${step}]} ${BGon}completed successfully${Boff}" 1
+               else
+                   die "Failed to ${msg1_sequence[${step}]} [${command_sequence[${step}]}]"
+               fi
+               ;;
+           [Ss] )
+               d_message "${BYon}As requested, skipping ${Boff} ${msg1_sequence[${step}]} ${BGon}${command_sequence[${step}]}${Boff}" 1
+               ;;
+           *    )  # abort due to negative response
+               d_message "${BRon}As instructed, not running ${BGon}${command_sequence[${step}]}${BRon}. Quitting...${Boff}" 1 ; \
+               E_message "exiting process [$$]" && exit ;;
+        esac
+    done
+    echo
+}
+
+#-----[ luks ]-------------------------------------------------------------
+
+get_luks_keyfile()         # use arg1 (_glk_crypt_keydev) to identify keyfile
+{ # Note: crypt_keydev_mountpoint must be globally defined by the calling script
+  [ $# -lt 1 ] && { E_message "please specify crypt_keydev as arg \$1"; return 1 ; }
+  _glk_crypt_keydev="$1"
+  # ensure trailing slashes are removed for a clean grep match
+  _glk_mnt_fixed="${crypt_keydev_mountpoint%/}"
+  # determine keydev type
+  # if it starts with "/" it is a device name
+  # if it contains "-" it may be a UUID
+  # if it does not, it may be a LABEL
+  message_n "examining _glk_crypt_keydev [ ${_glk_crypt_keydev} ] ..."
+  # determine keydev type (POSIX case is faster than grep)
+  case "${_glk_crypt_keydev}" in
+    /*)   _glk_crypt_keydev_type="devicename" ;;
+    *-*)  _glk_crypt_keydev_type="UUID" ;;
+    *)    _glk_crypt_keydev_type="LABEL" ;;
+  esac
+  printf '%b' " (${Mon}${_glk_crypt_keydev_type}${Boff})"; right_status $TRUE
+  # if _glk_crypt_keydev is not mounted, try to mount it
+  # safe grep: match space-padded " /path " exactly to avoid partial directory false-matches
+  # check /proc/mounts directly as the source of truth
+  if grep -q " ${_glk_mnt_fixed} " /proc/mounts; then
+    printf '%b' " (${BGon}mounted${Boff})"
+    right_status $TRUE
+  else
+    message_n "trying to mount (${_glk_crypt_keydev_type}) [${_glk_crypt_keydev}] ..."
+    case $_glk_crypt_keydev_type in
+       "devicename" ) mount "${_glk_crypt_keydev}" "${_glk_mnt_fixed}" ;;
+       "UUID"       ) mount UUID="${_glk_crypt_keydev}" "${_glk_mnt_fixed}" ;;
+       "LABEL"      ) mount LABEL="${_glk_crypt_keydev}" "${_glk_mnt_fixed}" ;;
+       * ) printf '%b' " (${BRon}failed${Boff}) ..."; right_status 1 ; die "invalid _glk_crypt_keydev" ;;
+    esac
+    _glk_result=$?
+    case $_glk_result in
+        0 ) printf '%b' " (${BGon}mounted${Boff})"; right_status $TRUE;;
+        * ) right_status 1; die "could not mount _glk_crypt_keydev ($_glk_crypt_keydev_type)";;
+    esac
+  fi
+  # set keyfile pathname
+  export keyfile="${_glk_mnt_fixed}/crypt/dat"
+  unset -v _glk_mnt_fixed _glk_crypt_keydev _glk_crypt_keydev_type _glk_result
+  return 0
+}
+
+get_luks_edev_name()       # determine an edev name to use with this device
+{ # Note: luks_partition_device must be globally defined
+  [ -z "${luks_partition_device}" ] && die "luks_partition_device not defined"
+  # ( e.g. sda2->eda2 nvme0n1p2->ev012 mmcblk0p2->em02 )
+  _glen_bn="${luks_partition_device##*/}" # equivalent to $(basename ${luks_partition_device})
+  d_message_n "determining edev name ..." 3
+  case ${_glen_bn} in
+      "sd"* ) # scsi device (sda2 -> eda2)
+        # strip s w/ parameter expansion, and replace w/ e
+        _glen_myedev="e${_glen_bn#s}"
+        ;;
+      "nv"* ) # nvme device (nvme0n1p2 -> ev012)
+        # strip 'nvme'w/ parameter expansion, then delete the n and the p w/ printf | tr
+        _glen_tmp="${_glen_bn#nvme}"
+        _glen_myedev="ev$(printf '%s' "$_glen_tmp" | tr -d 'np')"
+        ;;
+      "mm"* ) # mmc device (mmcblk0p2 -> em02)
+         # strip 'mmcblk'w/ parameter expansion, then delete the p w/ printf | tr
+        _glen_tmp="${_glen_bn#mmcblk}"
+        _glen_myedev="em$(printf '%s' "$_glen_tmp" | tr -d 'p')"
+        ;;
+      *    ) # tbd
+        d_echo "" 3 ; die "bad luks device name [${_glen_bn}]" 3
+        ;;
+    esac
+    _glen_result=$?
+    d_do 'echo -en " (${_glen_myedev})"' 3 ; d_right_status $TRUE 3
+    export edev=${_glen_myedev}
+    unset -v _glen_bn _glen_myedev _glen_tmp _glen_result
+    return 0
+}

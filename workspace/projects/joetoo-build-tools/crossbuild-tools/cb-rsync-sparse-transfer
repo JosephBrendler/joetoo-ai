@@ -14,6 +14,7 @@
 #    --stats will print statistics after job completion
 #
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 source /usr/sbin/script_header_joetoo_unicode
 
 PN=$(basename "$0")

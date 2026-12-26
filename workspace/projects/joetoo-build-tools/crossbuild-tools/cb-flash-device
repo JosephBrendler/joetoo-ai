@@ -5,7 +5,8 @@
 #
 
 source /usr/sbin/script_header_joetoo
-source /usr/sbin/script_header_joetoo_inicode
+source /usr/sbin/cb-compat-functions
+source /usr/sbin/script_header_joetoo_unicode
 message_n "sourcing BUILD ..."
 source /etc/crossbuild-tools/BUILD ; right_status $?
 message_n "sourcing BPN ..."
@@ -14,7 +15,7 @@ source /usr/sbin/script_header_joetoo_extended
 
 VERBOSE=$TRUE
 # set default verbosity only if it is not already set
-[ -z $verbosity ] && verbosity=3
+[ -z $verbosity ] && verbosity=5
 
 #-----[ variables ]-------------------------------------------------------------------------
 
@@ -65,6 +66,7 @@ initialize_variables() {
     message_n "sourcing cb-layout-device.conf ..."
     if [ -e ${configfile} ] ; then
         source ${configfile} ; result=$?
+        cb-update-verbosity   # existing config files may set verbosity=3
         if [ $result -eq 0 ] ; then
             right_status $TRUE
         else

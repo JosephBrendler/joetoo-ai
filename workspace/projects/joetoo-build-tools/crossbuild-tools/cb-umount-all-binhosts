@@ -1,5 +1,6 @@
 #!/bin/bash
 source /usr/sbin/script_header_joetoo
+source /usr/sbin/cb-compat-functions
 
 user="joe"
 STOCKPILE="/home/${user}/sbc-stockpile"
